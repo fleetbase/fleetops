@@ -2140,6 +2140,7 @@ navigator-app-review-settings:
     'off': 'Off'
     phone-label: Reviewer phone number
     phone-help: A test number that is never texted. The code decides which organization it signs in to.
+    organization: 'Reviewers sign in as a test driver in {organization}. Switch organization to give them another one.'
     code-label: Sign-in code
     code-new: Copy this code now. It is only shown once.
     code-hidden: Code created {date}. It is only shown once, so create a new one if you've lost it.
