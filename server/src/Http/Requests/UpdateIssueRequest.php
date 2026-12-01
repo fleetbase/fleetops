@@ -10,7 +10,8 @@ class UpdateIssueRequest extends CreateIssueRequest
     public function rules(): array
     {
         return [
-            'report'       => ['required'],
+            // Only when sent: closing or reopening an issue changes its status alone.
+            'report'       => ['sometimes', 'required'],
             'order'        => ['nullable', 'exists:orders,public_id'],
             'order_uuid'   => ['nullable', 'exists:orders,uuid'],
             'category'     => ['nullable'],

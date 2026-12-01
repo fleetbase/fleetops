@@ -2217,6 +2217,10 @@ navigator-app-display-settings:
     show-service-rate-help-text: When on, a driver sees what an order is charged at, with the rate's lines and total, on the order's Details tab. Turn it off to keep prices from drivers.
     allow-driver-dispatch: Let drivers dispatch orders from the app
     allow-driver-dispatch-help-text: When off, an order is dispatched from the console only. Until then the driver sees it as waiting for dispatch and cannot start it. Turn it on to let a driver dispatch an order assigned to them from the app.
+    allow-driver-close-issues: Let drivers close their resolved issues
+    allow-driver-close-issues-help-text: When off, dispatch closes resolved issues and the driver is told so. Turn it on to let a driver close an issue they reported once it is resolved.
+    allow-driver-reopen-issues: Let drivers reopen their issues
+    allow-driver-reopen-issues-help-text: When on, a driver can reopen an issue they reported that was resolved or closed, with a note saying what is still wrong. Turn it off to have drivers report it again instead.
     saved: Settings saved.
 driver-devices:
     title: Devices
@@ -2259,6 +2263,45 @@ driver-documents:
     released: Every document is approved. The driver can now go online.
     sent-on: Sent {date}
     reviewed-by: Reviewed by {name}
+vehicle-documents:
+    title: Papers
+    intro: The papers the driver carries for this vehicle. The driver sees them in the Navigator app and can show them at the roadside.
+    add: Add a paper
+    empty: No papers for this vehicle
+    empty-description: Add the insurance certificate, registration and roadworthiness certificate so the driver has them on the phone.
+    view: View
+    edit: Edit
+    save: Save paper
+    saved: Paper saved.
+    deleted: Paper deleted.
+    delete-title: Delete {title}?
+    delete-body: The driver will no longer see this paper in the app.
+    ends-on: Ends {date}
+    choose-file: Choose a file
+    field-type: Kind of paper
+    field-title: Title
+    field-title-help: What the paper is called on its face. Leave empty to use the kind.
+    field-title-placeholder: For example, Insurance certificate
+    field-number: Number
+    field-issuer: Issued by
+    field-issuer-placeholder: For example, the insurer
+    field-expires: Ends on
+    field-expires-help: The app marks the paper amber 30 days before this date and red after it. Leave empty if it does not end.
+    field-holder: Keeper or holder
+    field-notes: Notes
+    field-file: File
+    field-file-help: A PDF or a photo of the paper.
+    type-insurance: Insurance
+    type-registration: Registration
+    type-roadworthiness: Roadworthiness (MOT)
+    type-operator_licence: Operator licence
+    type-permit: Permit
+    type-tax: Road tax
+    type-other: Other
+    status-valid: Valid
+    status-expiring: Ends soon
+    status-expired: Expired
+    status-no_expiry: No end date
 driver-onboard-settings:
     driver-onboard-settings: Driver Onboard Settings
     enable-driver-onboard-from-app: Enable driver onboard from Navigator App

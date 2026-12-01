@@ -27,6 +27,7 @@ use Fleetbase\FleetOps\Models\ServiceQuote;
 use Fleetbase\FleetOps\Models\Waypoint;
 use Fleetbase\FleetOps\Support\AdhocDispatch\AdhocDispatch;
 use Fleetbase\FleetOps\Support\AdhocDispatch\AdhocOfferListing;
+use Fleetbase\FleetOps\Support\DriverToken;
 use Fleetbase\FleetOps\Support\NavigatorSettings;
 use Fleetbase\FleetOps\Support\OrderChat;
 use Fleetbase\FleetOps\Support\OrderCustomFields;
@@ -796,6 +797,12 @@ class OrderController extends Controller
         $results = Order::queryWithRequest($request, function (&$query, $request) use ($offerDriver) {
             if ($offerDriver) {
                 AdhocOfferListing::apply($query, $offerDriver, Company::currentSession());
+
+                // A driver's own token asking what is near them sees the offers and nothing
+                // else: not orders waiting for dispatch, not other drivers' orders.
+                if (DriverToken::isDriver()) {
+                    $query->where($query->getModel()->qualifyColumn('adhoc'), 1)->whereNull($query->getModel()->qualifyColumn('driver_assigned_uuid'));
+                }
             }
 
             $query->with(['trackingStatuses', 'driverAssigned', 'vehicleAssigned', 'customer', 'facilitator']);
@@ -1366,7 +1373,8 @@ class OrderController extends Controller
      */
     protected function signedInDriver(?string $companyUuid): ?Driver
     {
-        $userUuid = session('user');
+        // An organization's API key acts as the user who created it, who is no driver signing in.
+        $userUuid = DriverToken::isPersonToken() ? session('user') : null;
         if (!$userUuid) {
             return null;
         }
@@ -1387,7 +1395,7 @@ class OrderController extends Controller
      */
     protected function driverMayNotDispatch(?string $companyUuid = null): bool
     {
-        if (!session('is_sanctum_token')) {
+        if (!DriverToken::isPersonToken()) {
             return false;
         }
 
@@ -2274,8 +2282,8 @@ class OrderController extends Controller
         }
 
         // A driver signed in with their own token records cash only on their own order.
-        $driver = session('is_sanctum_token') ? Driver::where('user_uuid', session('user'))->where('company_uuid', session('company'))->first() : null;
-        if (session('is_sanctum_token') && (!$driver || $order->driver_assigned_uuid !== $driver->uuid)) {
+        $driver = DriverToken::driver();
+        if (DriverToken::isPersonToken() && (!$driver || $order->driver_assigned_uuid !== $driver->uuid)) {
             return $this->apiError('This order is not assigned to you.', 403);
         }
 
@@ -2326,8 +2334,8 @@ class OrderController extends Controller
             return $this->apiError('Order resource not found.', 404);
         }
 
-        $driver = session('is_sanctum_token') ? Driver::where('user_uuid', session('user'))->where('company_uuid', session('company'))->first() : null;
-        if (session('is_sanctum_token') && (!$driver || $order->driver_assigned_uuid !== $driver->uuid)) {
+        $driver = DriverToken::driver();
+        if (DriverToken::isPersonToken() && (!$driver || $order->driver_assigned_uuid !== $driver->uuid)) {
             return $this->apiError('This order is not assigned to you.', 403);
         }
 

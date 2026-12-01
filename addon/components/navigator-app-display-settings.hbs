@@ -20,6 +20,26 @@
                 />
             </div>
         </InputGroup>
+        <InputGroup>
+            <div class="flex items-center">
+                <Toggle
+                    @isToggled={{this.settings.allowDriverCloseIssues}}
+                    @onToggle={{this.toggleDriverCloseIssues}}
+                    @label={{t "navigator-app-display-settings.allow-driver-close-issues"}}
+                    @helpText={{t "navigator-app-display-settings.allow-driver-close-issues-help-text"}}
+                />
+            </div>
+        </InputGroup>
+        <InputGroup>
+            <div class="flex items-center">
+                <Toggle
+                    @isToggled={{this.settings.allowDriverReopenIssues}}
+                    @onToggle={{this.toggleDriverReopenIssues}}
+                    @label={{t "navigator-app-display-settings.allow-driver-reopen-issues"}}
+                    @helpText={{t "navigator-app-display-settings.allow-driver-reopen-issues-help-text"}}
+                />
+            </div>
+        </InputGroup>
         <div class="mt-3 flex items-center mb-4">
             <Button
                 @type="primary"

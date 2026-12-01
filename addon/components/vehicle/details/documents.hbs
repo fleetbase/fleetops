@@ -1,0 +1,57 @@
+<div class="vehicle-details-documents p-4 space-y-3 text-xs dark:text-gray-100">
+    <div class="flex items-center justify-between gap-3">
+        <p class="text-gray-500 dark:text-gray-400">{{t "vehicle-documents.intro"}}</p>
+        {{#unless this.editing}}
+            <Button @text={{t "vehicle-documents.add"}} @icon="plus" @size="xs" @type="primary" @onClick={{this.startAdding}} @permission="fleet-ops update vehicle" />
+        {{/unless}}
+    </div>
+
+    {{#if (eq this.editing "new")}}
+        <div class="rounded-md border border-gray-200 dark:border-gray-700 p-3">
+            <Vehicle::Details::DocumentForm @component={{this}} />
+        </div>
+    {{/if}}
+
+    {{#if this.load.isRunning}}
+        <div class="flex items-center justify-center py-10">
+            <Spinner />
+        </div>
+    {{else if this.rows.length}}
+        <div class="space-y-2">
+            {{#each this.rows as |document|}}
+                <div class="rounded-md border border-gray-200 dark:border-gray-700 px-3 py-2">
+                    <div class="flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="font-semibold truncate">{{document.title}}</div>
+                            <div class="mt-0.5 text-gray-500 dark:text-gray-400 truncate">
+                                {{document.typeLabel}}{{#if document.issuer}} · {{document.issuer}}{{/if}}{{#if document.number}} · <span class="font-mono">{{document.number}}</span>{{/if}}
+                            </div>
+                            <div class="mt-1 flex items-center gap-2">
+                                <Badge @status={{document.statusColor}} @hideStatusDot={{true}}>{{document.statusLabel}}</Badge>
+                                {{#if document.expires_at}}
+                                    <span class="text-gray-500 dark:text-gray-400">{{t "vehicle-documents.ends-on" date=(format-date-fns document.expires_at "dd MMM yyyy")}}</span>
+                                {{/if}}
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <Button @size="xs" @icon="eye" @text={{t "vehicle-documents.view"}} @onClick={{fn this.view document}} />
+                            <Button @size="xs" @icon="pencil" @text={{t "vehicle-documents.edit"}} @onClick={{fn this.startEditing document}} @permission="fleet-ops update vehicle" />
+                            <Button @size="xs" @type="danger" @icon="trash" @onClick={{fn this.confirmRemove document}} @permission="fleet-ops update vehicle" />
+                        </div>
+                    </div>
+                    {{#if document.isEditing}}
+                        <div class="mt-3 border-t border-gray-200 dark:border-gray-700 pt-3">
+                            <Vehicle::Details::DocumentForm @component={{this}} />
+                        </div>
+                    {{/if}}
+                </div>
+            {{/each}}
+        </div>
+    {{else if (not this.editing)}}
+        <div class="flex flex-col items-center justify-center py-10 text-gray-400 dark:text-gray-600">
+            <FaIcon @icon="folder-open" @size="2x" class="mb-3" />
+            <p class="text-sm font-semibold text-gray-600 dark:text-gray-300">{{t "vehicle-documents.empty"}}</p>
+            <p class="text-xs">{{t "vehicle-documents.empty-description"}}</p>
+        </div>
+    {{/if}}
+</div>

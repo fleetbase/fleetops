@@ -63,5 +63,10 @@ class EventServiceProvider extends ServiceProvider
          */
         \Fleetbase\Events\ScheduleItemCreated::class => [\Fleetbase\FleetOps\Listeners\NotifyDriverOnShiftChange::class],
         \Fleetbase\Events\ScheduleItemUpdated::class => [\Fleetbase\FleetOps\Listeners\NotifyDriverOnShiftChange::class],
+
+        /*
+         * Issues: a note on an issue reaches the driver who reported it.
+         */
+        \Fleetbase\Events\CommentCreated::class => [\Fleetbase\FleetOps\Listeners\NotifyDriverOfIssueComment::class],
     ];
 }

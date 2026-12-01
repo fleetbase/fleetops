@@ -48,6 +48,8 @@ class WorkOrder extends FleetbaseResource
             'checklist'               => data_get($this, 'checklist', []),
             'meta'                    => data_get($this, 'meta', (object) []),
             'slug'                    => $this->slug,
+            // The issue this work order was raised for, when it was raised for one.
+            'issue'                   => $this->issueLink(),
             // Computed
             'target_name'             => $this->target_name,
             'assignee_name'           => $this->assignee_name,
@@ -61,6 +63,33 @@ class WorkOrder extends FleetbaseResource
             'updated_at'              => $this->updated_at,
             'created_at'              => $this->created_at,
         ]);
+    }
+
+    /**
+     * The issue the work order came from: `meta.issue_uuid`, which a work order
+     * raised from an inspection or for an issue carries. Just enough to name it
+     * and open it; null when there is none or it has gone.
+     */
+    protected function issueLink(): ?array
+    {
+        $uuid = data_get($this->meta, 'issue_uuid');
+        if (!$uuid) {
+            return null;
+        }
+
+        $issue = \Fleetbase\FleetOps\Models\Issue::where('uuid', $uuid)->first(['uuid', 'public_id', 'title', 'type', 'category', 'status', 'priority']);
+        if (!$issue) {
+            return null;
+        }
+
+        return [
+            'id'       => Http::isInternalRequest() ? $issue->uuid : $issue->public_id,
+            'title'    => $issue->title,
+            'type'     => $issue->type,
+            'category' => $issue->category,
+            'status'   => $issue->status,
+            'priority' => $issue->priority,
+        ];
     }
 
     /**

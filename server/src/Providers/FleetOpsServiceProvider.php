@@ -49,6 +49,7 @@ class FleetOpsServiceProvider extends CoreServiceProvider
         \Fleetbase\Models\CompanyUser::class                     => \Fleetbase\FleetOps\Observers\CompanyUserObserver::class,
         \Fleetbase\Models\Category::class                        => \Fleetbase\FleetOps\Observers\CategoryObserver::class,
         \Fleetbase\FleetOps\Models\WorkOrder::class              => \Fleetbase\FleetOps\Observers\WorkOrderObserver::class,
+        \Fleetbase\FleetOps\Models\Issue::class                  => \Fleetbase\FleetOps\Observers\IssueObserver::class,
     ];
 
     /**
@@ -145,6 +146,13 @@ class FleetOpsServiceProvider extends CoreServiceProvider
         $this->registerMorphMap();
         $this->registerObservers();
         $this->registerCommands();
+
+        // What a driver's own token may do on the public API (core asks for every request
+        // signed with a person's token). Every FleetOps v1 action must be listed in
+        // RestrictDriverToken::RULES, or a driver's token is refused it.
+        if (class_exists(\Fleetbase\Http\Middleware\GatePersonalAccessToken::class)) {
+            \Fleetbase\Http\Middleware\GatePersonalAccessToken::register('fleetops.driver-token', [\Fleetbase\FleetOps\Http\Middleware\RestrictDriverToken::class, 'gate']);
+        }
         $this->scheduleCommands(function ($schedule) {
             $schedule->command('fleetops:dispatch-orders')->everyMinute()->withoutOverlapping()->storeOutputInDb();
             $schedule->command('fleetops:dispatch-adhoc')->everyMinute()->withoutOverlapping()->storeOutputInDb();

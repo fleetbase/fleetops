@@ -88,6 +88,10 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
             });
         });
 
+        // A driver's own token (the Navigator app) reaches only the actions listed in
+        // Http/Middleware/RestrictDriverToken::RULES, each with what it must meet (the
+        // driver's own order, vehicle, report…). A route added here is closed to drivers
+        // until it is listed there. API keys are not affected.
         $router->group(['prefix' => 'v1', 'middleware' => ['fleetbase.api', Fleetbase\FleetOps\Http\Middleware\TransformLocationMiddleware::class], 'namespace' => 'Api\v1'], function ($router) {
             // What the organization shows its drivers in the Navigator app.
             $router->get('navigator/settings', 'NavigatorController@getSettings');
@@ -95,6 +99,9 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
             // drivers routes
             $router->group(['prefix' => 'drivers', 'middleware' => []], function () use ($router) {
                 $router->post('register-device', 'DriverController@registerDevice');
+                // A driver deleting their own account (App Store 5.1.1(v)). Their own
+                // token only; registered before `{id}` so `me` is not taken for an id.
+                $router->delete('me', 'DriverAccountController@destroy');
                 // Changing a password requires proving the old one, which a general
                 // PUT can't express. Signing in and resetting one are above.
                 $router->post('{id}/change-password', 'DriverController@changePassword');
@@ -413,6 +420,10 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                 $router->get('{id}/trailers', 'TrailerController@vehicleTrailers');
                 // A vehicle's inspection history, for the driver app's vehicle screen.
                 $router->get('{id}/inspections', 'InspectionController@forVehicle')->middleware(Fleetbase\FleetOps\Http\Middleware\ForceJsonResponse::class);
+                // The vehicle's papers, when it is next due for service, and its logbook — for the driver app's vehicle screens.
+                $router->get('{id}/documents', 'VehicleDocumentController@index');
+                $router->get('{id}/maintenance-schedules', 'VehicleServiceController@index');
+                $router->get('{id}/activity', 'VehicleActivityController@index');
             });
             // trailer routes
             $router->group(['prefix' => 'trailers'], function () use ($router) {
@@ -716,6 +727,11 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                 $router->post('{id}/detach-device', $controller('detachDevice'));
                                 $router->post('{id}/attach-equipment', $controller('attachEquipment'));
                                 $router->post('{id}/detach-equipment', $controller('detachEquipment'));
+                                // The vehicle's papers: what the driver shows at the roadside.
+                                $router->get('{id}/documents', $controller('documents'));
+                                $router->post('{id}/documents', $controller('storeDocument'));
+                                $router->put('{id}/documents/{document}', $controller('updateDocument'));
+                                $router->delete('{id}/documents/{document}', $controller('deleteDocument'));
                                 $router->match(['get', 'post'], 'export', $controller('export'));
                                 $router->post('import', $controller('import'));
                             }

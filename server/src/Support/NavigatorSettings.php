@@ -18,6 +18,10 @@ class NavigatorSettings
         'showServiceRateToDrivers' => true,
         // Whether a driver may dispatch an order to themselves from the app. Off: orders are dispatched from the console only.
         'allowDriverDispatch'      => false,
+        // Whether a driver may close an issue they reported once it is resolved. Off: dispatch closes resolved issues.
+        'allowDriverCloseIssues'   => false,
+        // Whether a driver may reopen an issue they reported that was resolved or closed ("Still happening?").
+        'allowDriverReopenIssues'  => true,
     ];
 
     public static function get(string $companyUuid): array
@@ -59,6 +63,10 @@ class NavigatorSettings
             'show_service_rate'     => $settings['showServiceRateToDrivers'],
             // Whether the app offers a driver the dispatch step of an order that has not been dispatched.
             'allow_driver_dispatch' => $settings['allowDriverDispatch'],
+            // Whether the app offers "Close it" on a resolved issue the driver reported.
+            'allow_driver_close_issues'  => $settings['allowDriverCloseIssues'],
+            // Whether the app offers "Still happening? Reopen" on a resolved or closed issue.
+            'allow_driver_reopen_issues' => $settings['allowDriverReopenIssues'],
             // The organization's routing distance unit (Settings → Routing), so the app shows distances the way the console does.
             'distance_unit'         => static::distanceUnit($companyUuid),
         ];
@@ -78,6 +86,40 @@ class NavigatorSettings
             return (bool) static::get($companyUuid)['allowDriverDispatch'];
         } catch (\Throwable $e) {
             return false;
+        }
+    }
+
+    /**
+     * Whether the organization lets its drivers close their own resolved issues. Off unless
+     * it was turned on: an organization that never chose keeps closing for dispatch.
+     */
+    public static function allowsDriverCloseIssues(?string $companyUuid): bool
+    {
+        return static::flag($companyUuid, 'allowDriverCloseIssues');
+    }
+
+    /**
+     * Whether the organization lets its drivers reopen their own resolved or closed issues.
+     * On unless it was turned off: a driver saying a fault came back is worth hearing.
+     */
+    public static function allowsDriverReopenIssues(?string $companyUuid): bool
+    {
+        return static::flag($companyUuid, 'allowDriverReopenIssues');
+    }
+
+    /**
+     * One switch, at its default when it cannot be read.
+     */
+    protected static function flag(?string $companyUuid, string $key): bool
+    {
+        if (!$companyUuid) {
+            return (bool) static::DEFAULTS[$key];
+        }
+
+        try {
+            return (bool) static::get($companyUuid)[$key];
+        } catch (\Throwable $e) {
+            return (bool) static::DEFAULTS[$key];
         }
     }
 

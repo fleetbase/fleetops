@@ -24,6 +24,9 @@ class WorkOrderController extends Controller
 
         $input                 = $this->input($request);
         $input['company_uuid'] = session('company');
+        if ($request->exists('issue')) {
+            $input['meta'] = $this->withIssue((array) ($input['meta'] ?? []), $request->input('issue'));
+        }
 
         $workOrder = $this->createWorkOrder($input)->load(['target', 'assignee']);
 
@@ -40,7 +43,11 @@ class WorkOrderController extends Controller
             return response()->json(['error' => 'WorkOrder resource not found.'], 404);
         }
 
-        $workOrder->update($this->input($request));
+        $input = $this->input($request);
+        if ($request->exists('issue')) {
+            $input['meta'] = $this->withIssue((array) ($input['meta'] ?? $workOrder->meta ?? []), $request->input('issue'));
+        }
+        $workOrder->update($input);
 
         return $this->workOrderResource($workOrder->refresh()->load(['target', 'assignee']));
     }
@@ -154,6 +161,27 @@ class WorkOrderController extends Controller
         }
 
         return $input;
+    }
+
+    /**
+     * Records the issue the work order is for (its public id) where an
+     * inspection's work order keeps it, so the resource links back to it.
+     */
+    protected function withIssue(array $meta, $issueId): array
+    {
+        if (blank($issueId)) {
+            $meta['issue_uuid'] = null;
+
+            return $meta;
+        }
+
+        $issue = \Fleetbase\FleetOps\Models\Issue::where('company_uuid', session('company'))->where('public_id', $issueId)->first();
+        if (!$issue) {
+            throw new \Illuminate\Http\Exceptions\HttpResponseException(response()->json(['error' => 'Issue resource not found.'], 404));
+        }
+        $meta['issue_uuid'] = $issue->uuid;
+
+        return $meta;
     }
 
     protected function createWorkOrder(array $input): WorkOrder

@@ -91,6 +91,7 @@ export default buildRoutes(function () {
                     this.route('work-orders');
                     this.route('maintenance-history');
                     this.route('inspections');
+                    this.route('documents');
                     this.route('virtual', { path: '/:slug' });
                 });
                 this.route('edit', { path: '/edit/:public_id' });

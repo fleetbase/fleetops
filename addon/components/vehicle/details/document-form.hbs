@@ -1,0 +1,48 @@
+{{! The fields of one vehicle paper, for adding a paper or correcting one. @component is Vehicle::Details::Documents. }}
+<div class="grid grid-cols-1 md:grid-cols-2 gap-x-3">
+    <InputGroup @name={{t "vehicle-documents.field-type"}}>
+        <select class="form-select form-input w-full" {{on "change" (fn @component.setField "document_type")}}>
+            {{#each @component.types as |type|}}
+                <option value={{type.value}} selected={{eq type.value @component.draft.document_type}}>{{type.label}}</option>
+            {{/each}}
+        </select>
+    </InputGroup>
+    <InputGroup @name={{t "vehicle-documents.field-title"}} @helpText={{t "vehicle-documents.field-title-help"}}>
+        <Input class="form-input w-full" @value={{@component.draft.title}} placeholder={{t "vehicle-documents.field-title-placeholder"}} {{on "input" (fn @component.setField "title")}} />
+    </InputGroup>
+    <InputGroup @name={{t "vehicle-documents.field-number"}}>
+        <Input class="form-input w-full font-mono" @value={{@component.draft.number}} {{on "input" (fn @component.setField "number")}} />
+    </InputGroup>
+    <InputGroup @name={{t "vehicle-documents.field-issuer"}}>
+        <Input class="form-input w-full" @value={{@component.draft.issuer}} placeholder={{t "vehicle-documents.field-issuer-placeholder"}} {{on "input" (fn @component.setField "issuer")}} />
+    </InputGroup>
+    <InputGroup @name={{t "vehicle-documents.field-expires"}} @helpText={{t "vehicle-documents.field-expires-help"}}>
+        <Input @type="date" class="form-input w-full" @value={{@component.draft.expires_at}} {{on "input" (fn @component.setField "expires_at")}} />
+    </InputGroup>
+    <InputGroup @name={{t "vehicle-documents.field-holder"}}>
+        <Input class="form-input w-full" @value={{@component.draft.holder}} {{on "input" (fn @component.setField "holder")}} />
+    </InputGroup>
+    <div class="md:col-span-2">
+        <InputGroup @name={{t "vehicle-documents.field-notes"}}>
+            <Textarea class="form-input w-full" rows="2" @value={{@component.draft.notes}} {{on "input" (fn @component.setField "notes")}} />
+        </InputGroup>
+    </div>
+    {{#if (eq @component.editing "new")}}
+        <div class="md:col-span-2 mb-3">
+            <InputGroup @name={{t "vehicle-documents.field-file"}} @helpText={{t "vehicle-documents.field-file-help"}}>
+                <div class="flex items-center gap-2">
+                    <FileUpload @name="vehicle-paper" @for="vehicle-paper" @accept={{join "," @component.acceptedFileTypes}} @onFileAdded={{@component.pickFile}}>
+                        <a tabindex={{0}} class="btn btn-default btn-xs cursor-pointer">{{t "vehicle-documents.choose-file"}}</a>
+                    </FileUpload>
+                    {{#if @component.pickedFile}}
+                        <span class="truncate">{{@component.pickedFile.name}}</span>
+                    {{/if}}
+                </div>
+            </InputGroup>
+        </div>
+    {{/if}}
+</div>
+<div class="flex items-center gap-2">
+    <Button @size="xs" @type="primary" @icon="check" @text={{t "vehicle-documents.save"}} @onClick={{perform @component.save}} @isLoading={{@component.save.isRunning}} @disabled={{not @component.canSave}} />
+    <Button @size="xs" @text={{t "common.cancel"}} @onClick={{@component.stopEditing}} />
+</div>

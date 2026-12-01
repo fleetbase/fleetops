@@ -12,7 +12,7 @@ export default class NavigatorAppDisplaySettingsComponent extends Component {
     @service notifications;
     @service intl;
 
-    @tracked settings = { showServiceRateToDrivers: true, allowDriverDispatch: false };
+    @tracked settings = { showServiceRateToDrivers: true, allowDriverDispatch: false, allowDriverCloseIssues: false, allowDriverReopenIssues: true };
     @tracked loaded = false;
 
     constructor() {
@@ -36,6 +36,14 @@ export default class NavigatorAppDisplaySettingsComponent extends Component {
 
     @action toggleDriverDispatch(allowDriverDispatch) {
         this.settings = { ...this.settings, allowDriverDispatch };
+    }
+
+    @action toggleDriverCloseIssues(allowDriverCloseIssues) {
+        this.settings = { ...this.settings, allowDriverCloseIssues };
+    }
+
+    @action toggleDriverReopenIssues(allowDriverReopenIssues) {
+        this.settings = { ...this.settings, allowDriverReopenIssues };
     }
 
     @task *save() {

@@ -7,6 +7,7 @@ use Fleetbase\FleetOps\Http\Resources\v1\ManifestStop as ManifestStopResource;
 use Fleetbase\FleetOps\Models\Driver;
 use Fleetbase\FleetOps\Models\Manifest;
 use Fleetbase\FleetOps\Models\ManifestStop;
+use Fleetbase\FleetOps\Support\DriverToken;
 use Fleetbase\FleetOps\Support\Utils;
 use Fleetbase\FleetOps\Tracking\ManifestRouteService;
 use Fleetbase\Http\Controllers\Controller;
@@ -236,7 +237,7 @@ class ManifestController extends Controller
         $driver = static::scopedToCompany(static::matchingIdentifier(Driver::query(), $id))->first();
 
         // A driver's own token reads that driver's routes and no one else's.
-        if ($driver && session('is_sanctum_token') && $driver->user_uuid !== session('user')) {
+        if ($driver && DriverToken::isPersonToken() && $driver->user_uuid !== session('user')) {
             return null;
         }
 
@@ -285,11 +286,11 @@ class ManifestController extends Controller
      */
     protected static function scopedToCaller(Builder $query): Builder
     {
-        if (!session('is_sanctum_token')) {
+        if (!DriverToken::isPersonToken()) {
             return $query;
         }
 
-        $driverUuid = Driver::where('user_uuid', session('user'))->where('company_uuid', session('company'))->value('uuid');
+        $driverUuid = DriverToken::driver()?->uuid;
         if (!$driverUuid) {
             return $query->whereRaw('1 = 0');
         }

@@ -30,6 +30,9 @@ class CreateIssueRequest extends FleetbaseRequest
             'priority'     => ['nullable'],
             'tags'         => ['nullable', 'array'],
             'tags.*'       => ['string'],
+            // Photos of what happened, base64 (bare or as a data URI); filed on the issue.
+            'photos'       => ['nullable', 'array', 'max:5'],
+            'photos.*'     => ['string'],
         ];
     }
 }

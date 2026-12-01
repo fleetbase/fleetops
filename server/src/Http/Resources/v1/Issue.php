@@ -40,6 +40,8 @@ class Issue extends FleetbaseResource
             'order_id'                    => $this->when(Http::isPublicRequest(), fn () => data_get($this->linkedOrder(), 'public_id')),
             'order_tracking_number'       => $this->when(Http::isPublicRequest(), fn () => data_get($this->linkedOrder(), 'trackingNumber.tracking_number')),
             'files'                       => $this->whenLoaded('files', fn () => File::collection($this->files)),
+            // The newest note or status change, for the driver's list (Api\v1\IssueController).
+            'latest_update'               => $this->when(Http::isPublicRequest() && $this->resource->relationLoaded('latestUpdate'), fn () => $this->resource->getRelation('latestUpdate')),
             'driver_name'                 => $this->driver_name,
             'vehicle_name'                => $this->vehicle_name,
             'vehicle_id'                  => $this->vehicle_id,

@@ -78,7 +78,9 @@ class WaypointCompleted extends Notification implements ShouldQueue, SendsToPush
         $this->activity    = $activity;
         $this->title       = 'Order ' . $this->waypoint->trackingNumber->tracking_number . ' ' . strtolower($activity->details);
         $this->message     = $activity->details;
-        $this->data        = ['id' => $this->waypoint->public_id, 'type' => 'waypoint_completed'];
+        // The stop's order, so a driver's app can open it from the push (the id is the waypoint's).
+        $order             = Order::where('payload_uuid', $this->waypoint->payload_uuid)->first();
+        $this->data        = array_filter(['id' => $this->waypoint->public_id, 'type' => 'waypoint_completed', 'order' => $order?->public_id]);
     }
 
     /**
