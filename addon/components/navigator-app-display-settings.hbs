@@ -137,6 +137,16 @@
         <InputGroup>
             <div class="flex items-center">
                 <Toggle
+                    @isToggled={{this.settings.allowDriverReorder}}
+                    @onToggle={{this.toggleDriverReorder}}
+                    @label={{t "navigator-app-display-settings.allow-driver-reorder"}}
+                    @helpText={{t "navigator-app-display-settings.allow-driver-reorder-help-text"}}
+                />
+            </div>
+        </InputGroup>
+        <InputGroup>
+            <div class="flex items-center">
+                <Toggle
                     @isToggled={{this.settings.driverRouteChangesNeedApproval}}
                     @onToggle={{this.toggleDriverRouteChangesNeedApproval}}
                     @label={{t "navigator-app-display-settings.driver-route-changes-need-approval"}}

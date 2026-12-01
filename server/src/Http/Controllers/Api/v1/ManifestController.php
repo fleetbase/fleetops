@@ -10,6 +10,7 @@ use Fleetbase\FleetOps\Models\ManifestStop;
 use Fleetbase\FleetOps\Support\DriverToken;
 use Fleetbase\FleetOps\Support\Manifests\ManifestBuilder;
 use Fleetbase\FleetOps\Support\Manifests\ManifestEvents;
+use Fleetbase\FleetOps\Support\Manifests\ManifestPins;
 use Fleetbase\FleetOps\Support\Manifests\ManifestSequencer;
 use Fleetbase\FleetOps\Support\Manifests\ManifestStopSync;
 use Fleetbase\FleetOps\Support\NavigatorSettings;
@@ -153,12 +154,56 @@ class ManifestController extends Controller
      * (ManifestStopSync): when the order's next step there completes it and needs
      * nothing captured, it is run; when the order needs proof, an inspection or an
      * earlier step, the answer is 409 with `code` and the reason, and nothing changes.
+     *
+     * `locked` (bool) pins or unpins the stop (ManifestPins), and the answer is then the
+     * manifest, as GET manifests/{id}, with the new order, arrival estimates and revision:
+     *
+     *   A driver's own token: "Do this one next". Only a waypoint still to do; pinning moves
+     *   it to right after the one they are at and locks it there (one pin at a time: a new
+     *   pin replaces the old); unpinning leaves it where it is. Optional `revision` (409
+     *   `revision_changed` when the route changed since). Refused with a `code`:
+     *   403 reorder_not_allowed, 403 locked_by_dispatch, 422 stop_not_pending,
+     *   422 precedence (with `must_come_first: {id, role, name}`). 202 `{pending: true}`
+     *   when the organisation holds drivers' route changes for dispatch.
+     *   Dispatch (an API key): locks or unlocks any stop where it stands.
      */
     public function updateStop(Request $request, string $id)
     {
         $stop = static::findStop($id);
         if (!$stop) {
             return response()->apiError('Manifest stop resource not found.', 404);
+        }
+
+        if ($request->has('locked')) {
+            $locked = filter_var($request->input('locked'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            if ($locked === null) {
+                return response()->apiError('locked must be true or false.', 422, ['code' => 'invalid_locked']);
+            }
+            $manifest = Manifest::where('uuid', $stop->manifest_uuid)->first();
+            $pins     = ManifestPins::make();
+
+            if (ManifestEvents::requestSource() !== ManifestEvents::SOURCE_DRIVER) {
+                $pins->dispatchSetLocked($manifest, $stop, $locked);
+
+                return $this->show($manifest->public_id);
+            }
+
+            $revision = is_numeric($request->input('revision')) ? (int) $request->input('revision') : null;
+            try {
+                $result = $pins->driverSetLocked($manifest, $stop, $locked, $revision);
+            } catch (\Throwable $e) {
+                Log::warning('Manifest stop could not be pinned.', ['stop' => $stop->public_id, 'error' => $e->getMessage()]);
+
+                return response()->apiError('The waypoint could not be pinned. Your route is unchanged.', 500, ['code' => 'pin_failed']);
+            }
+
+            return match ($result[0]) {
+                'refused' => $result[1] === 409
+                    ? response()->json(['error' => $result[3], 'code' => $result[2], ...$result[4]], 409)
+                    : response()->apiError($result[3], $result[1], ['code' => $result[2], ...$result[4]]),
+                'pending' => response()->json($result[1], 202),
+                default   => $this->show($manifest->public_id),
+            };
         }
 
         $status = $request->input('status');
@@ -176,7 +221,9 @@ class ManifestController extends Controller
         }
 
         if ($request->filled('meta')) {
-            $stop->update(['meta' => $request->input('meta')]);
+            // Who locked the stop is not the caller's to rewrite: a driver could otherwise lift dispatch's lock.
+            $kept = array_intersect_key((array) ($stop->meta ?? []), ['locked_by' => true, 'locked_at' => true]);
+            $stop->update(['meta' => array_merge((array) $request->input('meta'), $kept)]);
         }
 
         $stop->refresh();
@@ -254,6 +301,8 @@ class ManifestController extends Controller
      *       taken away); the answer carries the current revision. Read it again.
      *   422 with a `code`: unknown_stop, duplicate_stop, stops_mismatch, arrived_moved,
      *       locked_moved, precedence.
+     *   403 `reorder_not_allowed`: a driver's `manual` sequence when the organisation turned
+     *       allowDriverReorder off (`optimise_not_allowed` likewise for allowDriverOptimise).
      *   202 `{pending: true}`: the organisation holds drivers' route changes for dispatch
      *       to approve; the proposal is stored and the route is unchanged.
      *
@@ -281,6 +330,9 @@ class ManifestController extends Controller
         }
         if ($source === ManifestSequencer::SOURCE_OPTIMISE && ($refusal = static::driverMayNotOptimise($manifest))) {
             return $refusal;
+        }
+        if ($source === ManifestSequencer::SOURCE_MANUAL && DriverToken::isPersonToken() && !NavigatorSettings::allowsDriverReorder($manifest->company_uuid)) {
+            return response()->apiError('Your organisation plans the order of your route; changing it from the app is turned off.', 403, ['code' => 'reorder_not_allowed']);
         }
 
         if ((int) $request->input('revision') !== (int) $manifest->revision) {

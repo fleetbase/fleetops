@@ -4,6 +4,7 @@ namespace Fleetbase\FleetOps\Http\Controllers\Internal\v1;
 
 use Fleetbase\FleetOps\Models\Manifest;
 use Fleetbase\FleetOps\Models\ManifestStop;
+use Fleetbase\FleetOps\Support\Manifests\ManifestPins;
 use Fleetbase\FleetOps\Traits\AuthorizesMethods;
 use Fleetbase\Http\Controllers\Controller;
 use Illuminate\Database\Eloquent\Builder;
@@ -123,7 +124,7 @@ class ManifestController extends Controller
     }
 
     /**
-     * Update a manifest stop (status, sequence, notes).
+     * Update a manifest stop (status, sequence, notes, locked).
      * Used by the dispatcher for manual reordering and by the Navigator app
      * for arrived/completed/skipped status transitions.
      *
@@ -144,8 +145,16 @@ class ManifestController extends Controller
                 'skipped'   => $stop->markSkipped(),
                 default     => $stop->update($data),
             };
-        } else {
+        } elseif ($data) {
             $stop->update($data);
+        }
+
+        // Dispatch locks any stop where it stands (`meta.locked_by: dispatch`); a driver can neither move nor unlock it.
+        if ($request->has('locked')) {
+            $manifest = Manifest::where('uuid', $stop->manifest_uuid)->first();
+            if ($manifest) {
+                ManifestPins::make()->dispatchSetLocked($manifest, $stop->fresh(), $request->boolean('locked'));
+            }
         }
 
         return response()->json(['stop' => $stop->fresh(['place', 'order.trackingNumber'])]);

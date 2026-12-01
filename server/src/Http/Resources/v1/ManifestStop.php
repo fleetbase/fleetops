@@ -45,6 +45,8 @@ class ManifestStop extends FleetbaseResource
             'role'                 => $this->role ?? ($role['type'] ?? null),
             // Pinned in place: an optimiser leaves it where it is.
             'locked'               => (bool) $this->locked,
+            // Who locked it: `driver` ("Do this one next", the driver may unpin it) or `dispatch` (they may not).
+            'locked_by'            => \Fleetbase\FleetOps\Support\Manifests\ManifestPins::lockedBy($this->resource),
             // Who put it on the route: driver, dispatch, orchestrator, system.
             'added_by'             => $this->added_by,
             // What to call a stop that has no order.

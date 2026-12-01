@@ -41,6 +41,8 @@ class NavigatorSettings
         'hoursOfServiceRules'           => 'eu',
         // Route optimisation. Whether a driver may optimise the order of their own route from the app (today's only).
         'allowDriverOptimise'           => true,
+        // Whether a driver may drag their waypoints into a new order, and pin one as "do this one next" (today's only).
+        'allowDriverReorder'            => true,
         // Whether a driver's change to their route waits for dispatch to approve it. Off: it applies at once.
         'driverRouteChangesNeedApproval' => false,
     ];
@@ -124,6 +126,8 @@ class NavigatorSettings
             'hours_rules'           => $settings['hoursOfServiceRules'] === 'off' ? null : $settings['hoursOfServiceRules'],
             // Whether the app offers "Optimise my route", and whether a route change the driver makes waits for dispatch.
             'allow_driver_optimise'              => $settings['allowDriverOptimise'],
+            // Whether the app offers dragging waypoints into a new order and "Do this one next".
+            'allow_driver_reorder'               => $settings['allowDriverReorder'],
             'driver_route_changes_need_approval' => $settings['driverRouteChangesNeedApproval'],
         ];
     }
@@ -148,6 +152,12 @@ class NavigatorSettings
     public static function allowsDriverOptimise(?string $companyUuid): bool
     {
         return static::flag($companyUuid, 'allowDriverOptimise');
+    }
+
+    /** Whether a driver may reorder their own route by hand and pin a waypoint. On unless turned off. */
+    public static function allowsDriverReorder(?string $companyUuid): bool
+    {
+        return static::flag($companyUuid, 'allowDriverReorder');
     }
 
     /** Whether a driver's route change is held for dispatch to approve. Off unless turned on. */

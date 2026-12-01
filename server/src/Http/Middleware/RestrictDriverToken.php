@@ -68,6 +68,7 @@ class RestrictDriverToken
  *   cash-handover     the `{id}` cash hand-over is the caller's
      *   delivery-attempt  the `{id}` failed delivery attempt is the caller's
      *   manifest-today    the `{id}` manifest is the caller's, and is today's (or an earlier day's still open), not a later day's
+     *   manifest-stop     the `{id}` stop is on the caller's manifest; pinning or unpinning it (`locked`) only on today's
      *   driver-fields     a driver changes only their own profile fields
      *   body-driver       a `driver` sent is the caller
      *   body-vehicle      a `vehicle` sent is the caller's vehicle
@@ -188,7 +189,7 @@ class RestrictDriverToken
         // Re-sequencing (optimise, its preview, applying a sequence): the driver's own route, today's only.
         'ManifestController@optimize'   => 'manifest-today',
         'ManifestController@sequence'   => 'manifest-today',
-        'ManifestController@updateStop' => 'allow',
+        'ManifestController@updateStop' => 'manifest-stop',
 
         // Reports the driver files.
         'IssueController@create'       => ['body-driver', 'body-order'],
@@ -475,6 +476,24 @@ class RestrictDriverToken
                 $day = $manifest->scheduled_date?->toDateString();
                 if ($day && $day > \Fleetbase\FleetOps\Support\Manifests\ManifestBuilder::today($driver)) {
                     return response()->apiError('A driver can change the order of today\'s route only. Dispatch plans later days.', 403, ['code' => 'manifest_not_today']);
+                }
+
+                return null;
+
+            case 'manifest-stop':
+                $stop = $this->find(\Fleetbase\FleetOps\Models\ManifestStop::class, $id);
+                $stopManifest = $stop ? \Fleetbase\FleetOps\Models\Manifest::where('uuid', $stop->manifest_uuid)->first() : null;
+                if (!$stop || !$stopManifest) {
+                    return static::notFound('Manifest stop');
+                }
+                if ($stopManifest->driver_uuid !== $driver->uuid) {
+                    return static::refuse('This waypoint is not on your route.');
+                }
+                if ($request->has('locked')) {
+                    $day = $stopManifest->scheduled_date?->toDateString();
+                    if ($day && $day > \Fleetbase\FleetOps\Support\Manifests\ManifestBuilder::today($driver)) {
+                        return response()->apiError('A driver can pin waypoints on today\'s route only. Dispatch plans later days.', 403, ['code' => 'manifest_not_today']);
+                    }
                 }
 
                 return null;
