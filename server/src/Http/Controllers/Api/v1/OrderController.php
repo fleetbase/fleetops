@@ -2375,19 +2375,21 @@ class OrderController extends Controller
             return $this->apiError('Order resource not found.', 404);
         }
 
-        // Define settings as array
-        $entityEditingSettings = [];
+        /*
+         * The console saves `{ is_editable, editable_entity_fields }` keyed by the
+         * order config's public id or uuid; this used to look up the uuid only and
+         * hand the raw entry back, so the app (which reads `fields`) saw nothing
+         * editable. One reader decides for this endpoint and for the driver gate.
+         */
+        $fields = \Fleetbase\FleetOps\Http\Middleware\RestrictDriverToken::editableEntityFields($order);
+        $config = $order->order_config_uuid ? OrderConfig::where('uuid', $order->order_config_uuid)->first(['name']) : null;
 
-        // get the order config id
-        $orderConfigId = data_get($order, 'order_config_uuid');
-
-        // Get entity editing settings
-        $savedEntityEditingSettings = $this->entityEditingSettings();
-        if ($orderConfigId && $savedEntityEditingSettings) {
-            $entityEditingSettings = data_get($savedEntityEditingSettings, $orderConfigId, []);
-        }
-
-        return $this->jsonResponse($entityEditingSettings);
+        return $this->jsonResponse([
+            'is_editable'            => count($fields) > 0,
+            'fields'                 => $fields,
+            'editable_entity_fields' => $fields,
+            'config_name'            => $config?->name,
+        ]);
     }
 
     /**
