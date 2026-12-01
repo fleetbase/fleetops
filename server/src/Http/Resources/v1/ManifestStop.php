@@ -64,6 +64,8 @@ class ManifestStop extends FleetbaseResource
             'notes'                => $role['notes'] ?? null,
             'pod_required'         => $role['pod_required'] ?? null,
             'pod_method'           => $role['pod_method'] ?? null,
+            // The waypoint's own contact (name, phone), when dispatch named someone on it.
+            'customer'             => $role['customer'] ?? null,
             // Free-form notes the app writes when a stop is skipped or changed.
             'meta'                 => $this->meta,
             'place'                => new Place($this->whenLoaded('place')),

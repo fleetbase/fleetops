@@ -1,0 +1,68 @@
+<div class="routes-board" {{did-update this.didChangeDate @date}} {{did-update this.didChangeSelection @manifestId}} {{did-update this.didLoadMap @map}} ...attributes>
+    <Overlay class="routes-board-list" @position="left" @isOpen={{true}} @noBackdrop={{true}} @fullHeight={{true}} @width="380px">
+        <Overlay::Header @title={{t "routes-board.title"}} @hideStatusDot={{true}}>
+            <:actions>
+                {{#if this.load.isRunning}}
+                    <Spinner class="mr-2" />
+                {{/if}}
+                <Button @size="xs" @icon="rotate" @helpText={{t "routes-board.refresh"}} @onClick={{perform this.load}} />
+            </:actions>
+        </Overlay::Header>
+        <Overlay::Body @wrapperClass="px-3 py-3">
+            <div class="flex items-center gap-2 mb-3">
+                <Button @size="xs" @icon="chevron-left" @helpText={{t "routes-board.previous-day"}} @onClick={{fn this.shiftDate -1}} />
+                <input type="date" class="form-input form-input-sm flex-1" value={{this.date}} {{on "change" this.setDate}} aria-label={{t "routes-board.date"}} />
+                <Button @size="xs" @icon="chevron-right" @helpText={{t "routes-board.next-day"}} @onClick={{fn this.shiftDate 1}} />
+            </div>
+
+            {{#if this.pendingProposals}}
+                <div class="mb-3 px-3 py-2 rounded-md bg-yellow-100 text-yellow-900 dark:bg-yellow-900 dark:text-yellow-100 text-xs flex items-center gap-2">
+                    <FaIcon @icon="hand" />
+                    <span>{{t "routes-board.pending-total" count=this.pendingProposals}}</span>
+                </div>
+            {{/if}}
+
+            {{#if this.rows.length}}
+                <div class="space-y-2">
+                    {{#each this.rows as |row|}}
+                        <a
+                            href="javascript:;"
+                            class="block rounded-lg border px-3 py-2.5 {{if row.isSelected 'border-blue-500 bg-blue-50 dark:bg-gray-800' 'border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800'}}"
+                            {{on "click" (fn this.select row)}}
+                        >
+                            <div class="flex items-center gap-2">
+                                <span class="inline-block w-3 h-3 rounded-full flex-shrink-0" style={{html-safe row.colorStyle}}></span>
+                                <span class="font-semibold text-sm truncate flex-1 dark:text-gray-100">{{or row.driver.name (t "routes-board.no-driver")}}</span>
+                                {{#if row.pending_proposals}}
+                                    <Badge @status="warning" @hideStatusDot={{true}}>{{t "routes-board.pending" count=row.pending_proposals}}</Badge>
+                                {{/if}}
+                                <Badge @status={{row.status}} />
+                            </div>
+                            <div class="mt-1 text-xs text-gray-500 dark:text-gray-400 flex flex-wrap gap-x-2">
+                                {{#if row.vehicle}}
+                                    <span>{{or row.vehicle.name row.vehicle.plate_number}}</span>
+                                {{/if}}
+                                <span>{{t "routes-board.done-of" done=row.done total=row.total}}</span>
+                                {{#if row.finish_at}}
+                                    <span>{{t "routes-board.finish" time=(format-date-fns row.finish_at "HH:mm")}}</span>
+                                {{/if}}
+                                <span class="font-mono">{{row.id}}</span>
+                            </div>
+                            <div class="mt-2 h-1.5 rounded-full bg-gray-200 dark:bg-gray-700 overflow-hidden">
+                                <div class="h-full rounded-full" style={{html-safe row.progressStyle}}></div>
+                            </div>
+                        </a>
+                    {{/each}}
+                </div>
+            {{else if this.loaded}}
+                <div class="text-sm text-gray-500 dark:text-gray-400 py-6 text-center">{{t "routes-board.empty"}}</div>
+            {{/if}}
+        </Overlay::Body>
+    </Overlay>
+
+    {{#if @manifestId}}
+        <Overlay class="routes-board-panel" @position="right" @isOpen={{true}} @noBackdrop={{true}} @fullHeight={{true}} @width="560px">
+            <ManifestPanel @manifestId={{@manifestId}} @liveTick={{this.liveTick}} @onClose={{this.closePanel}} @onChanged={{this.panelChanged}} />
+        </Overlay>
+    {{/if}}
+</div>

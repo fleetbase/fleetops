@@ -108,6 +108,7 @@ class OrderWaypointRequestController extends Controller
         try {
             NotificationRegistry::notify(DriverWaypointRequested::class, $order, [
                 'request_id' => $event->uuid,
+                'manifest_id' => $manifest->public_id,
                 'driver'     => $driver?->name ?? $driver?->public_id,
                 'address'    => $place->address ?: $place->name,
                 'note'       => $note,

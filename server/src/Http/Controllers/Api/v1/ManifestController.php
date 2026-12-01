@@ -569,6 +569,70 @@ class ManifestController extends Controller
         return $this->show($manifest->public_id);
     }
 
+    /**
+     * DELETE /v1/manifests/{id}/proposals/{proposal} — take back a route change waiting for
+     * dispatch (an organisation with driverRouteChangesNeedApproval holds a driver's pin or new
+     * order of waypoints as a `proposed` event; `pending_proposals` on the manifest's read lists
+     * them by id). Nothing about the route changes: the proposal is marked withdrawn, leaves
+     * dispatch's queue, and the manifest is answered as it is now.
+     *
+     * 404 no such proposal on this route; 409 `proposal_decided` when dispatch already decided it;
+     * 403 `not_your_proposal` for a driver withdrawing someone else's.
+     */
+    public function withdrawProposal(string $id, string $proposal)
+    {
+        $manifest = static::findManifest($id);
+        if (!$manifest) {
+            return response()->apiError('Manifest resource not found.', 404);
+        }
+
+        $event = \Fleetbase\FleetOps\Models\ManifestEvent::where('manifest_uuid', $manifest->uuid)
+            ->where('type', 'proposed')
+            ->where('uuid', $proposal)
+            ->first();
+        if (!$event) {
+            return response()->apiError('Route change not found.', 404, ['code' => 'proposal_not_found']);
+        }
+
+        $meta   = (array) ($event->meta ?? []);
+        $status = $meta['status'] ?? null;
+        if ($status !== 'pending') {
+            return response()->apiError('Dispatch has already answered this change.', 409, ['code' => 'proposal_decided', 'status' => $status]);
+        }
+        if (DriverToken::isPersonToken()) {
+            $driverUuid = DriverToken::driver()?->uuid;
+            if ($event->driver_uuid && $event->driver_uuid !== $driverUuid) {
+                return response()->apiError('Only the driver who asked can withdraw this change.', 403, ['code' => 'not_your_proposal']);
+            }
+        }
+
+        $meta = array_merge($meta, array_filter([
+            'status'       => 'withdrawn',
+            'decided_at'   => now()->toISOString(),
+            'withdrawn_by' => ManifestEvents::requestSource(),
+            'decided_by'   => session('user') ?: null,
+        ], fn ($value) => $value !== null));
+        \Fleetbase\FleetOps\Models\ManifestEvent::where('uuid', $event->uuid)->update(['meta' => json_encode($meta)]);
+
+        // The manifest names the proposal it is holding; that is cleared too.
+        $manifestMeta = (array) ($manifest->meta ?? []);
+        if (data_get($manifestMeta, 'pending_proposal.event') === $event->uuid) {
+            unset($manifestMeta['pending_proposal']);
+            Manifest::withoutEvents(fn () => Manifest::where('uuid', $manifest->uuid)->update(['meta' => $manifestMeta ? json_encode($manifestMeta) : null]));
+        }
+
+        // Dispatch's open views drop it from the queue (manifest.changed, route optimisation phase 4).
+        if (class_exists(\Fleetbase\FleetOps\Support\Manifests\ManifestBroadcasts::class) && method_exists(\Fleetbase\FleetOps\Support\Manifests\ManifestBroadcasts::class, 'reason')) {
+            try {
+                \Fleetbase\FleetOps\Support\Manifests\ManifestBroadcasts::reason($manifest, 'proposal_withdrawn', ManifestEvents::requestSource());
+            } catch (\Throwable $e) {
+                Log::warning('A withdrawn route change could not be broadcast.', ['manifest' => $manifest->public_id, 'error' => $e->getMessage()]);
+            }
+        }
+
+        return $this->show($manifest->public_id);
+    }
+
     /** A driver whose organisation turned driver optimising off is refused, with a code. */
     protected static function driverMayNotOptimise(Manifest $manifest)
     {

@@ -1071,9 +1071,13 @@ class ManifestSequencer
      * [stops in the new order (all of them), null] or [null, [code, message]].
      *
      * @param string[] $stopIds public ids (or uuids); completed and skipped ones may be left out
+     * @param array{dispatch?: bool, allow_arrived?: bool} $options dispatch may move locked stops; the stop
+     *                                                              the driver is at moves only with allow_arrived
      */
-    public function validate(Manifest $manifest, array $stopIds): array
+    public function validate(Manifest $manifest, array $stopIds, array $options = []): array
     {
+        $dispatch     = (bool) ($options['dispatch'] ?? false);
+        $allowArrived = $dispatch && (bool) ($options['allow_arrived'] ?? false);
         $all     = ManifestStop::where('manifest_uuid', $manifest->uuid)->orderBy('sequence')->orderBy('created_at')->with(['place', 'order'])->get()->all();
         $byId    = [];
         foreach ($all as $stop) {
@@ -1107,15 +1111,21 @@ class ManifestSequencer
         // The stop the driver is at comes first of what is left; a locked stop keeps its place among the rest.
         $arrived     = array_values(array_filter($current, fn ($stop) => $stop->status === 'arrived'));
         $currentRest = array_values(array_filter($current, fn ($stop) => $stop->status !== 'arrived'));
-        foreach ($arrived as $index => $stop) {
-            if ($given[$index]->uuid !== $stop->uuid) {
-                return [null, ['arrived_moved', 'Waypoint ' . $stop->public_id . ' cannot move: you are at it.']];
+        if (!$allowArrived) {
+            foreach ($arrived as $index => $stop) {
+                if ($given[$index]->uuid !== $stop->uuid) {
+                    return [null, ['arrived_moved', $dispatch
+                        ? 'Waypoint ' . $stop->public_id . ' cannot move: the driver is at it. Move it anyway to change that.'
+                        : 'Waypoint ' . $stop->public_id . ' cannot move: you are at it.']];
+                }
             }
         }
-        $givenRest = array_slice($given, count($arrived));
-        foreach ($currentRest as $index => $stop) {
-            if ($stop->locked && $givenRest[$index]->uuid !== $stop->uuid) {
-                return [null, ['locked_moved', 'Waypoint ' . $stop->public_id . ' cannot move: it is locked in place.']];
+        if (!$dispatch) {
+            $givenRest = array_slice($given, count($arrived));
+            foreach ($currentRest as $index => $stop) {
+                if ($stop->locked && $givenRest[$index]->uuid !== $stop->uuid) {
+                    return [null, ['locked_moved', 'Waypoint ' . $stop->public_id . ' cannot move: it is locked in place.']];
+                }
             }
         }
 

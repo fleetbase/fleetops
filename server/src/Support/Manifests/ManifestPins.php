@@ -194,7 +194,7 @@ class ManifestPins
     }
 
     /** Lock a stop for `$by`, or unlock it (null). Who and when go on the stop's meta. */
-    protected function writeLock(ManifestStop $stop, ?string $by): void
+    public function writeLock(ManifestStop $stop, ?string $by): void
     {
         $meta = (array) ($stop->meta ?? []);
         if ($by) {

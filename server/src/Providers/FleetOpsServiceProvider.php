@@ -280,6 +280,7 @@ class FleetOpsServiceProvider extends CoreServiceProvider
             \Fleetbase\FleetOps\Notifications\OrderUnassigned::class,
             \Fleetbase\FleetOps\Notifications\DriverHoursLimitReached::class,
             \Fleetbase\FleetOps\Notifications\DriverWaypointRequested::class,
+            \Fleetbase\FleetOps\Notifications\DriverChangedRoute::class,
         ]);
 
         // Register Notifiables

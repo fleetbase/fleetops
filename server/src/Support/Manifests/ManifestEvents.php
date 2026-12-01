@@ -38,7 +38,7 @@ class ManifestEvents
         try {
             [$userUuid, $driverUuid] = static::actor();
 
-            return ManifestEvent::create([
+            $event = ManifestEvent::create([
                 'company_uuid'       => $manifest->company_uuid,
                 'manifest_uuid'      => $manifest->uuid,
                 'manifest_stop_uuid' => $stop?->uuid,
@@ -54,6 +54,11 @@ class ManifestEvents
                 'meta'               => $extra['meta'] ?? null,
                 'created_at'         => now(),
             ]);
+
+            // Collected for the one `manifest.changed` the request sends (ManifestBroadcasts).
+            ManifestBroadcasts::noted($manifest, $event);
+
+            return $event;
         } catch (\Throwable $e) {
             Log::warning('Manifest event not recorded', ['manifest' => $manifest->public_id, 'type' => $type, 'error' => $e->getMessage()]);
 

@@ -50,12 +50,18 @@ class DriverWaypointRequested extends Notification implements ShouldQueue
     {
         return [
             'event'      => 'order.waypoint_requested',
+            'subject'    => 'Driver asked to add a waypoint',
             'order_id'   => $this->order->public_id,
             'order_uuid' => $this->order->uuid,
             'request_id' => $this->context['request_id'] ?? null,
             'address'    => $this->context['address'] ?? null,
             'note'       => $this->context['note'] ?? null,
             'message'    => $this->sentence(),
+            // The approval is on the route's panel (Operations › Routes).
+            'manifest_id' => $this->context['manifest_id'] ?? null,
+            'route'       => 'console.fleet-ops.operations.routes.index',
+            'query'       => array_filter(['manifest' => $this->context['manifest_id'] ?? null]),
+            'url'         => !empty($this->context['manifest_id']) ? \Fleetbase\Support\Utils::consoleUrl('fleet-ops/operations/routes', ['manifest' => $this->context['manifest_id']]) : null,
         ];
     }
 

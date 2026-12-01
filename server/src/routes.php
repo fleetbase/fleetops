@@ -362,6 +362,8 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                 $router->post('{id}/sequence', 'ManifestController@sequence');
                 // A stop of no order: fuel, a break, the depot, another place.
                 $router->post('{id}/stops', 'ManifestController@addStop');
+                // The driver takes back a route change still waiting for dispatch.
+                $router->delete('{id}/proposals/{proposal}', 'ManifestController@withdrawProposal');
             });
             $router->group(['prefix' => 'manifest-stops'], function () use ($router) {
                 $router->patch('{id}', 'ManifestController@updateStop');
@@ -1118,6 +1120,16 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                 $router->group(
                                     ['prefix' => 'manifests'],
                                     function ($router) {
+                                        // Route optimisation phase 4: dispatch sees, approves and overrides (ManifestDispatchController).
+                                        $router->get('day', 'ManifestDispatchController@day');
+                                        $router->get('{id}/plan', 'ManifestDispatchController@plan');
+                                        $router->get('{id}/events', 'ManifestDispatchController@events');
+                                        $router->get('{id}/proposals', 'ManifestDispatchController@manifestProposals');
+                                        $router->post('{id}/sequence', 'ManifestDispatchController@sequence');
+                                        $router->post('{id}/optimize', 'ManifestDispatchController@optimize');
+                                        $router->post('{id}/stops', 'ManifestDispatchController@addStop');
+                                        $router->delete('{id}/stops/{stop}', 'ManifestDispatchController@removeStop');
+                                        $router->post('{id}/stops/{stop}/lock', 'ManifestDispatchController@lockStop');
                                         $router->get('/', 'ManifestController@index');
                                         $router->get('{id}', 'ManifestController@show');
                                         $router->post('{id}/cancel', 'ManifestController@cancel');
@@ -1129,6 +1141,20 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                     function ($router) {
                                         $router->get('{id}', 'ManifestController@showStop');
                                         $router->patch('{id}', 'ManifestController@updateStop');
+                                    }
+                                );
+                                $router->group(
+                                    ['prefix' => 'manifest-proposals'],
+                                    function ($router) {
+                                        $router->get('/', 'ManifestDispatchController@proposals');
+                                        $router->post('{id}/approve', 'ManifestDispatchController@approve');
+                                        $router->post('{id}/decline', 'ManifestDispatchController@decline');
+                                    }
+                                );
+                                $router->group(
+                                    ['prefix' => 'manifest-events'],
+                                    function ($router) {
+                                        $router->post('{id}/revert', 'ManifestDispatchController@revert');
                                     }
                                 );
                             }

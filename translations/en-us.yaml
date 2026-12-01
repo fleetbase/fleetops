@@ -75,6 +75,7 @@ menu:
     order-config: Order Config
     cash: Cash
     delivery-attempts: Delivery attempts
+    routes: Routes
     resources: Resources
     drivers: Drivers
     vehicles: Vehicles
@@ -4790,3 +4791,105 @@ driver-pay-settings:
     weekday-5: Friday
     weekday-6: Saturday
     weekday-7: Sunday
+routes-board:
+    title: Routes
+    refresh: Refresh
+    date: Day
+    previous-day: Previous day
+    next-day: Next day
+    no-driver: No driver
+    done-of: '{done} of {total} done'
+    finish: Finish {time}
+    pending: '{count, plural, one {# to approve} other {# to approve}}'
+    pending-total: '{count, plural, one {# driver change waits for approval} other {# driver changes wait for approval}}'
+    empty: No routes on this day.
+manifest-panel:
+    title: Route
+    close: Close
+    revision: Revision {revision}
+    failed: The change could not be saved.
+    saved: New order saved.
+    optimised: Optimised route applied.
+    revision-changed: The route changed since you opened it. It has been read again.
+    reoptimise: Re-optimise
+    cancel: Cancel
+    drag: Drag to reorder
+    lock: Lock in place
+    unlock: Unlock
+    locked: Locked
+    pinned-by-driver: Driver pinned
+    remove: Remove
+    no-waypoints: No waypoints on this route.
+    eta: ETA {time}
+    window: Window {from}–{to}
+    added-by-driver: Added by driver
+    arrived-move: The driver is at {name}. Move it anyway?
+    move-anyway: Move anyway
+    tabs:
+        waypoints: Waypoints
+        proposals: Proposals
+        history: History
+    role:
+        pickup: Pickup
+        waypoint: Waypoint
+        dropoff: Drop-off
+        return: Return
+    kind:
+        order_point: Waypoint
+        fuel: Fuel
+        break: Break
+        depot: Depot
+        custom: Other
+    status:
+        pending: To do
+        arrived: Driver is here
+        completed: Done
+        skipped: Skipped
+    by:
+        driver: Driver
+        dispatch: Dispatch
+        system: System
+        orchestrator: Orchestrator
+    optimise:
+        title: '{moved, plural, one {# waypoint moves} other {# waypoints move}}'
+        unchanged: The route is already in its best order.
+        ok: OK
+        now: Now
+        after: Optimised
+        distance: Distance
+        time: Driving time
+        finish: Finish
+        late: late for its window
+        violations: '{count, plural, one {# time window or shift limit is missed} other {# time windows or shift limits are missed}}'
+        engine: 'Engine: {engine}'
+        apply: Apply
+        keep: Keep current order
+    add:
+        button: Add stop
+        kind: Kind
+        place: Place
+        place-placeholder: Search places
+        place-required: Choose a place first.
+        label: Label
+        minutes: Minutes there
+        where: Where
+        best: Where it fits best
+        after: After {name}
+        submit: Add
+        added: Stop added.
+    proposals:
+        held: Your organisation holds drivers' route changes for approval.
+        none: Nothing waiting for approval.
+        stale: The route changed since the driver proposed this. Approving checks it against the route as it is now.
+        now: Now
+        proposed: Proposed
+        approve: Approve
+        decline: Decline
+        reason: Reason (the driver sees it)
+        approved: Approved. The driver has been told.
+        declined: Declined. The driver has been told.
+    history:
+        none: No changes yet.
+        more: Load more
+        revert: Revert
+        reverted: Change put back.

@@ -10,4 +10,5 @@
     @darkMode={{eq this.theme.activeTheme "dark"}}
     {{set-container-dimensions}}
 />
+<RoutesBoard @map={{this.leafletMap}} @date={{this.date}} @manifestId={{this.manifest}} @onChangeDate={{this.setDate}} @onSelectManifest={{this.selectManifest}} />
 {{outlet}}

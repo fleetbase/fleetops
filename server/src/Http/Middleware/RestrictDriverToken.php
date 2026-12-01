@@ -195,6 +195,9 @@ class RestrictDriverToken
         // taken off only from it; ManifestController lets a driver remove only a stop they added.
         'ManifestController@addStop'    => 'manifest-today',
         'ManifestController@removeStop' => 'manifest-stop-today',
+        // Withdrawing a route change of their own still waiting for dispatch: their own route
+        // (ManifestController lets a driver withdraw only a proposal they made).
+        'ManifestController@withdrawProposal' => 'manifest-today',
         // Places to add as such a stop: the organisation's own (no customer's) and the geocoder's,
         // name, address and point only (the controller scopes it).
         'NavigatorPlaceController@search' => 'allow',

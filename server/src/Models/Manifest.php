@@ -263,6 +263,9 @@ class Manifest extends Model
         $this->revision = (int) static::query()->where('uuid', $this->uuid)->value('revision');
         $this->syncOriginalAttribute('revision');
 
+        // Everyone is told once, when the request ends (`manifest.changed`).
+        \Fleetbase\FleetOps\Support\Manifests\ManifestBroadcasts::bumped($this);
+
         return $this->revision;
     }
 

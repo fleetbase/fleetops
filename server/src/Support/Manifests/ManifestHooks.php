@@ -7,6 +7,8 @@ use Fleetbase\FleetOps\Models\DriverBreak;
 use Fleetbase\FleetOps\Models\FuelReport;
 use Fleetbase\FleetOps\Models\Order;
 use Fleetbase\FleetOps\Observers\ManifestOrderObserver;
+use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 
@@ -30,6 +32,9 @@ class ManifestHooks
                 ManifestStops::make()->afterBreak($break);
             }
         });
+
+        // A queued job that changed routes sends its `manifest.changed` when it ends (a request does when it ends).
+        Event::listen([JobProcessed::class, JobFailed::class], fn () => ManifestBroadcasts::flush());
 
         Event::listen(WaypointCompleted::class, function (WaypointCompleted $event) {
             $payloadUuid = $event->waypoint?->payload_uuid;

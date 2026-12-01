@@ -104,7 +104,21 @@ class DriverInbox
         $link    = null;
         $meta    = [];
 
-        switch ($kind) {
+        switch (str_starts_with($event, 'route_') ? 'route' : $kind) {
+            case 'route':
+                // Opens Jobs › Route (the manifest named by `manifest`).
+                $manifestId = is_string($data['manifest'] ?? null) ? $data['manifest'] : (is_string($data['id'] ?? null) ? $data['id'] : null);
+                $subject    = $manifestId ? ['type' => 'manifest', 'id' => $manifestId] : null;
+                $link       = ['screen' => 'route', 'id' => $manifestId];
+                $meta       = array_filter([
+                    'reason'      => $data['reason'] ?? null,
+                    'decision'    => $data['decision'] ?? null,
+                    'change'      => $data['change'] ?? null,
+                    'moved_count' => isset($data['moved_count']) ? (int) $data['moved_count'] : null,
+                    'note'        => is_string($data['reason'] ?? null) && ($data['decision'] ?? null) === 'declined' ? $data['reason'] : null,
+                ], fn ($value) => $value !== null && $value !== '');
+                break;
+
             case 'order':
                 $orderId = static::orderIdOf($notification, $data);
                 $order   = $orderId ? Order::where('public_id', $orderId)->with(['payload.pickup', 'payload.dropoff', 'trackingNumber'])->withoutGlobalScopes()->first() : null;
@@ -212,6 +226,8 @@ class DriverInbox
             $event === 'driver_message'                                                             => 'message',
             str_contains($event, 'cash') || str_contains($event, 'handover') || str_contains($event, 'hand_over') || str_contains($event, 'earning') || str_contains($event, 'payout') => 'money',
             str_starts_with($event, 'work_order') || str_starts_with($event, 'vehicle_') || str_starts_with($event, 'maintenance') => 'vehicle',
+            // The driver's route (manifest) changed, or dispatch decided a change they proposed: filed with their work.
+            str_starts_with($event, 'route_') => 'order',
             str_starts_with($event, 'order') || str_starts_with($event, 'waypoint') || static::looksLikeOrder($data['order'] ?? $data['id'] ?? null) => 'order',
             default => 'other',
         };
