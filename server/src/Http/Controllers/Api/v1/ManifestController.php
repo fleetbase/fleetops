@@ -10,10 +10,13 @@ use Fleetbase\FleetOps\Models\ManifestStop;
 use Fleetbase\FleetOps\Support\DriverToken;
 use Fleetbase\FleetOps\Support\Manifests\ManifestBuilder;
 use Fleetbase\FleetOps\Support\Manifests\ManifestEvents;
+use Fleetbase\FleetOps\Support\Manifests\ManifestSequencer;
 use Fleetbase\FleetOps\Support\Manifests\ManifestStopSync;
+use Fleetbase\FleetOps\Support\NavigatorSettings;
 use Fleetbase\FleetOps\Support\Utils;
 use Fleetbase\FleetOps\Tracking\ManifestRouteService;
 use Fleetbase\Http\Controllers\Controller;
+use Fleetbase\LaravelMysqlSpatial\Types\Point;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -185,18 +188,18 @@ class ManifestController extends Controller
     /**
      * POST /v1/manifests/{id}/optimize — re-sequence the stops still to do.
      *
-     * This is the *driver's* optimise, not the orchestrator's. The orchestrator
-     * allocates orders across a fleet and produces manifests; this reorders the
-     * stops on one manifest that is already assigned, which is a different job
-     * with a different owner.
+     * This is the *driver's* optimise, not the orchestrator's: it reorders the stops on one
+     * manifest that is already assigned (ManifestSequencer — VROOM when the organisation
+     * runs it, else the built-in solver on a road matrix).
      *
-     * **It is a nearest-neighbour heuristic, not a solved routing problem.** It
-     * walks from the driver's current position to the closest remaining stop,
-     * then to the closest from there, by straight-line distance. That is
-     * typically a large improvement over an arbitrary order and is not
-     * guaranteed optimal; calling it anything stronger would be a claim the
-     * implementation does not support. Completed and skipped stops keep their
-     * place — a route already driven is not re-planned.
+     * `dry_run=1` (the app's preview) writes nothing: it answers with the proposal — the
+     * revision it was made against, a `proposal_token` to apply it with, the engine, road
+     * distance and time before and after, each stop's move and arrival estimate, and what
+     * cannot be met. The driver applies it with `POST manifests/{id}/sequence`.
+     *
+     * Without `dry_run` (apps from before the preview) the proposal is applied at once.
+     *
+     * Body: `latitude`, `longitude` (where the driver is), `objective`: time (default) or distance.
      */
     public function optimize(Request $request, string $id)
     {
@@ -205,114 +208,139 @@ class ManifestController extends Controller
             return response()->apiError('Manifest resource not found.', 404);
         }
 
-        $manifest->load(['stops' => fn ($q) => $q->orderBy('sequence')->with('place')]);
-
-        $done    = $manifest->stops->filter(fn ($s) => in_array($s->status, ['completed', 'skipped'], true))->values();
-        $pending = $manifest->stops->reject(fn ($s) => in_array($s->status, ['completed', 'skipped'], true))->values();
-
-        if ($pending->count() < 3) {
-            // Two stops have only one order, and one has none. Re-sequencing
-            // either is work with no possible result.
-            return $this->show($id);
+        if ($refusal = static::driverMayNotOptimise($manifest)) {
+            return $refusal;
         }
 
-        $from = $request->filled(['latitude', 'longitude'])
-            ? ['lat' => (float) $request->input('latitude'), 'lon' => (float) $request->input('longitude')]
-            : static::coordinatesOf($pending->first());
+        $from      = static::pointFrom($request);
+        $objective = $request->input('objective') === 'distance' ? 'distance' : 'time';
+        $sequencer = ManifestSequencer::make();
 
-        // The stop the driver is at stays next: it is not re-planned.
-        $arrived = $pending->filter(fn ($s) => $s->status === 'arrived')->values();
-        $pending = $pending->reject(fn ($s) => $s->status === 'arrived')->values();
-        $done    = $done->concat($arrived)->values();
+        try {
+            $plan = $sequencer->plan($manifest, ['from' => $from, 'objective' => $objective]);
+        } catch (\Throwable $e) {
+            Log::warning('Manifest could not be optimised.', ['manifest' => $manifest->public_id, 'error' => $e->getMessage()]);
 
-        // An order's points keep their own order (pickup before drop-off): a stop can be
-        // chosen only once the stops before it on its order are placed.
-        $rank = static::pointRanks($pending);
+            return response()->apiError('The route could not be optimised. Try again in a moment.', 503, ['code' => 'optimise_failed']);
+        }
 
-        $remaining = $pending->all();
-        $ordered   = [];
+        if ($request->boolean('dry_run')) {
+            unset($plan['stop_ids']);
 
-        while (count($remaining)) {
-            $closestIndex = null;
-            $closestCost  = null;
+            return response()->json($plan);
+        }
 
-            foreach ($remaining as $index => $stop) {
-                if (!static::isFree($stop, $remaining, $rank)) {
-                    continue;
-                }
-                $closestIndex ??= $index;
-                $to = static::coordinatesOf($stop);
-                if (!$from || !$to) {
-                    continue;
-                }
-
-                $cost = static::distanceBetween($from, $to);
-
-                if ($closestCost === null || $cost < $closestCost) {
-                    $closestCost  = $cost;
-                    $closestIndex = $index;
-                }
+        if (!$plan['unchanged']) {
+            [$ordered, $refusal] = $sequencer->validate($manifest, $plan['stop_ids']);
+            if ($ordered) {
+                $sequencer->apply($manifest, $ordered, ManifestEvents::requestSource(), ManifestSequencer::SOURCE_OPTIMISE, $from, ['legacy' => true], $sequencer->proposal($plan['proposal_token'], $manifest));
+            } else {
+                Log::warning('An optimised sequence failed its own checks.', ['manifest' => $manifest->public_id, 'refusal' => $refusal]);
             }
-
-            $closestIndex ??= array_key_first($remaining);
-            $next      = $remaining[$closestIndex];
-            $ordered[] = $next;
-            $from      = static::coordinatesOf($next) ?? $from;
-            unset($remaining[$closestIndex]);
-            $remaining = array_values($remaining);
         }
-
-        // Done stops keep the front of the sequence; the rest follow in the new
-        // order. Sequence stays dense so nothing downstream has to cope with
-        // gaps.
-        $before   = $manifest->stops->pluck('public_id')->all();
-        $sequence = 1;
-        foreach ($done as $stop) {
-            $stop->update(['sequence' => $sequence++]);
-        }
-        foreach ($ordered as $stop) {
-            $stop->update(['sequence' => $sequence++]);
-        }
-
-        $manifest->update(['optimized_at' => now(), 'optimized_by' => session('user') ?: null]);
-        $manifest->bumpRevision();
-        ManifestEvents::record($manifest, ManifestEvents::TYPE_SEQUENCED, ManifestEvents::requestSource(), null, ['stops' => $before], ['stops' => collect($done)->concat($ordered)->pluck('public_id')->all()], ['meta' => ['engine' => 'nearest_neighbour']]);
 
         return $this->show($id);
     }
 
     /**
-     * Each order-point stop's place among its order's points (pickup first, waypoints in
-     * their order, drop-off, return last), keyed by stop uuid.
+     * POST /v1/manifests/{id}/sequence — store a sequence for the stops still to do.
+     *
+     * Body: `stop_ids` (every stop still to do, in the new order; completed and skipped
+     * ones may be left out), `revision` (the manifest's revision the sequence was made
+     * against), `source`: optimise | manual, `proposal_token` (from a dry run), and
+     * optionally `latitude` / `longitude` for the first leg.
+     *
+     *   409 `revision_changed`: the route changed since (dispatch, an order assigned or
+     *       taken away); the answer carries the current revision. Read it again.
+     *   422 with a `code`: unknown_stop, duplicate_stop, stops_mismatch, arrived_moved,
+     *       locked_moved, precedence.
+     *   202 `{pending: true}`: the organisation holds drivers' route changes for dispatch
+     *       to approve; the proposal is stored and the route is unchanged.
+     *
+     * Otherwise the stops are renumbered, legs, arrival estimates and totals worked out
+     * again, the revision bumped and a `sequenced` event written; the answer is the
+     * manifest, as GET manifests/{id}.
      */
-    protected static function pointRanks($stops): array
+    public function sequence(Request $request, string $id)
     {
-        $ranks   = [];
-        $builder = app(ManifestBuilder::class);
-        foreach ($stops->whereNotNull('order_uuid')->groupBy('order_uuid') as $orderUuid => $group) {
-            $order = \Fleetbase\FleetOps\Models\Order::where('uuid', $orderUuid)->first();
-            $keys  = $order ? array_flip(array_column($builder->pointsFor($order, true), 'key')) : [];
-            foreach ($group as $stop) {
-                $ranks[$stop->uuid] = $keys[ManifestBuilder::stopKey($stop)] ?? ($stop->role === 'return' ? 1000 : 500);
-            }
+        $manifest = static::findManifest($id);
+        if (!$manifest) {
+            return response()->apiError('Manifest resource not found.', 404);
         }
 
-        return $ranks;
+        $stopIds = $request->input('stop_ids');
+        if (!is_array($stopIds) || !$stopIds) {
+            return response()->apiError('stop_ids must list the waypoints in their new order.', 422, ['code' => 'stop_ids_required']);
+        }
+        if (!is_numeric($request->input('revision'))) {
+            return response()->apiError('revision is required: the revision of the route the sequence was made against.', 422, ['code' => 'revision_required']);
+        }
+        $source = $request->input('source', ManifestSequencer::SOURCE_MANUAL);
+        if (!in_array($source, [ManifestSequencer::SOURCE_OPTIMISE, ManifestSequencer::SOURCE_MANUAL], true)) {
+            return response()->apiError('source must be optimise or manual.', 422, ['code' => 'invalid_source']);
+        }
+        if ($source === ManifestSequencer::SOURCE_OPTIMISE && ($refusal = static::driverMayNotOptimise($manifest))) {
+            return $refusal;
+        }
+
+        if ((int) $request->input('revision') !== (int) $manifest->revision) {
+            return response()->json([
+                'error'    => 'Your route changed since this order was worked out. Read it again.',
+                'code'     => 'revision_changed',
+                'revision' => (int) $manifest->revision,
+            ], 409);
+        }
+
+        $sequencer           = ManifestSequencer::make();
+        [$ordered, $refusal] = $sequencer->validate($manifest, $stopIds);
+        if (!$ordered) {
+            return response()->apiError($refusal[1], 422, ['code' => $refusal[0]]);
+        }
+
+        $proposal = $sequencer->proposal($request->input('proposal_token'), $manifest);
+        if ($proposal && ($proposal['revision'] !== (int) $manifest->revision || $proposal['stop_ids'] !== array_map(fn ($stop) => $stop->public_id, $ordered))) {
+            // The token is for a different sequence: what the driver sent is applied, without its numbers.
+            $proposal = null;
+        }
+
+        $by   = ManifestEvents::requestSource();
+        $meta = array_filter(['proposal_token_used' => $proposal ? true : null]);
+
+        if ($by === ManifestEvents::SOURCE_DRIVER && NavigatorSettings::driverRouteChangesNeedApproval($manifest->company_uuid)) {
+            // Dispatch approves it (the console's approval screen is still to come); the route stays as it is.
+            return response()->json($sequencer->propose($manifest, $ordered, $by, $source, $meta, $proposal), 202);
+        }
+
+        try {
+            $sequencer->apply($manifest, $ordered, $by, $source, static::pointFrom($request), $meta, $proposal);
+        } catch (\Throwable $e) {
+            Log::warning('Manifest sequence could not be applied.', ['manifest' => $manifest->public_id, 'error' => $e->getMessage()]);
+
+            return response()->apiError('The new order could not be saved. Your route is unchanged.', 500, ['code' => 'sequence_failed']);
+        }
+
+        return $this->show($id);
     }
 
-    /** No stop of the same order with an earlier point is still waiting to be placed. */
-    protected static function isFree($stop, array $remaining, array $rank): bool
+    /** A driver whose organisation turned driver optimising off is refused, with a code. */
+    protected static function driverMayNotOptimise(Manifest $manifest)
     {
-        if (!$stop->order_uuid || !isset($rank[$stop->uuid])) {
-            return true;
-        }
-        foreach ($remaining as $other) {
-            if ($other->uuid !== $stop->uuid && $other->order_uuid === $stop->order_uuid && ($rank[$other->uuid] ?? 0) < $rank[$stop->uuid]) {
-                return false;
-            }
+        if (DriverToken::isPersonToken() && !NavigatorSettings::allowsDriverOptimise($manifest->company_uuid)) {
+            return response()->apiError('Your organisation plans your route; optimising it from the app is turned off.', 403, ['code' => 'optimise_not_allowed']);
         }
 
-        return true;
+        return null;
+    }
+
+    /** `latitude` and `longitude` from the request, when both are there and make a place. */
+    protected static function pointFrom(Request $request): ?Point
+    {
+        if (!$request->filled(['latitude', 'longitude']) || !is_numeric($request->input('latitude')) || !is_numeric($request->input('longitude'))) {
+            return null;
+        }
+        $point = new Point((float) $request->input('latitude'), (float) $request->input('longitude'));
+
+        return ManifestSequencer::validPoint($point) ? $point : null;
     }
 
     /** The driver's manifests, newest first. Separated so it can be stubbed. */
@@ -408,44 +436,5 @@ class ManifestController extends Controller
         }
 
         return $query->where($query->getModel()->qualifyColumn('company_uuid'), $companyUuid);
-    }
-
-    /**
-     * Straight-line distance between two coordinates, in metres.
-     *
-     * Deliberately not a routing call. A nearest-neighbour walk compares every
-     * remaining stop at every step, so a twenty-stop route asks roughly four
-     * hundred distance questions — as road lookups that is four hundred network
-     * round trips for one tap, which is not a thing to do on a handset waiting
-     * on a driver.
-     *
-     * Straight-line ordering and road ordering rarely disagree about which of
-     * several stops is nearest, and where they do the result is still a valid
-     * route, just not the shortest one. Since the method is a heuristic either
-     * way, the cheap version is the honest choice.
-     */
-    protected static function distanceBetween(array $from, array $to): float
-    {
-        $earthRadius = 6371000.0;
-
-        $lat1 = deg2rad($from['lat']);
-        $lat2 = deg2rad($to['lat']);
-        $dLat = $lat2 - $lat1;
-        $dLon = deg2rad($to['lon'] - $from['lon']);
-
-        $a = sin($dLat / 2) ** 2 + cos($lat1) * cos($lat2) * sin($dLon / 2) ** 2;
-
-        return $earthRadius * 2 * atan2(sqrt($a), sqrt(1 - $a));
-    }
-
-    /** Latitude and longitude of a stop's place, when it has one. */
-    protected static function coordinatesOf(?ManifestStop $stop): ?array
-    {
-        $location = data_get($stop, 'place.location');
-        if (!$location) {
-            return null;
-        }
-
-        return ['lat' => (float) $location->getLat(), 'lon' => (float) $location->getLng()];
     }
 }

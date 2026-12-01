@@ -2297,6 +2297,10 @@ navigator-app-display-settings:
     hours-rules-eu: GB and EU (4 h 30 driving before a 45 min break, 9 h a day, 56 h a week)
     hours-rules-us_fmcsa: US FMCSA (8 h driving before a 30 min break, 11 h a day, 14 h on duty, 70 h in 8 days)
     hours-rules-off: None (no hours shown to drivers)
+    allow-driver-optimise: Let drivers optimise their route
+    allow-driver-optimise-help-text: When on, a driver with three or more waypoints left today can ask for a better order. The app shows the proposal (road distance and time before and after, which waypoints move, any time window it misses) and the driver chooses to use it or keep their own. Waypoints already done, the one the driver is at, locked waypoints and pickup before drop-off are never changed.
+    driver-route-changes-need-approval: Dispatch approves drivers' route changes
+    driver-route-changes-need-approval-help-text: When on, a new order a driver chooses for their route is saved as a proposal for dispatch instead of changing the route at once. The route stays as it is until dispatch accepts it.
     failed-delivery-dispatch-decides: Dispatch decides failed deliveries
     failed-delivery-dispatch-decides-help-text: When on, a driver who cannot deliver gives the reason and proof, then waits for dispatch to say what happens to the parcel (the order's Failed delivery panel). When off, the driver chooses from the outcomes allowed.
     failed-delivery-decide-minutes: Minutes dispatch has to answer

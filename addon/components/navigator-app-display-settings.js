@@ -12,7 +12,7 @@ export default class NavigatorAppDisplaySettingsComponent extends Component {
     @service notifications;
     @service intl;
 
-    @tracked settings = { showServiceRateToDrivers: true, allowDriverDispatch: false, allowDriverCloseIssues: false, allowDriverReopenIssues: true, autoSendTrackingLink: false, driverShifts: true, driverBreaks: true, hoursOfServiceRules: 'eu', failedDeliveryDispatchDecides: false, failedDeliveryDecideMinutes: 5, failedDeliveryCallFirst: false, failedDeliveryAllowNeighbour: true, failedDeliveryAllowSafePlace: true };
+    @tracked settings = { showServiceRateToDrivers: true, allowDriverDispatch: false, allowDriverCloseIssues: false, allowDriverReopenIssues: true, autoSendTrackingLink: false, driverShifts: true, driverBreaks: true, hoursOfServiceRules: 'eu', failedDeliveryDispatchDecides: false, failedDeliveryDecideMinutes: 5, failedDeliveryCallFirst: false, failedDeliveryAllowNeighbour: true, failedDeliveryAllowSafePlace: true, allowDriverOptimise: true, driverRouteChangesNeedApproval: false };
     @tracked loaded = false;
 
     constructor() {
@@ -85,6 +85,14 @@ export default class NavigatorAppDisplaySettingsComponent extends Component {
 
     @action toggleFailedDeliveryAllowSafePlace(failedDeliveryAllowSafePlace) {
         this.settings = { ...this.settings, failedDeliveryAllowSafePlace };
+    }
+
+    @action toggleDriverOptimise(allowDriverOptimise) {
+        this.settings = { ...this.settings, allowDriverOptimise };
+    }
+
+    @action toggleDriverRouteChangesNeedApproval(driverRouteChangesNeedApproval) {
+        this.settings = { ...this.settings, driverRouteChangesNeedApproval };
     }
 
     @task *save() {

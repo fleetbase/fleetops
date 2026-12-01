@@ -355,6 +355,7 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                 $router->get('{id}', 'ManifestController@show');
                 $router->get('{id}/route', 'ManifestController@route');
                 $router->post('{id}/optimize', 'ManifestController@optimize');
+                $router->post('{id}/sequence', 'ManifestController@sequence');
             });
             $router->group(['prefix' => 'manifest-stops'], function () use ($router) {
                 $router->patch('{id}', 'ManifestController@updateStop');

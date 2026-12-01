@@ -66,6 +66,51 @@ class ManifestRouteService
     }
 
     /**
+     * The road route through the given stops in the given order, from a point when one is
+     * given: how a proposed sequence would drive, before it is stored (the optimiser's
+     * before and after, and the legs written when a sequence is applied).
+     *
+     * @param ManifestStop[] $stops in driving order
+     */
+    public function routeThrough(Manifest $manifest, array $stops, ?Point $from = null): array
+    {
+        $manifest->loadMissing(['driver']);
+
+        $options  = TrackingOptions::fromArray([], $manifest->company_uuid);
+        $warnings = [];
+        $nodes    = [];
+        if ($from && $this->pointOf($from)) {
+            $nodes[] = ['stop' => null, 'uuid' => null, 'status' => null, 'sequence' => null, 'point' => $from, 'place' => null];
+        }
+        foreach (array_values($stops) as $index => $stop) {
+            $stop->loadMissing('place');
+            $point = $this->pointOf($stop->place);
+            if (!$point) {
+                $warnings[] = 'missing_stop_location';
+                continue;
+            }
+            $nodes[] = ['stop' => $stop->public_id, 'uuid' => $stop->uuid, 'status' => $stop->status, 'sequence' => $index + 1, 'point' => $point, 'place' => $stop->place];
+        }
+
+        $cacheKey = 'manifest_route_through:' . md5(json_encode([
+            'manifest' => $manifest->uuid,
+            'points'   => array_map(fn (array $node) => [$node['stop'], round((float) $node['point']->getLat(), 4), round((float) $node['point']->getLng(), 4)], $nodes),
+            'provider' => $options->provider,
+            'traffic'  => $options->trafficEnabled,
+        ]));
+
+        $cached = Cache::get($cacheKey);
+        if (is_array($cached)) {
+            return $cached;
+        }
+
+        $result = $this->build($manifest, $nodes, true, $options, $warnings);
+        Cache::put($cacheKey, $result, $result['polyline'] ? max($options->routeCacheTtlSeconds, 60) : static::NO_GEOMETRY_TTL);
+
+        return $result;
+    }
+
+    /**
      * The answer given when nothing could be routed. Shaped like a real one so a
      * client has a single response to read.
      */

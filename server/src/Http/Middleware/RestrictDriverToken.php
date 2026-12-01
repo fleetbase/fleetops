@@ -67,6 +67,7 @@ class RestrictDriverToken
      *   service-quote     the `{id}` quote is behind one of the caller's orders
  *   cash-handover     the `{id}` cash hand-over is the caller's
      *   delivery-attempt  the `{id}` failed delivery attempt is the caller's
+     *   manifest-today    the `{id}` manifest is the caller's, and is today's (or an earlier day's still open), not a later day's
      *   driver-fields     a driver changes only their own profile fields
      *   body-driver       a `driver` sent is the caller
      *   body-vehicle      a `vehicle` sent is the caller's vehicle
@@ -184,7 +185,9 @@ class RestrictDriverToken
         // Routes: ManifestController holds a driver's token to the driver's own manifests.
         'ManifestController@show'       => 'allow',
         'ManifestController@route'      => 'allow',
-        'ManifestController@optimize'   => 'allow',
+        // Re-sequencing (optimise, its preview, applying a sequence): the driver's own route, today's only.
+        'ManifestController@optimize'   => 'manifest-today',
+        'ManifestController@sequence'   => 'manifest-today',
         'ManifestController@updateStop' => 'allow',
 
         // Reports the driver files.
@@ -460,6 +463,21 @@ class RestrictDriverToken
                 }
 
                 return $attempt->driver_uuid === $driver->uuid ? null : static::refuse('A driver can only reach their own delivery attempts.');
+
+            case 'manifest-today':
+                $manifest = $this->find(\Fleetbase\FleetOps\Models\Manifest::class, $id);
+                if (!$manifest) {
+                    return static::notFound('Manifest');
+                }
+                if ($manifest->driver_uuid !== $driver->uuid) {
+                    return static::refuse('This route is not yours.');
+                }
+                $day = $manifest->scheduled_date?->toDateString();
+                if ($day && $day > \Fleetbase\FleetOps\Support\Manifests\ManifestBuilder::today($driver)) {
+                    return response()->apiError('A driver can change the order of today\'s route only. Dispatch plans later days.', 403, ['code' => 'manifest_not_today']);
+                }
+
+                return null;
 
             case 'scope-driver':
                 $this->narrow($request, 'driver', $driver->public_id);

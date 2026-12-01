@@ -39,6 +39,10 @@ class NavigatorSettings
         'driverBreaks'                  => true,
         // The drivers' hours rules the app counts against: `eu` (GB/EU), `us_fmcsa`, or `off`.
         'hoursOfServiceRules'           => 'eu',
+        // Route optimisation. Whether a driver may optimise the order of their own route from the app (today's only).
+        'allowDriverOptimise'           => true,
+        // Whether a driver's change to their route waits for dispatch to approve it. Off: it applies at once.
+        'driverRouteChangesNeedApproval' => false,
     ];
 
     /** Settings that are one of a list, not a switch. */
@@ -118,6 +122,9 @@ class NavigatorSettings
             'driver_breaks'         => $settings['driverBreaks'],
             // The drivers' hours rules the app counts against (Support\DriverHours::RULE_SETS), or null for none.
             'hours_rules'           => $settings['hoursOfServiceRules'] === 'off' ? null : $settings['hoursOfServiceRules'],
+            // Whether the app offers "Optimise my route", and whether a route change the driver makes waits for dispatch.
+            'allow_driver_optimise'              => $settings['allowDriverOptimise'],
+            'driver_route_changes_need_approval' => $settings['driverRouteChangesNeedApproval'],
         ];
     }
 
@@ -135,6 +142,18 @@ class NavigatorSettings
         }
 
         return $rules === 'off' ? null : $rules;
+    }
+
+    /** Whether a driver may optimise their own route from the app. On unless turned off. */
+    public static function allowsDriverOptimise(?string $companyUuid): bool
+    {
+        return static::flag($companyUuid, 'allowDriverOptimise');
+    }
+
+    /** Whether a driver's route change is held for dispatch to approve. Off unless turned on. */
+    public static function driverRouteChangesNeedApproval(?string $companyUuid): bool
+    {
+        return static::flag($companyUuid, 'driverRouteChangesNeedApproval');
     }
 
     /** Whether drivers can take breaks from the app. */

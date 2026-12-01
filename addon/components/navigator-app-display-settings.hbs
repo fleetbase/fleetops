@@ -123,6 +123,27 @@
                 />
             </div>
         </InputGroup>
+        {{! Route optimisation: whether drivers may reorder today's route from the app, and whether dispatch approves it first. }}
+        <InputGroup>
+            <div class="flex items-center">
+                <Toggle
+                    @isToggled={{this.settings.allowDriverOptimise}}
+                    @onToggle={{this.toggleDriverOptimise}}
+                    @label={{t "navigator-app-display-settings.allow-driver-optimise"}}
+                    @helpText={{t "navigator-app-display-settings.allow-driver-optimise-help-text"}}
+                />
+            </div>
+        </InputGroup>
+        <InputGroup>
+            <div class="flex items-center">
+                <Toggle
+                    @isToggled={{this.settings.driverRouteChangesNeedApproval}}
+                    @onToggle={{this.toggleDriverRouteChangesNeedApproval}}
+                    @label={{t "navigator-app-display-settings.driver-route-changes-need-approval"}}
+                    @helpText={{t "navigator-app-display-settings.driver-route-changes-need-approval-help-text"}}
+                />
+            </div>
+        </InputGroup>
         <div class="mt-3 flex items-center mb-4">
             <Button
                 @type="primary"
