@@ -101,6 +101,8 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
         $router->group(['prefix' => 'v1', 'middleware' => ['fleetbase.api', Fleetbase\FleetOps\Http\Middleware\TransformLocationMiddleware::class], 'namespace' => 'Api\v1'], function ($router) {
             // What the organization shows its drivers in the Navigator app.
             $router->get('navigator/settings', 'NavigatorController@getSettings');
+            // Places a driver may add to their route as a stop of their own: name, address and point only.
+            $router->get('navigator/places/search', 'NavigatorPlaceController@search');
 
             // drivers routes
             $router->group(['prefix' => 'drivers', 'middleware' => []], function () use ($router) {
@@ -346,6 +348,8 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                 $router->post('{id}/tracking-link', 'OrderTrackingLinkController@send');
                 // Work orders raised at the order's steps (Navigator): answer a step, and read them with their track.
                 $router->post('{id}/work-orders', 'OrderWorkOrderController@create');
+                // A driver asks dispatch to add a waypoint to the order (allowDriverAddOrderWaypoints); the order is not changed.
+                $router->post('{id}/waypoint-requests', 'OrderWaypointRequestController@create');
                 $router->get('{id}/work-orders', 'OrderWorkOrderController@index');
             });
             // manifests — a driver's route. Read and run only: creating,
@@ -356,10 +360,14 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                 $router->get('{id}/route', 'ManifestController@route');
                 $router->post('{id}/optimize', 'ManifestController@optimize');
                 $router->post('{id}/sequence', 'ManifestController@sequence');
+                // A stop of no order: fuel, a break, the depot, another place.
+                $router->post('{id}/stops', 'ManifestController@addStop');
             });
             $router->group(['prefix' => 'manifest-stops'], function () use ($router) {
                 $router->patch('{id}', 'ManifestController@updateStop');
                 $router->post('{id}', 'ManifestController@updateStop');
+                // Taking a stop of no order off the route (a driver: only one they added).
+                $router->delete('{id}', 'ManifestController@removeStop');
             });
             // inspections — a driver's DVIR. Read the published forms and file
             // against them; authoring forms and reviewing submissions is fleet

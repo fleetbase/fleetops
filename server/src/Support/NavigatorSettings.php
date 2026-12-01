@@ -45,6 +45,10 @@ class NavigatorSettings
         'allowDriverReorder'            => true,
         // Whether a driver's change to their route waits for dispatch to approve it. Off: it applies at once.
         'driverRouteChangesNeedApproval' => false,
+        // Whether a driver may add stops of their own to today's route (fuel, a break, the depot, another place) and take them off again.
+        'allowDriverAddStops'           => true,
+        // Whether a driver may ask dispatch to add a waypoint to a customer's order. Off: only dispatch changes an order's waypoints.
+        'allowDriverAddOrderWaypoints'  => false,
     ];
 
     /** Settings that are one of a list, not a switch. */
@@ -129,6 +133,10 @@ class NavigatorSettings
             // Whether the app offers dragging waypoints into a new order and "Do this one next".
             'allow_driver_reorder'               => $settings['allowDriverReorder'],
             'driver_route_changes_need_approval' => $settings['driverRouteChangesNeedApproval'],
+            // Whether the app offers "Add a stop" on today's route (fuel, break, depot, other), and taking the driver's own stops off.
+            'allow_driver_add_stops'             => $settings['allowDriverAddStops'],
+            // Whether an order's menu offers "Ask to add a waypoint" (a request dispatch approves; the order is not changed).
+            'allow_driver_add_order_waypoints'   => $settings['allowDriverAddOrderWaypoints'],
         ];
     }
 
@@ -164,6 +172,18 @@ class NavigatorSettings
     public static function driverRouteChangesNeedApproval(?string $companyUuid): bool
     {
         return static::flag($companyUuid, 'driverRouteChangesNeedApproval');
+    }
+
+    /** Whether a driver may add stops of their own to today's route. On unless turned off. */
+    public static function allowsDriverAddStops(?string $companyUuid): bool
+    {
+        return static::flag($companyUuid, 'allowDriverAddStops');
+    }
+
+    /** Whether a driver may ask dispatch to add a waypoint to an order. Off unless turned on. */
+    public static function allowsDriverAddOrderWaypoints(?string $companyUuid): bool
+    {
+        return static::flag($companyUuid, 'allowDriverAddOrderWaypoints');
     }
 
     /** Whether drivers can take breaks from the app. */

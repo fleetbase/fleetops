@@ -2303,6 +2303,10 @@ navigator-app-display-settings:
     allow-driver-reorder-help-text: When on, a driver can drag today's waypoints into a new order and pin one as "Do this one next". The waypoint the driver is at and waypoints dispatch locked stay where they are, and an order's pickup always comes before its drop-off.
     driver-route-changes-need-approval: Dispatch approves drivers' route changes
     driver-route-changes-need-approval-help-text: When on, a new order a driver chooses for their route is saved as a proposal for dispatch instead of changing the route at once. The route stays as it is until dispatch accepts it.
+    allow-driver-add-stops: Let drivers add stops to their route
+    allow-driver-add-stops-help-text: When on, a driver can add a stop of their own to today's route (fuel, a break, the depot, another place). It is placed where it adds least time, and the driver can take it off again. Customers' orders are not changed.
+    allow-driver-add-order-waypoints: Let drivers ask to add a waypoint to an order
+    allow-driver-add-order-waypoints-help-text: When on, an order in the Navigator app offers "Ask to add a waypoint". The request goes to dispatch, and the order is not changed until dispatch approves it.
     failed-delivery-dispatch-decides: Dispatch decides failed deliveries
     failed-delivery-dispatch-decides-help-text: When on, a driver who cannot deliver gives the reason and proof, then waits for dispatch to say what happens to the parcel (the order's Failed delivery panel). When off, the driver chooses from the outcomes allowed.
     failed-delivery-decide-minutes: Minutes dispatch has to answer

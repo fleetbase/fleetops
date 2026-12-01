@@ -12,6 +12,7 @@ use Fleetbase\FleetOps\Support\Manifests\ManifestBuilder;
 use Fleetbase\FleetOps\Support\Manifests\ManifestEvents;
 use Fleetbase\FleetOps\Support\Manifests\ManifestPins;
 use Fleetbase\FleetOps\Support\Manifests\ManifestSequencer;
+use Fleetbase\FleetOps\Support\Manifests\ManifestStops;
 use Fleetbase\FleetOps\Support\Manifests\ManifestStopSync;
 use Fleetbase\FleetOps\Support\NavigatorSettings;
 use Fleetbase\FleetOps\Support\Utils;
@@ -374,6 +375,200 @@ class ManifestController extends Controller
         return $this->show($id);
     }
 
+    /**
+     * POST /v1/manifests/{id}/stops — add a stop of no order: fuel, a break, the depot, another place.
+     *
+     * Body: `kind` (fuel | break | depot | custom), where it is — `place` (a place id of the
+     * organisation's) or `latitude` + `longitude` with an optional `name` and `address` (a new
+     * place is made) — and optionally `label`, `planned_duration_s` (a break defaults to the
+     * organisation's hours rules: 45 minutes, 30 under US FMCSA; fuel to 10 minutes), and
+     * `after_stop_id` (right after that stop) or `position: best` (the default: where it adds
+     * least time, never ahead of the waypoint the driver is at or one locked at the head of
+     * the route; ManifestStops::fit). `driver_latitude` / `driver_longitude`: where the driver is.
+     *
+     * `dry_run=1` writes nothing and answers where it would go: `{position, after_stop_id,
+     * after_name, sequence, added_duration_s, added_distance_m, added_late_s, measured, revision}`.
+     *
+     * Otherwise 201 with the manifest (as GET manifests/{id}) and `added: {stop_id, sequence,
+     * after_stop_id, added_duration_s, added_distance_m}`. 202 `{pending: true}` when the
+     * organisation holds drivers' route changes for dispatch. Refused with a `code`:
+     * 403 add_stops_not_allowed; 422 invalid_kind, place_required, unknown_place,
+     * place_has_no_location, unknown_stop, locked_ahead, invalid_duration, manifest_closed.
+     */
+    public function addStop(Request $request, string $id)
+    {
+        $manifest = static::findManifest($id);
+        if (!$manifest) {
+            return response()->apiError('Manifest resource not found.', 404);
+        }
+
+        $by       = ManifestEvents::requestSource();
+        $isDriver = $by === ManifestEvents::SOURCE_DRIVER;
+        if ($isDriver && !NavigatorSettings::allowsDriverAddStops($manifest->company_uuid)) {
+            return response()->apiError('Your organisation plans your route; adding stops from the app is turned off.', 403, ['code' => 'add_stops_not_allowed']);
+        }
+        if (in_array($manifest->status, ['cancelled', 'canceled'], true)) {
+            return response()->apiError('This route was cancelled.', 422, ['code' => 'manifest_closed']);
+        }
+
+        $kind = $request->input('kind');
+        if (!in_array($kind, ManifestStops::KINDS, true)) {
+            return response()->apiError('kind must be one of: ' . implode(', ', ManifestStops::KINDS) . '.', 422, ['code' => 'invalid_kind']);
+        }
+
+        $duration = $request->input('planned_duration_s');
+        if ($duration !== null && $duration !== '') {
+            if (!is_numeric($duration) || (int) $duration < 0 || (int) $duration > ManifestStops::MAX_DURATION_S) {
+                return response()->apiError('planned_duration_s must be a number of seconds, up to 12 hours.', 422, ['code' => 'invalid_duration']);
+            }
+            $duration = (int) $duration;
+        } else {
+            $duration = ManifestStops::defaultDuration($kind, $manifest->company_uuid);
+        }
+
+        $stops   = ManifestStops::make();
+        $dryRun  = $request->boolean('dry_run');
+        $driver  = $isDriver ? DriverToken::driver() : null;
+        $from    = static::pointFrom($request, 'driver_latitude', 'driver_longitude');
+        $afterId = $request->input('after_stop_id');
+
+        $minimum = $stops->firstAllowedPosition($manifest);
+        $explicit = null;
+        if (is_string($afterId) && $afterId !== '') {
+            $explicit = $stops->positionAfter($manifest, $afterId);
+            if ($explicit === null) {
+                return response()->apiError('after_stop_id is not a waypoint on this route.', 422, ['code' => 'unknown_stop']);
+            }
+            if ($explicit < $minimum) {
+                return response()->apiError('A new stop cannot go ahead of the waypoint locked next on your route.', 422, ['code' => 'locked_ahead']);
+            }
+        }
+
+        // A dry run does not make a place: it only needs to know where.
+        if ($dryRun && !$request->filled('place')) {
+            $point = static::pointFrom($request);
+            if (!$point) {
+                return response()->apiError('Say where the stop is: a place, or latitude and longitude.', 422, ['code' => 'place_required']);
+            }
+        } else {
+            [$place, $refusal] = $stops->placeFrom($request->only(['place', 'latitude', 'longitude', 'name', 'address']), $manifest->company_uuid, $dryRun ? null : $driver);
+            if ($refusal) {
+                return response()->apiError($refusal[1], $refusal[2], ['code' => $refusal[0]]);
+            }
+            $point = ManifestSequencer::pointOf($place);
+        }
+
+        try {
+            $fit = $explicit === null ? $stops->fit($manifest, $point, (int) ($duration ?? 0), $from) : null;
+        } catch (\Throwable $e) {
+            Log::warning('Where a new stop fits could not be worked out; it goes last.', ['manifest' => $manifest->public_id, 'error' => $e->getMessage()]);
+            $fit = null;
+        }
+        if ($explicit === null && $fit === null) {
+            // No matrix: last, which never moves anything locked.
+            $explicit = max($minimum, count(array_filter(ManifestStop::where('manifest_uuid', $manifest->uuid)->pluck('status')->all(), fn ($s) => !in_array($s, [...ManifestStop::DONE_STATUSES, 'arrived'], true))));
+        }
+        $position = $explicit ?? $fit['position'];
+
+        if ($dryRun) {
+            $after = $fit['after'] ?? null;
+            if ($explicit !== null && !$fit) {
+                $after = $explicit > 0 ? ManifestStop::where('manifest_uuid', $manifest->uuid)->whereNotIn('status', [...ManifestStop::DONE_STATUSES, 'arrived'])->orderBy('sequence')->skip($explicit - 1)->first() : null;
+            }
+
+            return response()->json([
+                'manifest'         => $manifest->public_id,
+                'revision'         => (int) $manifest->revision,
+                'position'         => $position,
+                'after_stop_id'    => $after?->public_id,
+                'after_name'       => $after ? ManifestPins::nameOf($after->loadMissing('place')) : null,
+                'before_stop_id'   => ($fit['before'] ?? null)?->public_id,
+                'added_duration_s' => $fit['added_duration_s'] ?? null,
+                'added_distance_m' => $fit['added_distance_m'] ?? null,
+                'added_late_s'     => $fit['added_late_s'] ?? null,
+                'measured'         => $fit['measured'] ?? null,
+                'planned_duration_s' => $duration,
+            ]);
+        }
+
+        $label      = is_string($request->input('label')) && trim($request->input('label')) !== '' ? mb_substr(trim($request->input('label')), 0, 120) : null;
+        $attributes = ['kind' => $kind, 'place' => $place, 'label' => $label, 'planned_duration_s' => $duration];
+        $meta       = array_filter([
+            'placed'           => $explicit === null ? 'best' : 'after',
+            'added_duration_s' => $fit['added_duration_s'] ?? null,
+            'added_distance_m' => $fit['added_distance_m'] ?? null,
+            'measured'         => $fit['measured'] ?? null,
+        ], fn ($value) => $value !== null);
+
+        if ($isDriver && NavigatorSettings::driverRouteChangesNeedApproval($manifest->company_uuid)) {
+            return response()->json($stops->propose($manifest, $attributes, $position, is_string($afterId) ? $afterId : null, $by, $meta), 202);
+        }
+
+        try {
+            $stop = $stops->add($manifest, $attributes, $position, $by, $from, $meta);
+        } catch (\Throwable $e) {
+            Log::warning('A stop could not be added to a manifest.', ['manifest' => $manifest->public_id, 'error' => $e->getMessage()]);
+
+            return response()->apiError('The stop could not be added. Your route is unchanged.', 500, ['code' => 'add_stop_failed']);
+        }
+
+        $after = ManifestStop::where('manifest_uuid', $manifest->uuid)->where('sequence', (int) $stop->sequence - 1)->first();
+
+        return $this->show($manifest->public_id)->additional(['added' => [
+            'stop_id'          => $stop->public_id,
+            'sequence'         => (int) $stop->sequence,
+            'after_stop_id'    => $after?->public_id,
+            'added_duration_s' => $fit['added_duration_s'] ?? null,
+            'added_distance_m' => $fit['added_distance_m'] ?? null,
+        ]])->response()->setStatusCode(201);
+    }
+
+    /**
+     * DELETE /v1/manifest-stops/{id} — take a stop of no order off the route.
+     *
+     * A driver's own token: only a stop they added themselves (`added_by: driver`), still to
+     * do — 403 `not_your_stop`, 422 `stop_not_pending`. An API key: any stop of no order
+     * still to do (an order's waypoints come off with the order: 422 `order_stop`).
+     * The stops are renumbered, legs and totals worked out again, the revision bumped and a
+     * `stop_removed` event written; the answer is the manifest, as GET manifests/{id}.
+     */
+    public function removeStop(string $id)
+    {
+        $stop = static::findStop($id);
+        if (!$stop) {
+            return response()->apiError('Manifest stop resource not found.', 404);
+        }
+
+        $by = ManifestEvents::requestSource();
+        if ($stop->order_uuid) {
+            return $by === ManifestEvents::SOURCE_DRIVER
+                ? response()->apiError('This waypoint is part of an order. Use Can\'t deliver or Skip instead.', 403, ['code' => 'not_your_stop'])
+                : response()->apiError('This waypoint is part of an order; it comes off the route with the order.', 422, ['code' => 'order_stop']);
+        }
+        if ($by === ManifestEvents::SOURCE_DRIVER && $stop->added_by !== ManifestStop::ADDED_BY_DRIVER) {
+            return response()->apiError('Dispatch put this stop on your route; only dispatch can take it off.', 403, ['code' => 'not_your_stop']);
+        }
+        if ($stop->status !== 'pending') {
+            return response()->apiError($stop->status === 'arrived' ? 'You are at this stop: mark it done or skip it instead.' : 'This stop is done already.', 422, ['code' => 'stop_not_pending']);
+        }
+
+        $manifestId = Manifest::where('uuid', $stop->manifest_uuid)->value('public_id');
+        try {
+            $manifest = ManifestStops::make()->remove($stop, $by);
+        } catch (\Throwable $e) {
+            Log::warning('A stop could not be taken off a manifest.', ['stop' => $stop->public_id, 'error' => $e->getMessage()]);
+
+            return response()->apiError('The stop could not be removed. Your route is unchanged.', 500, ['code' => 'remove_stop_failed']);
+        }
+
+        // The builder deletes an untouched route left with nothing on it.
+        if (!$manifest) {
+            return response()->json(['id' => $manifestId, 'deleted' => true, 'stops' => []]);
+        }
+
+        return $this->show($manifest->public_id);
+    }
+
     /** A driver whose organisation turned driver optimising off is refused, with a code. */
     protected static function driverMayNotOptimise(Manifest $manifest)
     {
@@ -385,12 +580,12 @@ class ManifestController extends Controller
     }
 
     /** `latitude` and `longitude` from the request, when both are there and make a place. */
-    protected static function pointFrom(Request $request): ?Point
+    protected static function pointFrom(Request $request, string $latKey = 'latitude', string $lngKey = 'longitude'): ?Point
     {
-        if (!$request->filled(['latitude', 'longitude']) || !is_numeric($request->input('latitude')) || !is_numeric($request->input('longitude'))) {
+        if (!$request->filled([$latKey, $lngKey]) || !is_numeric($request->input($latKey)) || !is_numeric($request->input($lngKey))) {
             return null;
         }
-        $point = new Point((float) $request->input('latitude'), (float) $request->input('longitude'));
+        $point = new Point((float) $request->input($latKey), (float) $request->input($lngKey));
 
         return ManifestSequencer::validPoint($point) ? $point : null;
     }

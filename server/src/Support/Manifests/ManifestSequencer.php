@@ -1250,6 +1250,33 @@ class ManifestSequencer
         return $moved;
     }
 
+    /**
+     * Legs, arrival estimates and the manifest's totals worked out again for the stops in
+     * the order they stand, after a stop was added or taken off. Returns the totals, or
+     * null when they could not be worked out (the stops keep what they had).
+     */
+    public function recompute(Manifest $manifest, ?Point $from = null): ?array
+    {
+        try {
+            $state  = $this->state($manifest, $from);
+            $matrix = null;
+            try {
+                if (count($state['optimise']) >= 2) {
+                    $matrix = MatrixProvider::matrix($state['points'], $manifest->company_uuid, 'manifest:' . $manifest->uuid . ':' . (int) $manifest->revision);
+                }
+            } catch (\Throwable) {
+            }
+            $eval = $this->measure($manifest, $state, $this->pendingPart($state['all']), $matrix);
+            $this->writeLegs($manifest, $state['all'], $eval, $state);
+
+            return $this->summary($eval, $state);
+        } catch (\Throwable $e) {
+            Log::warning('Legs of a manifest could not be worked out again.', ['manifest' => $manifest->public_id, 'error' => $e->getMessage()]);
+
+            return null;
+        }
+    }
+
     /** Legs from the previous stop, estimated arrivals and the manifest's totals. */
     protected function writeLegs(Manifest $manifest, array $ordered, array $eval, array $state): void
     {

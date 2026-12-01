@@ -69,6 +69,7 @@ class RestrictDriverToken
      *   delivery-attempt  the `{id}` failed delivery attempt is the caller's
      *   manifest-today    the `{id}` manifest is the caller's, and is today's (or an earlier day's still open), not a later day's
      *   manifest-stop     the `{id}` stop is on the caller's manifest; pinning or unpinning it (`locked`) only on today's
+     *   manifest-stop-today  as `manifest-stop`, and the manifest is today's (or an earlier day's still open)
      *   driver-fields     a driver changes only their own profile fields
      *   body-driver       a `driver` sent is the caller
      *   body-vehicle      a `vehicle` sent is the caller's vehicle
@@ -190,6 +191,13 @@ class RestrictDriverToken
         'ManifestController@optimize'   => 'manifest-today',
         'ManifestController@sequence'   => 'manifest-today',
         'ManifestController@updateStop' => 'manifest-stop',
+        // Stops of the driver's own (fuel, break, depot, other): added to today's route only, and
+        // taken off only from it; ManifestController lets a driver remove only a stop they added.
+        'ManifestController@addStop'    => 'manifest-today',
+        'ManifestController@removeStop' => 'manifest-stop-today',
+        // Places to add as such a stop: the organisation's own (no customer's) and the geocoder's,
+        // name, address and point only (the controller scopes it).
+        'NavigatorPlaceController@search' => 'allow',
 
         // Reports the driver files.
         'IssueController@create'       => ['body-driver', 'body-order'],
@@ -232,6 +240,8 @@ class RestrictDriverToken
         // Work orders raised at a step of the driver's own order: answered, and read with their track.
         'OrderWorkOrderController@create' => 'order',
         'OrderWorkOrderController@index'  => 'order',
+        // Asking dispatch to add a waypoint to the driver's own order (allowDriverAddOrderWaypoints).
+        'OrderWaypointRequestController@create' => 'order',
     ];
 
     /** The model classes a comment or a file may be about, and how a driver's token reaches each. */
@@ -481,6 +491,7 @@ class RestrictDriverToken
                 return null;
 
             case 'manifest-stop':
+            case 'manifest-stop-today':
                 $stop = $this->find(\Fleetbase\FleetOps\Models\ManifestStop::class, $id);
                 $stopManifest = $stop ? \Fleetbase\FleetOps\Models\Manifest::where('uuid', $stop->manifest_uuid)->first() : null;
                 if (!$stop || !$stopManifest) {
@@ -489,10 +500,10 @@ class RestrictDriverToken
                 if ($stopManifest->driver_uuid !== $driver->uuid) {
                     return static::refuse('This waypoint is not on your route.');
                 }
-                if ($request->has('locked')) {
+                if ($request->has('locked') || $rule === 'manifest-stop-today') {
                     $day = $stopManifest->scheduled_date?->toDateString();
                     if ($day && $day > \Fleetbase\FleetOps\Support\Manifests\ManifestBuilder::today($driver)) {
-                        return response()->apiError('A driver can pin waypoints on today\'s route only. Dispatch plans later days.', 403, ['code' => 'manifest_not_today']);
+                        return response()->apiError($rule === 'manifest-stop-today' ? 'A driver can change today\'s route only. Dispatch plans later days.' : 'A driver can pin waypoints on today\'s route only. Dispatch plans later days.', 403, ['code' => 'manifest_not_today']);
                     }
                 }
 
