@@ -21,6 +21,7 @@ use Fleetbase\FleetOps\Jobs\SimulateDrivingRoute;
 use Fleetbase\FleetOps\Models\Driver;
 use Fleetbase\FleetOps\Models\Order;
 use Fleetbase\FleetOps\Models\Vehicle;
+use Fleetbase\FleetOps\Support\DriverToken;
 use Fleetbase\FleetOps\Models\Vendor;
 use Fleetbase\FleetOps\Support\ApiCacheThrottle;
 use Fleetbase\FleetOps\Support\DriverDaySummary;
@@ -198,6 +199,26 @@ class DriverController extends Controller
             $input = $this->driverInputFromRequest($request);
         } catch (PublicRelationNotFoundException $exception) {
             return $this->jsonResponse(['error' => $exception->getMessage()], 404);
+        }
+
+        /*
+         * A driver choosing their vehicle can only take one nobody else is
+         * driving. Dispatch (an API key or the console) may still reassign.
+         */
+        if (!empty($input['vehicle_uuid']) && DriverToken::isPersonToken()) {
+            $holder = Driver::where('company_uuid', $driver->company_uuid)
+                ->where('vehicle_uuid', $input['vehicle_uuid'])
+                ->where('uuid', '!=', $driver->uuid)
+                ->with('user')
+                ->first();
+            if ($holder) {
+                $name = $holder->name ?? $holder->user?->name;
+
+                return $this->jsonResponse([
+                    'error' => $name ? "This vehicle is assigned to {$name}. Ask dispatch to move it to you." : 'This vehicle is assigned to another driver. Ask dispatch to move it to you.',
+                    'code'  => 'vehicle_assigned_to_another_driver',
+                ], 409);
+            }
         }
 
         /*
