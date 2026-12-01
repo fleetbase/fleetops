@@ -1,0 +1,47 @@
+<ContentPanel @title={{t "navigator-app-version-override.title"}} @open={{false}} @wrapperClass="bordered-classic">
+    {{#if this.loaded}}
+        <p class="text-xs text-gray-600 dark:text-gray-300 mb-4">{{t "navigator-app-version-override.help-text"}}</p>
+        {{#each this.platforms as |platform|}}
+            <div class="mb-4">
+                <div class="text-sm font-semibold mb-2">{{platform.title}}</div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <InputGroup @name={{t "navigator-app-version-override.minimum-version"}}>
+                        <input type="text" class="form-input w-full font-mono" value={{platform.values.minimum_version}} placeholder={{platform.defaults.minimum_version}} {{on "input" (fn this.setField platform.key "minimum_version")}} />
+                    </InputGroup>
+                    <InputGroup @name={{t "navigator-app-version-override.latest-version"}}>
+                        <input type="text" class="form-input w-full font-mono" value={{platform.values.latest_version}} placeholder={{platform.defaults.latest_version}} {{on "input" (fn this.setField platform.key "latest_version")}} />
+                    </InputGroup>
+                    <InputGroup @name={{t "navigator-app-version-override.required-from"}}>
+                        <input type="date" class="form-input w-full" value={{platform.values.required_from}} {{on "input" (fn this.setField platform.key "required_from")}} />
+                    </InputGroup>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <InputGroup @name={{t "navigator-app-version-override.store-url"}}>
+                        <input type="url" class="form-input w-full" value={{platform.values.store_url}} placeholder={{platform.defaults.store_url}} {{on "input" (fn this.setField platform.key "store_url")}} />
+                    </InputGroup>
+                    <InputGroup @name={{t "navigator-app-version-override.install-url"}}>
+                        <input type="url" class="form-input w-full" value={{platform.values.install_url}} placeholder={{platform.defaults.install_url}} {{on "input" (fn this.setField platform.key "install_url")}} />
+                    </InputGroup>
+                </div>
+            </div>
+        {{/each}}
+        <InputGroup @name={{t "navigator-app-version-override.release-notes"}} @helpText={{t "navigator-app-version-override.release-notes-help-text"}}>
+            <div class="space-y-2">
+                {{#each this.noteRows as |row|}}
+                    <input type="text" maxlength="120" class="form-input w-full" value={{row.value}} placeholder={{row.placeholder}} {{on "input" (fn this.setNote row.index)}} />
+                {{/each}}
+            </div>
+        </InputGroup>
+        <div class="mt-3 flex items-center mb-4">
+            <Button
+                @type="primary"
+                @size="sm"
+                @icon="save"
+                @text={{t "common.save-changes"}}
+                @onClick={{perform this.save}}
+                @isLoading={{this.save.isRunning}}
+                @permission="fleet-ops update navigator-settings"
+            />
+        </div>
+    {{/if}}
+</ContentPanel>

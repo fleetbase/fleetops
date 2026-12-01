@@ -90,7 +90,7 @@ class WaypointCompleted extends Notification implements ShouldQueue, SendsToPush
      */
     public function via($notifiable)
     {
-        return ['broadcast', 'mail', FcmChannel::class, ApnChannel::class, PushAppChannel::class];
+        return \Fleetbase\FleetOps\Support\DriverAlerts::withInbox($notifiable, ['broadcast', 'mail', FcmChannel::class, ApnChannel::class, PushAppChannel::class]);
     }
 
     /**

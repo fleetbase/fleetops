@@ -1547,7 +1547,7 @@ class DriverController extends Controller
          * driver who changes their password mid-shift is not signed out of the
          * device in their hand.
          */
-        $user->tokens()->delete();
+        \Fleetbase\FleetOps\Support\DriverSessions::revoke($user, \Fleetbase\FleetOps\Support\DriverSessions::PASSWORD_CHANGED);
         $token = $user->createToken($request->input('device_name', 'navigator'));
 
         return response()->json([
@@ -1620,7 +1620,7 @@ class DriverController extends Controller
         $user->save();
 
         // The code was used up when it verified (findResetCode); every session ends.
-        $user->tokens()->delete();
+        \Fleetbase\FleetOps\Support\DriverSessions::revoke($user, \Fleetbase\FleetOps\Support\DriverSessions::PASSWORD_CHANGED);
 
         return response()->json(['status' => 'ok']);
     }

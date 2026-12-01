@@ -1,0 +1,44 @@
+<ContentPanel @title={{t "driver-pay-settings.title"}} @open={{true}} @wrapperClass="bordered-classic">
+    {{#if this.loaded}}
+        <InputGroup>
+            <div class="flex items-center">
+                <Toggle
+                    @isToggled={{this.settings.showPayToDrivers}}
+                    @onToggle={{fn this.set "showPayToDrivers"}}
+                    @label={{t "driver-pay-settings.show-pay"}}
+                    @helpText={{t "driver-pay-settings.show-pay-help-text"}}
+                />
+            </div>
+        </InputGroup>
+        {{#if this.settings.showPayToDrivers}}
+            <InputGroup @name={{t "driver-pay-settings.base-per-job"}} @helpText={{t "driver-pay-settings.base-per-job-help-text"}}>
+                <MoneyInput @currency={{this.settings.currency}} @canSelectCurrency={{true}} @onCurrencyChange={{fn this.set "currency"}} @value={{this.settings.basePerJob}} @onChange={{fn this.set "basePerJob"}} />
+            </InputGroup>
+            <InputGroup @name={{t "driver-pay-settings.per-extra-waypoint"}} @helpText={{t "driver-pay-settings.per-extra-waypoint-help-text"}}>
+                <MoneyInput @currency={{this.settings.currency}} @value={{this.settings.perExtraWaypoint}} @onChange={{fn this.set "perExtraWaypoint"}} />
+            </InputGroup>
+            <InputGroup @name={{t "driver-pay-settings.attempt-pay"}} @helpText={{t "driver-pay-settings.attempt-pay-help-text"}}>
+                <MoneyInput @currency={{this.settings.currency}} @value={{this.settings.attemptPay}} @onChange={{fn this.set "attemptPay"}} />
+            </InputGroup>
+            <InputGroup @name={{t "driver-pay-settings.payout-day"}} @helpText={{t "driver-pay-settings.payout-day-help-text"}}>
+                <select class="form-select w-full" {{on "change" this.setWeekday}}>
+                    {{#each this.weekdays as |day|}}
+                        <option value={{day.value}} selected={{eq day.value this.settings.payoutWeekday}}>{{day.label}}</option>
+                    {{/each}}
+                </select>
+            </InputGroup>
+            <p class="text-xs text-gray-500 mb-3">{{t "driver-pay-settings.per-order-help-text"}}</p>
+        {{/if}}
+        <div class="mt-3 flex items-center mb-4">
+            <Button
+                @type="primary"
+                @size="sm"
+                @icon="save"
+                @text={{t "common.save-changes"}}
+                @onClick={{perform this.save}}
+                @isLoading={{this.save.isRunning}}
+                @permission="fleet-ops update navigator-settings"
+            />
+        </div>
+    {{/if}}
+</ContentPanel>

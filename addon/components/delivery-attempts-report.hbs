@@ -1,0 +1,107 @@
+<div class="space-y-6" ...attributes>
+    <ContentPanel @title={{t "delivery-attempts-report.filters"}} @open={{true}} @wrapperClass="bordered-classic">
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-4 text-sm">
+            <div>
+                <InputLabel @labelText={{t "delivery-attempts-report.from"}} />
+                <input type="date" class="form-input form-input-sm w-full" value={{this.from}} {{on "change" this.setFrom}} aria-label={{t "delivery-attempts-report.from"}} />
+            </div>
+            <div>
+                <InputLabel @labelText={{t "delivery-attempts-report.to"}} />
+                <input type="date" class="form-input form-input-sm w-full" value={{this.to}} {{on "change" this.setTo}} aria-label={{t "delivery-attempts-report.to"}} />
+            </div>
+            <div>
+                <InputLabel @labelText={{t "delivery-attempts-report.driver"}} />
+                <ModelSelect
+                    @modelName="driver"
+                    @selectedModel={{this.driver}}
+                    @placeholder={{t "delivery-attempts-report.any-driver"}}
+                    @triggerClass="form-select form-input form-input-sm w-full"
+                    @infiniteScroll={{false}}
+                    @renderInPlace={{true}}
+                    @allowClear={{true}}
+                    @onChange={{this.setDriver}}
+                    as |model|
+                >
+                    <SelectOption::Driver @option={{model}} />
+                </ModelSelect>
+            </div>
+            <div>
+                <InputLabel @labelText={{t "delivery-attempts-report.reason"}} />
+                <select class="form-select form-input form-input-sm w-full" {{on "change" this.setReason}} aria-label={{t "delivery-attempts-report.reason"}}>
+                    <option value="">{{t "delivery-attempts-report.any-reason"}}</option>
+                    {{#each this.reasonOptions as |option|}}
+                        <option value={{option.value}} selected={{eq this.reason option.value}}>{{option.label}}</option>
+                    {{/each}}
+                </select>
+            </div>
+            <div>
+                <InputLabel @labelText={{t "delivery-attempts-report.outcome"}} />
+                <select class="form-select form-input form-input-sm w-full" {{on "change" this.setOutcome}} aria-label={{t "delivery-attempts-report.outcome"}}>
+                    <option value="">{{t "delivery-attempts-report.any-outcome"}}</option>
+                    {{#each this.outcomeOptions as |option|}}
+                        <option value={{option.value}} selected={{eq this.outcome option.value}}>{{option.label}}</option>
+                    {{/each}}
+                </select>
+            </div>
+        </div>
+    </ContentPanel>
+
+    <ContentPanel @title={{t "delivery-attempts-report.attempts" count=this.meta.total}} @open={{true}} @isLoading={{this.load.isRunning}} @wrapperClass="bordered-classic">
+        {{#if this.rows.length}}
+            <table class="w-full text-sm" data-test-delivery-attempts-report>
+                <thead>
+                    <tr class="text-left text-xs text-gray-500">
+                        <th class="py-2">{{t "delivery-attempts-report.order"}}</th>
+                        <th class="py-2">{{t "delivery-attempts-report.waypoint"}}</th>
+                        <th class="py-2">{{t "delivery-attempts-report.driver"}}</th>
+                        <th class="py-2">{{t "delivery-attempts-report.reason"}}</th>
+                        <th class="py-2">{{t "delivery-attempts-report.outcome"}}</th>
+                        <th class="py-2">{{t "delivery-attempts-report.decided-by"}}</th>
+                        <th class="py-2">{{t "delivery-attempts-report.when"}}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                    {{#each this.rows key="id" as |attempt|}}
+                        <tr data-test-delivery-attempt-row={{attempt.id}}>
+                            <td class="py-2">
+                                <a href="javascript:;" class="font-mono" {{on "click" (fn this.openOrder attempt)}}>{{or attempt.order_tracking attempt.order}}</a>
+                                <div class="text-xs text-gray-500">{{t "delivery-attempts-report.attempt-number" number=attempt.number}}</div>
+                            </td>
+                            <td class="py-2">{{n-a attempt.waypoint_name}}</td>
+                            <td class="py-2">{{n-a attempt.driver_name}}</td>
+                            <td class="py-2">{{attempt.reason_label}}</td>
+                            <td class="py-2">
+                                {{#if attempt.waiting}}
+                                    <Badge @status="warning" @disableHumanize={{true}}>{{t "delivery-attempts-report.waiting"}}</Badge>
+                                {{else if (eq attempt.status "returned")}}
+                                    <Badge @status="returned" @disableHumanize={{true}}>{{t "delivery-attempts-report.returned"}}</Badge>
+                                {{else}}
+                                    {{attempt.outcomeLabel}}
+                                {{/if}}
+                            </td>
+                            <td class="py-2">
+                                {{#if attempt.decided_by}}
+                                    {{t (concat "delivery-attempts-report.decided." attempt.decided_by)}}{{#if attempt.decided_by_name}} · {{attempt.decided_by_name}}{{/if}}
+                                {{else}}
+                                    <span class="text-gray-500">—</span>
+                                {{/if}}
+                            </td>
+                            <td class="py-2 text-xs">{{format-date-fns attempt.occurred_at "dd MMM yyyy HH:mm"}}</td>
+                        </tr>
+                    {{/each}}
+                </tbody>
+            </table>
+            {{#if (or this.hasPrevious this.hasNext)}}
+                <div class="flex items-center justify-end gap-2 mt-4">
+                    <Button @size="xs" @icon="chevron-left" @text={{t "delivery-attempts-report.previous"}} @disabled={{not this.hasPrevious}} @onClick={{this.previousPage}} />
+                    <span class="text-xs text-gray-500">{{t "delivery-attempts-report.page" page=this.meta.page pages=this.meta.last_page}}</span>
+                    <Button @size="xs" @icon="chevron-right" @text={{t "delivery-attempts-report.next"}} @disabled={{not this.hasNext}} @onClick={{this.nextPage}} />
+                </div>
+            {{/if}}
+        {{else if this.load.isRunning}}
+            <p class="text-sm text-gray-500">{{t "delivery-attempts-report.loading"}}</p>
+        {{else}}
+            <p class="text-sm text-gray-500">{{t "delivery-attempts-report.none"}}</p>
+        {{/if}}
+    </ContentPanel>
+</div>

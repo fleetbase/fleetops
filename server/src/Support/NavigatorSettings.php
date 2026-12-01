@@ -22,6 +22,28 @@ class NavigatorSettings
         'allowDriverCloseIssues'   => false,
         // Whether a driver may reopen an issue they reported that was resolved or closed ("Still happening?").
         'allowDriverReopenIssues'  => true,
+        // Whether the customer is sent the live tracking link (SMS, else email) when the driver starts the order.
+        'autoSendTrackingLink'     => false,
+        // Failed deliveries. Whether dispatch decides what happens to a parcel the driver could not deliver (the driver gives the reason and proof, then waits).
+        'failedDeliveryDispatchDecides' => false,
+        // Minutes dispatch has to answer before the waypoint falls back to "try again later".
+        'failedDeliveryDecideMinutes'   => 5,
+        // Whether the driver must call the customer from the app before leaving (not when the place is unsafe).
+        'failedDeliveryCallFirst'       => false,
+        // Whether a parcel may be left with a neighbour, or in a safe place, instead of coming back.
+        'failedDeliveryAllowNeighbour'  => true,
+        'failedDeliveryAllowSafePlace'  => true,
+        // Shifts and hours. Whether drivers see their shifts in the app and can send dispatch when they can work.
+        'driverShifts'                  => true,
+        // Whether a driver can take a break from the app: they stay online, dispatch sees them on a break, and offers wait.
+        'driverBreaks'                  => true,
+        // The drivers' hours rules the app counts against: `eu` (GB/EU), `us_fmcsa`, or `off`.
+        'hoursOfServiceRules'           => 'eu',
+    ];
+
+    /** Settings that are one of a list, not a switch. */
+    public const CHOICES = [
+        'hoursOfServiceRules' => ['eu', 'us_fmcsa', 'off'],
     ];
 
     public static function get(string $companyUuid): array
@@ -40,12 +62,21 @@ class NavigatorSettings
     }
 
     /**
-     * Known keys only, each as a boolean, missing ones at their default.
+     * Known keys only, each as a boolean (or whole minutes), missing ones at their default.
      */
     public static function normalize(array $settings): array
     {
         $normalized = [];
         foreach (static::DEFAULTS as $key => $default) {
+            if (isset(static::CHOICES[$key])) {
+                $normalized[$key] = array_key_exists($key, $settings) && in_array($settings[$key], static::CHOICES[$key], true) ? $settings[$key] : $default;
+                continue;
+            }
+            if (is_int($default)) {
+                // A number of minutes: whole, between 1 and an hour.
+                $normalized[$key] = array_key_exists($key, $settings) && is_numeric($settings[$key]) ? max(1, min(60, (int) $settings[$key])) : $default;
+                continue;
+            }
             $normalized[$key] = array_key_exists($key, $settings) ? filter_var($settings[$key], FILTER_VALIDATE_BOOLEAN) : $default;
         }
 
@@ -67,9 +98,59 @@ class NavigatorSettings
             'allow_driver_close_issues'  => $settings['allowDriverCloseIssues'],
             // Whether the app offers "Still happening? Reopen" on a resolved or closed issue.
             'allow_driver_reopen_issues' => $settings['allowDriverReopenIssues'],
+            // Whether the customer gets the live tracking link on their own when the order starts.
+            'auto_send_tracking_link'    => $settings['autoSendTrackingLink'],
+            // What a driver who cannot deliver is asked for, and may do with the parcel.
+            'failed_delivery'            => [
+                'dispatch_decides' => $settings['failedDeliveryDispatchDecides'],
+                'decide_minutes'   => $settings['failedDeliveryDecideMinutes'],
+                'call_first'       => $settings['failedDeliveryCallFirst'],
+                'allow_neighbour'  => $settings['failedDeliveryAllowNeighbour'],
+                'allow_safe_place' => $settings['failedDeliveryAllowSafePlace'],
+            ],
+            // Whether drivers see their pay (Earnings, payouts): FleetOps → Settings → Navigator App → Driver pay.
+            'show_driver_pay'       => DriverPay::visible($companyUuid),
             // The organization's routing distance unit (Settings → Routing), so the app shows distances the way the console does.
             'distance_unit'         => static::distanceUnit($companyUuid),
+            // Shifts: shown when the organization lets drivers see them and plans any in the scheduler.
+            'driver_shifts'         => $settings['driverShifts'] && static::plansShifts($companyUuid),
+            // Whether the app offers Take a break.
+            'driver_breaks'         => $settings['driverBreaks'],
+            // The drivers' hours rules the app counts against (Support\DriverHours::RULE_SETS), or null for none.
+            'hours_rules'           => $settings['hoursOfServiceRules'] === 'off' ? null : $settings['hoursOfServiceRules'],
         ];
+    }
+
+    /** The drivers' hours rule set the organization holds its drivers to, or null for none. */
+    public static function hoursRules(?string $companyUuid): ?string
+    {
+        if (!$companyUuid) {
+            return null;
+        }
+
+        try {
+            $rules = static::get($companyUuid)['hoursOfServiceRules'];
+        } catch (\Throwable $e) {
+            $rules = static::DEFAULTS['hoursOfServiceRules'];
+        }
+
+        return $rules === 'off' ? null : $rules;
+    }
+
+    /** Whether drivers can take breaks from the app. */
+    public static function allowsDriverBreaks(?string $companyUuid): bool
+    {
+        return static::flag($companyUuid, 'driverBreaks');
+    }
+
+    /** Whether the organization plans any shifts in the scheduler. */
+    public static function plansShifts(string $companyUuid): bool
+    {
+        try {
+            return \Fleetbase\Models\ScheduleItem::where('company_uuid', $companyUuid)->exists();
+        } catch (\Throwable $e) {
+            return false;
+        }
     }
 
     /**
@@ -105,6 +186,15 @@ class NavigatorSettings
     public static function allowsDriverReopenIssues(?string $companyUuid): bool
     {
         return static::flag($companyUuid, 'allowDriverReopenIssues');
+    }
+
+    /**
+     * Whether the customer is sent the live tracking link when the order starts. Off unless
+     * it was turned on.
+     */
+    public static function autoSendsTrackingLink(?string $companyUuid): bool
+    {
+        return static::flag($companyUuid, 'autoSendTrackingLink');
     }
 
     /**

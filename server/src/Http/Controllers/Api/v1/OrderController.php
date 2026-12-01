@@ -805,7 +805,7 @@ class OrderController extends Controller
                 }
             }
 
-            $query->with(['trackingStatuses', 'driverAssigned', 'vehicleAssigned', 'customer', 'facilitator']);
+            $query->with(['trackingStatuses', 'driverAssigned', 'vehicleAssigned', 'customer', 'facilitator', 'deliveryAttempts.proofs.file', 'deliveryAttempts.place', 'deliveryAttempts.driver']);
             $query->where('company_uuid', session('company'));
             $query->whereNotNull('payload_uuid');
 
@@ -1473,6 +1473,15 @@ class OrderController extends Controller
         $activity    = $request->inputArray('activity');
         if (!Utils::isActivity($activity)) {
             $activity = new Activity($activity, $order->getConfigFlow());
+        }
+
+        // A failed delivery's parcel handed in at the depot, as the step after `returning`: the same
+        // as POST orders/{id}/returned, so the attempt is closed with the order.
+        if ($order->status === 'returning' && $activity->is('returned')) {
+            $attempt = \Illuminate\Support\Facades\DB::transaction(fn () => \Fleetbase\FleetOps\Support\DeliveryAttempts::make()->returned($order, $request->only(['latitude', 'longitude'])));
+            if ($attempt) {
+                return $this->orderResource($order->refresh());
+            }
         }
 
         // A driver's own token neither dispatches an order nor steps past dispatch on one that
@@ -2265,7 +2274,8 @@ class OrderController extends Controller
      * order was completed, so an end-of-day hand-in could not be checked against
      * anything. `amount` defaults to what the order asks for; a different amount
      * is kept as given, because that is what is in the driver's hand.
-     * `collected: false` withdraws a record made by mistake.
+     * `collected: false` withdraws a record made by mistake. `tendered` (minor
+     * units) is what the customer handed over; the change is worked out from it.
      */
     public function cashCollected(string $id, Request $request)
     {
@@ -2304,6 +2314,11 @@ class OrderController extends Controller
                 'by'         => $driver?->public_id,
                 'by_name'    => $driver?->name,
             ];
+            // What the customer handed over and the change given back, from the app's change calculator.
+            if ($request->filled('tendered') && is_numeric($request->input('tendered'))) {
+                $meta['cash_collected']['tendered'] = max(0, (int) $request->input('tendered'));
+                $meta['cash_collected']['change']   = max(0, (int) $request->input('tendered') - $amount);
+            }
         }
 
         $order->meta = $meta;

@@ -73,6 +73,8 @@ menu:
     service-rates: Service Rates
     scheduler: Scheduler
     order-config: Order Config
+    cash: Cash
+    delivery-attempts: Delivery attempts
     resources: Resources
     drivers: Drivers
     vehicles: Vehicles
@@ -766,6 +768,9 @@ activity:
                     failed: Triggers when an order fails due to an error or exception.
                     canceled: Triggers when an order is canceled by a user, driver, or system process.
                     completed: Triggers when an order is completed by a driver, or system process.
+                    delivery_attempt_failed: Triggers when a driver could not deliver an order and recorded a failed delivery attempt.
+                    returning: Triggers when the parcel of a failed delivery is going back to the depot.
+                    returned: Triggers when the parcel of a failed delivery was handed in at the depot.
 
 contact:
     fields:
@@ -1056,6 +1061,40 @@ issue:
         type: Issue Type
 
 order:
+    delivery-attempts:
+        title: Failed delivery
+        attempt: Attempt {number} failed
+        waiting: Waiting for dispatch
+        reschedule-asked: Another day asked for
+        returned: Back at the depot
+        calls: Calls from the app
+        no-calls: No calls
+        where: Where the driver was
+        no-position: No position
+        distance: '{metres} m from the stop'
+        outcome: What happens to the parcel
+        undecided: Not decided yet
+        decided-by:
+            driver: chosen by the driver
+            dispatch: decided by dispatch
+            fallback: no answer in time, tried later
+        neighbour: 'With {name} at No. {house}'
+        depot: 'Back to {depot}'
+        rescheduled: 'Delivery moved to {date}'
+        overridden: 'Changed from "{from}" by {name}'
+        photo: Photo of the attempt
+        safe-place-photo: Photo of the safe place
+        signature: "Neighbour's signature"
+        instruction: '{name} said:'
+        answer: Tell the driver what to do
+        override: Change it
+        answer-prompt: What should the driver do with the parcel?
+        override-prompt: Change what happens to the parcel
+        date: Day to deliver it
+        message-placeholder: A note for the driver (optional)
+        send: Send to the driver
+        sent: The driver has been told.
+        refresh: Refresh
     placeholders:
         filter-internal-id: Type or scan internal IDs
     card:
@@ -1687,6 +1726,32 @@ order-config-manager:
         inspection-form: Inspection form
         inspection-form-placeholder: Select a published inspection form
         inspection-form-missing: Choose the inspection form the driver must file, or the step cannot be reached from the app.
+        raises-work-order: Raises a work order
+        raises-work-order-help: 'The driver raises a work order here, filled in from the check before it, or skips it with a reason that goes to dispatch with the order.'
+        raises-work-order-help-check: 'When this step''s inspection finds problems, the driver is asked what happens now: raise a work order and carry on, raise it and stop (the waypoint goes to Can''t deliver as unsafe), or say it was fixed on site.'
+        work-order-rule: The step completes once the work order is
+        work-order-rule-help: 'Fixed holds the waypoint until the work order is closed; the driver can leave and come back, or report it as not delivered.'
+        work-order-rule-raised: Raised
+        work-order-rule-fixed: Fixed
+        work-order-priority: Default priority
+        work-order-priority-help: The driver can change it.
+        work-order-priority-low: Low (can wait)
+        work-order-priority-medium: Medium (this week)
+        work-order-priority-high: High
+        work-order-priority-critical: Critical (urgent)
+        work-order-target: Raised against
+        work-order-target-help: The asset the work order is for.
+        work-order-target-vehicle: The driver's vehicle
+        work-order-target-trailer: The trailer on the driver's vehicle
+        work-order-target-equipment: Equipment (named by the driver's app)
+        work-order-assignee: Assign to
+        work-order-assignee-help: The vendor new work orders from this step go to. Leave empty to assign them later.
+        work-order-assignee-placeholder: Select a vendor
+        work-order-answers: When the check fails, the driver can
+        work-order-answers-help: At least one answer stays on.
+        work-order-answer-carry_on: Raise a work order and carry on
+        work-order-answer-stop: Raise a work order and stop here
+        work-order-answer-fixed_on_site: Say it was fixed on site
         developer-events: Developer events
         developer-events-help: 'Webhook events sent when an order reaches this step, for integrations. For notifications and other actions, use What happens here.'
         conditions-lead: 'Conditions decide whether an order can move to {step}, not what happens when it does.'
@@ -2221,7 +2286,39 @@ navigator-app-display-settings:
     allow-driver-close-issues-help-text: When off, dispatch closes resolved issues and the driver is told so. Turn it on to let a driver close an issue they reported once it is resolved.
     allow-driver-reopen-issues: Let drivers reopen their issues
     allow-driver-reopen-issues-help-text: When on, a driver can reopen an issue they reported that was resolved or closed, with a note saying what is still wrong. Turn it off to have drivers report it again instead.
+    auto-send-tracking-link: Send customers the live tracking link when the order starts
+    auto-send-tracking-link-help-text: When on, the customer gets a text (or an email when there is no phone number) with a link to follow the delivery live as soon as the driver starts the order. Sent once per order. Drivers can always share the link themselves.
+    driver-shifts: Show drivers their shifts
+    driver-shifts-help-text: When on, a driver sees the shifts you plan in the scheduler, today's on Home and the week under My shifts, and can send you the hours they can work and time away for you to approve or decline.
+    driver-breaks: Let drivers take breaks from the app
+    driver-breaks-help-text: When on, a driver can start a break. They stay online and keep sharing their location, the console shows them on a break, and no new offers are sent to them until it ends.
+    hours-rules: Drivers' hours rules
+    hours-rules-help-text: The limits the app counts each driver's driving and time on duty against, with warnings before a break is due. The count comes from the driver's phone and is a guide, not a tachograph record.
+    hours-rules-eu: GB and EU (4 h 30 driving before a 45 min break, 9 h a day, 56 h a week)
+    hours-rules-us_fmcsa: US FMCSA (8 h driving before a 30 min break, 11 h a day, 14 h on duty, 70 h in 8 days)
+    hours-rules-off: None (no hours shown to drivers)
+    failed-delivery-dispatch-decides: Dispatch decides failed deliveries
+    failed-delivery-dispatch-decides-help-text: When on, a driver who cannot deliver gives the reason and proof, then waits for dispatch to say what happens to the parcel (the order's Failed delivery panel). When off, the driver chooses from the outcomes allowed.
+    failed-delivery-decide-minutes: Minutes dispatch has to answer
+    failed-delivery-decide-minutes-help-text: With no answer in this time, the waypoint moves to the end of the driver's route by itself and the driver drives on. Dispatch can still change it.
+    failed-delivery-call-first: Drivers call the customer before leaving
+    failed-delivery-call-first-help-text: When on, a driver must call the customer from the app at least once before saying a parcel could not be delivered (not when the place is unsafe).
+    failed-delivery-allow-neighbour: Parcels may be left with a neighbour
+    failed-delivery-allow-neighbour-help-text: The driver records the neighbour's name and house number and gets a signature. Never offered for cash on delivery, refused or damaged parcels.
+    failed-delivery-allow-safe-place: Parcels may be left in a safe place
+    failed-delivery-allow-safe-place-help-text: The driver takes a photo of where they left it. Never offered for cash on delivery, refused or damaged parcels.
     saved: Settings saved.
+navigator-app-version-override:
+    title: App updates for your drivers
+    help-text: Leave a field empty to use the instance's setting, shown greyed out. A version below the minimum must update from the required date; below the latest is offered the update.
+    minimum-version: Minimum version
+    latest-version: Latest version
+    required-from: Required from
+    store-url: Store link
+    install-url: Direct install link
+    release-notes: What's new
+    release-notes-help-text: Up to three short lines shown on the update screen, 120 characters each. Leave all empty to use the instance's.
+    saved: App update settings saved.
 driver-devices:
     title: Devices
     none: This driver has not signed in to the Navigator app on any phone yet.
@@ -2359,6 +2456,23 @@ live-map-drawer:
         message: Filter vehicles by keyword...
 
 scheduler:
+    driver-hours: Hours the driver can work
+    driver-hours-off: "Off"
+    driver-hours-requested: The driver asked for these hours in the Navigator app. Approve them to make them the hours you plan around, or decline to keep the hours on the left.
+    driver-hours-was-declined: You declined the hours the driver last asked for.
+    driver-hours-approve: Approve hours
+    driver-hours-decline: Decline
+    driver-hours-decline-title: Decline these hours?
+    driver-hours-decline-body: The driver sees the request as declined in the app. Message them to say why.
+    driver-hours-approved: Hours approved.
+    driver-hours-declined: Hours declined.
+    weekday-mon: Mon
+    weekday-tue: Tue
+    weekday-wed: Wed
+    weekday-thu: Thu
+    weekday-fri: Fri
+    weekday-sat: Sat
+    weekday-sun: Sun
     success-message: Order {orderId} has been scheduled at {orderAt}.
     info-message: Order {orderId} has been unscheduled.
     title: Scheduler
@@ -4582,3 +4696,87 @@ tracking-page:
     close: "Close"
     no-orders: "No orders yet"
     no-orders-help: "Deliveries for your account will show up here."
+delivery-attempts-report:
+    title: Delivery attempts
+    filters: Filters
+    from: From
+    to: To
+    driver: Driver
+    any-driver: Any driver
+    reason: Reason
+    any-reason: Any reason
+    outcome: Outcome
+    any-outcome: Any outcome
+    undecided: Waiting for dispatch
+    attempts: '{count, plural, =0 {No failed attempts} one {# failed attempt} other {# failed attempts}}'
+    order: Order
+    waypoint: Waypoint
+    decided-by: Decided by
+    when: When
+    attempt-number: 'Attempt {number}'
+    waiting: Waiting for dispatch
+    returned: Back at the depot
+    decided:
+        driver: Driver
+        dispatch: Dispatch
+        fallback: No answer in time
+    previous: Previous
+    next: Next
+    page: 'Page {page} of {pages}'
+    loading: Loading…
+    none: No failed delivery attempts match these filters.
+cash-handover-desk:
+    title: Cash
+    your-code: Your hand-over code
+    code-help: A driver handing cash to you types this code on their phone. It changes once it is used.
+    code-until: Good until {time}
+    new-code: New code
+    waiting: Waiting for you
+    nothing-waiting: No hand-overs are waiting to be confirmed.
+    holding: Drivers holding cash
+    nobody-holding: No driver is holding cash.
+    count-help: Enter what you counted before the driver confirms. If it differs from what the app says, the driver sees the difference and sends it with a note or counts again with you.
+    count-recorded: Count recorded for {name}.
+    confirmed: Hand-over from {name} confirmed.
+    orders-count: '{count, plural, one {# order} other {# orders}}'
+    app-says: App says
+    counted: Counted
+    you-counted: You counted {amount}
+    record-count: Record count
+    confirm: Confirm
+    question: Question it
+    recent: Recent hand-ins
+    nothing-recent: No cash has been handed in yet.
+    driver: Driver
+    received-by: Taken by
+    status: Status
+    when: When
+    method-code: code
+    method-signature: signature
+    method-console: in the console
+    status-waiting: Waiting
+    status-confirmed: Confirmed
+    status-short: Short
+    status-over: Over
+    status-disputed: Questioned
+driver-pay-settings:
+    title: Driver pay
+    show-pay: Show drivers their pay
+    show-pay-help-text: When on, drivers see Earnings under Me in the app, with pay and tips per job and the payout date. Leave it off for salaried drivers. Cash to hand in is shown either way.
+    base-per-job: Pay per completed job
+    base-per-job-help-text: What a delivered job pays the driver.
+    per-extra-waypoint: Pay per extra waypoint
+    per-extra-waypoint-help-text: Added for each waypoint between the pickup and the drop-off.
+    attempt-pay: Pay for a job that could not be delivered
+    attempt-pay-help-text: What an attempt pays when the order could not be delivered. Leave at zero to pay nothing.
+    payout-day: Payout day
+    payout-day-help-text: Pay weeks run Monday to Sunday and are paid out on this day of the following week.
+    per-order-help-text: "To change one job's pay, add a tip or hold it while a complaint is looked at, set driver_pay on the order's meta: base, extra, attempt, tip, hold and hold_reason. Bank details are never asked for in the app; drivers update them with your office."
+    saved: Driver pay settings saved.
+    weekday-1: Monday
+    weekday-2: Tuesday
+    weekday-3: Wednesday
+    weekday-4: Thursday
+    weekday-5: Friday
+    weekday-6: Saturday
+    weekday-7: Sunday

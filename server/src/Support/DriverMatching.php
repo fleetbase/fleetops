@@ -30,6 +30,8 @@ class DriverMatching
         $query = Driver::query()
             ->withoutGlobalScopes()
             ->where(['status' => 'available', 'online' => 1])
+            // A driver on a break stays online, but offers wait until they are back (Support\DriverBreaks).
+            ->whereNull('break_started_at')
             ->whereNull('deleted_at');
 
         if (!$testing) {

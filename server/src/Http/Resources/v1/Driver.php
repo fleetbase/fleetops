@@ -74,6 +74,8 @@ class Driver extends FleetbaseResource
             'online'                        => data_get($this, 'online', false),
             // When the driver went on duty; null while off duty.
             'online_since'                  => $this->online_since,
+            // When the driver started the break they are on; null when not on one.
+            'break_started_at'              => $this->break_started_at,
             'current_status'                => data_get($this, 'current_status'),
             'status'                        => $this->status,
             // Only for a driver still waiting on the documents their organization asks for.
@@ -153,6 +155,7 @@ class Driver extends FleetbaseResource
             'city'                   => data_get($this, 'city', Utils::getCapitalCityFromCountryCode($this->country)),
             'online'                 => data_get($this, 'online', false),
             'online_since'           => $this->online_since,
+            'break_started_at'       => $this->break_started_at,
             'current_status'         => data_get($this, 'current_status'),
             'status'                 => $this->status,
             'skills'                 => data_get($this, 'skills'),

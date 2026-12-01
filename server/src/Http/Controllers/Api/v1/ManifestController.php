@@ -8,6 +8,9 @@ use Fleetbase\FleetOps\Models\Driver;
 use Fleetbase\FleetOps\Models\Manifest;
 use Fleetbase\FleetOps\Models\ManifestStop;
 use Fleetbase\FleetOps\Support\DriverToken;
+use Fleetbase\FleetOps\Support\Manifests\ManifestBuilder;
+use Fleetbase\FleetOps\Support\Manifests\ManifestEvents;
+use Fleetbase\FleetOps\Support\Manifests\ManifestStopSync;
 use Fleetbase\FleetOps\Support\Utils;
 use Fleetbase\FleetOps\Tracking\ManifestRouteService;
 use Fleetbase\Http\Controllers\Controller;
@@ -44,6 +47,16 @@ class ManifestController extends Controller
             return response()->apiError('Driver resource not found.', 404);
         }
 
+        // `ensure=today`: today's manifest is built from the orders the driver holds when it
+        // has not been yet, and kept in step with them (ManifestBuilder::ensureDay).
+        if ($request->input('ensure') === 'today') {
+            try {
+                static::builder()->ensureDay($driver, null, ManifestEvents::requestSource());
+            } catch (\Throwable $e) {
+                Log::warning('Today\'s manifest could not be ensured.', ['driver' => $driver->public_id, 'error' => $e->getMessage()]);
+            }
+        }
+
         $query = static::manifestsFor($driver);
 
         if ($request->filled('status')) {
@@ -67,9 +80,29 @@ class ManifestController extends Controller
             return response()->apiError('Manifest resource not found.', 404);
         }
 
-        $manifest->load(['driver', 'vehicle', 'stops' => fn ($q) => $q->orderBy('sequence')->with(['place', 'order.trackingNumber', 'order.payload'])]);
+        try {
+            // What the order flow finished since the last read shows as done.
+            if (in_array($manifest->status, [...Manifest::OPEN_STATUSES, 'completed'], true)) {
+                ManifestStopSync::make()->syncManifest($manifest);
+            }
+            // The driver opening today's route makes it active.
+            if (DriverToken::isPersonToken() && $manifest->status === 'draft' && $manifest->driver_uuid
+                && $manifest->scheduled_date?->toDateString() <= ManifestBuilder::today($manifest->driver)) {
+                static::builder()->activate($manifest, ManifestEvents::SOURCE_DRIVER);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Manifest could not be brought up to date on read.', ['manifest' => $manifest->public_id, 'error' => $e->getMessage()]);
+        }
+
+        $manifest->refresh();
+        $manifest->load(['driver', 'vehicle', 'stops' => fn ($q) => $q->orderBy('sequence')->with(['place', 'waypoint', 'order.trackingNumber', 'order.payload'])]);
 
         return new ManifestResource($manifest);
+    }
+
+    protected static function builder(): ManifestBuilder
+    {
+        return app(ManifestBuilder::class);
     }
 
     /**
@@ -110,7 +143,13 @@ class ManifestController extends Controller
      *
      * Status changes go through the model's own transitions rather than being
      * written as a column, because arriving and completing carry side effects —
-     * timestamps, and the manifest completing itself once its last stop does.
+     * timestamps, the manifest starting on its first arrival and completing itself
+     * once its last stop does.
+     *
+     * Completing a stop that stands for an order's point goes through the order flow
+     * (ManifestStopSync): when the order's next step there completes it and needs
+     * nothing captured, it is run; when the order needs proof, an inspection or an
+     * earlier step, the answer is 409 with `code` and the reason, and nothing changes.
      */
     public function updateStop(Request $request, string $id)
     {
@@ -127,18 +166,18 @@ class ManifestController extends Controller
                 return response()->apiError('Status must be one of: arrived, completed, skipped.', 422);
             }
 
-            match ($status) {
-                'arrived'   => $stop->markArrived(),
-                'completed' => $stop->markCompleted(),
-                default     => $stop->markSkipped(),
-            };
+            [$stop, $refusal] = ManifestStopSync::make()->applyStopStatus($stop, $status);
+            if ($refusal) {
+                return response()->json($refusal, 409);
+            }
         }
 
         if ($request->filled('meta')) {
             $stop->update(['meta' => $request->input('meta')]);
         }
 
-        $stop->load(['place', 'order.trackingNumber']);
+        $stop->refresh();
+        $stop->load(['place', 'waypoint', 'order.trackingNumber', 'order.payload']);
 
         return new ManifestStopResource($stop);
     }
@@ -181,14 +220,27 @@ class ManifestController extends Controller
             ? ['lat' => (float) $request->input('latitude'), 'lon' => (float) $request->input('longitude')]
             : static::coordinatesOf($pending->first());
 
+        // The stop the driver is at stays next: it is not re-planned.
+        $arrived = $pending->filter(fn ($s) => $s->status === 'arrived')->values();
+        $pending = $pending->reject(fn ($s) => $s->status === 'arrived')->values();
+        $done    = $done->concat($arrived)->values();
+
+        // An order's points keep their own order (pickup before drop-off): a stop can be
+        // chosen only once the stops before it on its order are placed.
+        $rank = static::pointRanks($pending);
+
         $remaining = $pending->all();
         $ordered   = [];
 
         while (count($remaining)) {
-            $closestIndex = 0;
+            $closestIndex = null;
             $closestCost  = null;
 
             foreach ($remaining as $index => $stop) {
+                if (!static::isFree($stop, $remaining, $rank)) {
+                    continue;
+                }
+                $closestIndex ??= $index;
                 $to = static::coordinatesOf($stop);
                 if (!$from || !$to) {
                     continue;
@@ -202,6 +254,7 @@ class ManifestController extends Controller
                 }
             }
 
+            $closestIndex ??= array_key_first($remaining);
             $next      = $remaining[$closestIndex];
             $ordered[] = $next;
             $from      = static::coordinatesOf($next) ?? $from;
@@ -212,6 +265,7 @@ class ManifestController extends Controller
         // Done stops keep the front of the sequence; the rest follow in the new
         // order. Sequence stays dense so nothing downstream has to cope with
         // gaps.
+        $before   = $manifest->stops->pluck('public_id')->all();
         $sequence = 1;
         foreach ($done as $stop) {
             $stop->update(['sequence' => $sequence++]);
@@ -220,7 +274,45 @@ class ManifestController extends Controller
             $stop->update(['sequence' => $sequence++]);
         }
 
+        $manifest->update(['optimized_at' => now(), 'optimized_by' => session('user') ?: null]);
+        $manifest->bumpRevision();
+        ManifestEvents::record($manifest, ManifestEvents::TYPE_SEQUENCED, ManifestEvents::requestSource(), null, ['stops' => $before], ['stops' => collect($done)->concat($ordered)->pluck('public_id')->all()], ['meta' => ['engine' => 'nearest_neighbour']]);
+
         return $this->show($id);
+    }
+
+    /**
+     * Each order-point stop's place among its order's points (pickup first, waypoints in
+     * their order, drop-off, return last), keyed by stop uuid.
+     */
+    protected static function pointRanks($stops): array
+    {
+        $ranks   = [];
+        $builder = app(ManifestBuilder::class);
+        foreach ($stops->whereNotNull('order_uuid')->groupBy('order_uuid') as $orderUuid => $group) {
+            $order = \Fleetbase\FleetOps\Models\Order::where('uuid', $orderUuid)->first();
+            $keys  = $order ? array_flip(array_column($builder->pointsFor($order, true), 'key')) : [];
+            foreach ($group as $stop) {
+                $ranks[$stop->uuid] = $keys[ManifestBuilder::stopKey($stop)] ?? ($stop->role === 'return' ? 1000 : 500);
+            }
+        }
+
+        return $ranks;
+    }
+
+    /** No stop of the same order with an earlier point is still waiting to be placed. */
+    protected static function isFree($stop, array $remaining, array $rank): bool
+    {
+        if (!$stop->order_uuid || !isset($rank[$stop->uuid])) {
+            return true;
+        }
+        foreach ($remaining as $other) {
+            if ($other->uuid !== $stop->uuid && $other->order_uuid === $stop->order_uuid && ($rank[$other->uuid] ?? 0) < $rank[$stop->uuid]) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /** The driver's manifests, newest first. Separated so it can be stubbed. */

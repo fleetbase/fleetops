@@ -51,6 +51,16 @@ class WorkOrderFilter extends Filter
         $this->builder->whereIn('status', array_values(array_filter(array_map('trim', $statuses))));
     }
 
+    /** The work orders raised at the steps of one order (its public id, or uuid inside the console). */
+    public function order(?string $order)
+    {
+        $uuid = \Fleetbase\FleetOps\Models\Order::where('company_uuid', $this->session->get('company'))
+            ->where(fn ($q) => $q->where('public_id', $order)->orWhere('uuid', $order))
+            ->value('uuid');
+
+        $this->builder->where('meta->order_uuid', $uuid ?? '');
+    }
+
     /** The work orders raised for one issue (its public id). */
     public function issue(?string $issue)
     {

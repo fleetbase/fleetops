@@ -40,6 +40,89 @@
                 />
             </div>
         </InputGroup>
+        <InputGroup>
+            <div class="flex items-center">
+                <Toggle
+                    @isToggled={{this.settings.autoSendTrackingLink}}
+                    @onToggle={{this.toggleAutoSendTrackingLink}}
+                    @label={{t "navigator-app-display-settings.auto-send-tracking-link"}}
+                    @helpText={{t "navigator-app-display-settings.auto-send-tracking-link-help-text"}}
+                />
+            </div>
+        </InputGroup>
+        <InputGroup>
+            <div class="flex items-center">
+                <Toggle
+                    @isToggled={{this.settings.driverShifts}}
+                    @onToggle={{this.toggleDriverShifts}}
+                    @label={{t "navigator-app-display-settings.driver-shifts"}}
+                    @helpText={{t "navigator-app-display-settings.driver-shifts-help-text"}}
+                />
+            </div>
+        </InputGroup>
+        <InputGroup>
+            <div class="flex items-center">
+                <Toggle
+                    @isToggled={{this.settings.driverBreaks}}
+                    @onToggle={{this.toggleDriverBreaks}}
+                    @label={{t "navigator-app-display-settings.driver-breaks"}}
+                    @helpText={{t "navigator-app-display-settings.driver-breaks-help-text"}}
+                />
+            </div>
+        </InputGroup>
+        <InputGroup @name={{t "navigator-app-display-settings.hours-rules"}} @helpText={{t "navigator-app-display-settings.hours-rules-help-text"}}>
+            <select class="form-select form-input w-full" {{on "change" this.setHoursRules}}>
+                {{#each this.hoursRuleOptions as |option|}}
+                    <option value={{option.value}} selected={{eq option.value this.settings.hoursOfServiceRules}}>{{option.label}}</option>
+                {{/each}}
+            </select>
+        </InputGroup>
+        {{! Failed deliveries: what a driver who cannot deliver is asked for, and who decides what happens to the parcel. }}
+        <InputGroup>
+            <div class="flex items-center">
+                <Toggle
+                    @isToggled={{this.settings.failedDeliveryDispatchDecides}}
+                    @onToggle={{this.toggleFailedDeliveryDispatchDecides}}
+                    @label={{t "navigator-app-display-settings.failed-delivery-dispatch-decides"}}
+                    @helpText={{t "navigator-app-display-settings.failed-delivery-dispatch-decides-help-text"}}
+                />
+            </div>
+        </InputGroup>
+        {{#if this.settings.failedDeliveryDispatchDecides}}
+            <InputGroup @name={{t "navigator-app-display-settings.failed-delivery-decide-minutes"}} @helpText={{t "navigator-app-display-settings.failed-delivery-decide-minutes-help-text"}}>
+                <input type="number" min="1" max="60" step="1" class="form-input w-32" value={{this.settings.failedDeliveryDecideMinutes}} {{on "change" this.setFailedDeliveryDecideMinutes}} />
+            </InputGroup>
+        {{/if}}
+        <InputGroup>
+            <div class="flex items-center">
+                <Toggle
+                    @isToggled={{this.settings.failedDeliveryCallFirst}}
+                    @onToggle={{this.toggleFailedDeliveryCallFirst}}
+                    @label={{t "navigator-app-display-settings.failed-delivery-call-first"}}
+                    @helpText={{t "navigator-app-display-settings.failed-delivery-call-first-help-text"}}
+                />
+            </div>
+        </InputGroup>
+        <InputGroup>
+            <div class="flex items-center">
+                <Toggle
+                    @isToggled={{this.settings.failedDeliveryAllowNeighbour}}
+                    @onToggle={{this.toggleFailedDeliveryAllowNeighbour}}
+                    @label={{t "navigator-app-display-settings.failed-delivery-allow-neighbour"}}
+                    @helpText={{t "navigator-app-display-settings.failed-delivery-allow-neighbour-help-text"}}
+                />
+            </div>
+        </InputGroup>
+        <InputGroup>
+            <div class="flex items-center">
+                <Toggle
+                    @isToggled={{this.settings.failedDeliveryAllowSafePlace}}
+                    @onToggle={{this.toggleFailedDeliveryAllowSafePlace}}
+                    @label={{t "navigator-app-display-settings.failed-delivery-allow-safe-place"}}
+                    @helpText={{t "navigator-app-display-settings.failed-delivery-allow-safe-place-help-text"}}
+                />
+            </div>
+        </InputGroup>
         <div class="mt-3 flex items-center mb-4">
             <Button
                 @type="primary"

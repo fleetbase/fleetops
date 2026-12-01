@@ -96,7 +96,7 @@ class DriverAccountController extends Controller
                 UserDevice::where('user_uuid', $user->uuid)->delete();
             }
 
-            $user->tokens()->delete();
+            \Fleetbase\FleetOps\Support\DriverSessions::revoke($user, \Fleetbase\FleetOps\Support\DriverSessions::ACCOUNT_DELETED);
 
             return $user->trashed();
         });

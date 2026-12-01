@@ -15,6 +15,8 @@ export default buildRoutes(function () {
             });
         });
         this.route('orchestrator', function () {});
+        this.route('cash');
+        this.route('delivery-attempts');
         this.route('scheduler', function () {
             this.route('index', { path: '/' });
             this.route('fleet-schedule');

@@ -283,8 +283,8 @@ class DriverController extends FleetOpsController
 
         $user->deactivate();
 
-        // Sign the driver out of the driver app
-        $user->tokens()->delete();
+        // Sign the driver out of the driver app, telling it why
+        \Fleetbase\FleetOps\Support\DriverSessions::revoke($user, \Fleetbase\FleetOps\Support\DriverSessions::ACCOUNT_DEACTIVATED);
 
         return response()->json(['status' => 'ok', 'driver' => $this->driverLoginPayload($driver)]);
     }

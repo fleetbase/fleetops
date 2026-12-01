@@ -503,6 +503,12 @@ class Order extends Model
         return $this->hasMany(Proof::class, 'subject_uuid');
     }
 
+    /** Failed delivery attempts on the order, oldest first. */
+    public function deliveryAttempts(): HasMany
+    {
+        return $this->hasMany(DeliveryAttempt::class, 'order_uuid', 'uuid')->orderBy('created_at')->orderBy('id');
+    }
+
     /**
      * @return HasMany
      */

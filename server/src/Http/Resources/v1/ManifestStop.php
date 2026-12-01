@@ -39,7 +39,18 @@ class ManifestStop extends FleetbaseResource
             'actual_arrival'       => $this->actual_arrival,
             'distance_from_prev_m' => $this->distance_from_prev_m,
             'duration_from_prev_s' => $this->duration_from_prev_s,
-            'type'                 => $role['type'] ?? null,
+            // What kind of stop: one of an order's points, or a fuel, break, depot or custom stop.
+            'kind'                 => $this->kind ?? 'order_point',
+            // The point of its order this stop stands for (pickup, waypoint, dropoff, return).
+            'role'                 => $this->role ?? ($role['type'] ?? null),
+            // Pinned in place: an optimiser leaves it where it is.
+            'locked'               => (bool) $this->locked,
+            // Who put it on the route: driver, dispatch, orchestrator, system.
+            'added_by'             => $this->added_by,
+            // What to call a stop that has no order.
+            'label'                => $this->label,
+            'planned_duration_s'   => $this->planned_duration_s,
+            'type'                 => $this->role ?? ($role['type'] ?? null),
             'position'             => $role['position'] ?? null,
             'position_total'       => $role['position_total'] ?? null,
             'waypoint_id'          => $role['waypoint_id'] ?? null,

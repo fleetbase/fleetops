@@ -14,6 +14,7 @@ use Fleetbase\FleetOps\Models\TrackingNumber;
 use Fleetbase\FleetOps\Models\Vehicle;
 use Fleetbase\FleetOps\Models\WorkOrder;
 use Fleetbase\FleetOps\Support\DriverIssues;
+use Fleetbase\FleetOps\Support\DriverSessions;
 use Fleetbase\FleetOps\Support\DriverToken;
 use Fleetbase\Models\ChatChannel;
 use Fleetbase\Models\ChatParticipant;
@@ -62,8 +63,10 @@ class RestrictDriverToken
      *   issue             the `{id}` issue is one the caller reported or is filed against them
      *   fuel-report       the `{id}` fuel report is the caller's
      *   inspection        the `{id}` inspection is the caller's, or of the caller's vehicle
-     *   work-order        the `{id}` work order is on the caller's vehicle
+     *   work-order        the `{id}` work order is on the caller's vehicle, or was raised at a step of one of the caller's orders
      *   service-quote     the `{id}` quote is behind one of the caller's orders
+ *   cash-handover     the `{id}` cash hand-over is the caller's
+     *   delivery-attempt  the `{id}` failed delivery attempt is the caller's
      *   driver-fields     a driver changes only their own profile fields
      *   body-driver       a `driver` sent is the caller
      *   body-vehicle      a `vehicle` sent is the caller's vehicle
@@ -72,6 +75,7 @@ class RestrictDriverToken
      *   scope-orders      a listing is narrowed to the caller's orders, or to the offers near them
      *   scope-inspections a listing is narrowed to the caller, or to the caller's vehicle
      *   scope-vehicle     a listing is narrowed to the caller's vehicle (`vehicle=`)
+ *   scope-work-orders as `scope-vehicle`, or a listing of the work orders raised on one of the caller's orders (`order=`)
      *   scope-tracking    a listing names a tracking number of one of the caller's orders or items
      */
     public const RULES = [
@@ -104,6 +108,31 @@ class RestrictDriverToken
         'DriverDocumentController@store'                 => 'self',
         'DriverNotificationPreferenceController@show'    => 'self',
         'DriverNotificationPreferenceController@update'  => 'self',
+        // Their own shifts, availability requests, breaks and hours; each looks up only the driver's own records.
+        'DriverShiftController@shifts'                   => 'self',
+        'DriverShiftController@seen'                     => 'self',
+        'DriverShiftController@availability'             => 'self',
+        'DriverShiftController@requestAvailability'      => 'self',
+        'DriverShiftController@withdrawAvailability'     => 'self',
+        'DriverShiftController@requestTimeAway'          => 'self',
+        'DriverShiftController@withdrawTimeAway'         => 'self',
+        'DriverShiftController@hours'                    => 'self',
+        'DriverShiftController@startBreak'               => 'self',
+        'DriverShiftController@endBreak'                 => 'self',
+        // Cash on delivery the driver holds, hand-overs at the depot, and their pay: their own only.
+        'CashHandoverController@cash'                    => 'self',
+        'CashHandoverController@receivers'               => 'self',
+        'CashHandoverController@earnings'                => 'self',
+        'CashHandoverController@payouts'                 => 'self',
+        'CashHandoverController@query'                   => 'scope-driver',
+        'CashHandoverController@find'                    => 'cash-handover',
+        'CashHandoverController@create'                  => 'body-driver',
+        'CashHandoverController@confirm'                 => 'cash-handover',
+        'DriverNotificationController@index'             => 'self',
+        'DriverNotificationController@read'              => 'self',
+        'DriverNotificationController@unread'            => 'self',
+        'DriverNotificationController@clear'             => 'self',
+        'DriverNotificationController@destroy'           => 'self',
         'DriverAccountController@destroy'                => 'allow',
         'GeofenceController@driverHistory'               => 'self:driverId',
         'DriverController@create'                        => 'deny',
@@ -123,6 +152,12 @@ class RestrictDriverToken
         'OrderController@updateActivity'          => 'order',
         'OrderController@completeOrder'           => 'order',
         'OrderController@cashCollected'           => 'order',
+        // A failed delivery on the driver's own order, and handing its parcel in at the depot.
+        'DeliveryAttemptController@fail'          => 'order',
+        'DeliveryAttemptController@returned'      => 'order',
+        // The driver's own failed attempts, listed or one by one.
+        'DeliveryAttemptController@query'         => 'scope-driver',
+        'DeliveryAttemptController@find'          => 'delivery-attempt',
         'OrderController@chatChannel'             => 'order',
         'OrderController@getNextActivity'         => 'order',
         'OrderController@orderComments'           => 'order',
@@ -132,6 +167,8 @@ class RestrictDriverToken
         'OrderController@capturePhoto'            => 'order',
         'OrderController@proofs'                  => 'order',
         'OrderController@getEditableEntityFields' => 'order',
+        'OrderTrackingLinkController@show'        => 'order',
+        'OrderTrackingLinkController@send'        => 'order',
         'OrderController@create'                  => 'deny',
         'OrderController@update'                  => 'deny',
         'OrderController@delete'                  => 'deny',
@@ -185,8 +222,12 @@ class RestrictDriverToken
         'TrailerController@connections'     => 'allow',
         'TrailerController@attach'          => 'allow',
         'TrailerController@detach'          => 'allow',
-        'WorkOrderController@query'         => 'scope-vehicle',
+        'WorkOrderController@query'         => 'scope-work-orders',
         'WorkOrderController@find'          => 'work-order',
+
+        // Work orders raised at a step of the driver's own order: answered, and read with their track.
+        'OrderWorkOrderController@create' => 'order',
+        'OrderWorkOrderController@index'  => 'order',
     ];
 
     /** The model classes a comment or a file may be about, and how a driver's token reaches each. */
@@ -218,7 +259,7 @@ class RestrictDriverToken
     {
         $driver = DriverToken::driver($request);
         if (!$driver) {
-            return null;
+            return static::removedDriverRefusal($request);
         }
 
         $route  = $request->route();
@@ -247,6 +288,28 @@ class RestrictDriverToken
         }
 
         return null;
+    }
+
+    /**
+     * A person whose driver profile in this organization was deleted while their app was
+     * signed in: their token still opens the account, but they are no longer this
+     * organization's driver. Refused, with `code: removed_from_organization` so the app can
+     * say why. Anyone else (an API key, a person who never drove here) is not touched.
+     */
+    protected static function removedDriverRefusal(Request $request): ?Response
+    {
+        if (!DriverToken::isPersonToken($request) || !session('user') || !session('company')) {
+            return null;
+        }
+
+        try {
+            $removed = Driver::onlyTrashed()->where('user_uuid', session('user'))->where('company_uuid', session('company'))->exists()
+                && !Driver::where('user_uuid', session('user'))->where('company_uuid', session('company'))->exists();
+        } catch (\Throwable $e) {
+            return null;
+        }
+
+        return $removed ? response()->apiError('You are no longer a driver for this organization.', 403, ['code' => DriverSessions::REMOVED_FROM_ORGANIZATION]) : null;
     }
 
     public static function refuse(string $message): Response
@@ -340,7 +403,11 @@ class RestrictDriverToken
                     return static::notFound('WorkOrder');
                 }
 
-                return $driver->vehicle_uuid && $workOrder->target_uuid === $driver->vehicle_uuid ? null : static::refuse('This work order is not on your vehicle.');
+                if ($driver->vehicle_uuid && $workOrder->target_uuid === $driver->vehicle_uuid) {
+                    return null;
+                }
+
+                return \Fleetbase\FleetOps\Support\WorkOrderSteps::isOnDriversOrder($workOrder, $driver) ? null : static::refuse('This work order is not on your vehicle or one of your orders.');
 
             case 'service-quote':
                 $quote = $this->find(ServiceQuote::class, $id);
@@ -378,6 +445,22 @@ class RestrictDriverToken
 
                 return $order && DriverToken::ownsOrder($driver, $order) ? null : static::refuse('A driver can only file about an order assigned to them.');
 
+            case 'cash-handover':
+                $handover = $this->find(\Fleetbase\FleetOps\Models\CashHandover::class, $id);
+                if (!$handover) {
+                    return static::notFound('Cash hand-over');
+                }
+
+                return $handover->driver_uuid === $driver->uuid ? null : static::refuse('A driver can only reach their own cash hand-overs.');
+
+            case 'delivery-attempt':
+                $attempt = $this->find(\Fleetbase\FleetOps\Models\DeliveryAttempt::class, $id);
+                if (!$attempt) {
+                    return static::notFound('Delivery attempt');
+                }
+
+                return $attempt->driver_uuid === $driver->uuid ? null : static::refuse('A driver can only reach their own delivery attempts.');
+
             case 'scope-driver':
                 $this->narrow($request, 'driver', $driver->public_id);
 
@@ -411,6 +494,16 @@ class RestrictDriverToken
                 $this->narrow($request, 'driver', $driver->public_id);
 
                 return null;
+
+            case 'scope-work-orders':
+                $orderId = $request->input('order');
+                if ($orderId !== null && $orderId !== '') {
+                    $order = is_string($orderId) ? $this->find(Order::class, $orderId) : null;
+
+                    return $order && DriverToken::ownsOrder($driver, $order) ? null : static::refuse('A driver can only list the work orders of an order assigned to them.');
+                }
+
+                return $this->check('scope-vehicle', $request, $driver);
 
             case 'scope-vehicle':
                 $vehicleId = $request->input('vehicle');

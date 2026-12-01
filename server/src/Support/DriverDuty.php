@@ -55,12 +55,16 @@ class DriverDuty
                     'driver_uuid'  => $driver->uuid,
                     'started_at'   => $driver->online_since ?? $at,
                 ]);
+                // Going online makes today's route ready (route optimisation, phase 0).
+                \Fleetbase\FleetOps\Support\Manifests\ManifestBuilder::make()->activateToday($driver);
             }
 
             return;
         }
 
         $open->update(['ended_at' => $at]);
+        // A break does not outlast the duty it was taken in.
+        DriverBreaks::closeOpen($driver, $at);
     }
 
     /**

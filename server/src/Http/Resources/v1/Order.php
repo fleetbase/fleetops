@@ -109,6 +109,13 @@ class Order extends FleetbaseResource
                 return $this->resource->eta ?? ($tracker ? $tracker->eta() : null);
             }),
             'meta'                 => data_get($this, 'meta', Utils::createObject()),
+            // Failed delivery attempts on the order, oldest first (the console reads them from its own endpoint).
+            'delivery_attempts'    => $this->when(!$isInternal, fn () => DeliveryAttempt::collection(
+                ($this->resource->relationLoaded('deliveryAttempts')
+                    ? $this->resource->deliveryAttempts
+                    : $this->resource->deliveryAttempts()->with(['proofs.file', 'place', 'driver'])->get()
+                )->each(fn ($attempt) => $attempt->setRelation('order', $this->resource))
+            )),
             'dispatched_at'        => $this->dispatched_at,
             'driver_assigned_at'   => $this->driver_assigned_at,
             'started_at'           => $this->started_at,

@@ -130,6 +130,8 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
                 'entities',
             ]),
             this.createItem('menu.service-rates', 'file-invoice-dollar', 'operations.service-rates', 'fleet-ops list service-rate', 'fleet-ops see service-rate', ['rates', 'pricing']),
+            this.createItem('menu.cash', 'money-bill-wave', 'operations.cash', 'fleet-ops list order', 'fleet-ops see order', ['cash', 'cash on delivery', 'hand-over', 'depot']),
+            this.createItem('menu.delivery-attempts', 'box-open', 'operations.delivery-attempts', 'fleet-ops list order', 'fleet-ops see order', ['failed delivery', 'delivery attempts', 'returned', 'not home']),
         ]);
     }
 
@@ -384,6 +386,8 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
             'operations.scheduler': 2,
             'operations.order-config': 3,
             'operations.service-rates': 4,
+            'operations.cash': 5,
+            'operations.delivery-attempts': 6,
             'management.index': 0,
             'management.drivers': 1,
             'management.vehicles': 2,

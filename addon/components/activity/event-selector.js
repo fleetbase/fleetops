@@ -39,6 +39,18 @@ export default class ActivityEventSelectorComponent extends Component {
                 name: 'order.completed',
                 description: this.intl?.t?.('activity.form.event-selector.events.order.completed') ?? 'Triggers when an order is completed by a driver, or system process.',
             },
+            'order.delivery_attempt_failed': {
+                name: 'order.delivery_attempt_failed',
+                description: this.intl?.t?.('activity.form.event-selector.events.order.delivery_attempt_failed') ?? 'Triggers when a driver could not deliver an order and recorded a failed delivery attempt.',
+            },
+            'order.returning': {
+                name: 'order.returning',
+                description: this.intl?.t?.('activity.form.event-selector.events.order.returning') ?? 'Triggers when the parcel of a failed delivery is going back to the depot.',
+            },
+            'order.returned': {
+                name: 'order.returned',
+                description: this.intl?.t?.('activity.form.event-selector.events.order.returned') ?? 'Triggers when the parcel of a failed delivery was handed in at the depot.',
+            },
         };
     }
 

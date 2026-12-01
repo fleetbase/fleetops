@@ -31,9 +31,13 @@ class Manifest extends FleetbaseResource
             'uuid'             => $this->when(Http::isInternalRequest(), $this->uuid),
             'public_id'        => $this->when(Http::isInternalRequest(), $this->public_id),
             'status'           => $this->status,
+            // Bumped whenever stops are added, removed or re-sequenced: a change made
+            // against an older revision is refused.
+            'revision'         => (int) $this->revision,
             'scheduled_date'   => $this->scheduled_date,
             'started_at'       => $this->started_at,
             'completed_at'     => $this->completed_at,
+            'optimized_at'     => $this->optimized_at,
             'total_distance_m' => $this->total_distance_m,
             'total_duration_s' => $this->total_duration_s,
             'stop_count'       => $this->stop_count,

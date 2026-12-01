@@ -969,7 +969,8 @@ class OrderController extends FleetOpsController
         // finished order, so a terminal status alone doesn't refuse it here.
         $orderConfig = $order->config();
         if ($orderConfig) {
-            [$activity, $refusal] = $orderConfig->authorizeTransition($order, $activity, $proof, $bypassProof, true, $inspection, $bypassInspection);
+            // An operator is not held by a step's work order: the console raises and closes work orders itself.
+            [$activity, $refusal] = $orderConfig->authorizeTransition($order, $activity, $proof, $bypassProof, true, $inspection, $bypassInspection, $request->boolean('bypass_work_order', true));
             if ($refusal) {
                 return response()->error($refusal, 422);
             }
@@ -1765,6 +1766,11 @@ class OrderController extends FleetOpsController
         // ---------------------------------------
         // Merge & return
         // ---------------------------------------
+        // A failed delivery's statuses are in every flow (OrderConfig::SYSTEM_ACTIVITY_CODES).
+        if ($includeActivities) {
+            $activityCodes = $activityCodes->merge(OrderConfig::SYSTEM_ACTIVITY_CODES);
+        }
+
         $result = $orderStatuses
             ->merge($activityCodes)
             ->unique()

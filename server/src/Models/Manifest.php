@@ -60,9 +60,12 @@ class Manifest extends Model
         'driver_uuid',
         'vehicle_uuid',
         'status',
+        'revision',
         'scheduled_date',
         'started_at',
         'completed_at',
+        'optimized_at',
+        'optimized_by',
         'total_distance_m',
         'total_duration_s',
         'stop_count',
@@ -78,7 +81,12 @@ class Manifest extends Model
         'scheduled_date' => 'date',
         'started_at'     => 'datetime',
         'completed_at'   => 'datetime',
+        'optimized_at'   => 'datetime',
+        'revision'       => 'integer',
     ];
+
+    /** Statuses of a manifest that is still being worked (or can be reopened the same day). */
+    public const OPEN_STATUSES = ['draft', 'active', 'in_progress'];
 
     /**
      * Attributes appended to the model's JSON representation.
@@ -115,6 +123,14 @@ class Manifest extends Model
     {
         return $this->hasMany(ManifestStop::class, 'manifest_uuid', 'uuid')
             ->orderBy('sequence');
+    }
+
+    /**
+     * The manifest's change history, newest last.
+     */
+    public function events(): HasMany
+    {
+        return $this->hasMany(ManifestEvent::class, 'manifest_uuid', 'uuid')->orderBy('created_at');
     }
 
     /**
@@ -176,7 +192,31 @@ class Manifest extends Model
      */
     public function start(): self
     {
-        $this->update(['status' => 'in_progress', 'started_at' => now()]);
+        $this->update(['status' => 'in_progress', 'started_at' => $this->started_at ?? now()]);
+
+        return $this;
+    }
+
+    /**
+     * A draft becomes active: the driver went online, or opened it.
+     */
+    public function activate(): self
+    {
+        if ($this->status === 'draft') {
+            $this->update(['status' => 'active']);
+        }
+
+        return $this;
+    }
+
+    /**
+     * The first arrival (or completion) on a draft or active manifest starts it.
+     */
+    public function markStarted(): self
+    {
+        if (in_array($this->status, ['draft', 'active'], true)) {
+            $this->start();
+        }
 
         return $this;
     }
@@ -192,6 +232,18 @@ class Manifest extends Model
     }
 
     /**
+     * A completed manifest that has work added to it again is open again.
+     */
+    public function reopen(): self
+    {
+        if ($this->status === 'completed') {
+            $this->update(['status' => $this->started_at ? 'in_progress' : 'active', 'completed_at' => null]);
+        }
+
+        return $this;
+    }
+
+    /**
      * Cancel the manifest.
      */
     public function cancel(): self
@@ -202,12 +254,51 @@ class Manifest extends Model
     }
 
     /**
-     * Check whether all stops are completed and auto-complete the manifest.
+     * Bump the revision: the list of stops or their sequence changed. Atomic, so two
+     * writers never hand out the same number.
+     */
+    public function bumpRevision(): int
+    {
+        static::withoutEvents(fn () => static::query()->where('uuid', $this->uuid)->increment('revision'));
+        $this->revision = (int) static::query()->where('uuid', $this->uuid)->value('revision');
+        $this->syncOriginalAttribute('revision');
+
+        return $this->revision;
+    }
+
+    /**
+     * Keep `stop_count` equal to the stops on the manifest.
+     */
+    public function recount(): self
+    {
+        $count = ManifestStop::where('manifest_uuid', $this->uuid)->count();
+        if ((int) $this->stop_count !== $count) {
+            $this->update(['stop_count' => $count]);
+        }
+
+        return $this;
+    }
+
+    /**
+     * Every stop done or skipped: the manifest is complete. A manifest with no stops is
+     * not complete, it is empty.
      */
     public function checkAndAutoComplete(): void
     {
-        $pendingCount = $this->stops()->whereIn('status', ['pending', 'arrived'])->count();
-        if ($pendingCount === 0 && $this->status === 'in_progress') {
+        if (!in_array($this->status, self::OPEN_STATUSES, true)) {
+            return;
+        }
+
+        $stops = ManifestStop::where('manifest_uuid', $this->uuid);
+        if ((clone $stops)->doesntExist()) {
+            return;
+        }
+
+        $pendingCount = (clone $stops)->whereIn('status', ['pending', 'arrived'])->count();
+        if ($pendingCount === 0) {
+            if (!$this->started_at) {
+                $this->started_at = now();
+            }
             $this->complete();
         }
     }

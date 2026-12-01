@@ -161,6 +161,8 @@ class Driver extends Model
         'location'        => Point::class,
         'online'          => 'boolean',
         'online_since'    => 'datetime',
+        // Set while the driver is on a break (Support\DriverBreaks): dispatch sees it, and offers wait.
+        'break_started_at' => 'datetime',
         'meta'            => Json::class,
         'rating_average'  => 'float',
         'rating_count'    => 'integer',

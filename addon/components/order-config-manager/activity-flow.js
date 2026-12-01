@@ -635,6 +635,13 @@ export default class OrderConfigManagerActivityFlowComponent extends Component {
             require_inspection: activityObject.require_inspection ?? false,
             inspection_form: activityObject.inspection_form ?? null,
             inspection_form_name: activityObject.inspection_form_name ?? null,
+            raise_work_order: activityObject.raise_work_order ?? false,
+            work_order_rule: activityObject.work_order_rule ?? null,
+            work_order_priority: activityObject.work_order_priority ?? null,
+            work_order_target: activityObject.work_order_target ?? null,
+            work_order_assignee: activityObject.work_order_assignee ?? null,
+            work_order_assignee_name: activityObject.work_order_assignee_name ?? null,
+            work_order_answers: activityObject.work_order_answers ?? null,
             complete: activityObject.complete ?? false,
             internalId: activityObject.internalId ?? generateUUID(),
         });

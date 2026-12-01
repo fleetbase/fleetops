@@ -50,6 +50,8 @@ class FleetOpsServiceProvider extends CoreServiceProvider
         \Fleetbase\Models\Category::class                        => \Fleetbase\FleetOps\Observers\CategoryObserver::class,
         \Fleetbase\FleetOps\Models\WorkOrder::class              => \Fleetbase\FleetOps\Observers\WorkOrderObserver::class,
         \Fleetbase\FleetOps\Models\Issue::class                  => \Fleetbase\FleetOps\Observers\IssueObserver::class,
+        // Marks a driver's shift dispatch changed, and tells the driver (the console saves shifts without events).
+        \Fleetbase\Models\ScheduleItem::class                    => \Fleetbase\FleetOps\Observers\ScheduleItemShiftObserver::class,
     ];
 
     /**
@@ -82,6 +84,8 @@ class FleetOpsServiceProvider extends CoreServiceProvider
         \Fleetbase\FleetOps\Console\Commands\SyncTelematics::class,
         \Fleetbase\FleetOps\Console\Commands\DrainTelematicInbox::class,
         \Fleetbase\FleetOps\Console\Commands\PruneTelematicsData::class,
+        \Fleetbase\FleetOps\Console\Commands\WatchDriverHours::class,
+        \Fleetbase\FleetOps\Console\Commands\RebuildOpenManifests::class,
     ];
 
     /**
@@ -145,6 +149,8 @@ class FleetOpsServiceProvider extends CoreServiceProvider
     {
         $this->registerMorphMap();
         $this->registerObservers();
+        // Drivers' manifests follow their orders (route optimisation, phase 0).
+        \Fleetbase\FleetOps\Support\Manifests\ManifestHooks::register();
         $this->registerCommands();
 
         // What a driver's own token may do on the public API (core asks for every request
@@ -167,6 +173,8 @@ class FleetOpsServiceProvider extends CoreServiceProvider
             $schedule->command('fleetops:drain-telematic-inbox')->everyMinute()->withoutOverlapping(2);
             // Bounded batches per company and table; a capped run simply continues on the next tick.
             $schedule->command('fleetops:prune-telematics-data')->everyFifteenMinutes()->withoutOverlapping(14)->storeOutputInDb();
+            // Drivers' hours warnings (break due, limit reached) and shift-starting reminders.
+            $schedule->command('fleetops:watch-driver-hours')->everyFiveMinutes()->withoutOverlapping(10);
         });
         $this->registerNotifications();
         $this->registerAiCapabilities();
@@ -270,6 +278,7 @@ class FleetOpsServiceProvider extends CoreServiceProvider
             \Fleetbase\FleetOps\Notifications\UnsafeInspection::class,
             \Fleetbase\FleetOps\Notifications\OrderChanged::class,
             \Fleetbase\FleetOps\Notifications\OrderUnassigned::class,
+            \Fleetbase\FleetOps\Notifications\DriverHoursLimitReached::class,
         ]);
 
         // Register Notifiables

@@ -41,11 +41,14 @@ class ManifestStopRole
         if ($stop->waypoint_uuid) {
             $waypoint = $waypoints->firstWhere('uuid', $stop->waypoint_uuid);
         }
-        if (!$waypoint && $place) {
+        if (!$waypoint && $place && (!$stop->role || $stop->role === static::WAYPOINT)) {
             $waypoint = $waypoints->firstWhere('place_uuid', $place);
         }
 
-        if ($payload && $place) {
+        // A stop built one per point says which point it is.
+        if ($stop->role) {
+            $role = $stop->role;
+        } elseif ($payload && $place) {
             if ($payload->pickup_uuid && $payload->pickup_uuid === $place) {
                 $role = static::PICKUP;
             } elseif ($payload->dropoff_uuid && $payload->dropoff_uuid === $place) {

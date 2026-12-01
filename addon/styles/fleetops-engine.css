@@ -15465,3 +15465,26 @@ body[data-theme='light'] .oc-ov-card--end .oc-ov-tag {
 .oc-unit-input--error > .form-input {
     border-color: var(--oc-err-border);
 }
+
+/* ── Failed delivery order statuses ──
+   `attempt_failed` (a delivery attempt failed, the order goes on or waits for dispatch) and
+   `returning` (the parcel is going back to the depot); `returned` is styled in ember-ui. */
+.status-badge.attempt-failed-status-badge > span {
+    background-color: #991b1b;
+    border-color: #b91c1c;
+    color: #fee2e2;
+}
+
+.status-badge.attempt-failed-status-badge > span svg {
+    color: #fca5a5;
+}
+
+.status-badge.returning-status-badge > span {
+    background-color: #c2410c;
+    border-color: #c2410c;
+    color: #ffedd5;
+}
+
+.status-badge.returning-status-badge > span svg {
+    color: #fdba74;
+}

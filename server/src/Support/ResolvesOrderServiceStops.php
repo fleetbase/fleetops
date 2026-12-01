@@ -480,7 +480,8 @@ trait ResolvesOrderServiceStops
             ? $currentStatus->code
             : 'created';
 
-        $currentActivity = $orderConfig->activities()->firstWhere('code', strtolower((string) $currentCode));
+        // A failed delivery's system status stands for the step it goes on from (see OrderConfig).
+        $currentActivity = $orderConfig->resolveActivityByCode(strtolower((string) $currentCode), $order);
         if (!$currentActivity) {
             return collect();
         }

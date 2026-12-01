@@ -1,0 +1,157 @@
+{{#if this.hasAttempts}}
+    <ContentPanel @title={{t "order.delivery-attempts.title"}} @isLoading={{@isLoading}} @open={{true}} @wrapperClass="bordered-top">
+        <div class="flex flex-col space-y-4" data-test-delivery-attempts>
+            {{#each this.rows key="id" as |attempt|}}
+                <div class="rounded-lg border border-gray-200 dark:border-gray-700 p-3 space-y-3" data-test-delivery-attempt={{attempt.id}}>
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <div class="text-sm font-semibold text-red-600 dark:text-red-400">
+                                {{t "order.delivery-attempts.attempt" number=attempt.number}}
+                                ·
+                                {{attempt.reason_label}}
+                            </div>
+                            <div class="text-xs text-gray-500 dark:text-gray-400">
+                                {{format-date-fns attempt.occurred_at "dd MMM yyyy HH:mm"}}
+                                {{#if attempt.driver_name}}· {{attempt.driver_name}}{{/if}}
+                                {{#if attempt.waypoint_name}}· {{attempt.waypoint_name}}{{/if}}
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            {{#if attempt.waiting}}
+                                <Badge @status="warning" @disableHumanize={{true}} @hideStatusDot={{false}}>
+                                    {{#if attempt.reschedule_asked}}
+                                        {{t "order.delivery-attempts.reschedule-asked"}}
+                                    {{else}}
+                                        {{t "order.delivery-attempts.waiting"}}
+                                    {{/if}}
+                                    {{#if attempt.countdown}}· {{attempt.countdown}}{{/if}}
+                                </Badge>
+                            {{else if (eq attempt.status "returned")}}
+                                <Badge @status="info" @disableHumanize={{true}}>{{t "order.delivery-attempts.returned"}}</Badge>
+                            {{else}}
+                                <Badge @status="success" @disableHumanize={{true}}>{{attempt.outcomeLabel}}</Badge>
+                            {{/if}}
+                        </div>
+                    </div>
+
+                    {{#if attempt.note}}
+                        <p class="text-sm">{{attempt.note}}</p>
+                    {{/if}}
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 text-xs">
+                        <div>
+                            <div class="font-semibold mb-1">{{t "order.delivery-attempts.calls"}}</div>
+                            {{#each attempt.calls as |call|}}
+                                <div>{{format-date-fns call.at "HH:mm"}}{{#if call.length}} ({{call.length}}){{/if}}</div>
+                            {{else}}
+                                <div class="text-gray-500">{{t "order.delivery-attempts.no-calls"}}</div>
+                            {{/each}}
+                        </div>
+                        <div>
+                            <div class="font-semibold mb-1">{{t "order.delivery-attempts.where"}}</div>
+                            {{#if attempt.location}}
+                                <div class="font-mono">{{attempt.location.latitude}}, {{attempt.location.longitude}}</div>
+                                {{#if attempt.distance_m}}
+                                    <div>{{t "order.delivery-attempts.distance" metres=attempt.distance_m}}</div>
+                                {{/if}}
+                            {{else}}
+                                <div class="text-gray-500">{{t "order.delivery-attempts.no-position"}}</div>
+                            {{/if}}
+                        </div>
+                        <div>
+                            <div class="font-semibold mb-1">{{t "order.delivery-attempts.outcome"}}</div>
+                            {{#if attempt.outcome}}
+                                <div>{{attempt.outcomeLabel}}{{#if attempt.decided_by}} · {{t (concat "order.delivery-attempts.decided-by." attempt.decided_by)}}{{/if}}</div>
+                            {{else}}
+                                <div class="text-gray-500">{{t "order.delivery-attempts.undecided"}}</div>
+                            {{/if}}
+                            {{#if attempt.neighbour}}
+                                <div>{{t "order.delivery-attempts.neighbour" name=attempt.neighbour.name house=attempt.neighbour.house}}</div>
+                            {{/if}}
+                            {{#if attempt.safe_place}}
+                                <div>{{attempt.safe_place}}</div>
+                            {{/if}}
+                            {{#if attempt.depot}}
+                                <div>{{t "order.delivery-attempts.depot" depot=attempt.depot.name}}</div>
+                            {{/if}}
+                            {{#if attempt.reschedule_date}}
+                                <div>{{t "order.delivery-attempts.rescheduled" date=attempt.reschedule_date}}</div>
+                            {{/if}}
+                            {{#if attempt.overridden}}
+                                <div class="text-gray-500">{{t "order.delivery-attempts.overridden" from=attempt.overriddenLabel name=attempt.overridden.by_name}}</div>
+                            {{/if}}
+                        </div>
+                    </div>
+
+                    {{#if (or attempt.photos.length attempt.proof_url)}}
+                        <div class="flex flex-wrap gap-2">
+                            {{#each attempt.photos as |photo|}}
+                                {{#if photo.url}}
+                                    <a href={{photo.url}} target={{photo.id}} title={{if photo.safe_place (t "order.delivery-attempts.safe-place-photo") (t "order.delivery-attempts.photo")}}>
+                                        <Image src={{photo.url}} class="w-24 h-24 rounded-md shadow-sm object-cover" />
+                                    </a>
+                                {{/if}}
+                            {{/each}}
+                            {{#if (and attempt.proof_url (eq attempt.outcome "neighbour"))}}
+                                <a href={{attempt.proof_url}} target={{attempt.proof}} title={{t "order.delivery-attempts.signature"}}>
+                                    <Image src={{attempt.proof_url}} class="w-24 h-24 rounded-md shadow-sm bg-white object-contain" />
+                                </a>
+                            {{/if}}
+                        </div>
+                    {{/if}}
+
+                    {{#if attempt.instruction}}
+                        <div class="text-xs rounded-md bg-blue-50 dark:bg-blue-900 p-2">
+                            <span class="font-semibold">{{t "order.delivery-attempts.instruction" name=attempt.instruction.by_name}}</span>
+                            {{attempt.instructionLabel}}{{#if attempt.instruction.date}} ({{attempt.instruction.date}}){{/if}}{{#if attempt.instruction.message}}: “{{attempt.instruction.message}}”{{/if}}
+                        </div>
+                    {{/if}}
+
+                    {{#if attempt.choices.length}}
+                        {{#if attempt.isAnswering}}
+                            <div class="space-y-2" data-test-delivery-attempt-answer>
+                                <div class="text-xs font-semibold">
+                                    {{#if attempt.waiting}}{{t "order.delivery-attempts.answer-prompt"}}{{else}}{{t "order.delivery-attempts.override-prompt"}}{{/if}}
+                                </div>
+                                <div class="flex flex-wrap gap-2">
+                                    {{#each attempt.choices as |choice|}}
+                                        <Button @size="xs" @type={{if (eq this.outcome choice.key) "primary" "default"}} @text={{choice.label}} @onClick={{fn this.chooseOutcome choice.key}} />
+                                    {{/each}}
+                                </div>
+                                {{#if this.needsDate}}
+                                    <input type="date" class="form-input form-input-sm" value={{this.date}} {{on "change" this.setDate}} aria-label={{t "order.delivery-attempts.date"}} />
+                                {{/if}}
+                                <textarea class="form-input w-full text-sm" rows="2" placeholder={{t "order.delivery-attempts.message-placeholder"}} {{on "input" this.setMessage}}>{{this.message}}</textarea>
+                                <div class="flex items-center space-x-2">
+                                    <Button
+                                        @type="primary"
+                                        @size="xs"
+                                        @icon="paper-plane"
+                                        @text={{t "order.delivery-attempts.send"}}
+                                        @onClick={{perform this.send}}
+                                        @isLoading={{this.send.isRunning}}
+                                        @disabled={{or (not this.outcome) (and this.needsDate (not this.date))}}
+                                        @permission="fleet-ops update order"
+                                    />
+                                    <Button @type="default" @size="xs" @icon="times" @text={{t "common.cancel"}} @onClick={{this.cancelAnswer}} />
+                                </div>
+                            </div>
+                        {{else}}
+                            <div class="flex items-center space-x-2">
+                                <Button
+                                    @type={{if attempt.waiting "primary" "default"}}
+                                    @size="xs"
+                                    @icon={{if attempt.waiting "reply" "pen"}}
+                                    @text={{if attempt.waiting (t "order.delivery-attempts.answer") (t "order.delivery-attempts.override")}}
+                                    @onClick={{fn this.startAnswer attempt}}
+                                    @permission="fleet-ops update order"
+                                />
+                                <Button @type="default" @size="xs" @icon="rotate" @text={{t "order.delivery-attempts.refresh"}} @onClick={{this.reload}} />
+                            </div>
+                        {{/if}}
+                    {{/if}}
+                </div>
+            {{/each}}
+        </div>
+    </ContentPanel>
+{{/if}}

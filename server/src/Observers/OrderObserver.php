@@ -91,6 +91,18 @@ class OrderObserver
         // Public tracking channels follow status, assignment and ETA changes.
         app(TrackingPublisher::class)->orderChanged($order);
 
+        // The customer gets the live tracking link when the order starts, if the organization
+        // asked for it. Queued and sent once per order; it never holds up or fails the start.
+        if ($order->wasChanged('started') && $order->started) {
+            try {
+                if (\Fleetbase\FleetOps\Support\NavigatorSettings::autoSendsTrackingLink($order->company_uuid)) {
+                    \Fleetbase\FleetOps\Jobs\SendTrackingLinkOnStart::dispatch((string) $order->uuid);
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Could not queue the live tracking link', ['order' => $order->public_id, 'error' => $e->getMessage()]);
+            }
+        }
+
         if ($order->wasChanged('status')) {
             // A completed order is priced again from what actually happened, when its config's
             // pricing policy asks for it. This comes first, so triggers see the final price.

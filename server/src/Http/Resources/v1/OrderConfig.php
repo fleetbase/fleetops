@@ -116,7 +116,8 @@ class OrderConfig extends FleetbaseResource
                 'sequence'             => isset($activity['sequence']) ? (int) $activity['sequence'] : null,
                 'activities'           => static::projectTransitions($activity),
                 'logic'                => $activity['logic'] ?? null,
-            ];
+                // A step that raises a work order: whether, its rule, and its defaults (WorkOrderSteps).
+            ] + \Fleetbase\FleetOps\Support\WorkOrderSteps::project($activity);
         }
 
         return $activities;
