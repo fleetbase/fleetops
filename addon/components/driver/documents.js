@@ -43,7 +43,7 @@ export default class DriverDocumentsComponent extends Component {
             return;
         }
         try {
-            const { documents, summary } = yield this.fetch.get(`drivers/${this.driverId}/documents`, {}, { namespace: 'fleet-ops/int/v1' });
+            const { documents, summary } = yield this.fetch.get(`drivers/${this.driverId}/documents`, {});
             this.documents = documents ?? [];
             this.summary = summary ?? null;
         } catch (error) {
@@ -54,7 +54,7 @@ export default class DriverDocumentsComponent extends Component {
 
     @task *review(document, decision, note) {
         try {
-            const result = yield this.fetch.post(`drivers/${this.driverId}/documents/review`, { document: document.key, decision, note }, { namespace: 'fleet-ops/int/v1' });
+            const result = yield this.fetch.post(`drivers/${this.driverId}/documents/review`, { document: document.key, decision, note });
             this.documents = result.documents ?? this.documents;
             this.summary = result.summary ?? this.summary;
             this.rejecting = null;

@@ -59,7 +59,7 @@ export default class DriverDevicesComponent extends Component {
             return;
         }
         try {
-            const { devices } = yield this.fetch.get(`drivers/${this.driverId}/devices`, {}, { namespace: 'fleet-ops/int/v1' });
+            const { devices } = yield this.fetch.get(`drivers/${this.driverId}/devices`, {});
             this.devices = devices ?? [];
         } catch (error) {
             this.devices = [];
@@ -83,8 +83,7 @@ export default class DriverDevicesComponent extends Component {
         try {
             const result = yield this.fetch.post(
                 `drivers/${this.driverId}/send-notification`,
-                { title: this.title, message: this.message, device: this.target },
-                { namespace: 'fleet-ops/int/v1' }
+                { title: this.title, message: this.message, device: this.target }
             );
             this.devices = result.devices ?? this.devices;
             if (result.failures?.length) {
