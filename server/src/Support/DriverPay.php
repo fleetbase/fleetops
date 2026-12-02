@@ -98,7 +98,8 @@ class DriverPay
 
     /**
      * Whether drivers see their pay. With a driver: whether their pay plan shows
-     * pay (a "Salaried" plan doesn't). Without one: the earlier company-wide switch.
+     * pay (`shows_pay`, apart from whether it pays per job). Without one: the
+     * earlier company-wide switch.
      */
     public static function visible(?string $companyUuid, ?Driver $driver = null): bool
     {
@@ -336,7 +337,8 @@ class DriverPay
             'days'           => $days,
             'payout'         => $payout,
             'payout_failed'  => static::lastFailedPayout($driver),
-            // The driver's pay plan shows pay (always true here: a salaried plan returns early).
+            // The driver's pay plan shows pay (always true here: a hidden plan returns early). A plan
+            // that doesn't pay per job still shows here: its jobs pay 0, plus tips and adjustments.
             'shows_pay'      => true,
             // Weekly target bonus progress this week, or null when the driver's plan has none.
             'target'         => DriverPayCalculator::weeklyTarget($driver, null, $timezone),

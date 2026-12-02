@@ -27,7 +27,7 @@
         </div>
     {{/if}}
 
-    <div class="driver-pay-editor-grid {{unless this.showsPay 'driver-pay-editor-grid--single'}}">
+    <div class="driver-pay-editor-grid {{unless this.paysPerJob 'driver-pay-editor-grid--single'}}">
         <div class="flex flex-col gap-4 min-w-0">
             <ContentPanel @title={{t "driver-pay.plan"}} @open={{true}} @wrapperClass="bordered-classic" @panelBodyClass="p-0i">
                 <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-700">
@@ -44,15 +44,21 @@
                     </label>
                 </div>
                 <NavigatorAppToggleRow
-                    @label={{t "driver-pay.salaried"}}
-                    @description={{t "driver-pay.salaried-help"}}
-                    @isToggled={{not this.showsPay}}
-                    @onToggle={{this.setSalaried}}
+                    @label={{t "driver-pay.pays-per-job"}}
+                    @description={{t "driver-pay.pays-per-job-help"}}
+                    @isToggled={{this.paysPerJob}}
+                    @onToggle={{this.setPaysPerJob}}
+                />
+                <NavigatorAppToggleRow
+                    @label={{t "driver-pay.shows-pay"}}
+                    @description={{t "driver-pay.shows-pay-help"}}
+                    @isToggled={{this.showsPay}}
+                    @onToggle={{this.setShowsPay}}
                     class="border-b-0"
                 />
             </ContentPanel>
 
-            {{#if this.showsPay}}
+            {{#if this.paysPerJob}}
                 {{! 1 · Base }}
                 <ContentPanel @title={{t "driver-pay.section-base"}} @open={{true}} @wrapperClass="bordered-classic" @panelBodyClass="p-0i">
                     <div class="px-4 py-3 flex flex-col gap-3">
@@ -330,7 +336,7 @@
             {{/if}}
         </div>
 
-        {{#if this.showsPay}}
+        {{#if this.paysPerJob}}
             <div class="driver-pay-sticky">
                 <DriverPayPreview @rule={{this.rule}} @currency={{this.currency}} />
             </div>

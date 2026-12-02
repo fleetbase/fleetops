@@ -51,6 +51,7 @@
                             <tr>
                                 <th scope="col">{{t "driver-pay.col-plan"}}</th>
                                 <th scope="col">{{t "driver-pay.col-how"}}</th>
+                                <th scope="col">{{t "driver-pay.col-in-app"}}</th>
                                 <th scope="col">{{t "driver-pay.col-drivers"}}</th>
                                 <th scope="col"><span class="sr-only">{{t "driver-pay.open"}}</span></th>
                             </tr>
@@ -67,6 +68,14 @@
                                         </span>
                                     </td>
                                     <td>{{row.summary}}</td>
+                                    <td>
+                                        <Badge
+                                            @status={{if row.shown "success" "default"}}
+                                            @hideStatusDot={{true}}
+                                            @disableHumanize={{true}}
+                                            @text={{if row.shown (t "driver-pay.in-app-shown") (t "driver-pay.in-app-hidden")}}
+                                        />
+                                    </td>
                                     <td class="tabular-nums">{{row.plan.driver_count}}</td>
                                     <td class="text-gray-400">›</td>
                                 </tr>
@@ -115,16 +124,20 @@
                     <Button @size="xs" @text={{t "driver-pay.close"}} @onClick={{this.closeDrawer}} />
                 </h3>
 
-                {{#if this.details.salaried}}
-                    <div class="driver-pay-drawer__sec">
-                        <span class="driver-pay-eyebrow">{{t "driver-pay.base"}}</span>
-                        <span>{{t "driver-pay.salaried-summary"}}</span>
-                    </div>
-                {{else}}
-                    <div class="driver-pay-drawer__sec">
-                        <span class="driver-pay-eyebrow">{{t "driver-pay.base"}}</span>
-                        <span>{{this.details.base}}</span>
-                    </div>
+                <div class="driver-pay-drawer__sec">
+                    <span class="driver-pay-eyebrow">{{t "driver-pay.base"}}</span>
+                    <span>{{if this.details.salaried (t "driver-pay.no-pay-per-job") this.details.base}}</span>
+                    <span class="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+                        <span>{{t "driver-pay.col-in-app"}}</span>
+                        <Badge
+                            @status={{if this.details.shown "success" "default"}}
+                            @hideStatusDot={{true}}
+                            @disableHumanize={{true}}
+                            @text={{if this.details.shown (t "driver-pay.in-app-shown") (t "driver-pay.in-app-hidden")}}
+                        />
+                    </span>
+                </div>
+                {{#unless this.details.salaried}}
                     <div class="driver-pay-drawer__sec">
                         <span class="driver-pay-eyebrow">{{t "driver-pay.extras"}}</span>
                         <span class="flex gap-1.5 flex-wrap">
@@ -143,7 +156,7 @@
                         <span class="driver-pay-eyebrow">{{t "driver-pay.bonuses"}}</span>
                         <span>{{this.details.bonuses}}</span>
                     </div>
-                {{/if}}
+                {{/unless}}
 
                 <div class="driver-pay-drawer__sec">
                     <span class="driver-pay-eyebrow">{{this.driversHeading}}</span>

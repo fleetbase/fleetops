@@ -78,6 +78,7 @@ class DriverPayPlanController extends Controller
                 'name'            => trim((string) $input['name']),
                 'description'     => (string) ($input['description'] ?? ''),
                 'is_default'      => false,
+                'pays_per_job'    => array_key_exists('pays_per_job', $input) ? filter_var($input['pays_per_job'], FILTER_VALIDATE_BOOLEAN) : true,
                 'shows_pay'       => array_key_exists('shows_pay', $input) ? filter_var($input['shows_pay'], FILTER_VALIDATE_BOOLEAN) : true,
                 'rule'            => DriverPayPlans::normalizeRule($input['rule'] ?? []),
                 'updated_by_uuid' => session('user'),
@@ -114,6 +115,9 @@ class DriverPayPlanController extends Controller
             }
             if (array_key_exists('description', $input)) {
                 $plan->description = (string) ($input['description'] ?? '');
+            }
+            if (array_key_exists('pays_per_job', $input)) {
+                $plan->pays_per_job = filter_var($input['pays_per_job'], FILTER_VALIDATE_BOOLEAN);
             }
             if (array_key_exists('shows_pay', $input)) {
                 $plan->shows_pay = filter_var($input['shows_pay'], FILTER_VALIDATE_BOOLEAN);
@@ -234,9 +238,11 @@ class DriverPayPlanController extends Controller
             $order = Order::where('company_uuid', $company)->whereIn('status', DriverPayCalculator::FINISHED)->orderByDesc('updated_at')->first();
         }
 
-        $showsPay = $request->has('shows_pay') ? filter_var($request->input('shows_pay'), FILTER_VALIDATE_BOOLEAN) : true;
+        // Whether the plan pays per job; `shows_pay` is read when it's absent (it once meant the same).
+        $switch     = $request->has('pays_per_job') ? 'pays_per_job' : ($request->has('shows_pay') ? 'shows_pay' : null);
+        $paysPerJob = $switch ? filter_var($request->input($switch), FILTER_VALIDATE_BOOLEAN) : true;
 
-        return response()->json(DriverPayCalculator::preview($full, $order, $company, $showsPay));
+        return response()->json(DriverPayCalculator::preview($full, $order, $company, $paysPerJob));
     }
 
     /* -- A driver. -------------------------------------------------------------------- */

@@ -135,8 +135,10 @@ class DriverPayCalculator
     /* -- The lines. ---------------------------------------------------------------- */
 
     /**
-     * @param array $context currency, timezone, shows_pay, shift_seconds (null: no shift data),
-     *                       weekly_bonuses (ids of weekly targets this job reaches), adjustment
+     * @param array $context currency, timezone, pays_per_job (false: only the tip and an adjustment;
+     *                       `shows_pay` is still read when it's absent, as it once meant the same),
+     *                       shift_seconds (null: no shift data), weekly_bonuses (ids of weekly
+     *                       targets this job reaches), adjustment
      */
     public static function compute(array $rule, array $facts, array $context = []): array
     {
@@ -152,13 +154,17 @@ class DriverPayCalculator
             $lines[] = ['key' => $key, 'label' => $label, 'amount' => (int) $amount, 'title' => $title ?? $label, 'detail' => $detail];
         };
 
-        if (($context['shows_pay'] ?? true) === false) {
-            return ['lines' => [], 'total' => 0, 'pay' => 0, 'tip' => 0, 'notes' => ['salaried']];
+        $paysPerJob = array_key_exists('pays_per_job', $context) ? $context['pays_per_job'] !== false : (($context['shows_pay'] ?? true) !== false);
+        if (!$paysPerJob) {
+            // No pay per job (salaried outside Fleetbase): nothing from the rule, only a tip and an adjustment.
+            $notes[] = 'salaried';
         }
 
         $extras = $rule['extras'];
 
-        if ($facts['failed'] ?? false) {
+        if (!$paysPerJob) {
+            // Nothing from the rule.
+        } elseif ($facts['failed'] ?? false) {
             if (isset($set['attempt']) && is_numeric($set['attempt'])) {
                 $line('attempt', 'Set by dispatch', static::minor($set['attempt']), "Couldn't deliver", 'Set by dispatch');
             } elseif ($extras['attempt']['on']) {
@@ -387,7 +393,7 @@ class DriverPayCalculator
         $context = [
             'currency'       => $currency,
             'timezone'       => $timezone,
-            'shows_pay'      => (bool) $plan->shows_pay,
+            'pays_per_job'   => $plan->pays_per_job !== false,
             'shift_seconds'  => $rule['base']['type'] === 'hourly' && $rule['base']['hourly_basis'] === 'shift' ? static::shiftSeconds($driver, $order, $facts['finished_at']) : null,
             'weekly_bonuses' => $order->status === 'completed' ? static::weeklyBonusesReached($driver, $order, $rule, $timezone, $facts['finished_at']) : [],
         ];
@@ -557,7 +563,7 @@ class DriverPayCalculator
     }
 
     /** A plan's driver, for the preview: none (the rule alone). */
-    public static function preview(array $rule, ?Order $order, string $companyUuid, bool $showsPay = true): array
+    public static function preview(array $rule, ?Order $order, string $companyUuid, bool $paysPerJob = true): array
     {
         $currency = DriverPayPlans::currency($companyUuid);
         if (!$order) {
@@ -572,7 +578,7 @@ class DriverPayCalculator
         $result = static::compute($rule, $facts, [
             'currency'  => $currency,
             'timezone'  => DriverDaySummary::isTimezone($timezone) ? $timezone : config('app.timezone', 'UTC'),
-            'shows_pay' => $showsPay,
+            'pays_per_job' => $paysPerJob,
         ]);
 
         return [

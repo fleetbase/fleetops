@@ -321,6 +321,8 @@ class DriverPayPlans
             'name'         => 'Standard',
             'description'  => 'Made from your earlier driver pay settings.',
             'is_default'   => true,
+            // The earlier switch meant both: off was a salaried company.
+            'pays_per_job' => (bool) $settings['showPayToDrivers'],
             'shows_pay'    => (bool) $settings['showPayToDrivers'],
             'rule'         => $rule,
         ];
@@ -370,7 +372,7 @@ class DriverPayPlans
         return static::merge((array) $plan->rule, data_get(static::override($driver), 'rule'));
     }
 
-    /** Whether the driver sees pay in the app: their plan isn't a salaried one. */
+    /** Whether the driver sees pay in the app: their plan shows pay (whether or not it pays per job). */
     public static function showsPay(Driver $driver): bool
     {
         try {
@@ -448,20 +450,31 @@ class DriverPayPlans
             'name'         => $plan->name,
             'description'  => $plan->description ?? '',
             'is_default'   => (bool) $plan->is_default,
+            'pays_per_job' => $plan->pays_per_job !== false,
             'shows_pay'    => (bool) $plan->shows_pay,
             'driver_count' => $driverCount ?? static::driverCount($plan),
-            'summary'      => static::summary($rule, (bool) $plan->shows_pay, $currency),
+            'summary'      => static::summary($rule, $plan->pays_per_job !== false, (bool) $plan->shows_pay, $currency),
             'rule'         => $rule,
             'updated_at'   => optional($plan->updated_at)->toISOString(),
         ];
     }
 
-    /** "25% of the delivery fee, at least £6 · + £0.30/km · + £0.50 per extra waypoint" */
-    public static function summary(array $rule, bool $showsPay, string $currency): string
+    /**
+     * "25% of the delivery fee, at least £6 · + £0.30/km · + £0.50 per extra waypoint",
+     * with " · hidden from drivers" when drivers don't see it.
+     */
+    public static function summary(array $rule, bool $paysPerJob, bool $showsPay, string $currency): string
     {
-        if (!$showsPay) {
-            return "No pay per job · drivers don't see pay in the app";
+        if (!$paysPerJob) {
+            return $showsPay ? 'No pay per job' : "No pay per job · drivers don't see pay in the app";
         }
+        $text = static::ruleSummary($rule, $currency);
+
+        return $showsPay ? $text : $text . ' · hidden from drivers';
+    }
+
+    protected static function ruleSummary(array $rule, string $currency): string
+    {
         $m     = fn ($amount) => static::money($amount, $currency, true);
         $base  = $rule['base'];
         $first = match ($base['type']) {

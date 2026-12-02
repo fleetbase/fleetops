@@ -13,6 +13,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /**
  * One way of paying drivers. Written and read by Support\DriverPayPlans; the
  * rule's shape is Support\DriverPayPlans::normalizeRule().
+ *
+ * `pays_per_job`: finished jobs are paid by the rule (off: salaried outside
+ * Fleetbase). `shows_pay`: drivers on the plan see their pay in the app.
  */
 class DriverPayPlan extends Model
 {
@@ -30,15 +33,17 @@ class DriverPayPlan extends Model
         'name',
         'description',
         'is_default',
+        'pays_per_job',
         'shows_pay',
         'rule',
         'updated_by_uuid',
     ];
 
     protected $casts = [
-        'rule'       => Json::class,
-        'is_default' => 'boolean',
-        'shows_pay'  => 'boolean',
+        'rule'         => Json::class,
+        'is_default'   => 'boolean',
+        'pays_per_job' => 'boolean',
+        'shows_pay'    => 'boolean',
     ];
 
     public function drivers(): HasMany

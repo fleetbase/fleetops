@@ -8,7 +8,8 @@ import { cloneRule, setPath, describeBonus, formatMoney, BASE_TYPES } from '../u
 
 /**
  * Creating or editing one pay plan (Settings › Driver pay › New plan / Edit plan): a name,
- * the "Salaried" switch, then the rule in four parts (base, extras, limits, bonuses) with
+ * whether it pays per job and whether drivers see their pay in the app, then (paying per
+ * job) the rule in four parts (base, extras, limits, bonuses) with
  * the live preview beside it. A change to a plan in use applies from the moment of saving.
  *
  * @argument {Object} plan the plan being edited; no id for a new plan or a duplicate
@@ -24,6 +25,7 @@ export default class DriverPayPlanEditorComponent extends Component {
     @service hostRouter;
 
     @tracked name = '';
+    @tracked paysPerJob = true;
     @tracked showsPay = true;
     @tracked rule;
     @tracked saveFailed = false;
@@ -36,6 +38,7 @@ export default class DriverPayPlanEditorComponent extends Component {
         super(...arguments);
         const plan = this.args.plan ?? {};
         this.name = plan.name ?? '';
+        this.paysPerJob = plan.pays_per_job !== false;
         this.showsPay = plan.shows_pay !== false;
         this.rule = cloneRule(plan.rule);
         this.loadShifts.perform();
@@ -150,8 +153,12 @@ export default class DriverPayPlanEditorComponent extends Component {
         this.name = event.target.value;
     }
 
-    @action setSalaried(salaried) {
-        this.showsPay = !salaried;
+    @action setPaysPerJob(on) {
+        this.paysPerJob = on;
+    }
+
+    @action setShowsPay(on) {
+        this.showsPay = on;
     }
 
     @action setBaseType(type) {
@@ -251,7 +258,7 @@ export default class DriverPayPlanEditorComponent extends Component {
     /** What is sent: "at most" of zero means no limit. */
     get payload() {
         const rule = { ...this.rule, limits: { ...this.rule.limits, max: Number(this.rule.limits.max) > 0 ? Number(this.rule.limits.max) : null } };
-        return { name: this.name.trim(), description: this.args.plan?.description ?? '', shows_pay: this.showsPay, rule };
+        return { name: this.name.trim(), description: this.args.plan?.description ?? '', pays_per_job: this.paysPerJob, shows_pay: this.showsPay, rule };
     }
 
     @action save() {

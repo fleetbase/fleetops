@@ -63,7 +63,7 @@ export default class DriverPayDetailsComponent extends Component {
     }
 
     get planOptions() {
-        const label = (plan) => (plan.shows_pay === false ? this.intl.t('driver-pay.plan-salaried-suffix', { name: plan.name }) : plan.name);
+        const label = (plan) => (plan.pays_per_job === false ? this.intl.t('driver-pay.plan-salaried-suffix', { name: plan.name }) : plan.name);
         const options = [];
         if (this.defaultPlan) {
             options.push({ value: '', label: this.intl.t('driver-pay.plan-default-suffix', { name: label(this.defaultPlan) }), selected: this.selectedPlanId === '' });
@@ -81,12 +81,14 @@ export default class DriverPayDetailsComponent extends Component {
         return this.data?.effective_plan ?? null;
     }
 
+    /** The plan doesn't pay per job (salaried outside Fleetbase). */
     get isSalaried() {
-        return this.effectivePlan?.shows_pay === false;
+        return this.effectivePlan?.pays_per_job === false;
     }
 
+    /** The server's summary says both how the plan pays and whether drivers see it. */
     get planSummary() {
-        return this.isSalaried ? this.intl.t('driver-pay.salaried-summary') : (this.effectivePlan?.summary ?? '');
+        return this.effectivePlan?.summary ?? '';
     }
 
     get title() {

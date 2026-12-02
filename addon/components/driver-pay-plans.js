@@ -39,7 +39,8 @@ export default class DriverPayPlansComponent extends Component {
         return this.plans.map((plan) => ({
             plan,
             isSelected: plan.id === this.selectedId,
-            summary: plan.shows_pay === false ? this.intl.t('driver-pay.salaried-summary') : plan.summary,
+            summary: plan.pays_per_job === false ? this.intl.t('driver-pay.no-pay-per-job') : plan.summary,
+            shown: plan.shows_pay !== false,
         }));
     }
 
@@ -63,7 +64,8 @@ export default class DriverPayPlansComponent extends Component {
         const rule = plan.rule ?? {};
         const bonuses = (rule.bonuses ?? []).filter((bonus) => bonus.on !== false).map((bonus) => describeBonusShort(bonus, this.currency, this.intl));
         return {
-            salaried: plan.shows_pay === false,
+            salaried: plan.pays_per_job === false,
+            shown: plan.shows_pay !== false,
             base: describeBase(rule, this.currency, this.intl),
             extras: describeExtras(rule, this.currency, this.intl),
             limits: describeLimits(rule, this.currency, this.intl),
@@ -168,7 +170,7 @@ export default class DriverPayPlansComponent extends Component {
             rule = setPath(setPath(rule, 'base.type', 'none'), 'extras.per_km.on', true);
         }
         this.affectedNote = null;
-        this.editing = { id: null, name: '', description: '', shows_pay: true, rule };
+        this.editing = { id: null, name: '', description: '', pays_per_job: true, shows_pay: true, rule };
     }
 
     @action editPlan() {
@@ -179,7 +181,7 @@ export default class DriverPayPlansComponent extends Component {
     @action duplicatePlan() {
         const plan = this.selectedPlan;
         this.affectedNote = null;
-        this.editing = { ...plan, id: null, is_default: false, name: this.intl.t('driver-pay.copy-of', { name: plan.name }) };
+        this.editing = { ...plan, id: null, is_default: false, pays_per_job: true, shows_pay: true, name: this.intl.t('driver-pay.copy-of', { name: plan.name }) };
     }
 
     @action cancelEdit() {
