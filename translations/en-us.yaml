@@ -1256,6 +1256,7 @@ order:
         view-activity-as-timeline: View as Timeline
         view-activity-as-list: View as List
         cancel-order: Cancel Order
+        dispatch: Dispatch
         dispatch-order: Dispatch Order
         dispatch-orders: Dispatch Orders
         offer-again: Offer Again

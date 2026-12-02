@@ -158,6 +158,14 @@ export default class OrderActionsService extends ResourceActionService {
         });
     }
 
+    /**
+     * Whether the order can be dispatched straight from the orders table or the details panel:
+     * it is still `created` and has not been dispatched yet.
+     */
+    canQuickDispatch(order) {
+        return Boolean(order && order.status === 'created' && !order.dispatched && !order.dispatched_at && order.canBeDispatched);
+    }
+
     @action dispatch(order, options = {}) {
         this.modalsManager.confirm({
             title: this.intl.t('order.prompts.dispatch-title'),

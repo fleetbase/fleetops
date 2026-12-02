@@ -20,6 +20,7 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
     @service sidebar;
     @service orderPresentation;
     @service abilities;
+    @service intl;
     @tracked routingControl;
     @tracked routingCompleted = false;
     @tracked realtimeOrderPublicId = null;
@@ -106,6 +107,19 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
         const isHidden = (id) => this.orderPresentation.isHidden(this.model, 'actions', id);
 
         return [
+            // Quick dispatch: a created order that has not been dispatched yet, after a confirmation.
+            this.orderActions.canQuickDispatch(this.model) && !isHidden('dispatch')
+                ? {
+                      id: 'dispatch',
+                      type: 'primary',
+                      size: 'sm',
+                      icon: 'paper-plane',
+                      text: this.intl.t('order.actions.dispatch'),
+                      permission: 'fleet-ops dispatch order',
+                      wrapperClass: 'mr-2',
+                      onClick: () => this.orderActions.dispatch(this.model, { onFinish: () => this.refresh.perform() }),
+                  }
+                : null,
             {
                 items: [
                     {
@@ -198,7 +212,9 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
                     .filter((item) => !item.id || !isHidden(item.id))
                     .filter((item, index, items) => !(item.separator && (index === 0 || items[index - 1]?.separator))),
             },
-        ].map((actionButton) => ({ ...actionButton, items: this.permittedMenuItems(actionButton.items) }));
+        ]
+            .filter(Boolean)
+            .map((actionButton) => (actionButton.items ? { ...actionButton, items: this.permittedMenuItems(actionButton.items) } : actionButton));
     }
 
     /**

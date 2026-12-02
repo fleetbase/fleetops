@@ -165,6 +165,16 @@ export default class OperationsOrdersIndexController extends Controller {
                 filterComponent: 'filter/string',
             },
             {
+                id: 'tracking-number-tracking-number',
+                label: this.intl.t('column.tracking'),
+                valuePath: 'tracking_number.tracking_number',
+                cellComponent: 'click-to-copy',
+                resizable: true,
+                sortable: true,
+                filterable: true,
+                filterComponent: 'filter/string',
+            },
+            {
                 id: 'payload-waypoints-length',
                 label: this.intl.t('column.route-type'),
                 valuePath: 'payload.waypoints.length',
@@ -332,16 +342,6 @@ export default class OperationsOrdersIndexController extends Controller {
                 sortable: true,
             },
             {
-                id: 'tracking-number-tracking-number',
-                label: this.intl.t('column.tracking'),
-                valuePath: 'tracking_number.tracking_number',
-                cellComponent: 'click-to-copy',
-                resizable: true,
-                sortable: true,
-                filterable: true,
-                filterComponent: 'filter/string',
-            },
-            {
                 id: 'type',
                 label: this.intl.t('column.type'),
                 valuePath: 'type',
@@ -451,7 +451,7 @@ export default class OperationsOrdersIndexController extends Controller {
                         icon: 'paper-plane',
                         fn: this.orderActions.dispatch,
                         permission: 'fleet-ops dispatch order',
-                        isVisible: (order) => order.canBeDispatched,
+                        isVisible: (order) => this.orderActions.canQuickDispatch(order),
                     },
                     {
                         id: 'offer-again',
