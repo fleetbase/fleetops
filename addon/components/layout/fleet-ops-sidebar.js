@@ -124,15 +124,12 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
             ]),
             this.createItem('menu.orchestrator', 'circle-nodes', 'operations.orchestrator', 'fleet-ops list order', 'fleet-ops see order', ['optimize', 'allocate', 'dispatch']),
             this.createItem('menu.scheduler', 'calendar-day', 'operations.scheduler', 'fleet-ops list order', 'fleet-ops see order', ['schedule', 'calendar']),
-            this.createItem('menu.routes', 'route', 'operations.routes', 'fleet-ops list route', 'fleet-ops see route', ['routes', 'manifests', 'driver routes', 'approvals', 'reorder']),
             this.createItem('menu.order-config', 'diagram-project', 'operations.order-config', 'fleet-ops list order-config', 'fleet-ops see order-config', [
                 'configuration',
                 'fields',
                 'entities',
             ]),
             this.createItem('menu.service-rates', 'file-invoice-dollar', 'operations.service-rates', 'fleet-ops list service-rate', 'fleet-ops see service-rate', ['rates', 'pricing']),
-            this.createItem('menu.cash', 'money-bill-wave', 'operations.cash', 'fleet-ops list order', 'fleet-ops see order', ['cash', 'cash on delivery', 'hand-over', 'depot']),
-            this.createItem('menu.delivery-attempts', 'box-open', 'operations.delivery-attempts', 'fleet-ops list order', 'fleet-ops see order', ['failed delivery', 'delivery attempts', 'returned', 'not home']),
         ]);
     }
 

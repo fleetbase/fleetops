@@ -1,14 +1,15 @@
-<LiveMap
+<LeafletMap
     id="leafletMap"
     class="next-leaflet-container-map"
     @lat={{1.3521}}
     @lng={{103.8198}}
     @zoom={{12}}
     @zoomControl={{false}}
-    @drawerTab={{false}}
     @onLoad={{this.setMapReference}}
-    @darkMode={{eq this.theme.activeTheme "dark"}}
     {{set-container-dimensions}}
-/>
+    as |layers|
+>
+    <layers.tile @url={{(leaflet-tile-url)}} />
+</LeafletMap>
 <RoutesBoard @map={{this.leafletMap}} @date={{this.date}} @manifestId={{this.manifest}} @onChangeDate={{this.setDate}} @onSelectManifest={{this.selectManifest}} />
 {{outlet}}

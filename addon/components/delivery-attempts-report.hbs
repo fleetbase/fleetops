@@ -13,6 +13,7 @@
                 <InputLabel @labelText={{t "delivery-attempts-report.driver"}} />
                 <ModelSelect
                     @modelName="driver"
+                    @selectedItemComponent={{component "select-option/driver" compact=true}}
                     @selectedModel={{this.driver}}
                     @placeholder={{t "delivery-attempts-report.any-driver"}}
                     @triggerClass="form-select form-input form-input-sm w-full"
