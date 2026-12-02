@@ -48,7 +48,7 @@
                                 {{/if}}
 
                                 {{#if this.overrideDraft}}
-                                    <div class="flex flex-col gap-2 rounded-md bg-gray-50 dark:bg-gray-900 p-3">
+                                    <div class="flex flex-col gap-2 rounded-md border border-gray-200 dark:border-gray-700 p-3">
                                         <label class="flex flex-col gap-1">
                                             <span class="text-xs">{{t "driver-pay.override-what"}}</span>
                                             <select class="form-select w-full" {{on "change" this.setOverrideField}}>
@@ -60,26 +60,25 @@
                                         <label class="flex flex-col gap-1">
                                             <span class="text-xs">{{t "driver-pay.override-value"}}</span>
                                             {{#if this.overrideDraftIsPercent}}
-                                                <span class="driver-pay-suffix-input">
-                                                    <input
-                                                        type="number"
-                                                        min="0"
-                                                        max="100"
-                                                        step="0.5"
-                                                        class="form-input"
-                                                        value={{this.overrideDraft.value}}
-                                                        placeholder="30"
-                                                        {{on "input" this.setOverridePercent}}
-                                                    />
-                                                    <span>%</span>
-                                                </span>
+                                                <DriverPayInput
+                                                    @value={{this.overrideDraft.value}}
+                                                    @suffix="%"
+                                                    @min="0"
+                                                    @max="100"
+                                                    @step="0.5"
+                                                    @placeholder="30"
+                                                    @label={{t "driver-pay.override-value"}}
+                                                    @onInput={{this.setOverridePercent}}
+                                                    @wrapperClass="w-32"
+                                                />
                                             {{else}}
                                                 {{#each (array this.overrideDraft.path) as |fieldPath|}}
                                                     <MoneyInput
+                                                        class="min-w-0"
                                                         @currency={{this.currency}}
                                                         @value={{this.overrideDraft.value}}
                                                         @onChange={{this.setOverrideMoney}}
-                                                        @wrapperClass="w-40"
+                                                        @wrapperClass="driver-pay-money"
                                                         placeholder="0.00"
                                                         data-field={{fieldPath}}
                                                     />
@@ -191,20 +190,20 @@
                                 </tr>
                                 {{#if row.isAdjusting}}
                                     <tr>
-                                        <td colspan="4" class="bg-gray-50 dark:bg-gray-900">
-                                            <div class="flex items-end gap-3 flex-wrap text-sm">
+                                        <td colspan="4">
+                                            <div class="driver-pay-fields text-sm">
                                                 <label class="flex flex-col gap-1">
                                                     <span class="text-xs">{{t "driver-pay.adjust-direction"}}</span>
-                                                    <select class="form-select w-auto" {{on "change" (fn this.setAdjust "direction")}}>
+                                                    <select class="form-select w-full" {{on "change" (fn this.setAdjust "direction")}}>
                                                         <option value="add" selected={{eq this.adjusting.direction "add"}}>{{t "driver-pay.adjust-add"}}</option>
                                                         <option value="remove" selected={{eq this.adjusting.direction "remove"}}>{{t "driver-pay.adjust-remove"}}</option>
                                                     </select>
                                                 </label>
                                                 <label class="flex flex-col gap-1">
                                                     <span class="text-xs">{{t "driver-pay.adjust-amount"}}</span>
-                                                    <MoneyInput @currency={{this.currency}} @value={{0}} @onChange={{fn this.setAdjust "amount"}} @wrapperClass="w-40" placeholder="5.00" />
+                                                    <MoneyInput class="min-w-0" @currency={{this.currency}} @value={{0}} @onChange={{fn this.setAdjust "amount"}} @wrapperClass="driver-pay-money" placeholder="5.00" />
                                                 </label>
-                                                <label class="flex flex-col gap-1 flex-1 min-w-[12rem]">
+                                                <label class="flex flex-col gap-1 driver-pay-fields__wide">
                                                     <span class="text-xs">{{t "driver-pay.adjust-reason"}}</span>
                                                     <input
                                                         type="text"

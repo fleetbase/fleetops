@@ -63,21 +63,18 @@
                         </div>
 
                         {{#if this.isShare}}
-                            <div class="flex items-center gap-2 flex-wrap text-sm text-gray-800 dark:text-gray-100">
-                                <span class="driver-pay-suffix-input">
-                                    <input
-                                        type="number"
-                                        min="0"
-                                        max="100"
-                                        step="0.5"
-                                        class="form-input"
-                                        value={{this.rule.base.percent}}
-                                        placeholder="25"
-                                        aria-label={{t "driver-pay.percent-of-fee"}}
-                                        {{on "input" this.setPercent}}
-                                    />
-                                    <span>%</span>
-                                </span>
+                            <div class="flex items-center gap-3 flex-wrap text-sm text-gray-800 dark:text-gray-100">
+                                <DriverPayInput
+                                    @value={{this.rule.base.percent}}
+                                    @suffix="%"
+                                    @min="0"
+                                    @max="100"
+                                    @step="0.5"
+                                    @placeholder="25"
+                                    @label={{t "driver-pay.percent-of-fee"}}
+                                    @onInput={{this.setPercent}}
+                                    @wrapperClass="w-32"
+                                />
                                 <span>{{t "driver-pay.of-the-orders"}}</span>
                                 <select class="form-select w-auto" aria-label={{t "driver-pay.which-fee"}} {{on "change" (fn this.setFromSelect "base.fee_basis")}}>
                                     {{#each this.feeBasisOptions as |basisItem|}}
@@ -87,12 +84,13 @@
                             </div>
                             <span class="text-xs text-gray-500 dark:text-gray-400">{{t "driver-pay.share-help"}}</span>
                         {{else if this.isFixed}}
-                            <div class="flex items-center gap-2 flex-wrap text-sm text-gray-800 dark:text-gray-100">
+                            <div class="flex items-center gap-3 flex-wrap text-sm text-gray-800 dark:text-gray-100">
                                 <MoneyInput
+                                    class="min-w-0"
                                     @currency={{this.currency}}
                                     @value={{this.rule.base.amount}}
                                     @onChange={{fn this.setMoney "base.amount"}}
-                                    @wrapperClass="w-40"
+                                    @wrapperClass="driver-pay-money"
                                     placeholder="5.00"
                                     aria-label={{t "driver-pay.fixed-amount"}}
                                 />
@@ -100,12 +98,13 @@
                             </div>
                             <span class="text-xs text-gray-500 dark:text-gray-400">{{t "driver-pay.fixed-help"}}</span>
                         {{else if this.isHourly}}
-                            <div class="flex items-center gap-2 flex-wrap text-sm text-gray-800 dark:text-gray-100">
+                            <div class="flex items-center gap-3 flex-wrap text-sm text-gray-800 dark:text-gray-100">
                                 <MoneyInput
+                                    class="min-w-0"
                                     @currency={{this.currency}}
                                     @value={{this.rule.base.amount}}
                                     @onChange={{fn this.setMoney "base.amount"}}
-                                    @wrapperClass="w-40"
+                                    @wrapperClass="driver-pay-money"
                                     placeholder="12.50"
                                     aria-label={{t "driver-pay.hourly-amount"}}
                                 />
@@ -145,10 +144,11 @@
                         >
                             {{#if this.rule.extras.per_km.on}}
                                 <MoneyInput
+                                    class="min-w-0"
                                     @currency={{this.currency}}
                                     @value={{this.rule.extras.per_km.amount}}
                                     @onChange={{fn this.setMoney "extras.per_km.amount"}}
-                                    @wrapperClass="w-40"
+                                    @wrapperClass="driver-pay-money"
                                     placeholder="0.30"
                                     aria-label={{t "driver-pay.extra-per_km"}}
                                 />
@@ -162,10 +162,11 @@
                         >
                             {{#if this.rule.extras.per_waypoint.on}}
                                 <MoneyInput
+                                    class="min-w-0"
                                     @currency={{this.currency}}
                                     @value={{this.rule.extras.per_waypoint.amount}}
                                     @onChange={{fn this.setMoney "extras.per_waypoint.amount"}}
-                                    @wrapperClass="w-40"
+                                    @wrapperClass="driver-pay-money"
                                     placeholder="0.50"
                                     aria-label={{t "driver-pay.extra-per_waypoint"}}
                                 />
@@ -179,10 +180,11 @@
                         >
                             {{#if this.rule.extras.per_item.on}}
                                 <MoneyInput
+                                    class="min-w-0"
                                     @currency={{this.currency}}
                                     @value={{this.rule.extras.per_item.amount}}
                                     @onChange={{fn this.setMoney "extras.per_item.amount"}}
-                                    @wrapperClass="w-40"
+                                    @wrapperClass="driver-pay-money"
                                     placeholder="0.90"
                                     aria-label={{t "driver-pay.extra-per_item"}}
                                 />
@@ -196,10 +198,11 @@
                         >
                             {{#if this.rule.extras.attempt.on}}
                                 <MoneyInput
+                                    class="min-w-0"
                                     @currency={{this.currency}}
                                     @value={{this.rule.extras.attempt.amount}}
                                     @onChange={{fn this.setMoney "extras.attempt.amount"}}
-                                    @wrapperClass="w-40"
+                                    @wrapperClass="driver-pay-money"
                                     placeholder="2.00"
                                     aria-label={{t "driver-pay.extra-attempt"}}
                                 />
@@ -212,26 +215,28 @@
                             @onToggle={{fn this.toggle "extras.waiting.on"}}
                         >
                             {{#if this.rule.extras.waiting.on}}
-                                <div class="flex items-end gap-4 flex-wrap text-xs text-gray-600 dark:text-gray-300">
+                                <div class="driver-pay-fields text-xs text-gray-600 dark:text-gray-300">
                                     <label class="flex flex-col gap-1">
                                         <span>{{t "driver-pay.per-minute"}}</span>
                                         <MoneyInput
+                                            class="min-w-0"
                                             @currency={{this.currency}}
                                             @value={{this.rule.extras.waiting.amount_per_min}}
                                             @onChange={{fn this.setMoney "extras.waiting.amount_per_min"}}
-                                            @wrapperClass="w-40"
+                                            @wrapperClass="driver-pay-money"
                                             placeholder="0.20"
                                         />
                                     </label>
                                     <label class="flex flex-col gap-1">
                                         <span>{{t "driver-pay.free-minutes"}}</span>
-                                        <input
-                                            type="number"
-                                            min="0"
-                                            class="form-input w-24"
-                                            value={{this.rule.extras.waiting.free_minutes}}
-                                            placeholder="10"
-                                            {{on "input" (fn this.setNumber "extras.waiting.free_minutes")}}
+                                        <DriverPayInput
+                                            @value={{this.rule.extras.waiting.free_minutes}}
+                                            @suffix={{t "driver-pay.min-suffix"}}
+                                            @min="0"
+                                            @placeholder="10"
+                                            @label={{t "driver-pay.free-minutes"}}
+                                            @onInput={{fn this.setNumber "extras.waiting.free_minutes"}}
+                                            @wrapperClass="w-32"
                                         />
                                     </label>
                                 </div>
@@ -250,29 +255,31 @@
                 {{! 3 · Limits }}
                 <ContentPanel @title={{t "driver-pay.section-limits"}} @open={{true}} @wrapperClass="bordered-classic" @panelBodyClass="p-0i">
                     <div class="px-4 py-3 flex flex-col gap-3">
-                        <div class="flex items-end gap-6 flex-wrap text-sm text-gray-800 dark:text-gray-100">
+                        <div class="driver-pay-fields text-sm text-gray-800 dark:text-gray-100">
                             <label class="flex flex-col gap-1.5">
                                 <span>{{t "driver-pay.at-least"}}</span>
                                 <MoneyInput
+                                    class="min-w-0"
                                     @currency={{this.currency}}
                                     @value={{this.rule.limits.min}}
                                     @onChange={{fn this.setMoney "limits.min"}}
-                                    @wrapperClass="w-40"
+                                    @wrapperClass="driver-pay-money"
                                     placeholder="6.00"
                                 />
                             </label>
                             <label class="flex flex-col gap-1.5">
                                 <span>{{t "driver-pay.at-most"}}</span>
                                 <MoneyInput
+                                    class="min-w-0"
                                     @currency={{this.currency}}
                                     @value={{this.rule.limits.max}}
                                     @onChange={{fn this.setMoney "limits.max"}}
-                                    @wrapperClass="w-40"
+                                    @wrapperClass="driver-pay-money"
                                     placeholder={{t "driver-pay.no-limit"}}
                                 />
                             </label>
-                            <span class="text-xs text-gray-500 dark:text-gray-400 max-w-xs">{{t "driver-pay.limits-help"}}</span>
                         </div>
+                        <span class="text-xs text-gray-500 dark:text-gray-400">{{t "driver-pay.limits-help"}}</span>
                         {{#if this.maxBelowMin}}
                             <div class="driver-pay-alert driver-pay-alert--danger">{{this.maxBelowMinText}}</div>
                         {{/if}}
@@ -299,17 +306,17 @@
                         {{/each}}
 
                         {{#if this.bonusDraft}}
-                            <div class="px-4 py-3 flex flex-col gap-3 bg-gray-50 dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-100">
-                                <div class="flex items-end gap-4 flex-wrap">
+                            <div class="driver-pay-bonus-form px-4 py-3 flex flex-col gap-3 text-sm text-gray-800 dark:text-gray-100">
+                                <div class="driver-pay-fields">
                                     <label class="flex flex-col gap-1">
                                         <span class="text-xs">{{t "driver-pay.bonus-kind"}}</span>
-                                        <select class="form-select w-auto" {{on "change" (fn this.setBonus "type")}}>
+                                        <select class="form-select w-full" {{on "change" (fn this.setBonus "type")}}>
                                             {{#each this.bonusTypeOptions as |typeItem|}}
                                                 <option value={{typeItem.value}} selected={{typeItem.selected}}>{{typeItem.label}}</option>
                                             {{/each}}
                                         </select>
                                     </label>
-                                    <label class="flex flex-col gap-1 flex-1 min-w-[10rem]">
+                                    <label class="flex flex-col gap-1 driver-pay-fields__wide">
                                         <span class="text-xs">{{t "driver-pay.bonus-name"}}</span>
                                         <input
                                             type="text"
@@ -322,25 +329,26 @@
                                     <label class="flex flex-col gap-1">
                                         <span class="text-xs">{{if this.bonusIsWindow (t "driver-pay.bonus-amount-job") (t "driver-pay.bonus-amount-week")}}</span>
                                         <MoneyInput
+                                            class="min-w-0"
                                             @currency={{this.currency}}
                                             @value={{this.bonusDraft.amount}}
                                             @onChange={{fn this.setBonus "amount"}}
-                                            @wrapperClass="w-40"
+                                            @wrapperClass="driver-pay-money"
                                             placeholder="1.50"
                                         />
                                     </label>
                                 </div>
                                 {{#if this.bonusIsWindow}}
-                                    <div class="flex items-end gap-4 flex-wrap">
+                                    <div class="driver-pay-fields">
                                         <label class="flex flex-col gap-1">
                                             <span class="text-xs">{{t "driver-pay.bonus-from"}}</span>
-                                            <input type="time" class="form-input w-32" value={{this.bonusDraft.from}} placeholder="20:00" {{on "change" (fn this.setBonus "from")}} />
+                                            <input type="time" class="form-input w-full" value={{this.bonusDraft.from}} placeholder="20:00" {{on "change" (fn this.setBonus "from")}} />
                                         </label>
                                         <label class="flex flex-col gap-1">
                                             <span class="text-xs">{{t "driver-pay.bonus-to"}}</span>
-                                            <input type="time" class="form-input w-32" value={{this.bonusDraft.to}} placeholder="23:59" {{on "change" (fn this.setBonus "to")}} />
+                                            <input type="time" class="form-input w-full" value={{this.bonusDraft.to}} placeholder="23:59" {{on "change" (fn this.setBonus "to")}} />
                                         </label>
-                                        <div class="flex flex-col gap-1">
+                                        <div class="flex flex-col gap-1 driver-pay-fields__wide">
                                             <span class="text-xs">{{t "driver-pay.bonus-days"}}</span>
                                             <span class="flex gap-1 flex-wrap">
                                                 {{#each this.bonusDays as |dayItem|}}
@@ -357,7 +365,15 @@
                                 {{else}}
                                     <label class="flex flex-col gap-1">
                                         <span class="text-xs">{{t "driver-pay.bonus-jobs"}}</span>
-                                        <input type="number" min="1" class="form-input w-32" value={{this.bonusDraft.jobs}} placeholder="60" {{on "input" (fn this.setBonus "jobs")}} />
+                                        <DriverPayInput
+                                            @value={{this.bonusDraft.jobs}}
+                                            @suffix={{t "driver-pay.jobs-suffix"}}
+                                            @min="1"
+                                            @placeholder="60"
+                                            @label={{t "driver-pay.bonus-jobs"}}
+                                            @onInput={{fn this.setBonus "jobs"}}
+                                            @wrapperClass="w-40"
+                                        />
                                     </label>
                                 {{/if}}
                                 <span class="flex gap-2">
@@ -379,4 +395,5 @@
             </div>
         {{/if}}
     </div>
+    <Spacer @height="200px" />
 </div>

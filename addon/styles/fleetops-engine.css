@@ -15807,6 +15807,7 @@ body[data-theme='dark'] .delivery-attempts-report__high {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-items: start;
+    min-height: 100%;
 }
 .driver-pay-plans-layout--drawer {
     grid-template-columns: minmax(0, 1fr) 400px;
@@ -15941,27 +15942,88 @@ body[data-theme='dark'] .delivery-attempts-report__high {
     background: #1e3a8a;
     color: #ffffff;
 }
-.driver-pay-suffix-input {
-    display: inline-flex;
-    align-items: stretch;
-}
-.driver-pay-suffix-input input {
-    width: 90px;
-    text-align: right;
-    border-top-right-radius: 0;
-    border-bottom-right-radius: 0;
-}
-.driver-pay-suffix-input span {
+.driver-pay-input {
     display: flex;
+    align-items: stretch;
+    border-radius: 0.375rem;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+}
+.driver-pay-input__field {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+    text-align: right;
+}
+.driver-pay-input__field--before {
+    border-top-right-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+}
+.driver-pay-input__field--after {
+    border-top-left-radius: 0 !important;
+    border-bottom-left-radius: 0 !important;
+}
+/* The same box as MoneyInput's currency prefix (ember-ui money-input.hbs). */
+.driver-pay-input__addon {
+    display: inline-flex;
     align-items: center;
-    padding: 0 10px;
+    flex-shrink: 0;
+    padding: 0 0.75rem;
     border: 1px solid #d1d5db;
-    border-left: 0;
-    border-radius: 0 6px 6px 0;
     background: #f9fafb;
-    font-size: 12px;
-    font-weight: 700;
-    color: #4b5563;
+    color: #6b7280;
+    font-size: 0.875rem;
+    white-space: nowrap;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+}
+.driver-pay-input__addon--prefix {
+    border-right: 0;
+    border-radius: 0.375rem 0 0 0.375rem;
+}
+.driver-pay-input__addon--suffix {
+    border-left: 0;
+    border-radius: 0 0.375rem 0.375rem 0;
+}
+body[data-theme='dark'] .driver-pay-input__addon {
+    border-color: #111827;
+    background: #1f2937;
+    color: #e5e7eb;
+}
+/* MoneyInput sized for the pay pages; its input may shrink so it never spills out of its box. */
+.driver-pay-money {
+    width: 11rem;
+    max-width: 100%;
+}
+.driver-pay-money input {
+    min-width: 0;
+}
+/* A row of labelled fields that wraps onto new lines instead of running past the panel. */
+.driver-pay-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    gap: 12px 20px;
+    align-items: end;
+    max-width: 100%;
+}
+.driver-pay-fields > * {
+    min-width: 0;
+}
+.driver-pay-fields .driver-pay-money,
+.driver-pay-fields .driver-pay-input {
+    width: 100%;
+}
+.driver-pay-fields__wide {
+    grid-column: span 2;
+}
+@media (max-width: 640px) {
+    .driver-pay-fields__wide {
+        grid-column: auto;
+    }
+}
+.driver-pay-bonus-form {
+    border-top: 1px solid #e5e7eb;
+}
+body[data-theme='dark'] .driver-pay-bonus-form {
+    border-color: #374151;
 }
 .driver-pay-editor-grid {
     display: grid;
@@ -16026,6 +16088,8 @@ body[data-theme='dark'] .delivery-attempts-report__high {
 .driver-pay-drawer {
     align-self: stretch;
     min-height: 100%;
+    position: sticky;
+    top: 0;
     background: #ffffff;
     border-left: 1px solid #e5e7eb;
     display: flex;
@@ -16176,7 +16240,6 @@ body[data-theme='dark'] .driver-pay-chip {
 }
 body[data-theme='dark'] .driver-pay-seg,
 body[data-theme='dark'] .driver-pay-seg button,
-body[data-theme='dark'] .driver-pay-suffix-input span,
 body[data-theme='dark'] .driver-pay-day {
     border-color: #4b5563;
 }
@@ -16190,10 +16253,6 @@ body[data-theme='dark'] .driver-pay-day--on {
     background: #1e3a8a;
     border-color: #1e3a8a;
     color: #ffffff;
-}
-body[data-theme='dark'] .driver-pay-suffix-input span {
-    background: #1f2937;
-    color: #d1d5db;
 }
 body[data-theme='dark'] .driver-pay-alert--info {
     background: #172554;
