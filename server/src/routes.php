@@ -103,6 +103,8 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
             $router->get('navigator/settings', 'NavigatorController@getSettings');
             // Places a driver may add to their route as a stop of their own: name, address and point only.
             $router->get('navigator/places/search', 'NavigatorPlaceController@search');
+            // What is at a point on the map (a driver dropping a pin): the geocoder's addresses there.
+            $router->get('navigator/places/reverse', 'NavigatorPlaceController@reverse');
             // A driver's new order (allowDriverCreateOrders): road distance, time and best order of its waypoints.
             $router->post('navigator/order-preview', 'DriverOrderController@preview');
 

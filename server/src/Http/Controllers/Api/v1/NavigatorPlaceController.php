@@ -81,6 +81,52 @@ class NavigatorPlaceController extends Controller
         return response()->json(['data' => array_slice($rows, 0, $limit * 2), 'geocoder' => static::geocoderName()]);
     }
 
+    /**
+     * GET /v1/navigator/places/reverse?latitude=&longitude= (or near=lat,lng) — the addresses
+     * at a point a driver dropped a pin on, nearest first: the geocoder's answers (not saved,
+     * no id), each with its distance from the pin. `geocoder` is null when the organisation
+     * has no geocoder, and the app then uses the point as it is.
+     */
+    public function reverse(Request $request)
+    {
+        if (!session('company')) {
+            return response()->apiError('No organisation.', 401);
+        }
+        $point = static::nearFrom($request);
+        if (!$point) {
+            return response()->apiError('A latitude and longitude are needed.', 422);
+        }
+        $limit = max(1, min(10, (int) $request->input('limit', 6)));
+
+        $places = collect();
+        if (Geocoding::canGoogleGeocode()) {
+            try {
+                $places = PlaceSearch::geocode(null, $point->getLat(), $point->getLng());
+            } catch (\Throwable) {
+                return response()->apiError('The address lookup failed.', 502);
+            }
+        }
+
+        $rows = [];
+        $seen = [];
+        foreach ($places as $place) {
+            $row = static::row($place, 'geocoded', $point);
+            if (!$row) {
+                continue;
+            }
+            $key = mb_strtolower((string) ($row['address'] ?? $row['name']));
+            // A plus code ("7VR2+4Q SINGAPORE") is no address a driver could recognise.
+            if ($key === '' || isset($seen[$key]) || preg_match('/^[23456789cfghjmpqrvwx]{4,8}\+[23456789cfghjmpqrvwx]{2,3}\b/', $key)) {
+                continue;
+            }
+            $seen[$key] = true;
+            $rows[]     = $row;
+        }
+        usort($rows, fn ($a, $b) => ($a['distance_m'] ?? PHP_INT_MAX) <=> ($b['distance_m'] ?? PHP_INT_MAX));
+
+        return response()->json(['data' => array_slice($rows, 0, $limit), 'geocoder' => static::geocoderName()]);
+    }
+
     protected function savedPlaces(string $companyUuid, string $query, ?Point $near, int $limit)
     {
         $driverUuid = DriverToken::isPersonToken() ? DriverToken::driver()?->uuid : null;

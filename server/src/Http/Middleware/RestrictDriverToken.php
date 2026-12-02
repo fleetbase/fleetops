@@ -209,6 +209,7 @@ class RestrictDriverToken
         // Places to add as such a stop: the organisation's own (no customer's) and the geocoder's,
         // name, address and point only (the controller scopes it).
         'NavigatorPlaceController@search' => 'allow',
+        'NavigatorPlaceController@reverse' => 'allow',
 
         // Reports the driver files.
         'IssueController@create'       => ['body-driver', 'body-order'],
