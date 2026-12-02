@@ -4,13 +4,12 @@ namespace Fleetbase\FleetOps\Http\Controllers\Internal\v1;
 
 use Fleetbase\FleetOps\Http\Resources\Internal\v1\DeliveryAttempt as DeliveryAttemptResource;
 use Fleetbase\FleetOps\Models\DeliveryAttempt;
-use Fleetbase\FleetOps\Models\Driver;
 use Fleetbase\FleetOps\Models\Order;
+use Fleetbase\FleetOps\Support\DeliveryAttemptReport;
 use Fleetbase\FleetOps\Support\DeliveryAttempts;
 use Fleetbase\Http\Controllers\Controller;
 use Fleetbase\Support\Auth;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -18,6 +17,8 @@ use Illuminate\Support\Facades\DB;
  *
  *   GET  int/v1/delivery-attempts                        attempts across orders, for reporting
  *                                                        (from, to, driver, reason, outcome, status, order, page, limit)
+ *   GET  int/v1/delivery-attempts/summary                figures and breakdowns over the same filters
+ *   GET  int/v1/delivery-attempts/export                 the same attempts as CSV
  *   GET  int/v1/orders/{id}/delivery-attempts            the order's attempts, with their evidence
  *   POST int/v1/orders/{id}/delivery-attempts/instruct   dispatch's answer: { outcome, message?, date?, attempt? }
  */
@@ -27,34 +28,7 @@ class DeliveryAttemptController extends Controller
 
     public function query(Request $request)
     {
-        $query = DeliveryAttempt::where('company_uuid', session('company'))->with(static::WITH);
-
-        if ($request->filled('order')) {
-            $order = $request->input('order');
-            $query->whereHas('order', fn ($q) => $q->where('uuid', $order)->orWhere('public_id', $order));
-        }
-        if ($request->filled('driver')) {
-            $driver     = $request->input('driver');
-            $driverUuid = Driver::where('company_uuid', session('company'))->where(fn ($q) => $q->where('uuid', $driver)->orWhere('public_id', $driver))->value('uuid');
-            $query->where('driver_uuid', $driverUuid ?? '-');
-        }
-        // `outcome=none`: still waiting for dispatch, no outcome yet.
-        if ($request->input('outcome') === 'none') {
-            $query->whereNull('outcome');
-            $request->request->remove('outcome');
-            $request->query->remove('outcome');
-        }
-        foreach (['reason', 'outcome', 'status', 'decided_by'] as $column) {
-            if ($request->filled($column)) {
-                $query->whereIn($column, array_filter(explode(',', (string) $request->input($column))));
-            }
-        }
-        if ($request->filled('from')) {
-            $query->where('occurred_at', '>=', Carbon::parse($request->input('from'))->startOfDay());
-        }
-        if ($request->filled('to')) {
-            $query->where('occurred_at', '<=', Carbon::parse($request->input('to'))->endOfDay());
-        }
+        $query = DeliveryAttemptReport::make($request)->query()->with(static::WITH);
 
         $limit = min(200, max(1, (int) $request->input('limit', 50)));
         $page  = $query->orderByDesc('occurred_at')->orderByDesc('id')->paginate($limit);
@@ -65,6 +39,44 @@ class DeliveryAttemptController extends Controller
             'reasons'  => DeliveryAttempts::REASONS,
             'outcomes' => DeliveryAttempts::OUTCOMES,
         ]);
+    }
+
+    /** The figures and breakdowns over the same filters as `query`. */
+    public function summary(Request $request)
+    {
+        return response()->json(DeliveryAttemptReport::make($request)->summary());
+    }
+
+    /** The filtered attempts as CSV, newest first. */
+    public function export(Request $request)
+    {
+        $query    = DeliveryAttemptReport::make($request)->query()->with(['place', 'driver', 'order.trackingNumber', 'decidedBy'])->orderByDesc('occurred_at')->orderByDesc('id');
+        $fileName = 'delivery-attempts-' . now()->format('Y-m-d') . '.csv';
+        $decided  = ['driver' => 'Driver', 'dispatch' => 'Dispatch', 'fallback' => 'No answer in time'];
+
+        return response()->streamDownload(function () use ($query, $decided) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['When', 'Order', 'Tracking number', 'Waypoint', 'Attempt', 'Driver', 'Reason', 'Outcome', 'Status', 'Decided by', 'Decided by user', 'Note']);
+            $query->chunk(500, function ($attempts) use ($out, $decided) {
+                foreach ($attempts as $attempt) {
+                    fputcsv($out, [
+                        $attempt->occurred_at?->toDateTimeString(),
+                        $attempt->order?->public_id,
+                        $attempt->order?->trackingNumber?->tracking_number,
+                        $attempt->place ? ($attempt->place->name ?: $attempt->place->street1) : null,
+                        $attempt->number,
+                        $attempt->driver?->name,
+                        DeliveryAttempts::REASONS[$attempt->reason] ?? $attempt->reason,
+                        $attempt->outcome ? (DeliveryAttempts::OUTCOMES[$attempt->outcome] ?? $attempt->outcome) : 'Waiting for dispatch',
+                        $attempt->status,
+                        $attempt->decided_by ? ($decided[$attempt->decided_by] ?? $attempt->decided_by) : null,
+                        $attempt->decided_by === 'dispatch' ? $attempt->decidedBy?->name : null,
+                        $attempt->note,
+                    ]);
+                }
+            });
+            fclose($out);
+        }, $fileName, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function index(string $id, Request $request)

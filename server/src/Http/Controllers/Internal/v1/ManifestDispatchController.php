@@ -492,6 +492,8 @@ class ManifestDispatchController extends Controller
             'settings'  => [
                 'driver_changes_need_approval' => NavigatorSettings::driverRouteChangesNeedApproval($manifest->company_uuid),
                 'kinds'                        => ManifestStops::KINDS,
+                // Named in the console's "Asking VROOM for the best order…" while it re-optimises.
+                'optimisation_engine'          => $sequencer->usesVroom($manifest) ? 'vroom' : 'builtin',
             ],
         ];
     }

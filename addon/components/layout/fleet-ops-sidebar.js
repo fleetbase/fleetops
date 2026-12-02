@@ -122,6 +122,7 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
                 'create order',
                 'live map',
             ]),
+            this.createItem('menu.routes', 'route', 'operations.routes', 'fleet-ops list route', 'fleet-ops see route', ['routes', 'manifests', 'driver routes', 'approvals', 'reorder']),
             this.createItem('menu.orchestrator', 'circle-nodes', 'operations.orchestrator', 'fleet-ops list order', 'fleet-ops see order', ['optimize', 'allocate', 'dispatch']),
             this.createItem('menu.scheduler', 'calendar-day', 'operations.scheduler', 'fleet-ops list order', 'fleet-ops see order', ['schedule', 'calendar']),
             this.createItem('menu.order-config', 'diagram-project', 'operations.order-config', 'fleet-ops list order-config', 'fleet-ops see order-config', [
@@ -195,6 +196,10 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
         return this.withRegistryItems('analytics', [
             this.createHubItem('Dashboard', 'chart-line', 'analytics.index', 'fleet-ops view analytics', 'fleet-ops see analytics', ['dashboard', 'fleetops dashboard', 'metrics']),
             this.createItem('menu.reports', 'file-import', 'analytics.reports', 'iam list report', 'iam see report'),
+            {
+                ...this.createItem('menu.delivery-attempts', 'house-circle-exclamation', 'analytics.delivery-attempts', 'fleet-ops view analytics', 'fleet-ops see analytics', ['failed deliveries']),
+                badge: this.intl.t('delivery-attempts-report.new'),
+            },
         ]);
     }
 
@@ -382,11 +387,9 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
             'operations.orders': 0,
             'operations.orchestrator': 1,
             'operations.scheduler': 2,
-            'operations.routes': 2,
+            'operations.routes': 0.5,
             'operations.order-config': 3,
             'operations.service-rates': 4,
-            'operations.cash': 5,
-            'operations.delivery-attempts': 6,
             'management.index': 0,
             'management.drivers': 1,
             'management.vehicles': 2,
@@ -411,6 +414,7 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
             'connectivity.events': 4,
             'analytics.index': 0,
             'analytics.reports': 1,
+            'analytics.delivery-attempts': 2,
             'settings.index': 0,
             'settings.navigator-app': 1,
             'settings.customer-apps': 1,

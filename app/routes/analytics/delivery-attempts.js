@@ -1,1 +1,1 @@
-export { default } from '@fleetbase/fleetops-engine/routes/operations/delivery-attempts';
+export { default } from '@fleetbase/fleetops-engine/routes/analytics/delivery-attempts';

@@ -4736,40 +4736,39 @@ delivery-attempts-report:
     page: 'Page {page} of {pages}'
     loading: Loading…
     none: No failed delivery attempts match these filters.
-cash-handover-desk:
-    title: Cash
-    your-code: Your hand-over code
-    code-help: A driver handing cash to you types this code on their phone. It changes once it is used.
-    code-until: Good until {time}
-    new-code: New code
-    waiting: Waiting for you
-    nothing-waiting: No hand-overs are waiting to be confirmed.
-    holding: Drivers holding cash
-    nobody-holding: No driver is holding cash.
-    count-help: Enter what you counted before the driver confirms. If it differs from what the app says, the driver sees the difference and sends it with a note or counts again with you.
-    count-recorded: Count recorded for {name}.
-    confirmed: Hand-over from {name} confirmed.
-    orders-count: '{count, plural, one {# order} other {# orders}}'
-    app-says: App says
-    counted: Counted
-    you-counted: You counted {amount}
-    record-count: Record count
-    confirm: Confirm
-    question: Question it
-    recent: Recent hand-ins
-    nothing-recent: No cash has been handed in yet.
-    driver: Driver
-    received-by: Taken by
-    status: Status
-    when: When
-    method-code: code
-    method-signature: signature
-    method-console: in the console
-    status-waiting: Waiting
-    status-confirmed: Confirmed
-    status-short: Short
-    status-over: Over
-    status-disputed: Questioned
+    new: NEW
+    export-csv: Export CSV
+    attempts-title: Attempts
+    attempts-column: Attempts
+    rate: Rate
+    figure-failed: Failed attempts
+    on-orders: '{count, plural, one {on # order} other {on # orders}}'
+    figure-rate: Of all deliveries
+    rate-help: failed out of every try
+    was-in-month: 'was {rate} in {month}'
+    was-days-before: 'was {rate} in the {days} days before'
+    figure-delivered-later: Delivered on a later try
+    delivered-later-help: neighbour, safe place, retry
+    figure-answered: Dispatch answered in
+    answered-help: '{count, plural, =0 {median} other {median · # left to the fallback}}'
+    seconds: '{count} s'
+    minutes: '{count} min'
+    hours: '{count} h'
+    by-reason: By reason
+    what-happened: What happened to the parcel
+    by-driver: By driver
+    decided-line: 'Decided by: {list}'
+    decided-short:
+        driver: driver
+        dispatch: dispatch
+        fallback: no answer in time
+    outcome-short:
+        try_later: Try again later
+        neighbour: Neighbour
+        safe_place: Safe place
+        depot: Back to the depot
+        reschedule: Reschedule
+        none: Waiting
 driver-pay-settings:
     title: Driver pay
     show-pay: Show drivers their pay
@@ -4803,6 +4802,15 @@ routes-board:
     pending: '{count, plural, one {# to approve} other {# to approve}}'
     pending-total: '{count, plural, one {# driver change waits for approval} other {# driver changes wait for approval}}'
     empty: No routes on this day.
+    empty-hint: A driver's route is made when orders are assigned to them for the day, or by the Orchestrator.
+    open-orchestrator: Open the Orchestrator
+    today: Today
+    live: Live
+    just-changed: Just changed
+    live-changed: '{name} changed their route'
+    live-proposed: '{name} asked for a route change'
+    live-moved: '{count, plural, one {# waypoint moved} other {# waypoints moved}}'
+    open: Open
 manifest-panel:
     title: Route
     close: Close
@@ -4825,6 +4833,12 @@ manifest-panel:
     added-by-driver: Added by driver
     arrived-move: The driver is at {name}. Move it anyway?
     move-anyway: Move anyway
+    arrived-ghost: '{name} → after {after}'
+    arrived-ghost-first: '{name} → first'
+    load-failed: This route could not be loaded. It may have been cancelled.
+    try-again: Try again
+    moved-by: Moved by {name}
+    moved: Moved
     tabs:
         waypoints: Waypoints
         proposals: Proposals
@@ -4864,6 +4878,9 @@ manifest-panel:
         engine: 'Engine: {engine}'
         apply: Apply
         keep: Keep current order
+        waiting-vroom: Asking VROOM for the best order…
+        waiting: Working out the best order…
+        waiting-detail: '{open, plural, one {# open waypoint} other {# open waypoints}}, {locked} locked. Nothing changes until you press Apply.'
     add:
         button: Add stop
         kind: Kind
@@ -4888,6 +4905,7 @@ manifest-panel:
         reason: Reason (the driver sees it)
         approved: Approved. The driver has been told.
         declined: Declined. The driver has been told.
+        waiting: '{time} · waiting {wait}'
     history:
         none: No changes yet.
         more: Load more

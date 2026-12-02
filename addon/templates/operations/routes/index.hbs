@@ -1,15 +1,9 @@
-<LeafletMap
-    id="leafletMap"
-    class="next-leaflet-container-map"
-    @lat={{1.3521}}
-    @lng={{103.8198}}
-    @zoom={{12}}
-    @zoomControl={{false}}
-    @onLoad={{this.setMapReference}}
-    {{set-container-dimensions}}
-    as |layers|
->
-    <layers.tile @url={{(leaflet-tile-url)}} />
-</LeafletMap>
-<RoutesBoard @map={{this.leafletMap}} @date={{this.date}} @manifestId={{this.manifest}} @onChangeDate={{this.setDate}} @onSelectManifest={{this.selectManifest}} />
+<div class="routes-page relative w-full h-full overflow-hidden">
+    <div class="fleetbase-leaflet-map-container next-map-container absolute inset-0">
+        <LeafletMap class="next-leaflet-container-map" @lat={{1.3521}} @lng={{103.8198}} @zoom={{12}} @zoomControl={{false}} @onLoad={{this.setMapReference}} as |layers|>
+            <layers.tile @url={{(leaflet-tile-url)}} />
+        </LeafletMap>
+    </div>
+    <RoutesBoard @map={{this.leafletMap}} @date={{this.date}} @manifestId={{this.manifest}} @onChangeDate={{this.setDate}} @onSelectManifest={{this.selectManifest}} />
+</div>
 {{outlet}}

@@ -9,6 +9,9 @@ import { decodePolyline } from '../utils/tracking-live-source';
 
 /** Coalesce a burst of `manifest.changed` (an optimise, a drag) into one reload. */
 const LIVE_DEBOUNCE_MS = 700;
+/** How long a row stays green ("Just changed") and the live toast stays up. */
+const FLASH_MS = 6000;
+const TOAST_MS = 10000;
 
 function todayString() {
     const now = new Date();
@@ -35,12 +38,15 @@ export default class RoutesBoardComponent extends Component {
     @service currentUser;
     @service notifications;
     @service intl;
+    @service hostRouter;
 
     @tracked manifests = [];
     @tracked pendingProposals = 0;
     @tracked loaded = false;
     @tracked liveTick = 0;
-    @tracked listOpen = true;
+    @tracked live = false;
+    @tracked justChanged = [];
+    @tracked toast = null;
 
     layerGroup = null;
     drawnFor = null;
@@ -63,6 +69,10 @@ export default class RoutesBoardComponent extends Component {
         return this.args.date || todayString();
     }
 
+    get isToday() {
+        return this.date === todayString();
+    }
+
     get rows() {
         return this.manifests.map((manifest) => {
             const color = colorForId(manifest.driver?.id ?? manifest.id);
@@ -71,6 +81,7 @@ export default class RoutesBoardComponent extends Component {
                 color,
                 colorStyle: `background-color: ${color};`,
                 isSelected: manifest.id === this.args.manifestId,
+                justChanged: this.justChanged.includes(manifest.id),
                 progress: manifest.total ? Math.round((manifest.done / manifest.total) * 100) : 0,
                 progressStyle: `width: ${manifest.total ? Math.round((manifest.done / manifest.total) * 100) : 0}%; background-color: ${color};`,
             };
@@ -135,8 +146,22 @@ export default class RoutesBoardComponent extends Component {
         }
     }
 
-    @action toggleList() {
-        this.listOpen = !this.listOpen;
+    @action goToday() {
+        if (typeof this.args.onChangeDate === 'function') {
+            this.args.onChangeDate(todayString());
+        }
+    }
+
+    @action openOrchestrator() {
+        this.hostRouter.transitionTo('console.fleet-ops.operations.orchestrator');
+    }
+
+    @action openToast() {
+        const id = this.toast?.manifestId;
+        this.toast = null;
+        if (id && typeof this.args.onSelectManifest === 'function') {
+            this.args.onSelectManifest(id);
+        }
     }
 
     /** The panel changed the route: the list and the map catch up at once. */
@@ -239,12 +264,14 @@ export default class RoutesBoardComponent extends Component {
             const sc = this.socket.instance();
             const channel = sc.subscribe(`company.${companyId}`);
             this.socketActive = true;
+            this.live = true;
             // A consumer of our own: the company channel is shared with the rest of the console, so it is not unsubscribed here.
             this.socketConsumer = channel.createConsumer();
             for await (const message of this.socketConsumer) {
                 if (!this.socketActive) break;
                 if (message?.event === 'manifest.changed') {
                     this.reloadSoon.perform();
+                    this.flash.perform(message.data ?? {});
                 }
             }
         } catch (error) {
@@ -252,8 +279,37 @@ export default class RoutesBoardComponent extends Component {
         }
     }
 
+    /**
+     * A driver's own change: their row turns green for a moment ("Just changed") and a toast
+     * says what happened, with Open. Dispatch's and the system's changes only reload.
+     */
+    @task *flash(data) {
+        const id = data.manifest_id;
+        if (!id || data.by !== 'driver') return;
+
+        // The list reloads first (reloadSoon), so the name is the one on the fresh row.
+        yield timeout(LIVE_DEBOUNCE_MS + 400);
+        const row = this.manifests.find((manifest) => manifest.id === id);
+        if (!row) return;
+
+        const name = row.driver?.name ?? this.intl.t('routes-board.no-driver');
+        let text = this.intl.t(data.reason === 'proposed' ? 'routes-board.live-proposed' : 'routes-board.live-changed', { name });
+        if (data.moved_count > 0) {
+            text = `${text} · ${this.intl.t('routes-board.live-moved', { count: data.moved_count })}`;
+        }
+        const toast = { manifestId: id, text };
+        this.toast = toast;
+        this.justChanged = [...this.justChanged.filter((other) => other !== id), id];
+
+        yield timeout(FLASH_MS);
+        this.justChanged = this.justChanged.filter((other) => other !== id);
+        yield timeout(TOAST_MS - FLASH_MS);
+        if (this.toast === toast) this.toast = null;
+    }
+
     unsubscribe() {
         this.socketActive = false;
+        this.live = false;
         try {
             this.socketConsumer?.return();
         } catch (error) {

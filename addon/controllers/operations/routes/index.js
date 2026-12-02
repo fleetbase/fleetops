@@ -13,11 +13,9 @@ export default class OperationsRoutesIndexController extends Controller {
     @tracked date = null;
     @tracked manifest = null;
     @tracked leafletMap;
-    @tracked liveMap;
 
     @action setMapReference({ target }) {
         this.leafletMap = target;
-        this.liveMap = target.liveMap;
     }
 
     @action setDate(date) {

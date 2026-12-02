@@ -1,1 +1,1 @@
-export { default } from '@fleetbase/fleetops-engine/templates/operations/delivery-attempts';
+export { default } from '@fleetbase/fleetops-engine/templates/analytics/delivery-attempts';

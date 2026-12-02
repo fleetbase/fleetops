@@ -15488,3 +15488,271 @@ body[data-theme='light'] .oc-ov-card--end .oc-ov-tag {
 .status-badge.returning-status-badge > span svg {
     color: #fdba74;
 }
+
+/* Analytics › Delivery attempts (delivery-attempts-report) */
+.delivery-attempts-report {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 20px 24px;
+    color: #111827;
+}
+.delivery-attempts-report__head {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+}
+.delivery-attempts-report__title {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex-grow: 1;
+}
+.delivery-attempts-report__eyebrow {
+    font-size: 11px;
+    line-height: 16px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #6b7280;
+}
+.delivery-attempts-report__title h1 {
+    margin: 0;
+    font-size: 22px;
+    line-height: 28px;
+    font-weight: 700;
+}
+.delivery-attempts-report__filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 6px;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+}
+.delivery-attempts-report__field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 600;
+}
+.delivery-attempts-report__field input,
+.delivery-attempts-report__field select {
+    width: 140px;
+}
+.delivery-attempts-report__field input[type='date'] {
+    width: 140px;
+}
+.delivery-attempts-report__field--driver {
+    width: 180px;
+}
+.delivery-attempts-report__count {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 30px;
+}
+.delivery-attempts-report__figures {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+.delivery-attempts-report__figure {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px;
+    border-radius: 6px;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+}
+.delivery-attempts-report__figure b {
+    font-size: 22px;
+    line-height: 28px;
+    font-weight: 800;
+}
+.delivery-attempts-report__figure span {
+    font-size: 12px;
+    color: #6b7280;
+}
+.delivery-attempts-report__breakdowns {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+}
+.delivery-attempts-report__panel {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    overflow: hidden;
+}
+.delivery-attempts-report__panel > h4 {
+    margin: 0;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    border-bottom: 1px solid #e5e7eb;
+}
+.delivery-attempts-report__bar {
+    display: grid;
+    grid-template-columns: 130px minmax(0, 1fr) 36px;
+    gap: 10px;
+    align-items: center;
+    padding: 5px 14px;
+    font-size: 12px;
+}
+.delivery-attempts-report__bar i {
+    display: block;
+    height: 12px;
+    border-radius: 0 3px 3px 0;
+    background: #60a5fa;
+}
+.delivery-attempts-report__bar span:last-child {
+    text-align: right;
+    font-weight: 700;
+}
+.delivery-attempts-report__stack {
+    display: flex;
+    height: 16px;
+    margin: 12px 14px 8px;
+    border-radius: 3px;
+    overflow: hidden;
+}
+.delivery-attempts-report__stack i {
+    display: block;
+    height: 16px;
+    border-right: 2px solid #ffffff;
+}
+.delivery-attempts-report__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    padding: 0 14px 12px;
+    font-size: 12px;
+    color: #374151;
+}
+.delivery-attempts-report__legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+.delivery-attempts-report__legend i {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+}
+.delivery-attempts-report__decided,
+.delivery-attempts-report__muted {
+    color: #6b7280;
+}
+.delivery-attempts-report__decided {
+    padding: 0 14px 12px;
+    font-size: 12px;
+}
+.delivery-attempts-report__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+.delivery-attempts-report__table th {
+    padding: 8px 12px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #6b7280;
+    background: #f9fafb;
+    border-bottom: 1px solid #e5e7eb;
+}
+.delivery-attempts-report__table th.text-right,
+.delivery-attempts-report__table td.text-right {
+    text-align: right;
+}
+.delivery-attempts-report__table td {
+    padding: 9px 12px;
+    border-bottom: 1px solid #f3f4f6;
+    vertical-align: middle;
+}
+.delivery-attempts-report__row {
+    cursor: pointer;
+}
+.delivery-attempts-report__row:hover td {
+    background: #f9fafb;
+}
+.delivery-attempts-report__high {
+    color: #dc2626;
+}
+.delivery-attempts-report__pager {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+}
+.delivery-attempts-report__pager > span {
+    flex-grow: 1;
+    font-size: 12px;
+    color: #6b7280;
+}
+.delivery-attempts-report__empty {
+    margin: 0;
+    padding: 16px 14px;
+    font-size: 13px;
+    color: #6b7280;
+}
+body[data-theme='dark'] .delivery-attempts-report {
+    color: #f3f4f6;
+}
+body[data-theme='dark'] .delivery-attempts-report__eyebrow,
+body[data-theme='dark'] .delivery-attempts-report__figure span,
+body[data-theme='dark'] .delivery-attempts-report__decided,
+body[data-theme='dark'] .delivery-attempts-report__muted,
+body[data-theme='dark'] .delivery-attempts-report__pager > span,
+body[data-theme='dark'] .delivery-attempts-report__empty,
+body[data-theme='dark'] .delivery-attempts-report__table th {
+    color: #9ca3af;
+}
+body[data-theme='dark'] .delivery-attempts-report__filters,
+body[data-theme='dark'] .delivery-attempts-report__figure,
+body[data-theme='dark'] .delivery-attempts-report__panel {
+    background: #1f2937;
+    border-color: #374151;
+}
+body[data-theme='dark'] .delivery-attempts-report__panel > h4 {
+    border-color: #374151;
+}
+body[data-theme='dark'] .delivery-attempts-report__table th {
+    background: #111827;
+    border-color: #374151;
+}
+body[data-theme='dark'] .delivery-attempts-report__table td {
+    border-color: #2b3645;
+    color: #e5e7eb;
+}
+body[data-theme='dark'] .delivery-attempts-report__row:hover td {
+    background: #263142;
+}
+body[data-theme='dark'] .delivery-attempts-report__stack i {
+    border-color: #1f2937;
+}
+body[data-theme='dark'] .delivery-attempts-report__legend {
+    color: #d1d5db;
+}
+body[data-theme='dark'] .delivery-attempts-report__high {
+    color: #fca5a5;
+}
+@media (max-width: 1024px) {
+    .delivery-attempts-report__figures {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .delivery-attempts-report__breakdowns {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

@@ -4,6 +4,7 @@ import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
 import { A } from '@ember/array';
 import { task } from 'ember-concurrency';
+import { format } from 'date-fns';
 
 const DONE = ['completed', 'skipped'];
 
@@ -50,9 +51,12 @@ export default class ManifestPanelComponent extends Component {
     @tracked declining = null;
     @tracked declineReason = '';
     @tracked arrivedMove = null;
-    @tracked error = null;
+    @tracked error = false;
+    @tracked movedIds = [];
+    @tracked movedBy = null;
 
     kinds = ['fuel', 'break', 'depot', 'custom'];
+    tabs = ['waypoints', 'proposals', 'history'];
 
     constructor() {
         super(...arguments);
@@ -75,6 +79,38 @@ export default class ManifestPanelComponent extends Component {
         return ['cancelled', 'canceled'].includes(this.manifest?.status);
     }
 
+    get usesVroom() {
+        return this.settings?.optimisation_engine === 'vroom';
+    }
+
+    get lockedCount() {
+        return this.openStops.filter((stop) => stop.locked).length;
+    }
+
+    /** After a refused change (`revision_changed`): who moved the waypoints that moved (s233 state 4). */
+    get movedLabel() {
+        const by = this.movedBy;
+        if (by === 'driver') {
+            const name = (this.manifest?.driver?.name ?? '').split(' ')[0];
+            return name ? this.intl.t('manifest-panel.moved-by', { name }) : this.intl.t('manifest-panel.moved');
+        }
+        if (by === 'dispatch') return this.intl.t('manifest-panel.moved-by', { name: this.intl.t('manifest-panel.by.dispatch') });
+        return this.intl.t('manifest-panel.moved');
+    }
+
+    @action wasMoved(stop) {
+        return this.movedIds.includes(stop.id);
+    }
+
+    /** "10:47 · waiting 17 min" */
+    @action proposedAt(proposal) {
+        if (!proposal?.created_at) return '';
+        const created = new Date(proposal.created_at);
+        if (isNaN(created)) return '';
+        const waited = Math.max(0, Math.round((Date.now() - created.getTime()) / 1000));
+        return this.intl.t('manifest-panel.proposals.waiting', { time: format(created, 'HH:mm'), wait: this.durationOf(waited) });
+    }
+
     get afterOptions() {
         return this.openStops.map((stop) => ({ id: stop.id, label: `${stop.sequence}. ${stop.name}` }));
     }
@@ -85,9 +121,9 @@ export default class ManifestPanelComponent extends Component {
         try {
             const plan = yield this.fetch.get(`fleet-ops/manifests/${this.args.manifestId}/plan`);
             this.apply(plan);
-            this.error = null;
+            this.error = false;
         } catch (error) {
-            this.error = refusalOf(error).message;
+            this.error = true;
         }
         if (this.tab === 'history') {
             yield this.loadEvents.perform(1);
@@ -123,19 +159,39 @@ export default class ManifestPanelComponent extends Component {
         }
     }
 
-    /** A refusal: said, and a route that moved on is read again. */
+    /** A refusal: said, and a route that moved on is read again, with what moved marked. */
     refused(error) {
         const { message, code } = refusalOf(error);
         if (code === 'revision_changed') {
             this.notifications.warning(this.intl.t('manifest-panel.revision-changed'));
-            this.load.perform();
+            this.rereadAfterConflict.perform();
             return code;
         }
         this.notifications.error(message ?? this.intl.t('manifest-panel.failed'));
         return code;
     }
 
+    /** Re-read the route someone else changed, and mark the waypoints whose place changed. */
+    @task({ restartable: true }) *rereadAfterConflict() {
+        const before = this.stops.filter((stop) => !DONE.includes(stop.status)).map((stop) => stop.id);
+        yield this.load.perform();
+        const after = this.openStops.map((stop) => stop.id);
+        const beforeOrder = before.filter((id) => after.includes(id));
+        const afterOrder = after.filter((id) => before.includes(id));
+        this.movedIds = afterOrder.filter((id, index) => beforeOrder[index] !== id);
+        this.movedBy = null;
+        if (this.movedIds.length) {
+            try {
+                const response = yield this.fetch.get(`fleet-ops/manifests/${this.args.manifestId}/events`, { page: 1, limit: 1 });
+                this.movedBy = response?.events?.[0]?.by ?? null;
+            } catch {
+                this.movedBy = null;
+            }
+        }
+    }
+
     @action didChangeManifest() {
+        this.movedIds = [];
         this.optimisation = null;
         this.addingStop = false;
         this.declining = null;
@@ -173,11 +229,16 @@ export default class ManifestPanelComponent extends Component {
         const ids = this.openStops.map((stop) => stop.id);
         if (ids.join() === before.join()) return;
 
+        this.movedIds = [];
         const arrived = this.stops.find((stop) => stop.status === 'arrived');
         const arrivedMoved = arrived && ids.indexOf(arrived.id) !== before.indexOf(arrived.id);
         if (arrivedMoved) {
-            // The driver is at it: said first, moved only when dispatch says so.
-            this.arrivedMove = { ids, name: arrived.name };
+            // The driver is at it: said first, moved only when dispatch says so. The list stays
+            // as it is, with the move shown as a dashed row under the waypoint (s233 state 5).
+            const index = ids.indexOf(arrived.id);
+            const after = index > 0 ? this.openStops.find((stop) => stop.id === ids[index - 1]) : null;
+            this.arrivedMove = { ids, id: arrived.id, name: arrived.name, after: after?.name ?? null };
+            this.openStops = A(this.stops.filter((stop) => !DONE.includes(stop.status)));
             return;
         }
         this.save.perform(ids);

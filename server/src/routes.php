@@ -1176,7 +1176,9 @@ Route::prefix(config('fleetops.api.routing.internal_prefix', 'int') . '/v1')
     ->group(function ($router) {
         $router->get('issues/{id}/timeline', 'IssueController@timeline');
         $router->get('delivery-attempts', 'DeliveryAttemptController@query');
-        $router->get('orders/{id}/delivery-attempts', 'DeliveryAttemptController@index');
+        $router->get('delivery-attempts/summary', 'DeliveryAttemptController@summary');
+        $router->get('delivery-attempts/export', 'DeliveryAttemptController@export');
+        $router->get('orders/{id}/delivery-attempts','DeliveryAttemptController@index');
         $router->post('orders/{id}/delivery-attempts/instruct', 'DeliveryAttemptController@instruct');
         $router->get('vendors/{id}/personnels', 'VendorController@vendorPersonnels');
         $router->post('vendors/{id}/personnels', 'VendorController@addVendorPersonnel');
