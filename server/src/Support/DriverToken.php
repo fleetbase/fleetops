@@ -121,6 +121,9 @@ class DriverToken
             return Auth::personalAccessToken($request) !== null;
         }
 
+        // An older core without Auth::personalAccessToken. Unreachable with the core this
+        // package requires, which has it.
+        // @codeCoverageIgnoreStart
         if (session('is_sanctum_token')) {
             return true;
         }
@@ -135,5 +138,6 @@ class DriverToken
         } catch (\Throwable $e) {
             return false;
         }
+        // @codeCoverageIgnoreEnd
     }
 }

@@ -650,9 +650,12 @@ class RestrictDriverToken
 
         try {
             $class = Utils::getMutationType($type);
+            // getMutationType does not throw for a string, so the catch is a guard only.
+            // @codeCoverageIgnoreStart
         } catch (\Throwable $e) {
             return $refusal;
         }
+        // @codeCoverageIgnoreEnd
 
         $kind = static::SUBJECTS[ltrim((string) $class, '\\')] ?? null;
         if ($kind === null) {
@@ -680,7 +683,8 @@ class RestrictDriverToken
             'entity'       => DriverToken::ownsEntity($driver, $record),
             'inspection'   => $this->ownsInspection($driver, $record),
             'chat-channel' => ChatParticipant::where(['chat_channel_uuid' => $record->uuid, 'user_uuid' => $driver->user_uuid])->exists(),
-            default        => false,
+            // Every kind in SUBJECTS is matched above; 'user' and 'self' return earlier.
+            default        => false, // @codeCoverageIgnore
         };
 
         return $owns ? null : $refusal;

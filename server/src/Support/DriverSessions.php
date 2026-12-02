@@ -28,10 +28,13 @@ class DriverSessions
         }
 
         // An older core without reasons: the sessions end all the same.
+        // Unreachable with the core this package requires, which has TokenRevocation.
+        // @codeCoverageIgnoreStart
         $query = $user->tokens();
         if ($exceptTokenId !== null) {
             $query->where('id', '!=', $exceptTokenId);
         }
         $query->delete();
+        // @codeCoverageIgnoreEnd
     }
 }

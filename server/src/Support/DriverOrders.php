@@ -100,9 +100,13 @@ class DriverOrders
         $value = fn (string $name, $default = null) => array_key_exists(static::KEYS[$name], $stored) ? $stored[static::KEYS[$name]] : $default;
 
         $types = $value('types', []);
+        // @codeCoverageIgnoreStart
+        // NavigatorSettings::get() normalizes the list to an array, so a comma-separated string
+        // only reaches here if that changes; kept so a stored string still reads as a list.
         if (is_string($types)) {
             $types = array_map('trim', explode(',', $types));
         }
+        // @codeCoverageIgnoreEnd
         $limit = $value('cash_limit');
 
         return [

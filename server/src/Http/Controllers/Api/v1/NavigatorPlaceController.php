@@ -102,9 +102,12 @@ class NavigatorPlaceController extends Controller
         if (Geocoding::canGoogleGeocode()) {
             try {
                 $places = PlaceSearch::geocode(null, $point->getLat(), $point->getLng());
+            // PlaceSearch::geocode() catches its own failures and answers an empty list.
+            // @codeCoverageIgnoreStart
             } catch (\Throwable) {
                 return response()->apiError('The address lookup failed.', 502);
             }
+            // @codeCoverageIgnoreEnd
         }
 
         $rows = [];
@@ -156,9 +159,12 @@ class NavigatorPlaceController extends Controller
     /** Only what a driver needs to pick it: a name, an address, a point. */
     protected static function row($place, string $source, ?Point $near): ?array
     {
+        // PlaceSearch answers places only; kept for anything else a caller might pass.
+        // @codeCoverageIgnoreStart
         if (!$place instanceof Place) {
             return null;
         }
+        // @codeCoverageIgnoreEnd
         $point = ManifestSequencer::pointOf($place);
         if (!$point) {
             return null;

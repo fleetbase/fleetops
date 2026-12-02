@@ -67,9 +67,12 @@ class OrderWaypointRequestController extends Controller
         } catch (ModelNotFoundException) {
             return response()->apiError('Order resource not found.', 404);
         }
+        // resolveModel(Order::class) returns an Order or throws, so this only guards a change to it.
+        // @codeCoverageIgnoreStart
         if (!$order instanceof Order) {
             return response()->apiError('Order resource not found.', 404);
         }
+        // @codeCoverageIgnoreEnd
 
         if (!NavigatorSettings::allowsDriverAddOrderWaypoints($order->company_uuid)) {
             return response()->apiError('Your organisation does not take requests to add waypoints to orders from the app.', 403, ['code' => 'waypoint_requests_off']);

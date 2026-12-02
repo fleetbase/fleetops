@@ -455,7 +455,7 @@ class WorkOrderSteps
         if ($type === 'trailer') {
             $vehicleUuid = $driver?->vehicle_uuid ?? $order->vehicle_assigned_uuid;
             $vehicle     = $vehicleUuid ? Vehicle::where('uuid', $vehicleUuid)->first() : null;
-            $uuid        = $vehicle ? $vehicle->currentTrailers()->value('trailers.uuid') : null;
+            $uuid        = $vehicle ? $vehicle->currentTrailers()->first()?->uuid : null;
 
             return $uuid ? [Trailer::class, $uuid] : [null, null];
         }
