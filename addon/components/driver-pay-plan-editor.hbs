@@ -1,4 +1,5 @@
 {{! Block params here must never share a name with an HTML element (no `option`, `select`, `table`). }}
+{{! MoneyInput's @value goes through (or … 0): MoneyInput is built on <Input>, which writes its formatted text ("S$1") back into a value it can set, over the minor units @onChange stored. }}
 <div class="driver-pay-page" data-test-driver-pay-plan-editor ...attributes>
     <div class="driver-pay-page__head">
         <div class="driver-pay-page__title">
@@ -88,7 +89,7 @@
                                 <MoneyInput
                                     class="min-w-0"
                                     @currency={{this.currency}}
-                                    @value={{this.rule.base.amount}}
+                                    @value={{or this.rule.base.amount 0}}
                                     @onChange={{fn this.setMoney "base.amount"}}
                                     @wrapperClass="driver-pay-money"
                                     placeholder="5.00"
@@ -102,7 +103,7 @@
                                 <MoneyInput
                                     class="min-w-0"
                                     @currency={{this.currency}}
-                                    @value={{this.rule.base.amount}}
+                                    @value={{or this.rule.base.amount 0}}
                                     @onChange={{fn this.setMoney "base.amount"}}
                                     @wrapperClass="driver-pay-money"
                                     placeholder="12.50"
@@ -146,7 +147,7 @@
                                 <MoneyInput
                                     class="min-w-0"
                                     @currency={{this.currency}}
-                                    @value={{this.rule.extras.per_km.amount}}
+                                    @value={{or this.rule.extras.per_km.amount 0}}
                                     @onChange={{fn this.setMoney "extras.per_km.amount"}}
                                     @wrapperClass="driver-pay-money"
                                     placeholder="0.30"
@@ -164,7 +165,7 @@
                                 <MoneyInput
                                     class="min-w-0"
                                     @currency={{this.currency}}
-                                    @value={{this.rule.extras.per_waypoint.amount}}
+                                    @value={{or this.rule.extras.per_waypoint.amount 0}}
                                     @onChange={{fn this.setMoney "extras.per_waypoint.amount"}}
                                     @wrapperClass="driver-pay-money"
                                     placeholder="0.50"
@@ -182,7 +183,7 @@
                                 <MoneyInput
                                     class="min-w-0"
                                     @currency={{this.currency}}
-                                    @value={{this.rule.extras.per_item.amount}}
+                                    @value={{or this.rule.extras.per_item.amount 0}}
                                     @onChange={{fn this.setMoney "extras.per_item.amount"}}
                                     @wrapperClass="driver-pay-money"
                                     placeholder="0.90"
@@ -200,7 +201,7 @@
                                 <MoneyInput
                                     class="min-w-0"
                                     @currency={{this.currency}}
-                                    @value={{this.rule.extras.attempt.amount}}
+                                    @value={{or this.rule.extras.attempt.amount 0}}
                                     @onChange={{fn this.setMoney "extras.attempt.amount"}}
                                     @wrapperClass="driver-pay-money"
                                     placeholder="2.00"
@@ -221,7 +222,7 @@
                                         <MoneyInput
                                             class="min-w-0"
                                             @currency={{this.currency}}
-                                            @value={{this.rule.extras.waiting.amount_per_min}}
+                                            @value={{or this.rule.extras.waiting.amount_per_min 0}}
                                             @onChange={{fn this.setMoney "extras.waiting.amount_per_min"}}
                                             @wrapperClass="driver-pay-money"
                                             placeholder="0.20"
@@ -261,7 +262,7 @@
                                 <MoneyInput
                                     class="min-w-0"
                                     @currency={{this.currency}}
-                                    @value={{this.rule.limits.min}}
+                                    @value={{or this.rule.limits.min 0}}
                                     @onChange={{fn this.setMoney "limits.min"}}
                                     @wrapperClass="driver-pay-money"
                                     placeholder="6.00"
@@ -272,7 +273,7 @@
                                 <MoneyInput
                                     class="min-w-0"
                                     @currency={{this.currency}}
-                                    @value={{this.rule.limits.max}}
+                                    @value={{or this.rule.limits.max 0}}
                                     @onChange={{fn this.setMoney "limits.max"}}
                                     @wrapperClass="driver-pay-money"
                                     placeholder={{t "driver-pay.no-limit"}}
@@ -331,7 +332,7 @@
                                         <MoneyInput
                                             class="min-w-0"
                                             @currency={{this.currency}}
-                                            @value={{this.bonusDraft.amount}}
+                                            @value={{or this.bonusDraft.amount 0}}
                                             @onChange={{fn this.setBonus "amount"}}
                                             @wrapperClass="driver-pay-money"
                                             placeholder="1.50"

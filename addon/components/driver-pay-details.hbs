@@ -76,7 +76,7 @@
                                                     <MoneyInput
                                                         class="min-w-0"
                                                         @currency={{this.currency}}
-                                                        @value={{this.overrideDraft.value}}
+                                                        @value={{or this.overrideDraft.value 0}}
                                                         @onChange={{this.setOverrideMoney}}
                                                         @wrapperClass="driver-pay-money"
                                                         placeholder="0.00"

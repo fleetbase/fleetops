@@ -181,7 +181,7 @@
                         {{#if this.settings.driverCreateOrderAllowCod}}
                             <div class="ml-6 max-w-xs">
                                 <div class="text-xs font-semibold text-gray-900 dark:text-white mb-1">{{t "navigator-app-display-settings.cod-limit"}}</div>
-                                <MoneyInput @currency={{this.currency}} @value={{this.settings.driverCreateOrderCodLimit}} @onChange={{this.setCodLimit}} placeholder="500.00" />
+                                <MoneyInput @currency={{this.currency}} @value={{or this.settings.driverCreateOrderCodLimit 0}} @onChange={{this.setCodLimit}} placeholder="500.00" />
                                 <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{t "navigator-app-display-settings.cod-limit-help" currency=this.currency}}</p>
                             </div>
                         {{/if}}
