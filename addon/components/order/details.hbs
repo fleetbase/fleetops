@@ -79,8 +79,6 @@
             <RegistryComponent @resource={{@resource}} @controller={{@controller}} @permission={{get-write-permission @resource}} @isLoading={{@isLoading}} />
         </RegistryYield>
         <Order::Details::Activity @resource={{@resource}} @onChange={{this.handleActivityChanged}} @isLoadingActivity={{@isLoadingActivity}} @isLoading={{@isLoading}} />
-        {{! Failed deliveries: why, the evidence, the outcome, and dispatch's answer. Absent when there are none. }}
-        <Order::Details::DeliveryAttempts @resource={{@resource}} @onChange={{this.handleActivityChanged}} @isLoading={{@isLoading}} />
         <Order::Details::Detail @resource={{@resource}} @onChange={{@onDetailsChanged}} @isLoading={{@isLoading}} />
         <RegistryYield @registry="fleet-ops:component:order:details:after-details" as |RegistryComponent|>
             <RegistryComponent @resource={{@resource}} @controller={{@controller}} @permission={{get-write-permission @resource}} @isLoading={{@isLoading}} />
@@ -88,6 +86,8 @@
         <Order::Details::CustomFields @resource={{@resource}} @onChange={{@onCustomFieldsChanged}} @isLoading={{@isLoading}} />
         <Order::Details::PurchaseRate @resource={{@resource}} @isLoading={{@isLoading}} />
         <Order::Details::Tracking @resource={{@resource}} @isLoading={{@isLoading}} />
+        {{! Failed deliveries: why, the evidence, the outcome, and dispatch's answer. Absent when there are none. }}
+        <Order::Details::DeliveryAttempts @resource={{@resource}} @onChange={{this.handleActivityChanged}} @isLoading={{@isLoading}} />
         <Order::Details::Proof @resource={{@resource}} @reloadToken={{this.effectiveProofReloadToken}} @isLoading={{@isLoading}} />
         <Order::Details::Notes @resource={{@resource}} @onChange={{@onNotesChanged}} @isLoading={{@isLoading}} />
         <Order::Details::IntegratedVendorDetails @resource={{@resource}} @isLoading={{@isLoading}} />

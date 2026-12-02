@@ -116,7 +116,6 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
                       icon: 'paper-plane',
                       text: this.intl.t('order.actions.dispatch'),
                       permission: 'fleet-ops dispatch order',
-                      wrapperClass: 'mr-2',
                       onClick: () => this.orderActions.dispatch(this.model, { onFinish: () => this.refresh.perform() }),
                   }
                 : null,
