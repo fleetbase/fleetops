@@ -241,7 +241,7 @@ class Payload extends Model
      */
     public function waypoints(): HasManyThrough
     {
-        return $this->hasManyThrough(Place::class, Waypoint::class, 'payload_uuid', 'uuid', 'uuid', 'place_uuid')->whereNull('waypoints.deleted_at')->withoutGlobalScopes();
+        return $this->hasManyThrough(Place::class, Waypoint::class, 'payload_uuid', 'uuid', 'uuid', 'place_uuid')->whereNull('waypoints.deleted_at')->orderBy('waypoints.order')->withoutGlobalScopes();
     }
 
     /**

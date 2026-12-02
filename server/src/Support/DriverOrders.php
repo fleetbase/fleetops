@@ -307,8 +307,19 @@ class DriverOrders
         }
 
         // A customer given by name and phone (or email): the organisation's contact with that
-        // name and number, else a new one. Kept as given for the duplicate check.
+        // name and number, else a new one. Kept as given for the duplicate check. A customer
+        // named by its id: one of the organisation's customers, else none.
         $customer = $request->input('customer');
+        if (is_string($customer) && $customer !== '') {
+            if (static::ownCustomer($customer, $driver->company_uuid)) {
+                $merge['customer'] = $customer;
+            } else {
+                // From the input source (the JSON body), which is what input() and has() read.
+                $request->offsetUnset('customer');
+                $request->request->remove('customer');
+                $customer = null;
+            }
+        }
         if (is_array($customer)) {
             $request->attributes->set('driver_order_customer', $customer);
             $contact = static::customerContact($customer, $driver->company_uuid);
@@ -317,6 +328,29 @@ class DriverOrders
             } else {
                 $request->request->remove('customer');
             }
+        }
+
+        // A customer per waypoint, the same way: an id of the organisation's customers, or a
+        // name and phone (or email) found or made. Payload::setWaypoints reads `customer_id`
+        // (and `customer_uuid`) without asking whose contact it is, so those are held to the
+        // same rule: a `customer_id` sent as is counts as `customer`, a `customer_uuid` is dropped.
+        $waypoints = $request->input('waypoints');
+        if (is_array($waypoints)) {
+            foreach ($waypoints as $index => $waypoint) {
+                if (!is_array($waypoint)) {
+                    continue;
+                }
+                if (!array_key_exists('customer', $waypoint) && isset($waypoint['customer_id'])) {
+                    $waypoint['customer'] = $waypoint['customer_id'];
+                }
+                if (array_key_exists('customer', $waypoint)) {
+                    $waypoints[$index] = static::waypointCustomer($waypoint, $driver->company_uuid);
+                } elseif (array_key_exists('customer_uuid', $waypoint) || array_key_exists('customer_type', $waypoint)) {
+                    unset($waypoint['customer_uuid'], $waypoint['customer_type']);
+                    $waypoints[$index] = $waypoint;
+                }
+            }
+            $merge['waypoints'] = $waypoints;
         }
 
         $meta = (array) $request->input('meta', []);
@@ -334,6 +368,40 @@ class DriverOrders
         $request->merge($merge);
 
         return null;
+    }
+
+    /**
+     * A waypoint's `customer` (a contact id, or `{name, phone, email}`) as the `customer_id` and
+     * `customer_type` Payload::setWaypoints reads; dropped when it is not one of the organisation's
+     * customers and cannot be made.
+     */
+    protected static function waypointCustomer(array $waypoint, string $companyUuid): array
+    {
+        $customer = $waypoint['customer'];
+        unset($waypoint['customer'], $waypoint['customer_id'], $waypoint['customer_uuid'], $waypoint['customer_type']);
+
+        $contact = null;
+        if (is_string($customer) && $customer !== '') {
+            $contact = static::ownCustomer($customer, $companyUuid);
+        } elseif (is_array($customer)) {
+            $contact = static::customerContact($customer, $companyUuid);
+        }
+        if ($contact) {
+            $waypoint['customer_id']   = $contact->public_id;
+            $waypoint['customer_type'] = 'fleetops:contact';
+        }
+
+        return $waypoint;
+    }
+
+    /** The organisation's customer with this public id, not deleted; null otherwise. */
+    protected static function ownCustomer(string $publicId, string $companyUuid): ?\Fleetbase\FleetOps\Models\Contact
+    {
+        return \Fleetbase\FleetOps\Models\Contact::where('public_id', $publicId)
+            ->where('company_uuid', $companyUuid)
+            ->where('type', 'customer')
+            ->whereNull('deleted_at')
+            ->first();
     }
 
     /** The organisation's customer with this name and phone (or email), else a new one; null when it cannot be made. */
