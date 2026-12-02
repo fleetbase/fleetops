@@ -1,6 +1,6 @@
 <ContentPanel @title={{t "driver-pay-settings.title"}} @open={{true}} @wrapperClass="bordered-classic" @panelBodyClass="p-0i">
     {{#if this.loaded}}
-        <NavigatorAppSettings::ToggleRow
+        <NavigatorAppToggleRow
             @label={{t "driver-pay-settings.show-pay"}}
             @description={{t "driver-pay-settings.show-pay-help-text"}}
             @isToggled={{this.settings.showPayToDrivers}}

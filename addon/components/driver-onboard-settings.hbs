@@ -1,6 +1,6 @@
 <ContentPanel @title={{t "driver-onboard-settings.driver-onboard-settings"}} @open={{true}} @wrapperClass="bordered-classic" @panelBodyClass="p-0i">
     {{#if this.driverOnboardSettingsLoaded}}
-        <NavigatorAppSettings::ToggleRow
+        <NavigatorAppToggleRow
             @label={{t "driver-onboard-settings.enable-driver-onboard-from-app"}}
             @description={{t "driver-onboard-settings.enable-driver-onboard-from-app-help-text"}}
             @isToggled={{this.driverOnboardSettings.enableDriverOnboardFromApp}}
@@ -17,9 +17,9 @@
                     />
                 </InputGroup>
             {{/if}}
-        </NavigatorAppSettings::ToggleRow>
+        </NavigatorAppToggleRow>
         {{#if this.driverOnboardSettings.enableDriverOnboardFromApp}}
-            <NavigatorAppSettings::ToggleRow
+            <NavigatorAppToggleRow
                 @label={{t "driver-onboard-settings.require-driver-to-upload-onboard-documents"}}
                 @description={{t "driver-onboard-settings.require-driver-to-upload-onboard-documents-help-text"}}
                 @isToggled={{this.driverOnboardSettings.driverMustProvideOnboardDocuments}}
@@ -35,7 +35,7 @@
                         <InputLabel @labelText={{t "driver-onboard-settings.required-onboard-documents"}} @helpText={{t "driver-onboard-settings.required-onboard-documents-help-text"}} />
                     </ArrayInput>
                 {{/if}}
-            </NavigatorAppSettings::ToggleRow>
+            </NavigatorAppToggleRow>
         {{/if}}
         {{#if this.showsJoinCode}}
             <div class="p-4 border-b border-gray-200 dark:border-gray-700">

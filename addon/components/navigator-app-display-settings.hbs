@@ -5,31 +5,31 @@
     {{! Orders and issues }}
     <ContentPanel @title={{t "navigator-app-display-settings.group-orders"}} @open={{true}} @wrapperClass="bordered-classic" @panelBodyClass="p-0i" data-test-navigator-settings-group="orders">
         <p class="px-4 py-2.5 text-xs text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">{{t "navigator-app-display-settings.group-orders-help"}}</p>
-        <NavigatorAppSettings::ToggleRow
+        <NavigatorAppToggleRow
             @label={{t "navigator-app-display-settings.show-service-rate"}}
             @description={{t "navigator-app-display-settings.show-service-rate-help-text"}}
             @isToggled={{this.settings.showServiceRateToDrivers}}
             @onToggle={{this.toggleServiceRate}}
         />
-        <NavigatorAppSettings::ToggleRow
+        <NavigatorAppToggleRow
             @label={{t "navigator-app-display-settings.allow-driver-dispatch"}}
             @description={{t "navigator-app-display-settings.allow-driver-dispatch-help-text"}}
             @isToggled={{this.settings.allowDriverDispatch}}
             @onToggle={{this.toggleDriverDispatch}}
         />
-        <NavigatorAppSettings::ToggleRow
+        <NavigatorAppToggleRow
             @label={{t "navigator-app-display-settings.auto-send-tracking-link"}}
             @description={{t "navigator-app-display-settings.auto-send-tracking-link-help-text"}}
             @isToggled={{this.settings.autoSendTrackingLink}}
             @onToggle={{this.toggleAutoSendTrackingLink}}
         />
-        <NavigatorAppSettings::ToggleRow
+        <NavigatorAppToggleRow
             @label={{t "navigator-app-display-settings.allow-driver-close-issues"}}
             @description={{t "navigator-app-display-settings.allow-driver-close-issues-help-text"}}
             @isToggled={{this.settings.allowDriverCloseIssues}}
             @onToggle={{this.toggleDriverCloseIssues}}
         />
-        <NavigatorAppSettings::ToggleRow
+        <NavigatorAppToggleRow
             @label={{t "navigator-app-display-settings.allow-driver-reopen-issues"}}
             @description={{t "navigator-app-display-settings.allow-driver-reopen-issues-help-text"}}
             @isToggled={{this.settings.allowDriverReopenIssues}}
@@ -43,25 +43,25 @@
     {{! Route: whether drivers may change today's route themselves, and whether dispatch approves it first. }}
     <ContentPanel @title={{t "navigator-app-display-settings.group-route"}} @open={{true}} @wrapperClass="bordered-classic" @panelBodyClass="p-0i" data-test-navigator-settings-group="route">
         <p class="px-4 py-2.5 text-xs text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">{{t "navigator-app-display-settings.group-route-help"}}</p>
-        <NavigatorAppSettings::ToggleRow
+        <NavigatorAppToggleRow
             @label={{t "navigator-app-display-settings.allow-driver-optimise"}}
             @description={{t "navigator-app-display-settings.allow-driver-optimise-help-text"}}
             @isToggled={{this.settings.allowDriverOptimise}}
             @onToggle={{this.toggleDriverOptimise}}
         />
-        <NavigatorAppSettings::ToggleRow
+        <NavigatorAppToggleRow
             @label={{t "navigator-app-display-settings.allow-driver-reorder"}}
             @description={{t "navigator-app-display-settings.allow-driver-reorder-help-text"}}
             @isToggled={{this.settings.allowDriverReorder}}
             @onToggle={{this.toggleDriverReorder}}
         />
-        <NavigatorAppSettings::ToggleRow
+        <NavigatorAppToggleRow
             @label={{t "navigator-app-display-settings.allow-driver-add-stops"}}
             @description={{t "navigator-app-display-settings.allow-driver-add-stops-help-text"}}
             @isToggled={{this.settings.allowDriverAddStops}}
             @onToggle={{this.toggleDriverAddStops}}
         />
-        <NavigatorAppSettings::ToggleRow
+        <NavigatorAppToggleRow
             @label={{t "navigator-app-display-settings.driver-route-changes-need-approval"}}
             @description={{t "navigator-app-display-settings.driver-route-changes-need-approval-help-text"}}
             @isToggled={{this.settings.driverRouteChangesNeedApproval}}
@@ -85,7 +85,7 @@
         data-test-own-work-settings
     >
         <p class="px-4 py-2.5 text-xs text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">{{t "navigator-app-display-settings.own-work-help"}}</p>
-        <NavigatorAppSettings::ToggleRow
+        <NavigatorAppToggleRow
             @label={{t "navigator-app-display-settings.allow-driver-add-order-waypoints"}}
             @description={{t "navigator-app-display-settings.allow-driver-add-order-waypoints-help-text"}}
             @isToggled={{this.settings.allowDriverAddOrderWaypoints}}
@@ -121,8 +121,8 @@
                     </label>
                 </div>
             {{/if}}
-        </NavigatorAppSettings::ToggleRow>
-        <NavigatorAppSettings::ToggleRow
+        </NavigatorAppToggleRow>
+        <NavigatorAppToggleRow
             @label={{t "navigator-app-display-settings.allow-driver-create-orders"}}
             @description={{t "navigator-app-display-settings.allow-driver-create-orders-help-text"}}
             @isToggled={{this.settings.allowDriverCreateOrders}}
@@ -199,14 +199,14 @@
                     </div>
                 </div>
             {{/if}}
-        </NavigatorAppSettings::ToggleRow>
+        </NavigatorAppToggleRow>
         <div class="flex items-center justify-end px-4 py-3">
             <Button @type="primary" @size="sm" @icon="save" @text={{t "common.save-changes"}} @onClick={{perform this.save}} @isLoading={{this.save.isRunning}} @permission="fleet-ops update navigator-settings" />
         </div>
     </ContentPanel>
 
     {{! What each own-work option does in the app, off and on. }}
-    <ContentPanel @title={{t "navigator-app-display-settings.what-the-app-does"}} @open={{false}} @wrapperClass="bordered-classic" @panelBodyClass="p-0i" data-test-navigator-settings-group="what-the-app-does">
+    <ContentPanel @title={{t "navigator-app-display-settings.what-the-app-does"}} @open={{true}} @wrapperClass="bordered-classic" @panelBodyClass="p-0i" data-test-navigator-settings-group="what-the-app-does">
         <p class="px-4 py-2.5 text-xs text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">{{t "navigator-app-display-settings.what-the-app-does-help"}}</p>
         <table class="w-full text-xs">
             <thead>
@@ -231,7 +231,7 @@
     {{! Failed deliveries: what a driver who cannot deliver is asked for, and who decides what happens to the parcel. }}
     <ContentPanel @title={{t "navigator-app-display-settings.group-failed"}} @open={{true}} @wrapperClass="bordered-classic" @panelBodyClass="p-0i" data-test-navigator-settings-group="failed-deliveries">
         <p class="px-4 py-2.5 text-xs text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">{{t "navigator-app-display-settings.group-failed-help"}}</p>
-        <NavigatorAppSettings::ToggleRow
+        <NavigatorAppToggleRow
             @label={{t "navigator-app-display-settings.failed-delivery-dispatch-decides"}}
             @description={{t "navigator-app-display-settings.failed-delivery-dispatch-decides-help-text"}}
             @isToggled={{this.settings.failedDeliveryDispatchDecides}}
@@ -254,20 +254,20 @@
                     <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{t "navigator-app-display-settings.failed-delivery-decide-minutes-help-text"}}</p>
                 </div>
             {{/if}}
-        </NavigatorAppSettings::ToggleRow>
-        <NavigatorAppSettings::ToggleRow
+        </NavigatorAppToggleRow>
+        <NavigatorAppToggleRow
             @label={{t "navigator-app-display-settings.failed-delivery-call-first"}}
             @description={{t "navigator-app-display-settings.failed-delivery-call-first-help-text"}}
             @isToggled={{this.settings.failedDeliveryCallFirst}}
             @onToggle={{this.toggleFailedDeliveryCallFirst}}
         />
-        <NavigatorAppSettings::ToggleRow
+        <NavigatorAppToggleRow
             @label={{t "navigator-app-display-settings.failed-delivery-allow-neighbour"}}
             @description={{t "navigator-app-display-settings.failed-delivery-allow-neighbour-help-text"}}
             @isToggled={{this.settings.failedDeliveryAllowNeighbour}}
             @onToggle={{this.toggleFailedDeliveryAllowNeighbour}}
         />
-        <NavigatorAppSettings::ToggleRow
+        <NavigatorAppToggleRow
             @label={{t "navigator-app-display-settings.failed-delivery-allow-safe-place"}}
             @description={{t "navigator-app-display-settings.failed-delivery-allow-safe-place-help-text"}}
             @isToggled={{this.settings.failedDeliveryAllowSafePlace}}
@@ -281,13 +281,13 @@
     {{! Shifts and hours }}
     <ContentPanel @title={{t "navigator-app-display-settings.group-hours"}} @open={{true}} @wrapperClass="bordered-classic" @panelBodyClass="p-0i" data-test-navigator-settings-group="hours">
         <p class="px-4 py-2.5 text-xs text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">{{t "navigator-app-display-settings.group-hours-help"}}</p>
-        <NavigatorAppSettings::ToggleRow
+        <NavigatorAppToggleRow
             @label={{t "navigator-app-display-settings.driver-shifts"}}
             @description={{t "navigator-app-display-settings.driver-shifts-help-text"}}
             @isToggled={{this.settings.driverShifts}}
             @onToggle={{this.toggleDriverShifts}}
         />
-        <NavigatorAppSettings::ToggleRow
+        <NavigatorAppToggleRow
             @label={{t "navigator-app-display-settings.driver-breaks"}}
             @description={{t "navigator-app-display-settings.driver-breaks-help-text"}}
             @isToggled={{this.settings.driverBreaks}}

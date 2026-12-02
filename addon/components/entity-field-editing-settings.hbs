@@ -40,7 +40,7 @@
     </OrderConfigManager>
     {{#if this.selectedOrderConfig}}
         {{#let (get this.entityEditingSettings this.selectedOrderConfig.id) as |orderConfigEntityEditingSettings|}}
-            <NavigatorAppSettings::ToggleRow
+            <NavigatorAppToggleRow
                 @label={{t "entity-field-editing-settings.enable-driver-to-edit-entity-fields"}}
                 @description={{t "entity-field-editing-settings.enable-driver-to-edit-entity-fields-help-text"}}
                 @isToggled={{orderConfigEntityEditingSettings.is_editable}}
@@ -57,7 +57,7 @@
                         {{/let}}
                     </div>
                 {{/if}}
-            </NavigatorAppSettings::ToggleRow>
+            </NavigatorAppToggleRow>
             <div class="flex items-center justify-end px-4 py-3">
                 <Button
                     @type="primary"

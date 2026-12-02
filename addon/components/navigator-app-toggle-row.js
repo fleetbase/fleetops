@@ -13,7 +13,7 @@ import { guidFor } from '@ember/object/internals';
  * @argument {Boolean} disabled
  * @argument {String} badge optional short tag after the label, e.g. NEW
  */
-export default class NavigatorAppSettingsToggleRowComponent extends Component {
+export default class NavigatorAppToggleRowComponent extends Component {
     id = guidFor(this);
 
     get labelId() {
