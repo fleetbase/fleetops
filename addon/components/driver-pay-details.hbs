@@ -73,15 +73,7 @@
                                                 />
                                             {{else}}
                                                 {{#each (array this.overrideDraft.path) as |fieldPath|}}
-                                                    <MoneyInput
-                                                        class="min-w-0"
-                                                        @currency={{this.currency}}
-                                                        @value={{or this.overrideDraft.value 0}}
-                                                        @onChange={{this.setOverrideMoney}}
-                                                        @wrapperClass="driver-pay-money"
-                                                        placeholder="0.00"
-                                                        data-field={{fieldPath}}
-                                                    />
+                                                    <DriverPayMoney @currency={{this.currency}} @value={{this.overrideDraft.value}} @onChange={{this.setOverrideMoney}} @placeholder="0.00" @label={{t "driver-pay.override-value"}}/>
                                                 {{/each}}
                                             {{/if}}
                                         </label>
@@ -201,7 +193,7 @@
                                                 </label>
                                                 <label class="flex flex-col gap-1">
                                                     <span class="text-xs">{{t "driver-pay.adjust-amount"}}</span>
-                                                    <MoneyInput class="min-w-0" @currency={{this.currency}} @value={{0}} @onChange={{fn this.setAdjust "amount"}} @wrapperClass="driver-pay-money" placeholder="5.00" />
+                                                    <DriverPayMoney @currency={{this.currency}} @value={{0}} @onChange={{fn this.setAdjust "amount"}} @placeholder="5.00" @label={{t "driver-pay.adjust-amount"}} />
                                                 </label>
                                                 <label class="flex flex-col gap-1 driver-pay-fields__wide">
                                                     <span class="text-xs">{{t "driver-pay.adjust-reason"}}</span>

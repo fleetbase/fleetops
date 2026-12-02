@@ -1,5 +1,5 @@
 {{! Block params here must never share a name with an HTML element (no `option`, `select`, `table`). }}
-{{! MoneyInput's @value goes through (or … 0): MoneyInput is built on <Input>, which writes its formatted text ("S$1") back into a value it can set, over the minor units @onChange stored. }}
+{{! Money fields use DriverPayMoney (MoneyInput wired as Storefront does it, reading its value once). }}
 <div class="driver-pay-page" data-test-driver-pay-plan-editor ...attributes>
     <div class="driver-pay-page__head">
         <div class="driver-pay-page__title">
@@ -64,57 +64,47 @@
                         </div>
 
                         {{#if this.isShare}}
-                            <div class="flex items-center gap-3 flex-wrap text-sm text-gray-800 dark:text-gray-100">
-                                <DriverPayInput
-                                    @value={{this.rule.base.percent}}
-                                    @suffix="%"
-                                    @min="0"
-                                    @max="100"
-                                    @step="0.5"
-                                    @placeholder="25"
-                                    @label={{t "driver-pay.percent-of-fee"}}
-                                    @onInput={{this.setPercent}}
-                                    @wrapperClass="w-32"
-                                />
-                                <span>{{t "driver-pay.of-the-orders"}}</span>
-                                <select class="form-select w-auto" aria-label={{t "driver-pay.which-fee"}} {{on "change" (fn this.setFromSelect "base.fee_basis")}}>
-                                    {{#each this.feeBasisOptions as |basisItem|}}
-                                        <option value={{basisItem.value}} selected={{basisItem.selected}}>{{basisItem.label}}</option>
-                                    {{/each}}
-                                </select>
+                            <div class="driver-pay-fields text-sm">
+                                <InputGroup @name={{t "driver-pay.percent-of-fee"}} @wrapperClass="mb-0" as |inputId|>
+                                    <DriverPayInput
+                                        id={{inputId}}
+                                        @value={{this.rule.base.percent}}
+                                        @suffix="%"
+                                        @min="0"
+                                        @max="100"
+                                        @step="0.5"
+                                        @placeholder="25"
+                                        @onInput={{this.setPercent}}
+                                    />
+                                </InputGroup>
+                                <InputGroup @name={{t "driver-pay.which-fee"}} @wrapperClass="mb-0" as |inputId|>
+                                    <select id={{inputId}} class="form-select w-full" {{on "change" (fn this.setFromSelect "base.fee_basis")}}>
+                                        {{#each this.feeBasisOptions as |basisItem|}}
+                                            <option value={{basisItem.value}} selected={{basisItem.selected}}>{{basisItem.label}}</option>
+                                        {{/each}}
+                                    </select>
+                                </InputGroup>
                             </div>
                             <span class="text-xs text-gray-500 dark:text-gray-400">{{t "driver-pay.share-help"}}</span>
                         {{else if this.isFixed}}
-                            <div class="flex items-center gap-3 flex-wrap text-sm text-gray-800 dark:text-gray-100">
-                                <MoneyInput
-                                    class="min-w-0"
-                                    @currency={{this.currency}}
-                                    @value={{or this.rule.base.amount 0}}
-                                    @onChange={{fn this.setMoney "base.amount"}}
-                                    @wrapperClass="driver-pay-money"
-                                    placeholder="5.00"
-                                    aria-label={{t "driver-pay.fixed-amount"}}
-                                />
-                                <span>{{t "driver-pay.a-job"}}</span>
+                            <div class="driver-pay-fields text-sm">
+                                <InputGroup @name={{t "driver-pay.fixed-amount"}} @wrapperClass="mb-0" as |inputId|>
+                                    <DriverPayMoney @id={{inputId}} @currency={{this.currency}} @value={{this.rule.base.amount}} @onChange={{fn this.setMoney "base.amount"}} @placeholder="5.00" />
+                                </InputGroup>
                             </div>
                             <span class="text-xs text-gray-500 dark:text-gray-400">{{t "driver-pay.fixed-help"}}</span>
                         {{else if this.isHourly}}
-                            <div class="flex items-center gap-3 flex-wrap text-sm text-gray-800 dark:text-gray-100">
-                                <MoneyInput
-                                    class="min-w-0"
-                                    @currency={{this.currency}}
-                                    @value={{or this.rule.base.amount 0}}
-                                    @onChange={{fn this.setMoney "base.amount"}}
-                                    @wrapperClass="driver-pay-money"
-                                    placeholder="12.50"
-                                    aria-label={{t "driver-pay.hourly-amount"}}
-                                />
-                                <span>{{t "driver-pay.an-hour"}}</span>
-                                <select class="form-select w-auto" aria-label={{t "driver-pay.hourly-basis"}} {{on "change" (fn this.setFromSelect "base.hourly_basis")}}>
-                                    {{#each this.hourlyBasisOptions as |basisItem|}}
-                                        <option value={{basisItem.value}} selected={{basisItem.selected}}>{{basisItem.label}}</option>
-                                    {{/each}}
-                                </select>
+                            <div class="driver-pay-fields text-sm">
+                                <InputGroup @name={{t "driver-pay.hourly-amount"}} @wrapperClass="mb-0" as |inputId|>
+                                    <DriverPayMoney @id={{inputId}} @currency={{this.currency}} @value={{this.rule.base.amount}} @onChange={{fn this.setMoney "base.amount"}} @placeholder="12.50" />
+                                </InputGroup>
+                                <InputGroup @name={{t "driver-pay.hourly-basis"}} @wrapperClass="mb-0" as |inputId|>
+                                    <select id={{inputId}} class="form-select w-full" {{on "change" (fn this.setFromSelect "base.hourly_basis")}}>
+                                        {{#each this.hourlyBasisOptions as |basisItem|}}
+                                            <option value={{basisItem.value}} selected={{basisItem.selected}}>{{basisItem.label}}</option>
+                                        {{/each}}
+                                    </select>
+                                </InputGroup>
                             </div>
                             {{#if this.hourlyWithoutShifts}}
                                 <div class="driver-pay-alert driver-pay-alert--warning flex flex-col gap-2">
@@ -144,15 +134,11 @@
                             @onToggle={{fn this.toggle "extras.per_km.on"}}
                         >
                             {{#if this.rule.extras.per_km.on}}
-                                <MoneyInput
-                                    class="min-w-0"
-                                    @currency={{this.currency}}
-                                    @value={{or this.rule.extras.per_km.amount 0}}
-                                    @onChange={{fn this.setMoney "extras.per_km.amount"}}
-                                    @wrapperClass="driver-pay-money"
-                                    placeholder="0.30"
-                                    aria-label={{t "driver-pay.extra-per_km"}}
-                                />
+                                <div class="driver-pay-fields text-sm">
+                                    <InputGroup @name={{t "driver-pay.amount-per_km"}} @wrapperClass="mb-0" as |inputId|>
+                                        <DriverPayMoney @id={{inputId}} @currency={{this.currency}} @value={{this.rule.extras.per_km.amount}} @onChange={{fn this.setMoney "extras.per_km.amount"}} @placeholder="0.30" />
+                                    </InputGroup>
+                                </div>
                             {{/if}}
                         </NavigatorAppToggleRow>
                         <NavigatorAppToggleRow
@@ -162,15 +148,11 @@
                             @onToggle={{fn this.toggle "extras.per_waypoint.on"}}
                         >
                             {{#if this.rule.extras.per_waypoint.on}}
-                                <MoneyInput
-                                    class="min-w-0"
-                                    @currency={{this.currency}}
-                                    @value={{or this.rule.extras.per_waypoint.amount 0}}
-                                    @onChange={{fn this.setMoney "extras.per_waypoint.amount"}}
-                                    @wrapperClass="driver-pay-money"
-                                    placeholder="0.50"
-                                    aria-label={{t "driver-pay.extra-per_waypoint"}}
-                                />
+                                <div class="driver-pay-fields text-sm">
+                                    <InputGroup @name={{t "driver-pay.amount-per_waypoint"}} @wrapperClass="mb-0" as |inputId|>
+                                        <DriverPayMoney @id={{inputId}} @currency={{this.currency}} @value={{this.rule.extras.per_waypoint.amount}} @onChange={{fn this.setMoney "extras.per_waypoint.amount"}} @placeholder="0.50" />
+                                    </InputGroup>
+                                </div>
                             {{/if}}
                         </NavigatorAppToggleRow>
                         <NavigatorAppToggleRow
@@ -180,15 +162,11 @@
                             @onToggle={{fn this.toggle "extras.per_item.on"}}
                         >
                             {{#if this.rule.extras.per_item.on}}
-                                <MoneyInput
-                                    class="min-w-0"
-                                    @currency={{this.currency}}
-                                    @value={{or this.rule.extras.per_item.amount 0}}
-                                    @onChange={{fn this.setMoney "extras.per_item.amount"}}
-                                    @wrapperClass="driver-pay-money"
-                                    placeholder="0.90"
-                                    aria-label={{t "driver-pay.extra-per_item"}}
-                                />
+                                <div class="driver-pay-fields text-sm">
+                                    <InputGroup @name={{t "driver-pay.amount-per_item"}} @wrapperClass="mb-0" as |inputId|>
+                                        <DriverPayMoney @id={{inputId}} @currency={{this.currency}} @value={{this.rule.extras.per_item.amount}} @onChange={{fn this.setMoney "extras.per_item.amount"}} @placeholder="0.90" />
+                                    </InputGroup>
+                                </div>
                             {{/if}}
                         </NavigatorAppToggleRow>
                         <NavigatorAppToggleRow
@@ -198,15 +176,11 @@
                             @onToggle={{fn this.toggle "extras.attempt.on"}}
                         >
                             {{#if this.rule.extras.attempt.on}}
-                                <MoneyInput
-                                    class="min-w-0"
-                                    @currency={{this.currency}}
-                                    @value={{or this.rule.extras.attempt.amount 0}}
-                                    @onChange={{fn this.setMoney "extras.attempt.amount"}}
-                                    @wrapperClass="driver-pay-money"
-                                    placeholder="2.00"
-                                    aria-label={{t "driver-pay.extra-attempt"}}
-                                />
+                                <div class="driver-pay-fields text-sm">
+                                    <InputGroup @name={{t "driver-pay.amount-attempt"}} @wrapperClass="mb-0" as |inputId|>
+                                        <DriverPayMoney @id={{inputId}} @currency={{this.currency}} @value={{this.rule.extras.attempt.amount}} @onChange={{fn this.setMoney "extras.attempt.amount"}} @placeholder="2.00" />
+                                    </InputGroup>
+                                </div>
                             {{/if}}
                         </NavigatorAppToggleRow>
                         <NavigatorAppToggleRow
@@ -216,30 +190,20 @@
                             @onToggle={{fn this.toggle "extras.waiting.on"}}
                         >
                             {{#if this.rule.extras.waiting.on}}
-                                <div class="driver-pay-fields text-xs text-gray-600 dark:text-gray-300">
-                                    <label class="flex flex-col gap-1">
-                                        <span>{{t "driver-pay.per-minute"}}</span>
-                                        <MoneyInput
-                                            class="min-w-0"
-                                            @currency={{this.currency}}
-                                            @value={{or this.rule.extras.waiting.amount_per_min 0}}
-                                            @onChange={{fn this.setMoney "extras.waiting.amount_per_min"}}
-                                            @wrapperClass="driver-pay-money"
-                                            placeholder="0.20"
-                                        />
-                                    </label>
-                                    <label class="flex flex-col gap-1">
-                                        <span>{{t "driver-pay.free-minutes"}}</span>
+                                <div class="driver-pay-fields text-sm">
+                                    <InputGroup @name={{t "driver-pay.per-minute"}} @wrapperClass="mb-0" as |inputId|>
+                                        <DriverPayMoney @id={{inputId}} @currency={{this.currency}} @value={{this.rule.extras.waiting.amount_per_min}} @onChange={{fn this.setMoney "extras.waiting.amount_per_min"}} @placeholder="0.20" />
+                                    </InputGroup>
+                                    <InputGroup @name={{t "driver-pay.free-minutes"}} @wrapperClass="mb-0" as |inputId|>
                                         <DriverPayInput
+                                            id={{inputId}}
                                             @value={{this.rule.extras.waiting.free_minutes}}
                                             @suffix={{t "driver-pay.min-suffix"}}
                                             @min="0"
                                             @placeholder="10"
-                                            @label={{t "driver-pay.free-minutes"}}
                                             @onInput={{fn this.setNumber "extras.waiting.free_minutes"}}
-                                            @wrapperClass="w-32"
                                         />
-                                    </label>
+                                    </InputGroup>
                                 </div>
                             {{/if}}
                         </NavigatorAppToggleRow>
@@ -256,29 +220,13 @@
                 {{! 3 · Limits }}
                 <ContentPanel @title={{t "driver-pay.section-limits"}} @open={{true}} @wrapperClass="bordered-classic" @panelBodyClass="p-0i">
                     <div class="px-4 py-3 flex flex-col gap-3">
-                        <div class="driver-pay-fields text-sm text-gray-800 dark:text-gray-100">
-                            <label class="flex flex-col gap-1.5">
-                                <span>{{t "driver-pay.at-least"}}</span>
-                                <MoneyInput
-                                    class="min-w-0"
-                                    @currency={{this.currency}}
-                                    @value={{or this.rule.limits.min 0}}
-                                    @onChange={{fn this.setMoney "limits.min"}}
-                                    @wrapperClass="driver-pay-money"
-                                    placeholder="6.00"
-                                />
-                            </label>
-                            <label class="flex flex-col gap-1.5">
-                                <span>{{t "driver-pay.at-most"}}</span>
-                                <MoneyInput
-                                    class="min-w-0"
-                                    @currency={{this.currency}}
-                                    @value={{or this.rule.limits.max 0}}
-                                    @onChange={{fn this.setMoney "limits.max"}}
-                                    @wrapperClass="driver-pay-money"
-                                    placeholder={{t "driver-pay.no-limit"}}
-                                />
-                            </label>
+                        <div class="driver-pay-fields text-sm">
+                            <InputGroup @name={{t "driver-pay.at-least"}} @wrapperClass="mb-0" as |inputId|>
+                                <DriverPayMoney @id={{inputId}} @currency={{this.currency}} @value={{this.rule.limits.min}} @onChange={{fn this.setMoney "limits.min"}} @placeholder="6.00" />
+                            </InputGroup>
+                            <InputGroup @name={{t "driver-pay.at-most"}} @wrapperClass="mb-0" as |inputId|>
+                                <DriverPayMoney @id={{inputId}} @currency={{this.currency}} @value={{this.rule.limits.max}} @onChange={{fn this.setMoney "limits.max"}} @placeholder="0.00" />
+                            </InputGroup>
                         </div>
                         <span class="text-xs text-gray-500 dark:text-gray-400">{{t "driver-pay.limits-help"}}</span>
                         {{#if this.maxBelowMin}}
@@ -327,17 +275,9 @@
                                             {{on "input" (fn this.setBonus "name")}}
                                         />
                                     </label>
-                                    <label class="flex flex-col gap-1">
-                                        <span class="text-xs">{{if this.bonusIsWindow (t "driver-pay.bonus-amount-job") (t "driver-pay.bonus-amount-week")}}</span>
-                                        <MoneyInput
-                                            class="min-w-0"
-                                            @currency={{this.currency}}
-                                            @value={{or this.bonusDraft.amount 0}}
-                                            @onChange={{fn this.setBonus "amount"}}
-                                            @wrapperClass="driver-pay-money"
-                                            placeholder="1.50"
-                                        />
-                                    </label>
+                                    <InputGroup @name={{if this.bonusIsWindow (t "driver-pay.bonus-amount-job") (t "driver-pay.bonus-amount-week")}} @wrapperClass="mb-0" as |inputId|>
+                                        <DriverPayMoney @id={{inputId}} @currency={{this.currency}} @value={{this.bonusDraft.amount}} @onChange={{fn this.setBonus "amount"}} @placeholder="1.50" />
+                                    </InputGroup>
                                 </div>
                                 {{#if this.bonusIsWindow}}
                                     <div class="driver-pay-fields">

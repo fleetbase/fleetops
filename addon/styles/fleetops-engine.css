@@ -15988,14 +15988,6 @@ body[data-theme='dark'] .driver-pay-input__addon {
     background: #1f2937;
     color: #e5e7eb;
 }
-/* MoneyInput sized for the pay pages; its input may shrink so it never spills out of its box. */
-.driver-pay-money {
-    width: 11rem;
-    max-width: 100%;
-}
-.driver-pay-money input {
-    min-width: 0;
-}
 /* A row of labelled fields that wraps onto new lines instead of running past the panel. */
 .driver-pay-fields {
     display: grid;
@@ -16007,9 +15999,12 @@ body[data-theme='dark'] .driver-pay-input__addon {
 .driver-pay-fields > * {
     min-width: 0;
 }
-.driver-pay-fields .driver-pay-money,
-.driver-pay-fields .driver-pay-input {
+.driver-pay-fields .driver-pay-input,
+.driver-pay-fields .ui-money-input {
     width: 100%;
+}
+.driver-pay-fields .input-group {
+    margin-bottom: 0;
 }
 .driver-pay-fields__wide {
     grid-column: span 2;
