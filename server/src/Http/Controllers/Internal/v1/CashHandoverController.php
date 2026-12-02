@@ -15,7 +15,8 @@ use Fleetbase\Support\Utils;
 use Illuminate\Http\Request;
 
 /**
- * The depot's cash desk in the console (Operations › Cash).
+ * The depot's cash desk. Its console page is Ledger › Payments › Cash desk; Ledger's
+ * Driver cash page reads hand-overs too, and posts each confirmed one to the books.
  *
  *   GET  fleet-ops/cash-handovers/desk               my code, drivers holding cash, hand-overs waiting, recent ones
  *   POST fleet-ops/cash-handovers/desk/code          a new code

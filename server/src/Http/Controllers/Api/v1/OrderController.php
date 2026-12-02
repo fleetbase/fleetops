@@ -2332,6 +2332,13 @@ class OrderController extends Controller
             $order->invalidateApiCache();
         }
 
+        // For extensions that keep the books on cash on delivery (Ledger); nothing listens otherwise.
+        try {
+            event(new \Fleetbase\FleetOps\Events\CashCollected($order, $meta['cash_collected'] ?? null, $driver));
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
         return $this->jsonResponse(['id' => $order->public_id, 'cash_collected' => $meta['cash_collected'] ?? null]);
     }
 

@@ -954,7 +954,7 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                         $router->get('profile-identity', 'FleetOpsLookupController@profileIdentity');
                                     }
                                 );
-                                // The depot's cash desk (Operations › Cash).
+                                // The depot's cash desk; the console page lives in Ledger (Payments › Cash desk).
                                 $router->group(
                                     ['prefix' => 'cash-handovers'],
                                     function ($router) {

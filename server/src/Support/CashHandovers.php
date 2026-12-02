@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Cache;
  *     taking it, or it was completed with cash on delivery) that no hand-over
  *     covers yet.
  *   - The depot's code: each console user at the cash desk has a four-digit
- *     code (Operations › Cash) that a driver types on their phone to say who
+ *     code (Ledger › Payments › Cash desk) that a driver types on their phone to say who
  *     took the money. It is good for the rest of the day and changes once used.
  *   - The depot's count: the person at the desk may enter what they counted for
  *     a driver before the driver confirms; a count that differs from what the

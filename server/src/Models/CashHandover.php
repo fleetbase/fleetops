@@ -33,6 +33,13 @@ class CashHandover extends Model
 
     protected $publicIdType = 'cash_handover';
 
+    /**
+     * Every write is announced, for extensions that keep the books on it (Ledger).
+     */
+    protected $dispatchesEvents = [
+        'saved' => \Fleetbase\FleetOps\Events\CashHandoverSaved::class,
+    ];
+
     protected $fillable = [
         'company_uuid',
         'driver_uuid',
