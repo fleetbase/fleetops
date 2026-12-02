@@ -15,6 +15,15 @@ afterEach(function () {
     app()->instance('request', Request::create('/'));
 });
 
+if (!function_exists('report')) {
+    // The platform's report() helper (illuminate/foundation, not installed here): hand the
+    // exception to the bound handler, as Laravel's does.
+    function report($exception)
+    {
+        app(Illuminate\Contracts\Debug\ExceptionHandler::class)->report($exception);
+    }
+}
+
 if (!class_exists('covPay_ApiDriverProbe')) {
     class covPay_ApiDriverProbe extends DriverController
     {
@@ -179,7 +188,8 @@ test('a phone is registered with what it is, and signed out when the driver sign
     app()->instance('db.schema', $schema);
     Illuminate\Support\Facades\Schema::clearResolvedInstance('db.schema');
     expect($again->getStatusCode())->toBe(200)
-        ->and($db->table('user_devices')->where('token', 'tok-2')->value('name'))->toBeNull();
+        ->and($db->table('user_devices')->where('token', 'tok-2')->value('name'))->toBeNull()
+        ->and($reported->reports)->toBe(['no columns']);
 
     // Signing out.
     $unregister = fn (array $input, string $id = 'driver_ann') => (new DriverController())->unregisterDevice($id, Request::create('/', 'POST', $input));
