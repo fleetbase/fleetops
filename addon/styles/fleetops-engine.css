@@ -15802,3 +15802,411 @@ body[data-theme='dark'] .delivery-attempts-report__high {
     background: transparent;
     border: 0;
 }
+/* Driver pay: Settings › Driver pay (plans, editor, preview) and the Pay tab on a driver. */
+.driver-pay-plans-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+}
+.driver-pay-plans-layout--drawer {
+    grid-template-columns: minmax(0, 1fr) 400px;
+}
+.driver-pay-page {
+    min-width: 0;
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+.driver-pay-page__head {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+}
+.driver-pay-page__title {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex-grow: 1;
+    min-width: 0;
+}
+.driver-pay-page__title h1 {
+    margin: 0;
+    font-size: 22px;
+    line-height: 28px;
+    font-weight: 700;
+    color: #111827;
+}
+.driver-pay-eyebrow {
+    font-size: 11px;
+    line-height: 16px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #6b7280;
+}
+.driver-pay-panel {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    overflow: hidden;
+}
+.driver-pay-panel__head {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #111827;
+    border-bottom: 1px solid #e5e7eb;
+}
+.driver-pay-panel__body {
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.driver-pay-payouts {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 24px;
+}
+.driver-pay-alert {
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    line-height: 18px;
+    border: 1px solid transparent;
+}
+.driver-pay-alert--info {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+    color: #1e3a8a;
+}
+.driver-pay-alert--warning {
+    background: #fffbeb;
+    border-color: #fde68a;
+    color: #78350f;
+}
+.driver-pay-alert--danger {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #7f1d1d;
+}
+.driver-pay-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    line-height: 18px;
+    padding: 6px 0;
+    border-top: 1px dashed #e5e7eb;
+}
+.driver-pay-line:first-child {
+    border-top: 0;
+}
+.driver-pay-line--muted {
+    color: #6b7280;
+}
+.driver-pay-line--total {
+    border-top: 1px solid #d1d5db;
+    padding-top: 8px;
+}
+.driver-pay-seg {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-self: flex-start;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    overflow: hidden;
+}
+.driver-pay-seg button {
+    height: 30px;
+    padding: 0 12px;
+    border: 0;
+    border-left: 1px solid #d1d5db;
+    background: #ffffff;
+    color: #374151;
+    font-size: 12px;
+    font-weight: 600;
+}
+.driver-pay-seg button:first-child {
+    border-left: 0;
+}
+.driver-pay-seg button[aria-pressed='true'] {
+    background: #1e3a8a;
+    color: #ffffff;
+}
+.driver-pay-suffix-input {
+    display: inline-flex;
+    align-items: stretch;
+}
+.driver-pay-suffix-input input {
+    width: 90px;
+    text-align: right;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+.driver-pay-suffix-input span {
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    border: 1px solid #d1d5db;
+    border-left: 0;
+    border-radius: 0 6px 6px 0;
+    background: #f9fafb;
+    font-size: 12px;
+    font-weight: 700;
+    color: #4b5563;
+}
+.driver-pay-editor-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 16px;
+    align-items: start;
+}
+.driver-pay-editor-grid--single {
+    grid-template-columns: minmax(0, 1fr);
+}
+.driver-pay-sticky {
+    position: sticky;
+    top: 16px;
+}
+.driver-pay-day {
+    height: 28px;
+    min-width: 40px;
+    padding: 0 8px;
+    border-radius: 14px;
+    border: 1px solid #d1d5db;
+    background: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    color: #374151;
+}
+.driver-pay-day--on {
+    background: #1e3a8a;
+    border-color: #1e3a8a;
+    color: #ffffff;
+}
+.driver-pay-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+.driver-pay-table th {
+    text-align: left;
+    padding: 8px 12px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #6b7280;
+    background: #f9fafb;
+    border-bottom: 1px solid #e5e7eb;
+}
+.driver-pay-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid #f3f4f6;
+    color: #111827;
+    vertical-align: middle;
+}
+.driver-pay-table__row {
+    cursor: pointer;
+}
+.driver-pay-table__row:hover td {
+    background: #f9fafb;
+}
+.driver-pay-table__row.is-selected td {
+    background: #eff6ff;
+}
+.driver-pay-drawer {
+    align-self: stretch;
+    min-height: 100%;
+    background: #ffffff;
+    border-left: 1px solid #e5e7eb;
+    display: flex;
+    flex-direction: column;
+}
+.driver-pay-drawer__head {
+    margin: 0;
+    padding: 14px 16px;
+    border-bottom: 1px solid #e5e7eb;
+    font-size: 15px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #111827;
+}
+.driver-pay-drawer__sec {
+    padding: 12px 16px;
+    border-bottom: 1px solid #e5e7eb;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 13px;
+    color: #111827;
+}
+.driver-pay-drawer__actions {
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.driver-pay-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 13px;
+    background: #f3f4f6;
+    border: 1px solid #e5e7eb;
+    font-size: 12px;
+    font-weight: 600;
+    color: #111827;
+}
+.driver-pay-details__grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: flex-start;
+}
+.driver-pay-details__side {
+    flex: 1 1 300px;
+    max-width: 380px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+.driver-pay-details__main {
+    flex: 999 1 420px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.driver-pay-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px;
+}
+.driver-pay-kpi {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    font-size: 12px;
+    color: #6b7280;
+}
+.driver-pay-kpi b {
+    font-size: 18px;
+    line-height: 24px;
+    color: #111827;
+    font-variant-numeric: tabular-nums;
+}
+@media (max-width: 1100px) {
+    .driver-pay-plans-layout--drawer,
+    .driver-pay-editor-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .driver-pay-sticky {
+        position: static;
+    }
+    .driver-pay-details__side {
+        max-width: none;
+    }
+}
+body[data-theme='dark'] .driver-pay-page__title h1,
+body[data-theme='dark'] .driver-pay-panel__head,
+body[data-theme='dark'] .driver-pay-drawer__head,
+body[data-theme='dark'] .driver-pay-drawer__sec,
+body[data-theme='dark'] .driver-pay-table td,
+body[data-theme='dark'] .driver-pay-chip,
+body[data-theme='dark'] .driver-pay-kpi b {
+    color: #f3f4f6;
+}
+body[data-theme='dark'] .driver-pay-eyebrow,
+body[data-theme='dark'] .driver-pay-line--muted,
+body[data-theme='dark'] .driver-pay-table th,
+body[data-theme='dark'] .driver-pay-kpi {
+    color: #9ca3af;
+}
+body[data-theme='dark'] .driver-pay-panel,
+body[data-theme='dark'] .driver-pay-drawer,
+body[data-theme='dark'] .driver-pay-kpi {
+    background: #1f2937;
+    border-color: #374151;
+}
+body[data-theme='dark'] .driver-pay-panel__head,
+body[data-theme='dark'] .driver-pay-drawer__head,
+body[data-theme='dark'] .driver-pay-drawer__sec,
+body[data-theme='dark'] .driver-pay-table th {
+    border-color: #374151;
+}
+body[data-theme='dark'] .driver-pay-table th {
+    background: #111827;
+}
+body[data-theme='dark'] .driver-pay-table td {
+    border-color: #2b3645;
+}
+body[data-theme='dark'] .driver-pay-table__row:hover td {
+    background: #111827;
+}
+body[data-theme='dark'] .driver-pay-table__row.is-selected td {
+    background: #172554;
+}
+body[data-theme='dark'] .driver-pay-line {
+    border-color: #374151;
+}
+body[data-theme='dark'] .driver-pay-line--total {
+    border-color: #4b5563;
+}
+body[data-theme='dark'] .driver-pay-chip {
+    background: #111827;
+    border-color: #374151;
+}
+body[data-theme='dark'] .driver-pay-seg,
+body[data-theme='dark'] .driver-pay-seg button,
+body[data-theme='dark'] .driver-pay-suffix-input span,
+body[data-theme='dark'] .driver-pay-day {
+    border-color: #4b5563;
+}
+body[data-theme='dark'] .driver-pay-seg button,
+body[data-theme='dark'] .driver-pay-day {
+    background: #111827;
+    color: #d1d5db;
+}
+body[data-theme='dark'] .driver-pay-seg button[aria-pressed='true'],
+body[data-theme='dark'] .driver-pay-day--on {
+    background: #1e3a8a;
+    border-color: #1e3a8a;
+    color: #ffffff;
+}
+body[data-theme='dark'] .driver-pay-suffix-input span {
+    background: #1f2937;
+    color: #d1d5db;
+}
+body[data-theme='dark'] .driver-pay-alert--info {
+    background: #172554;
+    border-color: #1e3a8a;
+    color: #bfdbfe;
+}
+body[data-theme='dark'] .driver-pay-alert--warning {
+    background: #2a2208;
+    border-color: #78350f;
+    color: #fcd34d;
+}
+body[data-theme='dark'] .driver-pay-alert--danger {
+    background: #2a1114;
+    border-color: #7f1d1d;
+    color: #fecaca;
+}

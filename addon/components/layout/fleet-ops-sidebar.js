@@ -207,6 +207,10 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
         return this.withRegistryItems('settings', [
             this.createHubItem('Settings Hub', 'sliders', 'settings.index', null, null, ['settings hub', 'configuration dashboard', 'setup focus']),
             this.createItem('menu.navigator-app', 'location-arrow', 'settings.navigator-app', 'fleet-ops view navigator-settings', 'fleet-ops see navigator-settings'),
+            {
+                ...this.createItem('driver-pay.menu', 'money-bill-wave', 'settings.driver-pay', 'fleet-ops view navigator-settings', 'fleet-ops see navigator-settings', ['driver pay', 'pay plans', 'earnings']),
+                badge: this.intl.t('driver-pay.new'),
+            },
             this.createItem('menu.customer-apps', 'mobile-screen-button', 'settings.customer-apps', 'fleet-ops view customer-app-settings', 'fleet-ops see customer-app-settings'),
             this.createItem('menu.map', 'map', 'settings.map', 'fleet-ops view map-settings', 'fleet-ops see map-settings'),
             this.createItem('menu.payments', 'cash-register', 'settings.payments', 'fleet-ops view payments', 'fleet-ops see payments'),
@@ -417,6 +421,7 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
             'analytics.delivery-attempts': 2,
             'settings.index': 0,
             'settings.navigator-app': 1,
+            'settings.driver-pay': 1,
             'settings.customer-apps': 1,
             'settings.map': 2,
             'settings.payments': 3,

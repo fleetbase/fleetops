@@ -1,0 +1,382 @@
+{{! Block params here must never share a name with an HTML element (no `option`, `select`, `table`). }}
+<div class="driver-pay-page" data-test-driver-pay-plan-editor ...attributes>
+    <div class="driver-pay-page__head">
+        <div class="driver-pay-page__title">
+            <span class="driver-pay-eyebrow">{{t "driver-pay.eyebrow-plans"}}</span>
+            <h1>{{this.title}}</h1>
+            <span class="text-sm text-gray-500 dark:text-gray-400">{{t "driver-pay.editor-subtitle"}}</span>
+        </div>
+        <Button @size="sm" @text={{t "driver-pay.cancel"}} @onClick={{this.cancel}} @disabled={{this.persist.isRunning}} />
+        <Button
+            @type="primary"
+            @size="sm"
+            @icon="save"
+            @text={{t "driver-pay.save"}}
+            @onClick={{this.save}}
+            @isLoading={{this.persist.isRunning}}
+            @disabled={{not this.canSave}}
+            @permission="fleet-ops update navigator-settings"
+        />
+    </div>
+
+    {{#if this.saveFailed}}
+        <div class="driver-pay-alert driver-pay-alert--danger flex items-center gap-3">
+            <span class="flex-1">{{t "driver-pay.save-failed"}}</span>
+            <Button @type="primary" @size="xs" @text={{t "driver-pay.try-again"}} @onClick={{this.save}} @isLoading={{this.persist.isRunning}} />
+        </div>
+    {{/if}}
+
+    <div class="driver-pay-editor-grid {{unless this.showsPay 'driver-pay-editor-grid--single'}}">
+        <div class="flex flex-col gap-4 min-w-0">
+            <ContentPanel @title={{t "driver-pay.plan"}} @open={{true}} @wrapperClass="bordered-classic" @panelBodyClass="p-0i">
+                <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-700">
+                    <label class="flex flex-col gap-1 text-sm" for="{{this.id}}-name">
+                        <span class="font-semibold text-gray-900 dark:text-white">{{t "driver-pay.plan-name"}}</span>
+                        <input
+                            id="{{this.id}}-name"
+                            type="text"
+                            class="form-input w-full"
+                            value={{this.name}}
+                            placeholder={{t "driver-pay.plan-name-placeholder"}}
+                            {{on "input" this.setName}}
+                        />
+                    </label>
+                </div>
+                <NavigatorAppToggleRow
+                    @label={{t "driver-pay.salaried"}}
+                    @description={{t "driver-pay.salaried-help"}}
+                    @isToggled={{not this.showsPay}}
+                    @onToggle={{this.setSalaried}}
+                    class="border-b-0"
+                />
+            </ContentPanel>
+
+            {{#if this.showsPay}}
+                {{! 1 · Base }}
+                <ContentPanel @title={{t "driver-pay.section-base"}} @open={{true}} @wrapperClass="bordered-classic" @panelBodyClass="p-0i">
+                    <div class="px-4 py-3 flex flex-col gap-3">
+                        <p class="text-xs text-gray-500 dark:text-gray-400">{{t "driver-pay.section-base-help"}}</p>
+                        <div class="driver-pay-seg" role="group" aria-label={{t "driver-pay.base"}}>
+                            {{#each this.baseOptions as |baseOption|}}
+                                <button type="button" aria-pressed={{if baseOption.pressed "true" "false"}} {{on "click" (fn this.setBaseType baseOption.type)}}>{{baseOption.label}}</button>
+                            {{/each}}
+                        </div>
+
+                        {{#if this.isShare}}
+                            <div class="flex items-center gap-2 flex-wrap text-sm text-gray-800 dark:text-gray-100">
+                                <span class="driver-pay-suffix-input">
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        max="100"
+                                        step="0.5"
+                                        class="form-input"
+                                        value={{this.rule.base.percent}}
+                                        placeholder="25"
+                                        aria-label={{t "driver-pay.percent-of-fee"}}
+                                        {{on "input" this.setPercent}}
+                                    />
+                                    <span>%</span>
+                                </span>
+                                <span>{{t "driver-pay.of-the-orders"}}</span>
+                                <select class="form-select w-auto" aria-label={{t "driver-pay.which-fee"}} {{on "change" (fn this.setFromSelect "base.fee_basis")}}>
+                                    {{#each this.feeBasisOptions as |basisItem|}}
+                                        <option value={{basisItem.value}} selected={{basisItem.selected}}>{{basisItem.label}}</option>
+                                    {{/each}}
+                                </select>
+                            </div>
+                            <span class="text-xs text-gray-500 dark:text-gray-400">{{t "driver-pay.share-help"}}</span>
+                        {{else if this.isFixed}}
+                            <div class="flex items-center gap-2 flex-wrap text-sm text-gray-800 dark:text-gray-100">
+                                <MoneyInput
+                                    @currency={{this.currency}}
+                                    @value={{this.rule.base.amount}}
+                                    @onChange={{fn this.setMoney "base.amount"}}
+                                    @wrapperClass="w-40"
+                                    placeholder="5.00"
+                                    aria-label={{t "driver-pay.fixed-amount"}}
+                                />
+                                <span>{{t "driver-pay.a-job"}}</span>
+                            </div>
+                            <span class="text-xs text-gray-500 dark:text-gray-400">{{t "driver-pay.fixed-help"}}</span>
+                        {{else if this.isHourly}}
+                            <div class="flex items-center gap-2 flex-wrap text-sm text-gray-800 dark:text-gray-100">
+                                <MoneyInput
+                                    @currency={{this.currency}}
+                                    @value={{this.rule.base.amount}}
+                                    @onChange={{fn this.setMoney "base.amount"}}
+                                    @wrapperClass="w-40"
+                                    placeholder="12.50"
+                                    aria-label={{t "driver-pay.hourly-amount"}}
+                                />
+                                <span>{{t "driver-pay.an-hour"}}</span>
+                                <select class="form-select w-auto" aria-label={{t "driver-pay.hourly-basis"}} {{on "change" (fn this.setFromSelect "base.hourly_basis")}}>
+                                    {{#each this.hourlyBasisOptions as |basisItem|}}
+                                        <option value={{basisItem.value}} selected={{basisItem.selected}}>{{basisItem.label}}</option>
+                                    {{/each}}
+                                </select>
+                            </div>
+                            {{#if this.hourlyWithoutShifts}}
+                                <div class="driver-pay-alert driver-pay-alert--warning flex flex-col gap-2">
+                                    <span>{{t "driver-pay.hourly-no-shifts"}}</span>
+                                    <span class="flex gap-2">
+                                        <Button @size="xs" @text={{t "driver-pay.turn-on-shifts"}} @onClick={{this.turnOnShifts}} />
+                                        <Button @size="xs" @text={{t "driver-pay.time-on-job"}} @onClick={{this.payByTimeOnJob}} />
+                                    </span>
+                                </div>
+                            {{/if}}
+                        {{else}}
+                            <span class="text-xs text-gray-500 dark:text-gray-400">{{t "driver-pay.none-help"}}</span>
+                        {{/if}}
+                    </div>
+                </ContentPanel>
+
+                {{! 2 · Extras }}
+                <ContentPanel @title={{t "driver-pay.section-extras"}} @open={{true}} @wrapperClass="bordered-classic" @panelBodyClass="p-0i">
+                    <:actions>
+                        <span class="text-xs text-gray-500 dark:text-gray-400">{{t "driver-pay.section-extras-help"}}</span>
+                    </:actions>
+                    <:default>
+                        <NavigatorAppToggleRow
+                            @label={{t "driver-pay.extra-per_km"}}
+                            @description={{t "driver-pay.extra-per_km-help"}}
+                            @isToggled={{this.rule.extras.per_km.on}}
+                            @onToggle={{fn this.toggle "extras.per_km.on"}}
+                        >
+                            {{#if this.rule.extras.per_km.on}}
+                                <MoneyInput
+                                    @currency={{this.currency}}
+                                    @value={{this.rule.extras.per_km.amount}}
+                                    @onChange={{fn this.setMoney "extras.per_km.amount"}}
+                                    @wrapperClass="w-40"
+                                    placeholder="0.30"
+                                    aria-label={{t "driver-pay.extra-per_km"}}
+                                />
+                            {{/if}}
+                        </NavigatorAppToggleRow>
+                        <NavigatorAppToggleRow
+                            @label={{t "driver-pay.extra-per_waypoint"}}
+                            @description={{t "driver-pay.extra-per_waypoint-help"}}
+                            @isToggled={{this.rule.extras.per_waypoint.on}}
+                            @onToggle={{fn this.toggle "extras.per_waypoint.on"}}
+                        >
+                            {{#if this.rule.extras.per_waypoint.on}}
+                                <MoneyInput
+                                    @currency={{this.currency}}
+                                    @value={{this.rule.extras.per_waypoint.amount}}
+                                    @onChange={{fn this.setMoney "extras.per_waypoint.amount"}}
+                                    @wrapperClass="w-40"
+                                    placeholder="0.50"
+                                    aria-label={{t "driver-pay.extra-per_waypoint"}}
+                                />
+                            {{/if}}
+                        </NavigatorAppToggleRow>
+                        <NavigatorAppToggleRow
+                            @label={{t "driver-pay.extra-per_item"}}
+                            @description={{t "driver-pay.extra-per_item-help"}}
+                            @isToggled={{this.rule.extras.per_item.on}}
+                            @onToggle={{fn this.toggle "extras.per_item.on"}}
+                        >
+                            {{#if this.rule.extras.per_item.on}}
+                                <MoneyInput
+                                    @currency={{this.currency}}
+                                    @value={{this.rule.extras.per_item.amount}}
+                                    @onChange={{fn this.setMoney "extras.per_item.amount"}}
+                                    @wrapperClass="w-40"
+                                    placeholder="0.90"
+                                    aria-label={{t "driver-pay.extra-per_item"}}
+                                />
+                            {{/if}}
+                        </NavigatorAppToggleRow>
+                        <NavigatorAppToggleRow
+                            @label={{t "driver-pay.extra-attempt"}}
+                            @description={{t "driver-pay.extra-attempt-help"}}
+                            @isToggled={{this.rule.extras.attempt.on}}
+                            @onToggle={{fn this.toggle "extras.attempt.on"}}
+                        >
+                            {{#if this.rule.extras.attempt.on}}
+                                <MoneyInput
+                                    @currency={{this.currency}}
+                                    @value={{this.rule.extras.attempt.amount}}
+                                    @onChange={{fn this.setMoney "extras.attempt.amount"}}
+                                    @wrapperClass="w-40"
+                                    placeholder="2.00"
+                                    aria-label={{t "driver-pay.extra-attempt"}}
+                                />
+                            {{/if}}
+                        </NavigatorAppToggleRow>
+                        <NavigatorAppToggleRow
+                            @label={{t "driver-pay.extra-waiting"}}
+                            @description={{this.waitingDescription}}
+                            @isToggled={{this.rule.extras.waiting.on}}
+                            @onToggle={{fn this.toggle "extras.waiting.on"}}
+                        >
+                            {{#if this.rule.extras.waiting.on}}
+                                <div class="flex items-end gap-4 flex-wrap text-xs text-gray-600 dark:text-gray-300">
+                                    <label class="flex flex-col gap-1">
+                                        <span>{{t "driver-pay.per-minute"}}</span>
+                                        <MoneyInput
+                                            @currency={{this.currency}}
+                                            @value={{this.rule.extras.waiting.amount_per_min}}
+                                            @onChange={{fn this.setMoney "extras.waiting.amount_per_min"}}
+                                            @wrapperClass="w-40"
+                                            placeholder="0.20"
+                                        />
+                                    </label>
+                                    <label class="flex flex-col gap-1">
+                                        <span>{{t "driver-pay.free-minutes"}}</span>
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            class="form-input w-24"
+                                            value={{this.rule.extras.waiting.free_minutes}}
+                                            placeholder="10"
+                                            {{on "input" (fn this.setNumber "extras.waiting.free_minutes")}}
+                                        />
+                                    </label>
+                                </div>
+                            {{/if}}
+                        </NavigatorAppToggleRow>
+                        <NavigatorAppToggleRow
+                            @label={{t "driver-pay.extra-tips"}}
+                            @description={{t "driver-pay.extra-tips-help"}}
+                            @isToggled={{this.rule.extras.tips.on}}
+                            @onToggle={{fn this.toggle "extras.tips.on"}}
+                            class="border-b-0"
+                        />
+                    </:default>
+                </ContentPanel>
+
+                {{! 3 · Limits }}
+                <ContentPanel @title={{t "driver-pay.section-limits"}} @open={{true}} @wrapperClass="bordered-classic" @panelBodyClass="p-0i">
+                    <div class="px-4 py-3 flex flex-col gap-3">
+                        <div class="flex items-end gap-6 flex-wrap text-sm text-gray-800 dark:text-gray-100">
+                            <label class="flex flex-col gap-1.5">
+                                <span>{{t "driver-pay.at-least"}}</span>
+                                <MoneyInput
+                                    @currency={{this.currency}}
+                                    @value={{this.rule.limits.min}}
+                                    @onChange={{fn this.setMoney "limits.min"}}
+                                    @wrapperClass="w-40"
+                                    placeholder="6.00"
+                                />
+                            </label>
+                            <label class="flex flex-col gap-1.5">
+                                <span>{{t "driver-pay.at-most"}}</span>
+                                <MoneyInput
+                                    @currency={{this.currency}}
+                                    @value={{this.rule.limits.max}}
+                                    @onChange={{fn this.setMoney "limits.max"}}
+                                    @wrapperClass="w-40"
+                                    placeholder={{t "driver-pay.no-limit"}}
+                                />
+                            </label>
+                            <span class="text-xs text-gray-500 dark:text-gray-400 max-w-xs">{{t "driver-pay.limits-help"}}</span>
+                        </div>
+                        {{#if this.maxBelowMin}}
+                            <div class="driver-pay-alert driver-pay-alert--danger">{{this.maxBelowMinText}}</div>
+                        {{/if}}
+                    </div>
+                </ContentPanel>
+
+                {{! 4 · Bonuses }}
+                <ContentPanel @title={{t "driver-pay.section-bonuses"}} @open={{true}} @wrapperClass="bordered-classic" @panelBodyClass="p-0i">
+                    <:actions>
+                        <Button @size="xs" @icon="plus" @text={{t "driver-pay.add-bonus"}} @onClick={{this.startBonus}} @disabled={{this.bonusDraft}} />
+                    </:actions>
+                    <:default>
+                        {{#each this.bonuses as |bonus|}}
+                            <NavigatorAppToggleRow @label={{bonus.label}} @description={{bonus.description}} @isToggled={{bonus.on}} @onToggle={{fn this.toggleBonus bonus.id}}>
+                                <span class="flex gap-2">
+                                    <Button @type="link" @size="xs" @text={{t "driver-pay.edit"}} @onClick={{fn this.editBonus bonus}} />
+                                    <Button @type="link" @size="xs" @text={{t "driver-pay.remove"}} @onClick={{fn this.removeBonus bonus.id}} />
+                                </span>
+                            </NavigatorAppToggleRow>
+                        {{else}}
+                            {{#unless this.bonusDraft}}
+                                <p class="px-4 py-3 text-xs text-gray-500 dark:text-gray-400">{{t "driver-pay.no-bonuses"}}</p>
+                            {{/unless}}
+                        {{/each}}
+
+                        {{#if this.bonusDraft}}
+                            <div class="px-4 py-3 flex flex-col gap-3 bg-gray-50 dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-100">
+                                <div class="flex items-end gap-4 flex-wrap">
+                                    <label class="flex flex-col gap-1">
+                                        <span class="text-xs">{{t "driver-pay.bonus-kind"}}</span>
+                                        <select class="form-select w-auto" {{on "change" (fn this.setBonus "type")}}>
+                                            {{#each this.bonusTypeOptions as |typeItem|}}
+                                                <option value={{typeItem.value}} selected={{typeItem.selected}}>{{typeItem.label}}</option>
+                                            {{/each}}
+                                        </select>
+                                    </label>
+                                    <label class="flex flex-col gap-1 flex-1 min-w-[10rem]">
+                                        <span class="text-xs">{{t "driver-pay.bonus-name"}}</span>
+                                        <input
+                                            type="text"
+                                            class="form-input w-full"
+                                            value={{this.bonusDraft.name}}
+                                            placeholder={{if this.bonusIsWindow (t "driver-pay.bonus-name-window-placeholder") (t "driver-pay.bonus-name-weekly-placeholder")}}
+                                            {{on "input" (fn this.setBonus "name")}}
+                                        />
+                                    </label>
+                                    <label class="flex flex-col gap-1">
+                                        <span class="text-xs">{{if this.bonusIsWindow (t "driver-pay.bonus-amount-job") (t "driver-pay.bonus-amount-week")}}</span>
+                                        <MoneyInput
+                                            @currency={{this.currency}}
+                                            @value={{this.bonusDraft.amount}}
+                                            @onChange={{fn this.setBonus "amount"}}
+                                            @wrapperClass="w-40"
+                                            placeholder="1.50"
+                                        />
+                                    </label>
+                                </div>
+                                {{#if this.bonusIsWindow}}
+                                    <div class="flex items-end gap-4 flex-wrap">
+                                        <label class="flex flex-col gap-1">
+                                            <span class="text-xs">{{t "driver-pay.bonus-from"}}</span>
+                                            <input type="time" class="form-input w-32" value={{this.bonusDraft.from}} placeholder="20:00" {{on "change" (fn this.setBonus "from")}} />
+                                        </label>
+                                        <label class="flex flex-col gap-1">
+                                            <span class="text-xs">{{t "driver-pay.bonus-to"}}</span>
+                                            <input type="time" class="form-input w-32" value={{this.bonusDraft.to}} placeholder="23:59" {{on "change" (fn this.setBonus "to")}} />
+                                        </label>
+                                        <div class="flex flex-col gap-1">
+                                            <span class="text-xs">{{t "driver-pay.bonus-days"}}</span>
+                                            <span class="flex gap-1 flex-wrap">
+                                                {{#each this.bonusDays as |dayItem|}}
+                                                    <button
+                                                        type="button"
+                                                        class="driver-pay-day {{if dayItem.checked 'driver-pay-day--on'}}"
+                                                        aria-pressed={{if dayItem.checked "true" "false"}}
+                                                        {{on "click" (fn this.toggleBonusDay dayItem.day)}}
+                                                    >{{dayItem.label}}</button>
+                                                {{/each}}
+                                            </span>
+                                        </div>
+                                    </div>
+                                {{else}}
+                                    <label class="flex flex-col gap-1">
+                                        <span class="text-xs">{{t "driver-pay.bonus-jobs"}}</span>
+                                        <input type="number" min="1" class="form-input w-32" value={{this.bonusDraft.jobs}} placeholder="60" {{on "input" (fn this.setBonus "jobs")}} />
+                                    </label>
+                                {{/if}}
+                                <span class="flex gap-2">
+                                    <Button @type="primary" @size="xs" @text={{t "driver-pay.save-bonus"}} @onClick={{this.saveBonus}} />
+                                    <Button @size="xs" @text={{t "driver-pay.cancel"}} @onClick={{this.cancelBonus}} />
+                                </span>
+                            </div>
+                        {{/if}}
+                    </:default>
+                </ContentPanel>
+            {{else}}
+                <div class="driver-pay-alert driver-pay-alert--info">{{t "driver-pay.salaried-note"}}</div>
+            {{/if}}
+        </div>
+
+        {{#if this.showsPay}}
+            <div class="driver-pay-sticky">
+                <DriverPayPreview @rule={{this.rule}} @currency={{this.currency}} />
+            </div>
+        {{/if}}
+    </div>
+</div>

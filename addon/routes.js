@@ -73,6 +73,7 @@ export default buildRoutes(function () {
                     this.route('positions');
                     this.route('activity');
                     this.route('schedule');
+                    this.route('pay');
                     this.route('virtual', { path: '/:slug' });
                 });
                 this.route('edit', { path: '/edit/:public_id' });
@@ -318,6 +319,7 @@ export default buildRoutes(function () {
     });
     this.route('settings', function () {
         this.route('navigator-app');
+        this.route('driver-pay');
         this.route('customer-apps');
         this.route('notifications');
         this.route('push-apps');
