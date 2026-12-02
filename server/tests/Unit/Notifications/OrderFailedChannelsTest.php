@@ -40,7 +40,8 @@ test('order failed builds title and data with waypoint tracking preference', fun
 
     $notification = new OrderFailed(fleetopsOrderFailedOrder(), 'address unreachable');
     expect($notification->title)->toContain('delivery has')
-        ->and($notification->data)->toBe(['id' => 'order_test', 'type' => 'order_canceled']);
+        // A failed order says it failed (it used to be labelled a cancellation).
+        ->and($notification->data)->toBe(['id' => 'order_test', 'type' => 'order_failed']);
 
     $waypoint = new Waypoint();
     $waypoint->setRawAttributes(['uuid' => 'wp-1'], true);

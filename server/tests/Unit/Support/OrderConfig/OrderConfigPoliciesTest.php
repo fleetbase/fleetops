@@ -70,7 +70,8 @@ test('validation rules sit under the prefix, one set per policy and per setting'
     expect($rules['policies'])->toBe(['nullable', 'array'])
         ->and($rules['policies.dispatch.adhoc'])->toBe(['nullable', 'array'])
         ->and($rules['policies.dispatch.adhoc.customer_orders'])->toBe(['nullable', 'boolean'])
-        ->and($rules['policies.dispatch.adhoc.offer_timeout'])->toBe(['nullable', 'integer', 'min:10', 'max:120'])
+        // Offers may stay open up to ten minutes (was two).
+        ->and($rules['policies.dispatch.adhoc.offer_timeout'])->toBe(['nullable', 'integer', 'min:10', 'max:600'])
         ->and($rules['policies.customer.ordering.payment_methods.*'])->toBe(['string', 'max:32'])
         ->and((string) $rules['policies.dispatch.adhoc.on_exhausted'][1])->toBe('in:keep_open,cancel')
         ->and((string) $rules['policies.dispatch.adhoc.strategy'][2])->toContain('sequential', 'broadcast')
@@ -98,7 +99,7 @@ test('policies describe each setting\'s type, default and choices for people con
         ])
         ->and(orderConfigPoliciesSetting('dispatch.adhoc', 'customer_orders'))->toBe(['name' => 'customer_orders', 'type' => 'boolean', 'default' => false, 'choices' => null])
         // Numbers carry the range their rules allow.
-        ->and(orderConfigPoliciesSetting('dispatch.adhoc', 'offer_timeout'))->toMatchArray(['type' => 'number', 'min' => 10, 'max' => 120])
+        ->and(orderConfigPoliciesSetting('dispatch.adhoc', 'offer_timeout'))->toMatchArray(['type' => 'number', 'min' => 10, 'max' => 600])
         ->and(orderConfigPoliciesSetting('dispatch.adhoc', 'radius'))->toMatchArray(['min' => 100, 'max' => 200000])
         ->and(orderConfigPoliciesSetting('customer.ordering', 'payment_methods')['type'])->toBe('list')
         ->and(orderConfigPoliciesSetting('customer.ordering', 'require_settlement')['type'])->toBe('list')
@@ -129,7 +130,7 @@ test('a config drops an adhoc strategy that is not registered and keeps the offe
         return $config->policies;
     };
 
-    expect($normalized(['dispatch' => ['adhoc' => ['strategy' => 'lottery', 'offer_timeout' => 900]]]))->toBe(['dispatch' => ['adhoc' => ['strategy' => null, 'offer_timeout' => 120]]])
+    expect($normalized(['dispatch' => ['adhoc' => ['strategy' => 'lottery', 'offer_timeout' => 900]]]))->toBe(['dispatch' => ['adhoc' => ['strategy' => null, 'offer_timeout' => 600]]])
         ->and($normalized(['dispatch' => ['adhoc' => ['strategy' => 'broadcast', 'offer_timeout' => '3']]]))->toBe(['dispatch' => ['adhoc' => ['strategy' => 'broadcast', 'offer_timeout' => 10]]])
         ->and($normalized(['dispatch' => ['adhoc' => ['offer_timeout' => '']]]))->toBe(['dispatch' => ['adhoc' => ['offer_timeout' => '']]])
         ->and($normalized(['pricing' => ['reprice_on_completion' => true]]))->toBe(['pricing' => ['reprice_on_completion' => true]])

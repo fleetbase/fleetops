@@ -2432,15 +2432,21 @@ class OrderController extends Controller
          * hand the raw entry back, so the app (which reads `fields`) saw nothing
          * editable. One reader decides for this endpoint and for the driver gate.
          */
-        $fields = \Fleetbase\FleetOps\Http\Middleware\RestrictDriverToken::editableEntityFields($order);
-        $config = $order->order_config_uuid ? OrderConfig::where('uuid', $order->order_config_uuid)->first(['name']) : null;
+        $settings = $this->entityEditingSettings();
+        $fields   = \Fleetbase\FleetOps\Http\Middleware\RestrictDriverToken::editableEntityFields($order, is_array($settings) ? $settings : []);
 
         return $this->jsonResponse([
             'is_editable'            => count($fields) > 0,
             'fields'                 => $fields,
             'editable_entity_fields' => $fields,
-            'config_name'            => $config?->name,
+            'config_name'            => $this->orderConfigName($order),
         ]);
+    }
+
+    /** The name of the order's type, for the app to show beside its editable fields. */
+    protected function orderConfigName(Order $order): ?string
+    {
+        return $order->order_config_uuid ? OrderConfig::where('uuid', $order->order_config_uuid)->value('name') : null;
     }
 
     /**

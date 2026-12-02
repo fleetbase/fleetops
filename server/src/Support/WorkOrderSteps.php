@@ -8,6 +8,7 @@ use Fleetbase\FleetOps\Models\Equipment;
 use Fleetbase\FleetOps\Models\InspectionItemResult;
 use Fleetbase\FleetOps\Models\InspectionSubmission;
 use Fleetbase\FleetOps\Models\Order;
+use Fleetbase\FleetOps\Models\OrderConfig;
 use Fleetbase\FleetOps\Models\Trailer;
 use Fleetbase\FleetOps\Models\Vehicle;
 use Fleetbase\FleetOps\Models\Vendor;
@@ -51,7 +52,7 @@ class WorkOrderSteps
     public const SKIP_REASONS   = ['already_reported', 'fixed_on_site', 'nothing_wrong', 'other'];
     public const FIXED_STATUSES = ['closed'];
     /** Work under way, in the console's words for a work order. */
-    public const WORKING_STATUSES = ['in_progress', 'awaiting_parts', 'awaiting_vendor', 'on_hold', 'quality_check'];
+    public const WORKING_STATUSES  = ['in_progress', 'awaiting_parts', 'awaiting_vendor', 'on_hold', 'quality_check'];
     public const ASSIGNED_STATUSES = ['scheduled', 'assigned'];
 
     /** A value of an activity, whether it is the flow's array or an Activity. */
@@ -122,14 +123,17 @@ class WorkOrderSteps
         ];
     }
 
-    /** The order config's own activity of this code, which is what the rules are read from. */
-    public static function configuredActivity(Order $order, ?string $code): ?Activity
+    /**
+     * The order config's own activity of this code, which is what the rules are read from.
+     * `$config` is the config already in hand (the one authorizing a transition); left out, the order's.
+     */
+    public static function configuredActivity(Order $order, ?string $code, ?OrderConfig $config = null): ?Activity
     {
         if (!$code) {
             return null;
         }
 
-        $config = $order->config();
+        $config ??= $order->config();
 
         return $config ? $config->getActivityByCode($code) : null;
     }
@@ -151,9 +155,9 @@ class WorkOrderSteps
 
     protected static function keep(Order $order, string $code, array $record): void
     {
-        $records        = static::records($order);
-        $records[$code] = $record;
-        $meta           = $order->getAllMeta();
+        $records                = static::records($order);
+        $records[$code]         = $record;
+        $meta                   = $order->getAllMeta();
         $meta[static::META_KEY] = $records;
         $order->setAttribute('meta', $meta);
         $order->saveQuietly();
@@ -213,16 +217,17 @@ class WorkOrderSteps
      *
      * A step that raises one on a failed check only needs it when the inspection sent with the
      * update found problems; a check that passed needs nothing more. `$bypass` lets the console
-     * move the order on, as it does past proof and inspections.
+     * move the order on, as it does past proof and inspections. `$config` is the config deciding
+     * the transition, so the rule is read from it rather than looked up again.
      */
-    public static function refusal(Order $order, Activity $activity, $inspection = null, bool $bypass = false): ?string
+    public static function refusal(Order $order, Activity $activity, $inspection = null, bool $bypass = false, ?OrderConfig $config = null): ?string
     {
         if ($bypass) {
             return null;
         }
 
         $code       = $activity->get('code');
-        $configured = static::configuredActivity($order, $code) ?? $activity;
+        $configured = static::configuredActivity($order, $code, $config) ?? $activity;
         if (!static::raises($configured)) {
             return null;
         }
@@ -352,7 +357,7 @@ class WorkOrderSteps
             }
         }
 
-        [$targetType, $targetUuid] = static::resolveTarget($order, $driver, $settings, $input, $submission);
+        [$targetType, $targetUuid]     = static::resolveTarget($order, $driver, $settings, $input, $submission);
         [$assigneeType, $assigneeUuid] = static::resolveAssignee($order, $settings);
 
         $meta = array_filter([
@@ -648,7 +653,7 @@ class WorkOrderSteps
     /** The work order's photos, then the failed check's: what the driver sent, and what the check found. */
     public static function photos(WorkOrder $workOrder): array
     {
-        $files = File::where('subject_uuid', $workOrder->uuid)->where('content_type', 'like', 'image/%')->orderBy('created_at')->get();
+        $files          = File::where('subject_uuid', $workOrder->uuid)->where('content_type', 'like', 'image/%')->orderBy('created_at')->get();
         $submissionUuid = data_get($workOrder->meta, 'inspection_submission_uuid');
         if ($submissionUuid) {
             $files = $files->concat(File::where('subject_uuid', $submissionUuid)->where('content_type', 'like', 'image/%')->where('type', '!=', 'inspection_signature')->orderBy('created_at')->get());

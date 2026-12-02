@@ -92,6 +92,18 @@ class FleetOpsProviderContractsAppFake
     }
 }
 
+/**
+ * Boot wires the manifest upkeep (ManifestHooks) with Event::listen, which
+ * resolves `events` from the container; the harness container has none bound.
+ */
+function fleetopsProviderContractsEvents(): void
+{
+    if (!app()->bound('events')) {
+        app()->instance('events', new Illuminate\Events\Dispatcher(app()));
+        Illuminate\Support\Facades\Event::clearResolvedInstance('events');
+    }
+}
+
 class FleetOpsProviderContractsScheduledEventFake
 {
     public array $methods = [];
@@ -118,6 +130,13 @@ class FleetOpsProviderContractsScheduledEventFake
     public function everyFifteenMinutes(): self
     {
         $this->methods[] = ['everyFifteenMinutes'];
+
+        return $this;
+    }
+
+    public function everyFiveMinutes(): self
+    {
+        $this->methods[] = ['everyFiveMinutes'];
 
         return $this;
     }
@@ -252,6 +271,7 @@ test('fleetops service provider executes package registration and boot wiring', 
             ->and(($app->singletons[TrackingProviderRegistry::class])())->toBeInstanceOf(TrackingProviderRegistry::class)
             ->and(($app->singletons[FuelProviderRegistry::class])())->toBeInstanceOf(FuelProviderRegistry::class);
 
+        fleetopsProviderContractsEvents();
         $provider->boot();
 
         $orchestrationRegistry = new OrchestrationEngineRegistry();
@@ -285,6 +305,7 @@ test('fleetops service provider executes package registration and boot wiring', 
                 'fleetops:sync-telematics',
                 'fleetops:drain-telematic-inbox',
                 'fleetops:prune-telematics-data',
+                'fleetops:watch-driver-hours',
             ])
             ->and($provider->schedule?->commands['fleetops:dispatch-orders']->methods)->toContain(['everyMinute'], ['withoutOverlapping'], ['storeOutputInDb'])
             ->and($provider->schedule?->commands['fleetops:update-estimations']->methods)->toContain(['everyTenMinutes'], ['withoutOverlapping'])
@@ -292,6 +313,9 @@ test('fleetops service provider executes package registration and boot wiring', 
             ->and($provider->schedule?->commands['fleetops:drain-telematic-inbox']->expiresAt)->toBe(2)
             ->and($provider->schedule?->commands['fleetops:prune-telematics-data']->methods)->toContain(['everyFifteenMinutes'], ['withoutOverlapping'], ['storeOutputInDb'])
             ->and($provider->schedule?->commands['fleetops:prune-telematics-data']->expiresAt)->toBe(14)
+            // Drivers' hours warnings and shift reminders, every five minutes.
+            ->and($provider->schedule?->commands['fleetops:watch-driver-hours']->methods)->toContain(['everyFiveMinutes'], ['withoutOverlapping'])
+            ->and($provider->schedule?->commands['fleetops:watch-driver-hours']->expiresAt)->toBe(10)
             ->and($orchestrationRegistry->has('vroom'))->toBeTrue()
             ->and($orchestrationRegistry->has('greedy'))->toBeTrue()
             ->and($orchestrationRegistry->has('capacity'))->toBeTrue()
@@ -383,6 +407,8 @@ test('notification service provider registers fleetops notifications and notifia
             LateDeparture::class,
             RouteDeviation::class,
             ProlongedStoppage::class,
+            // An inspection that finds the vehicle unsafe to drive tells dispatch.
+            Fleetbase\FleetOps\Notifications\UnsafeInspection::class,
         ])
             ->and(NotificationRegistry::$notifiables)->toBe([
                 Fleetbase\FleetOps\Models\Contact::class,
@@ -430,6 +456,7 @@ test('telemetry scheduler overlap leases expire after interruption without clear
 
     try {
         $provider = new FleetOpsProviderContractsProviderProbe(new FleetOpsProviderContractsAppFake());
+        fleetopsProviderContractsEvents();
         $provider->boot();
         $cache   = new Illuminate\Cache\Repository(new Illuminate\Cache\ArrayStore());
         $factory = new class($cache) implements Illuminate\Contracts\Cache\Factory {

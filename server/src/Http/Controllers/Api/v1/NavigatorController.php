@@ -25,14 +25,14 @@ class NavigatorController extends Controller
         }
 
         $driverOnboardSettings = $this->driverOnboardSetting($company->uuid);
-        if (!$driverOnboardSettings) {
+        if (!is_array($driverOnboardSettings)) {
             $driverOnboardSettings = [];
         }
 
         return $this->jsonResponse([
-            'driverOnboardSettings' => \Illuminate\Support\Arr::except(is_array($driverOnboardSettings) ? $driverOnboardSettings : [], ['joinCode']),
+            'driverOnboardSettings' => \Illuminate\Support\Arr::except($driverOnboardSettings, ['joinCode']),
             // The same settings in the form the driver app reads.
-            'onboarding'            => \Fleetbase\FleetOps\Support\DriverOnboarding::summary($company),
+            'onboarding'            => \Fleetbase\FleetOps\Support\DriverOnboarding::summary($company, $driverOnboardSettings),
         ]);
     }
 

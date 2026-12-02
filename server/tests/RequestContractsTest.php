@@ -1151,7 +1151,8 @@ namespace {
             ->and($issueRules['tags'])->toBe(['nullable', 'array'])
             ->and($issueRules['tags.*'])->toBe(['string'])
             ->and($updateRules)->not->toHaveKeys(['driver', 'location'])
-            ->and($updateRules['report'])->toBe(['required'])
+            // Only when sent: closing or reopening an issue changes its status alone.
+            ->and($updateRules['report'])->toBe(['sometimes', 'required'])
             ->and(ruleStrings($vendorCreateRules['name']))->toContain('required', 'string')
             ->and(ruleStrings($vendorCreateRules['type']))->toContain('required', 'string')
             ->and(ruleStrings($vendorPatchRules['name']))->not->toContain('required')

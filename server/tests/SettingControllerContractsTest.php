@@ -301,13 +301,15 @@ test('setting controller persists and returns basic company settings through con
         ->and($controller->configured['fleet-ops.entity-editing-settings'])->toBe(['foreign-config' => ['editable' => true], 'orders' => ['editable' => true]])
         ->and(fleetopsJsonPayload($controller->getEntityEditingSettings()))->toBe(['entityEditingSettings' => ['orders' => ['editable' => false]]])
         ->and(fleetopsJsonPayload((new FleetOpsSettingControllerProbe())->getEntityEditingSettings()))->toBe(['entityEditingSettings' => []])
+        // The misspelt `driverMustProvideOnboardDoucments` key is now written correctly, and dropped.
         ->and($disabledDriverPayload['driverOnboardSettings'])->toMatchArray([
             'companyId'                         => 'company-1',
             'enableDriverOnboardFromApp'        => false,
-            'driverMustProvideOnboardDoucments' => false,
+            'driverMustProvideOnboardDocuments' => false,
             'requiredOnboardDocuments'          => [],
             'driverOnboardAppMethod'            => '',
         ])
+        ->and($disabledDriverPayload['driverOnboardSettings'])->not->toHaveKey('driverMustProvideOnboardDoucments')
         ->and($controller->configured['fleet-ops.driver-onboard-settings.company-1'])->toBe($disabledDriverPayload['driverOnboardSettings'])
         ->and($controller->configured)->not->toHaveKey('fleet-ops.driver-onboard-settings.company-2')
         ->and(fleetopsJsonPayload($controller->getDriverOnboardSettings('company-1')))->toBe(['driverOnboardSettings' => ['enableDriverOnboardFromApp' => true]])

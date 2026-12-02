@@ -60,10 +60,14 @@ function fleetopsNullRelationshipBoot(): SQLiteConnection
 
     $schema = $connection->getSchemaBuilder();
     foreach (['drivers', 'users', 'payloads', 'orders', 'service_areas', 'entities', 'waypoints', 'places'] as $table) {
-        $schema->create($table, function ($blueprint) {
+        $schema->create($table, function ($blueprint) use ($table) {
             $blueprint->increments('id');
             foreach (['uuid', 'public_id', 'internal_id', 'company_uuid', 'user_uuid', 'tracking_number_uuid', 'payload_uuid', 'place_uuid', 'name', '_key'] as $column) {
                 $blueprint->string($column)->nullable();
+            }
+            // A payload's waypoints are read in route order.
+            if ($table === 'waypoints') {
+                $blueprint->integer('order')->nullable();
             }
             $blueprint->timestamps();
             $blueprint->timestamp('deleted_at')->nullable();

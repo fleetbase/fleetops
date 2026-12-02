@@ -65,7 +65,7 @@ class RestrictDriverToken
      *   inspection        the `{id}` inspection is the caller's, or of the caller's vehicle
      *   work-order        the `{id}` work order is on the caller's vehicle, or was raised at a step of one of the caller's orders
      *   service-quote     the `{id}` quote is behind one of the caller's orders
- *   cash-handover     the `{id}` cash hand-over is the caller's
+     *   cash-handover     the `{id}` cash hand-over is the caller's
      *   delivery-attempt  the `{id}` failed delivery attempt is the caller's
      *   manifest-today    the `{id}` manifest is the caller's, and is today's (or an earlier day's still open), not a later day's
      *   manifest-stop     the `{id}` stop is on the caller's manifest; pinning or unpinning it (`locked`) only on today's
@@ -80,7 +80,7 @@ class RestrictDriverToken
      *   scope-orders      a listing is narrowed to the caller's orders, or to the offers near them
      *   scope-inspections a listing is narrowed to the caller, or to the caller's vehicle
      *   scope-vehicle     a listing is narrowed to the caller's vehicle (`vehicle=`)
- *   scope-work-orders as `scope-vehicle`, or a listing of the work orders raised on one of the caller's orders (`order=`)
+     *   scope-work-orders as `scope-vehicle`, or a listing of the work orders raised on one of the caller's orders (`order=`)
      *   scope-tracking    a listing names a tracking number of one of the caller's orders or items
      */
     public const RULES = [
@@ -200,8 +200,8 @@ class RestrictDriverToken
         'ManifestController@optimize'   => 'manifest-today',
         // How far the driver's own optimise run has got (the key is scoped to the manifest).
         'ManifestController@optimizeProgress' => 'manifest-today',
-        'ManifestController@sequence'   => 'manifest-today',
-        'ManifestController@updateStop' => 'manifest-stop',
+        'ManifestController@sequence'         => 'manifest-today',
+        'ManifestController@updateStop'       => 'manifest-stop',
         // Stops of the driver's own (fuel, break, depot, other): added to today's route only, and
         // taken off only from it; ManifestController lets a driver remove only a stop they added.
         'ManifestController@addStop'    => 'manifest-today',
@@ -211,21 +211,21 @@ class RestrictDriverToken
         'ManifestController@withdrawProposal' => 'manifest-today',
         // Places to add as such a stop: the organisation's own (no customer's) and the geocoder's,
         // name, address and point only (the controller scopes it).
-        'NavigatorPlaceController@search' => 'allow',
+        'NavigatorPlaceController@search'  => 'allow',
         'NavigatorPlaceController@reverse' => 'allow',
 
         // Reports the driver files.
-        'IssueController@create'       => ['body-driver', 'body-order'],
-        'IssueController@query'        => 'scope-driver',
-        'IssueController@find'         => 'issue',
-        'IssueController@timeline'     => 'issue',
-        'IssueController@update'       => 'issue',
-        'IssueController@delete'       => 'deny',
-        'FuelReportController@create'  => ['body-driver', 'body-vehicle'],
-        'FuelReportController@query'   => 'scope-driver',
-        'FuelReportController@find'    => 'fuel-report',
-        'FuelReportController@update'  => 'fuel-report',
-        'FuelReportController@delete'  => 'fuel-report',
+        'IssueController@create'          => ['body-driver', 'body-order'],
+        'IssueController@query'           => 'scope-driver',
+        'IssueController@find'            => 'issue',
+        'IssueController@timeline'        => 'issue',
+        'IssueController@update'          => 'issue',
+        'IssueController@delete'          => 'deny',
+        'FuelReportController@create'     => ['body-driver', 'body-vehicle'],
+        'FuelReportController@query'      => 'scope-driver',
+        'FuelReportController@find'       => 'fuel-report',
+        'FuelReportController@update'     => 'fuel-report',
+        'FuelReportController@delete'     => 'fuel-report',
         'InspectionController@queryForms' => 'allow',
         'InspectionController@findForm'   => 'allow',
         'InspectionController@submit'     => ['body-driver', 'body-vehicle', 'body-order'],
@@ -513,7 +513,7 @@ class RestrictDriverToken
 
             case 'manifest-stop':
             case 'manifest-stop-today':
-                $stop = $this->find(\Fleetbase\FleetOps\Models\ManifestStop::class, $id);
+                $stop         = $this->find(\Fleetbase\FleetOps\Models\ManifestStop::class, $id);
                 $stopManifest = $stop ? \Fleetbase\FleetOps\Models\Manifest::where('uuid', $stop->manifest_uuid)->first() : null;
                 if (!$stop || !$stopManifest) {
                     return static::notFound('Manifest stop');
@@ -700,10 +700,13 @@ class RestrictDriverToken
         return $beyond ? static::refuse('A driver can change only the fields this order type lets drivers edit; ' . implode(', ', $beyond) . ' is for dispatch to change.') : null;
     }
 
-    /** The item fields drivers may edit on orders of this order's type (FleetOps → Settings → Entity editing). */
-    public static function editableEntityFields(Order $order): array
+    /**
+     * The item fields drivers may edit on orders of this order's type (FleetOps → Settings → Entity editing).
+     * `$settings` is the saved setting when the caller has already read it; left out, it is read here.
+     */
+    public static function editableEntityFields(Order $order, ?array $settings = null): array
     {
-        $settings = Setting::where('key', 'fleet-ops.entity-editing-settings')->value('value');
+        $settings ??= Setting::where('key', 'fleet-ops.entity-editing-settings')->value('value');
         if (!$order->order_config_uuid || !is_array($settings)) {
             return [];
         }

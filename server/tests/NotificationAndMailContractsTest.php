@@ -299,7 +299,8 @@ test('driver shift changed notification formats new and updated shift messages',
     $scheduleItem = new FleetOpsNotificationScheduleItemFake();
     $scheduleItem->setRawAttributes([
         'public_id' => 'schedule_public',
-        'notes'     => 'Bring safety vest',
+        'status'    => 'scheduled',
+        'meta'      => json_encode(['notes' => 'Bring safety vest']),
     ], true);
     $scheduleItem->start_at = Carbon::parse('2026-09-01 08:00:00');
     $scheduleItem->end_at   = Carbon::parse('2026-09-01 17:30:00');
@@ -308,30 +309,55 @@ test('driver shift changed notification formats new and updated shift messages',
     $updated = new DriverShiftChanged($scheduleItem, false);
     $mail    = fleetOpsNotificationWithEnvironment(fn () => $created->toMail(null));
 
+    $moved = new FleetOpsNotificationScheduleItemFake();
+    $moved->setRawAttributes([
+        'public_id' => 'schedule_moved',
+        'status'    => 'scheduled',
+        'meta'      => json_encode(['dispatch_change' => ['from_start_at' => '2026-09-01 07:00:00', 'from_end_at' => '2026-09-01 15:00:00']]),
+    ], true);
+    $moved->start_at = Carbon::parse('2026-09-01 08:00:00');
+    $moved->end_at   = Carbon::parse('2026-09-01 17:30:00');
+
+    $cancelled = new FleetOpsNotificationScheduleItemFake();
+    $cancelled->setRawAttributes(['public_id' => 'schedule_cancelled', 'status' => 'cancelled'], true);
+    $cancelled->start_at = Carbon::parse('2026-09-01 08:00:00');
+    $cancelled->end_at   = Carbon::parse('2026-09-01 17:30:00');
+
     expect(DriverShiftChanged::$name)->toBe('Driver Shift Changed')
         ->and(DriverShiftChanged::$package)->toBe('fleet-ops')
-        ->and($created->via(null))->toBe(['mail'])
-        ->and($created->title)->toBe('New shift scheduled')
-        ->and($created->message)->toContain('A new shift has been added')
-        ->and($created->message)->toContain('Tue, Sep 1 8:00am')
-        ->and($created->message)->toContain('5:30pm')
+        // Pushed to the driver's app; mail only when asked for and there is an address.
+        ->and($created->via(null))->toBe(['broadcast', NotificationChannels\Fcm\FcmChannel::class, NotificationChannels\Apn\ApnChannel::class, Fleetbase\Push\PushAppChannel::class])
+        ->and((new DriverShiftChanged($scheduleItem, true, null, true))->via((object) ['email' => 'driver@example.test']))->toContain('mail')
+        // Written for the driver, in the shift's local hours.
+        ->and($created->title)->toBe('New shift: Tue 1 Sep')
+        ->and($created->message)->toBe("You're on Tue 1 Sep, 08:00–17:30.")
         ->and($created->toArray(null))->toMatchArray([
-            'id'       => 'schedule_public',
-            'type'     => 'driver_shift_changed',
-            'is_new'   => true,
+            'event' => 'driver.shift_changed',
+            'title' => 'New shift: Tue 1 Sep',
+            'body'  => "You're on Tue 1 Sep, 08:00–17:30.",
         ])
-        ->and($created->toArray(null)['start_at'])->not->toBeNull()
-        ->and($created->toArray(null)['end_at'])->not->toBeNull()
-        ->and($mail->subject)->toBe('New shift scheduled')
+        ->and($created->toArray(null)['data'])->toMatchArray([
+            'id'     => 'schedule_public',
+            'type'   => 'driver_shift_changed',
+            'is_new' => true,
+            'status' => 'scheduled',
+        ])
+        ->and($created->toArray(null)['data']['start_at'])->not->toBeNull()
+        ->and($created->toArray(null)['data']['end_at'])->not->toBeNull()
+        ->and($mail->subject)->toBe('New shift: Tue 1 Sep')
         ->and($mail->introLines)->toContain(
             $created->message,
             'Notes: Bring safety vest'
         )
         ->and($mail->actionText)->toBe('View Schedule')
         ->and($mail->actionUrl)->toContain('fleet-ops/operations/scheduler')
-        ->and($updated->title)->toBe('Your shift has been updated')
-        ->and($updated->message)->toContain('Your shift has been updated')
-        ->and($updated->toArray(null)['is_new'])->toBeFalse();
+        ->and($updated->title)->toBe('Shift changed: Tue 1 Sep')
+        ->and($updated->message)->toBe('Your shift on Tue 1 Sep is now 08:00–17:30.')
+        ->and($updated->toArray(null)['data']['is_new'])->toBeFalse()
+        // A change dispatch made says what it was before.
+        ->and((new DriverShiftChanged($moved, false))->message)->toBe('Now 08:00–17:30, was 07:00–15:00.')
+        ->and((new DriverShiftChanged($cancelled, false))->title)->toBe('Shift cancelled: Tue 1 Sep')
+        ->and((new DriverShiftChanged($cancelled, false))->message)->toBe('Dispatch cancelled your shift on Tue 1 Sep, 08:00–17:30.');
 });
 
 test('order dispatch failed notification exposes channels array and mail payloads', function () {
@@ -549,7 +575,7 @@ test('terminal order notifications expose shared broadcast and array payload con
             'event' => 'order.failed_notification',
             'title' => 'Order WP-TRACK-123 delivery has has failed',
             'body'  => 'Order WP-TRACK-123 delivery has failed. recipient unavailable',
-            'data'  => ['id' => 'order_public', 'type' => 'order_canceled'],
+            'data'  => ['id' => 'order_public', 'type' => 'order_failed'],
         ])
         ->and($completed->toArray())->toMatchArray([
             'event' => 'order.completed_notification',
@@ -559,11 +585,39 @@ test('terminal order notifications expose shared broadcast and array payload con
         ]);
 });
 
+/** An in-memory orders table, for a notification that names the order a stop belongs to. */
+function fleetOpsNotificationOrdersDatabase(array $orders = []): void
+{
+    $connection = new Illuminate\Database\SQLiteConnection(new PDO('sqlite::memory:'));
+    $resolver   = new Illuminate\Database\ConnectionResolver(['default' => $connection, 'mysql' => $connection]);
+    $resolver->setDefaultConnection('mysql');
+    Illuminate\Database\Eloquent\Model::setConnectionResolver($resolver);
+    $connection->getSchemaBuilder()->create('orders', function ($blueprint) {
+        $blueprint->increments('id');
+        $blueprint->string('uuid')->nullable();
+        $blueprint->string('public_id')->nullable();
+        $blueprint->string('payload_uuid')->nullable();
+        $blueprint->timestamps();
+        $blueprint->timestamp('deleted_at')->nullable();
+    });
+    foreach ($orders as $order) {
+        $connection->table('orders')->insert($order);
+    }
+}
+
 test('waypoint completed notification exposes channels array and mail payloads', function () {
     session([
         'company'        => 'company-session',
         'api_credential' => 'api-credential',
     ]);
+    fleetOpsNotificationOrdersDatabase([['uuid' => 'order-uuid', 'public_id' => 'order_public', 'payload_uuid' => 'payload-uuid']]);
+
+    // The push names the stop's order, so the driver's app can open it.
+    $ofOrder = new Waypoint();
+    $ofOrder->setRawAttributes(['public_id' => 'waypoint_public', 'payload_uuid' => 'payload-uuid'], true);
+    $ofOrder->setRelation('trackingNumber', (object) ['tracking_number' => 'WP-COMPLETE']);
+    expect((new WaypointCompleted($ofOrder, new Activity(['details' => 'Dropoff completed'])))->data)
+        ->toBe(['id' => 'waypoint_public', 'type' => 'waypoint_completed', 'order' => 'order_public']);
 
     $waypoint = new Waypoint();
     $waypoint->setRawAttributes([

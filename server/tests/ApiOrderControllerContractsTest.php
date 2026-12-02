@@ -213,6 +213,11 @@ class FleetOpsApiOrderCrudControllerProbe extends OrderController
         return $this->entityEditingSettings;
     }
 
+    protected function orderConfigName(Order $order): ?string
+    {
+        return $order->order_config_uuid ? 'Parcel delivery' : null;
+    }
+
     protected function defaultCompanyTimezone(): string
     {
         return 'UTC';
@@ -978,7 +983,8 @@ test('api order controller returns proof comment and editable field resources th
     $controller                         = new FleetOpsApiOrderCrudControllerProbe();
     $controller->order                  = new FleetOpsApiOrderCrudFake(['order_config_uuid' => 'config-uuid']);
     $controller->resolvedSubject        = $subject;
-    $controller->entityEditingSettings  = ['config-uuid' => ['recipient_name' => true]];
+    // As the console saves it: keyed by the order config, with the fields drivers may edit.
+    $controller->entityEditingSettings  = ['config-uuid' => ['is_editable' => true, 'editable_entity_fields' => ['recipient_name']]];
 
     $proofs   = $controller->proofs(new Request(), 'order-public', 'waypoint_subject');
     $settings = $controller->getEditableEntityFields('order-public', new Request());
@@ -986,7 +992,12 @@ test('api order controller returns proof comment and editable field resources th
 
     expect($proofs['resource'])->toBe('proofs')
         ->and($proofs['proofs'][0]->subject_uuid)->toBe('subject-uuid')
-        ->and($settings)->toBe(['json' => ['recipient_name' => true], 'status' => 200])
+        ->and($settings)->toBe(['json' => [
+            'is_editable'            => true,
+            'fields'                 => ['recipient_name'],
+            'editable_entity_fields' => ['recipient_name'],
+            'config_name'            => 'Parcel delivery',
+        ], 'status' => 200])
         ->and($comments)->toBe(['resource' => 'comments', 'comments' => $controller->order->comments->values()->all()])
         ->and($controller->order->loaded)->toContain('comments');
 });

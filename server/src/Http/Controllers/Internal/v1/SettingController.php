@@ -163,7 +163,8 @@ class SettingController extends Controller
         unset($driverOnboardSettings['driverMustProvideOnboardDoucments']);
 
         // The join code is the server's: it survives a save and is never taken from the form.
-        $stored = \Fleetbase\FleetOps\Support\DriverOnboarding::settings($driverOnboardSettings['companyId']);
+        $stored = $this->settingValue('fleet-ops.driver-onboard-settings.' . $driverOnboardSettings['companyId']);
+        $stored = is_array($stored) ? $stored : [];
         unset($driverOnboardSettings['joinCode']);
         if (!empty($stored['joinCode'])) {
             $driverOnboardSettings['joinCode'] = $stored['joinCode'];
@@ -172,11 +173,13 @@ class SettingController extends Controller
         $this->configureSetting('fleet-ops.driver-onboard-settings.' . $driverOnboardSettings['companyId'], $driverOnboardSettings);
 
         // Self sign-up needs a code for new drivers to name the organization with.
+        // Read back after, since that may have just written the code.
         if (\Fleetbase\FleetOps\Support\DriverOnboarding::allowsSelfSignUp($driverOnboardSettings)) {
             \Fleetbase\FleetOps\Support\DriverOnboarding::ensureJoinCode($driverOnboardSettings['companyId']);
+            $driverOnboardSettings = \Fleetbase\FleetOps\Support\DriverOnboarding::settings($driverOnboardSettings['companyId']);
         }
 
-        return response()->json(['driverOnboardSettings' => \Fleetbase\FleetOps\Support\DriverOnboarding::settings($driverOnboardSettings['companyId'])]);
+        return response()->json(['driverOnboardSettings' => $driverOnboardSettings]);
     }
 
     /**

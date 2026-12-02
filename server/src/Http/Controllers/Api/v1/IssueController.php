@@ -2,12 +2,12 @@
 
 namespace Fleetbase\FleetOps\Http\Controllers\Api\v1;
 
+use Fleetbase\FleetOps\Http\Controllers\Internal\v1\IssueController as InternalIssueController;
 use Fleetbase\FleetOps\Http\Requests\CreateIssueRequest;
 use Fleetbase\FleetOps\Http\Requests\UpdateIssueRequest;
 use Fleetbase\FleetOps\Http\Resources\v1\Issue as DeletedIssue;
 use Fleetbase\FleetOps\Http\Resources\v1\Issue as IssueResource;
 use Fleetbase\FleetOps\Models\Driver;
-use Fleetbase\FleetOps\Http\Controllers\Internal\v1\IssueController as InternalIssueController;
 use Fleetbase\FleetOps\Models\Issue;
 use Fleetbase\FleetOps\Models\Order;
 use Fleetbase\FleetOps\Support\DriverIssues;
@@ -413,8 +413,12 @@ class IssueController extends Controller
         return $stored;
     }
 
-    protected function findOrderUuid(string $id, ?string $companyUuid): ?string
+    protected function findOrderUuid(?string $id, ?string $companyUuid): ?string
     {
+        if (!$id) {
+            return null;
+        }
+
         return Order::where('public_id', $id)->where('company_uuid', $companyUuid)->value('uuid');
     }
 

@@ -94,7 +94,8 @@ test('issue timeline opened and generic activity events include actor and issue 
         'actor_avatar_url' => 'https://example.test/reporter.png',
         'icon'             => 'circle-plus',
         'tone'             => 'green',
-        'meta'             => ['issue_id' => 'issue-public'],
+        // Who did it, by uuid, so the driver app can say "you" (none reported here).
+        'meta'             => ['issue_id' => 'issue-public', 'actor_uuid' => null],
     ])
         ->and($generic)->toMatchArray([
             'id'               => 'activity-uuid',
@@ -105,7 +106,7 @@ test('issue timeline opened and generic activity events include actor and issue 
             'actor_avatar_url' => 'https://example.test/manager.png',
             'icon'             => 'pen',
             'tone'             => 'slate',
-            'meta'             => ['issue_id' => 'issue-public'],
+            'meta'             => ['issue_id' => 'issue-public', 'actor_uuid' => null],
         ]);
 });
 
@@ -127,10 +128,11 @@ test('issue timeline field events map important field changes to specialized lab
         'icon'        => 'circle-check',
         'tone'        => 'green',
         'meta'        => [
-            'field'    => 'status',
-            'from'     => 'open',
-            'to'       => 'resolved',
-            'issue_id' => 'issue-public',
+            'field'      => 'status',
+            'from'       => 'open',
+            'to'         => 'resolved',
+            'issue_id'   => 'issue-public',
+            'actor_uuid' => null,
         ],
     ])
         ->and($reopened)->toMatchArray([

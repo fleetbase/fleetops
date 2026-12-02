@@ -109,7 +109,7 @@ class FleetOpsInternalOrderLifecycleControllerProbe extends OrderController
     public Collection $proofResults;
     public array $exportDownloads                                    = [];
     public ?FleetOpsInternalOrderLifecycleOrderFake $trackingOrder   = null;
-    public array $trackingLookups                                   = [];
+    public array $trackingLookups                                    = [];
     public ?FleetOpsInternalOrderLifecycleOrderFake $scheduleOrder   = null;
     public ?FleetOpsInternalOrderLifecycleDriverFake $scheduleDriver = null;
 
@@ -1481,6 +1481,10 @@ test('internal order controller statuses merge scoped order statuses and config 
         'loaded',
         'driver_assigned',
         'completed',
+        // A failed delivery's statuses are in every flow (OrderConfig::SYSTEM_ACTIVITY_CODES).
+        'attempt_failed',
+        'returning',
+        'returned',
     ]);
 });
 
@@ -1558,7 +1562,11 @@ test('internal order controller statuses honor config filters and activity flag'
         'dispatched',
         'driver_assigned',
         'completed',
+        'attempt_failed',
+        'returning',
+        'returned',
     ])
+        // Without activities, nor the failed-delivery ones.
         ->and($uuidFilteredWithoutActivities)->toBe(['loaded']);
 });
 

@@ -301,8 +301,10 @@ class OrderConfig extends Model
     public function activities(): Collection
     {
         $activities = collect();
-        foreach ($this->flow as $activity) {
-            $activities->push(new Activity($activity, $this->flow));
+        // A config saved without a flow (or one not loaded yet) has no activities.
+        $flow = $this->flow ?? [];
+        foreach ($flow as $activity) {
+            $activities->push(new Activity($activity, $flow));
         }
 
         return $activities;
@@ -670,7 +672,7 @@ class OrderConfig extends Model
         // A step that raises a work order: raised (or, under the "fixed" rule, fixed), skipped with a
         // reason or fixed on site. One that raises it on a failed check needs it only when the check
         // sent with the step found problems. See WorkOrderSteps.
-        $workOrderRefusal = \Fleetbase\FleetOps\Support\WorkOrderSteps::refusal($order, $activity, $inspection, $bypassWorkOrder);
+        $workOrderRefusal = \Fleetbase\FleetOps\Support\WorkOrderSteps::refusal($order, $activity, $inspection, $bypassWorkOrder, $this);
         if ($workOrderRefusal) {
             return [$activity, $workOrderRefusal];
         }

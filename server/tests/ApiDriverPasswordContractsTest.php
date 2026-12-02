@@ -89,6 +89,12 @@ class FleetOpsPasswordUserFake extends User
         return true;
     }
 
+    /**
+     * Sessions end through DriverSessions::revoke(). With core's TokenRevocation
+     * that reads the tokens (to remember why each ended) and deletes the rows it
+     * read; this user has none, so reading them is the whole revocation. An older
+     * core deletes them through the relation instead. Either way they end.
+     */
     public function tokens()
     {
         $user = $this;
@@ -96,6 +102,18 @@ class FleetOpsPasswordUserFake extends User
         return new class($user) {
             public function __construct(private FleetOpsPasswordUserFake $user)
             {
+            }
+
+            public function where(...$arguments): static
+            {
+                return $this;
+            }
+
+            public function get($columns = ['*']): Illuminate\Support\Collection
+            {
+                $this->user->tokensDeleted = true;
+
+                return collect();
             }
 
             public function delete(): bool
