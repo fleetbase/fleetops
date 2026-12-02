@@ -75,6 +75,8 @@ class ManifestStop extends FleetbaseResource
                 'status'          => data_get($this->order, 'status'),
                 'internal_id'     => data_get($this->order, 'internal_id'),
                 'type'            => data_get($this->order, 'type'),
+                // Still waiting for dispatch: nothing can be done at this stop yet (409 `order_not_dispatched`).
+                'awaiting_dispatch' => $this->order->isAwaitingDispatch() && $this->order->config()?->allowsDispatch() !== false,
             ]),
             'updated_at'           => $this->updated_at,
             'created_at'           => $this->created_at,

@@ -1488,7 +1488,7 @@ class OrderController extends Controller
         // still waits for it, unless the organization lets drivers dispatch. An order type that is
         // never dispatched moves on as before.
         if ($driverMayNotDispatch && ($activity->is('dispatched') || ($driverAwaitingDispatch && $orderConfig?->allowsDispatch() !== false))) {
-            return response()->apiError(static::DRIVER_DISPATCH_REFUSAL, 403);
+            return response()->apiError(static::DRIVER_DISPATCH_REFUSAL, 403, ['code' => 'order_not_dispatched']);
         }
 
         // The order's config decides whether the update is allowed: a finished order, a step the
@@ -1672,6 +1672,11 @@ class OrderController extends Controller
                 ],
                 404
             );
+        }
+
+        // An order still waiting for dispatch is not completed from the app (its waypoints cannot be either).
+        if ($order->isAwaitingDispatch() && $order->config()?->allowsDispatch() !== false) {
+            return response()->apiError('This order has not been dispatched yet.', 409, ['code' => 'order_not_dispatched']);
         }
 
         // confirm every waypoint is completed

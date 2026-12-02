@@ -27,7 +27,8 @@ use Illuminate\Support\Facades\Log;
  *     Its stop is then completed.
  *
  *   stop → order  (`applyStopStatus`, from `PATCH v1/manifest-stops/{id}`)
- *     Arriving and skipping change only the stop. Completing a stop whose point the order
+ *     Nothing is applied while the order still waits for dispatch (409
+ *     `order_not_dispatched`). Arriving and skipping change only the stop. Completing a stop whose point the order
  *     flow has not finished runs the order's own completing step at that point when the
  *     flow allows it with nothing more to capture. When it needs more — proof, an
  *     inspection, a step before it, the order not started — the completion is refused
@@ -242,6 +243,15 @@ class ManifestStopSync
     {
         $source ??= ManifestEvents::requestSource();
 
+        // Nothing happens at an order's waypoint before the order is dispatched: no arrival,
+        // no completion, no skip (409 `order_not_dispatched`). The order screen says the same.
+        if ($stop->status !== $status && $stop->isOrderPoint()) {
+            $refusal = $this->notDispatchedRefusal($stop, $status);
+            if ($refusal) {
+                return [$stop, $refusal];
+            }
+        }
+
         if ($status === 'completed' && $stop->status !== 'completed' && $stop->isOrderPoint()) {
             $refusal = $this->completeOrderPoint($stop);
             if ($refusal) {
@@ -255,6 +265,27 @@ class ManifestStopSync
         }
 
         return [$stop, null];
+    }
+
+    /**
+     * The refusal for a stop whose order still waits for dispatch (Order::isAwaitingDispatch,
+     * the rule the order activity endpoints use), or null. An order type that is never
+     * dispatched is not held, and a canceled order's waypoint may still be skipped.
+     */
+    public function notDispatchedRefusal(ManifestStop $stop, string $status): ?array
+    {
+        $order = Order::withTrashed()->where('uuid', $stop->order_uuid)->first();
+        if (!$order || !$order->isAwaitingDispatch()) {
+            return null;
+        }
+        if ($status === 'skipped' && ($order->trashed() || $this->finishedState($order) === 'canceled')) {
+            return null;
+        }
+        if ($order->config()?->allowsDispatch() === false) {
+            return null;
+        }
+
+        return $this->refusal('order_not_dispatched', 'Order ' . $order->public_id . ' has not been dispatched yet. Its waypoints can be worked once dispatch sends it.', $order);
     }
 
     /** Change a stop's status through its model transition, with an event. */
