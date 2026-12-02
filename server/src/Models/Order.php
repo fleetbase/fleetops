@@ -306,16 +306,8 @@ class Order extends Model
     {
         parent::boot();
 
-        Relation::morphMap(
-            [
-                'Fleetbase\\Models\\Contact'   => Contact::class,
-                '\\Fleetbase\\Models\\Contact' => Contact::class,
-                'Fleetbase\\Models\\Driver'    => Driver::class,
-                '\\Fleetbase\\Models\\Driver'  => Driver::class,
-                'Fleetbase\\Models\\Vendor'    => Vendor::class,
-                '\\Fleetbase\\Models\\Vendor'  => Vendor::class,
-            ]
-        );
+        // The same list the provider registers at boot, so loading this model can't change the name a type is written under.
+        Relation::morphMap(\Fleetbase\FleetOps\Providers\FleetOpsServiceProvider::morphAliases());
     }
 
     /**

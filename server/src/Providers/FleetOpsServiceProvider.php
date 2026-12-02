@@ -248,19 +248,46 @@ class FleetOpsServiceProvider extends CoreServiceProvider
         // @codeCoverageIgnoreEnd
     }
 
+    /**
+     * Every name Fleet-Ops types are stored under, registered once at boot so
+     * every worker can read every one of them. Order and Equipment used to add
+     * theirs only when one of them first loaded, so an Octane worker that had
+     * loaded an Equipment wrote a driver as "fleet-ops:driver", and a worker
+     * that hadn't could not read it back (Class "fleet-ops:driver" not found).
+     *
+     * A type is written under its first name in the map, and each registration
+     * moves its names to the front, so Order and Equipment register this same
+     * list: whatever loads, the order keeps what is already stored (drivers,
+     * contacts, vendors and vehicles as "Fleetbase\Models\…").
+     */
     public function registerMorphMap(): void
     {
-        Relation::morphMap([
+        Relation::morphMap(static::morphAliases());
+    }
+
+    /**
+     * @return array<string, class-string>
+     */
+    public static function morphAliases(): array
+    {
+        return [
             'Fleetbase\\Models\\Vehicle'    => \Fleetbase\FleetOps\Models\Vehicle::class,
             '\\Fleetbase\\Models\\Vehicle'  => \Fleetbase\FleetOps\Models\Vehicle::class,
             'fleet-ops:vehicle'             => \Fleetbase\FleetOps\Models\Vehicle::class,
+            'Fleetbase\\Models\\Driver'     => \Fleetbase\FleetOps\Models\Driver::class,
+            '\\Fleetbase\\Models\\Driver'   => \Fleetbase\FleetOps\Models\Driver::class,
+            'fleet-ops:driver'              => \Fleetbase\FleetOps\Models\Driver::class,
+            'Fleetbase\\Models\\Contact'    => \Fleetbase\FleetOps\Models\Contact::class,
+            '\\Fleetbase\\Models\\Contact'  => \Fleetbase\FleetOps\Models\Contact::class,
+            'Fleetbase\\Models\\Vendor'     => \Fleetbase\FleetOps\Models\Vendor::class,
+            '\\Fleetbase\\Models\\Vendor'   => \Fleetbase\FleetOps\Models\Vendor::class,
             'fleet-ops:trailer'             => \Fleetbase\FleetOps\Models\Trailer::class,
             // A photo or signature filed with an inspection is a platform file
             // whose subject is the submission. The console names that subject
             // the way Ember names it, so the alias has to resolve here.
             'fleet-ops:inspection-submission' => \Fleetbase\FleetOps\Models\InspectionSubmission::class,
             'fleet-ops:inspection-form'       => \Fleetbase\FleetOps\Models\InspectionForm::class,
-        ]);
+        ];
     }
 
     public function registerNotifications()
