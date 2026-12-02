@@ -9,13 +9,13 @@
         {{#if this.settings.showPayToDrivers}}
             <div class="px-4 pt-3 pb-1 border-b border-gray-200 dark:border-gray-700">
                 <InputGroup @name={{t "driver-pay-settings.base-per-job"}} @helpText={{t "driver-pay-settings.base-per-job-help-text"}}>
-                    <MoneyInput @currency={{this.settings.currency}} @canSelectCurrency={{true}} @onCurrencyChange={{fn this.set "currency"}} @value={{this.settings.basePerJob}} @onChange={{fn this.set "basePerJob"}} placeholder="5.00" />
+                    <MoneyInput @currency={{this.currency}} @canSelectCurrency={{true}} @onCurrencyChange={{fn this.set "currency"}} @value={{this.settings.basePerJob}} @onChange={{fn this.set "basePerJob"}} placeholder="5.00" />
                 </InputGroup>
                 <InputGroup @name={{t "driver-pay-settings.per-extra-waypoint"}} @helpText={{t "driver-pay-settings.per-extra-waypoint-help-text"}}>
-                    <MoneyInput @currency={{this.settings.currency}} @value={{this.settings.perExtraWaypoint}} @onChange={{fn this.set "perExtraWaypoint"}} placeholder="1.50" />
+                    <MoneyInput @currency={{this.currency}} @value={{this.settings.perExtraWaypoint}} @onChange={{fn this.set "perExtraWaypoint"}} placeholder="1.50" />
                 </InputGroup>
                 <InputGroup @name={{t "driver-pay-settings.attempt-pay"}} @helpText={{t "driver-pay-settings.attempt-pay-help-text"}}>
-                    <MoneyInput @currency={{this.settings.currency}} @value={{this.settings.attemptPay}} @onChange={{fn this.set "attemptPay"}} placeholder="2.00" />
+                    <MoneyInput @currency={{this.currency}} @value={{this.settings.attemptPay}} @onChange={{fn this.set "attemptPay"}} placeholder="2.00" />
                 </InputGroup>
                 <InputGroup @name={{t "driver-pay-settings.payout-day"}} @helpText={{t "driver-pay-settings.payout-day-help-text"}}>
                     <select class="form-select w-full" {{on "change" this.setWeekday}}>

@@ -13,9 +13,21 @@ export default class DriverPaySettingsComponent extends Component {
     @service fetch;
     @service notifications;
     @service intl;
+    @service currentUser;
 
     @tracked settings = { showPayToDrivers: false, currency: null, basePerJob: 0, perExtraWaypoint: 0, attemptPay: 0, payoutWeekday: 1 };
     @tracked loaded = false;
+    /** The organisation's own currency (USD when it never chose one): what pay falls back to. */
+    @tracked companyCurrency = 'USD';
+
+    /**
+     * The currency every amount on this panel is in. Never empty: the setting is null until
+     * someone picks one, and an empty currency left the money inputs with no symbol at all.
+     */
+    get currency() {
+        const chosen = this.settings.currency ? String(this.settings.currency).trim().toUpperCase() : '';
+        return chosen || this.companyCurrency;
+    }
 
     get weekdays() {
         return [1, 2, 3, 4, 5, 6, 7].map((value) => ({ value, label: this.intl.t(`driver-pay-settings.weekday-${value}`) }));
@@ -32,6 +44,12 @@ export default class DriverPaySettingsComponent extends Component {
             this.settings = { ...this.settings, ...(driverPaySettings ?? {}) };
         } catch (error) {
             // Keep the defaults on screen; saving reports any real problem.
+        }
+        try {
+            const company = yield this.currentUser.loadCompany();
+            this.companyCurrency = company?.currency ? String(company.currency).toUpperCase() : 'USD';
+        } catch (error) {
+            this.companyCurrency = 'USD';
         }
         this.loaded = true;
     }
