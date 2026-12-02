@@ -2442,43 +2442,231 @@ driver-documents:
     reviewed-by: Reviewed by {name}
 vehicle-documents:
     title: Papers
-    intro: The papers the driver carries for this vehicle. The driver sees them in the Navigator app and can show them at the roadside.
     add: Add a paper
     empty: No papers for this vehicle
-    empty-description: Add the insurance certificate, registration and roadworthiness certificate so the driver has them on the phone.
     view: View
-    edit: Edit
     save: Save paper
     saved: Paper saved.
     deleted: Paper deleted.
     delete-title: Delete {title}?
     delete-body: The driver will no longer see this paper in the app.
-    ends-on: Ends {date}
     choose-file: Choose a file
-    field-type: Kind of paper
-    field-title: Title
-    field-title-help: What the paper is called on its face. Leave empty to use the kind.
+    field-type: Kind
     field-title-placeholder: For example, Insurance certificate
     field-number: Number
     field-issuer: Issued by
     field-issuer-placeholder: For example, the insurer
     field-expires: Ends on
-    field-expires-help: The app marks the paper amber 30 days before this date and red after it. Leave empty if it does not end.
-    field-holder: Keeper or holder
     field-notes: Notes
-    field-file: File
-    field-file-help: A PDF or a photo of the paper.
-    type-insurance: Insurance
-    type-registration: Registration
-    type-roadworthiness: Roadworthiness (MOT)
-    type-operator_licence: Operator licence
-    type-permit: Permit
-    type-tax: Road tax
-    type-other: Other
     status-valid: Valid
     status-expiring: Ends soon
-    status-expired: Expired
+    status-expired: Ended
     status-no_expiry: No end date
+    status-missing: Missing
+    status-not_needed: Not needed
+    status-replaced: Replaced
+vehicle-papers:
+    menu-settings: Vehicle papers
+    menu-fleet: Papers
+    menu-count: '{count, plural, one {# paper needs attention} other {# papers need attention}}'
+    new: NEW
+    needed: Needed
+    office-only: Office only
+    valid-to: Valid to {date}
+    and: and
+    add: Add
+    renew: Renew
+    correct: Correct
+    delete: Delete
+    edit: Edit
+    more: More
+    save: Save
+    close: Close
+    try-again: Try again
+    set-up: Set up vehicle papers
+    set-up-link: Set up vehicle papers ›
+    settings:
+        eyebrow: Settings
+        title: Vehicle papers
+        subtitle: The papers your vehicles need. Each vehicle gets a place for each kind it needs, and the driver sees the ones they carry.
+        add-kind: Add a kind
+        load-failed: The kinds of paper could not be loaded.
+        saved: Vehicle papers saved.
+        kind-saved: '{name} saved.'
+        kind-deleted: '{name} deleted. Its papers are kept under Other papers.'
+        order-saved: Order saved.
+        notify-saved: Who is told has been saved.
+        started: '{count, plural, one {# kind of paper added.} other {# kinds of paper added.}}'
+        kinds-title: Kinds of paper
+        kinds-count: '{count, plural, =0 {No kinds} one {# kind} other {# kinds}}'
+        no-kinds: No kinds of paper yet. Add a kind to give every vehicle a place for it.
+        col-kind: Kind
+        col-number: The number is called
+        col-ends: Ends
+        col-amber: Amber from
+        col-needed-by: Needed by
+        col-driver: Driver
+        col-actions: Change
+        ends-yes: 'Yes'
+        amber-days: '{days, plural, one {# day before} other {# days before}}'
+        needed-by-all-short: Every vehicle
+        driver-carries: Carries it
+        move-up: Move {name} up
+        move-down: Move {name} down
+        delete-title: Delete "{name}"?
+        delete-body: Papers filed under it are kept and move to Other papers on their vehicles. No vehicle will need it any more, and drivers stop seeing it as missing.
+        delete-confirm: Delete the kind
+        first-run-title: Which papers do your vehicles need?
+        first-run-body: Set the kinds once; every vehicle then shows what it has and what is missing. Names, numbers and days can all be changed later.
+        first-run-panel: Start with the usual papers for
+        country: Country
+        country-help: From your organisation's address. Change it to see another country's set.
+        field-name: Name
+        starter-pick: Add {name}
+        starter-ends: Ends
+        starter-no-end: No end
+        starter-days: '{days, plural, one {# day} other {# days}}'
+        starter-office-only: office only
+        starter-kept: already on your vehicles' papers
+        starter-empty: There is no usual set for this country. Start from nothing and add the kinds you need.
+        no-number: No number
+        start-from-nothing: Start from nothing
+        add-these: '{count, plural, =0 {Add these kinds} one {Add this kind} other {Add these # kinds}}'
+        notify-title: Telling dispatch
+        notify-when: When a paper turns amber or ends
+        notify-when-help: Once, on the day it happens. Missing papers are told when a kind starts to need them.
+        notify-console: A notification in the console
+        notify-email: An email
+        notify-to: To
+        notify-to-admins: The organisation's admins
+        recipient-role: '{name} (role)'
+        remove-recipient: Remove {name}
+        add-recipient: Add
+        add-role: Add a role
+        add-person: Add a person
+        summary-title: A summary email
+        summary-help: What has ended, is missing, or ends soon. Not sent when everything is in order.
+        summary-weekly: Every Monday at 07:00
+        summary-never: Never
+        driver-title: The driver
+        driver-help: 'Sees amber and red on their papers in the app. A push only when a paper they carry has ended: "Tell dispatch before you drive".'
+        driver-always: Always
+    kind:
+        new-title: A new kind of paper
+        name-help: As it is called in your country. Drivers see this name.
+        name-taken: Another kind already has this name.
+        number-label: The number on it is called
+        number-help: For example policy number, certificate no., plate. Leave it empty if it has no number.
+        ends-question: Does it end?
+        ends-yes: Yes, it has an end date
+        ends-no: No, it lasts
+        amber-label: Turn amber
+        amber-suffix: days before it ends
+        amber-help: Red the day after it ends.
+        amber-invalid: Between 1 and 365 days.
+        needed-question: Which vehicles need it
+        needed-all: Every vehicle
+        needed-types: Vehicles of these types
+        needed-none: 'None: add it when a vehicle has one'
+        add-type: Add a type
+        remove-type: Remove {type}
+        no-types: No vehicle has a type yet. Give vehicles a type to choose by it.
+        effect-all: Every vehicle will need it. Vehicles with none on file show it as missing, and their drivers are told.
+        effect-types: 'Vehicles of type {types} will need it. Those with none on file show it as missing, and their drivers are told.'
+        effect-none: No vehicle will need it any more. Papers already filed under it are kept.
+        driver-question: The driver
+        driver-carries: Carries it, and sees it in the app
+        office-only-help: Office only. It is not sent to the app, and a driver is never told it is missing.
+        renamed: Renaming a kind renames it everywhere, including on drivers' phones the next time they have signal. The papers stay with it.
+        delete: Delete kind
+        save: Save kind
+    panel:
+        load-failed: The papers could not be loaded.
+        needed: '{count, plural, one {# needed} other {# needed}}'
+        needed-for-type: '{count} needed for a {type}'
+        count-ended: '{count} ended'
+        count-ending: '{count} ends soon'
+        count-missing: '{count} missing'
+        kinds-link: Kinds in Settings ›
+        not-set-up: Your organisation has not said which papers vehicles need, so nothing can be missing yet.
+        needed-title: Needed papers
+        other-title: Other papers
+        papers-title: Papers
+        add-other: Add another paper
+        no-other: No other papers.
+        not-on-file: Not on file.
+        needed-for-all: Needed for every vehicle.
+        needed-for-types: Needed for {types}.
+        driver-sees-missing: '{name} sees that it is missing.'
+        ended-on: Ended {date}
+        ends-in: '{count, plural, =0 {Ends {date}, today} one {Ends {date}, tomorrow} other {Ends {date}, in # days}}'
+        next-starts: The new one starts {date}. Until then this one stays with the driver.
+        next-waiting: A new one is filed and waiting to start.
+        earlier-papers: '{count, plural, one {Earlier papers (#)} other {Earlier papers (#)}}'
+        earlier-title: Earlier papers
+        replaced-on: replaced {date}
+        replaced-on-by: replaced {date} by {name}
+        delete-needed-body: The vehicle needs this paper, so it will show as missing. To keep the old one as history, renew it instead.
+        delete-confirm: Delete the paper
+    form:
+        the-paper: The paper
+        add-title: Add the {name}
+        add-other-title: Add another paper
+        renew-title: Renew the {name}
+        correct-title: Correct the {name}
+        renew-note: The current {name} ({number}, ends {date}) stays on file as history.
+        renew-note-no-end: The current {name} ({number}) stays on file as history.
+        save-renewal: Save the new paper
+        renewed: New {name} saved. The old one is kept in history.
+        something-else: Something else
+        name-label: What it is called
+        number-help: Called "{label}" for this kind.
+        was: Was
+        holder: Holder
+        issued-on: Issued on
+        starts-on: Starts on
+        amber-help: '{days, plural, one {Turns amber # day before.} other {Turns amber # days before.}}'
+        notes-placeholder: Anything dispatch should know
+        replace: Replace
+        drop-title: Drop the paper here
+        drop-new: Drop the new {name} here
+        drop-help: A PDF or a photo, up to 12 MB
+        drop-now: Drop it to add it
+        drop-invalid: Only a PDF or a photo
+        file-type: Send a PDF or a photo (JPEG, PNG, WebP or HEIC).
+        file-size: The file is larger than 12 MB.
+        driver-sees: '{name} sees it in the app once it is saved.'
+        drivers-see: The vehicle's driver sees it in the app once it is saved.
+        office-only-note: Office only. Drivers don't see it.
+    fleet:
+        eyebrow: Maintenance
+        title: Papers
+        subtitle: Every vehicle against the kinds of paper it needs, worst first. Kinds are set in
+        settings-link: Settings › Vehicle papers
+        load-failed: The fleet's papers could not be loaded.
+        not-set-up: No kinds of paper are set up, so there is nothing to compare vehicles against. Papers already on vehicles are kept.
+        kpi-ending: '{days, plural, one {Ending in the next # day} other {Ending in the next # days}}'
+        kpi-in-order: Vehicles in order
+        kpi-of: of {count}
+        filter-all: All vehicles
+        filter-attention: Needs attention
+        search: Search vehicle or plate
+        table-label: Papers by vehicle
+        col-vehicle: Vehicle
+        cell-ends: Ends {date}
+        cell-ended: Ended {date}
+        in-order: In order
+        in-order-title: Everything in order
+        all-in-order: '{count, plural, one {The vehicle has every paper it needs.} other {All # vehicles have every paper they need.}}'
+        empty-all: No vehicles yet.
+        empty-attention: No vehicle needs a paper seen to.
+        empty-ending: No vehicle has a paper ending soon.
+        empty-ended: No vehicle has a paper that has ended.
+        empty-missing: No vehicle is missing a paper it needs.
+        empty-search: No vehicle matches "{query}".
+        page: '{from}–{to} of {total}'
+        previous: Previous
+        next: Next
 driver-onboard-settings:
     driver-onboard-settings: Driver Onboard Settings
     enable-driver-onboard-from-app: Enable driver onboard from Navigator App

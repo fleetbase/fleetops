@@ -261,6 +261,8 @@ module('Integration | Component | layout/fleet-ops-sidebar', function (hooks) {
         abilities.denied.add('fleet-ops see maintenance');
         abilities.denied.add('fleet-ops see equipment');
         abilities.denied.add('fleet-ops see part');
+        // Maintenance › Papers shows to anyone who can see vehicles.
+        abilities.denied.add('fleet-ops see vehicle');
 
         await render(hbs`<Layout::FleetOpsSidebar />`);
 

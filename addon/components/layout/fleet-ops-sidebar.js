@@ -19,6 +19,7 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
     @service intl;
     @service abilities;
     @service fetch;
+    @service vehiclePapers;
 
     @tracked routePrefix = 'console.fleet-ops.';
     @tracked universeMenuItems = [];
@@ -33,6 +34,7 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
     constructor() {
         super(...arguments);
         this.createMenuItemsFromUniverseRegistry();
+        this.vehiclePapers.refreshCount();
     }
 
     get createOrderAction() {
@@ -173,11 +175,31 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
                 'defects',
             ]),
             this.createItem('menu.schedules', 'calendar-alt', 'maintenance.schedules', 'fleet-ops list maintenance-schedule', 'fleet-ops see maintenance-schedule'),
+            this.papersItem,
             this.createItem('menu.work-orders', 'clipboard-list', 'maintenance.work-orders', 'fleet-ops list work-order', 'fleet-ops see work-order'),
             this.createItem('menu.maintenances', 'history', 'maintenance.maintenances', 'fleet-ops list maintenance', 'fleet-ops see maintenance'),
             this.createItem('menu.equipment', 'trailer', 'maintenance.equipment', 'fleet-ops list equipment', 'fleet-ops see equipment'),
             this.createItem('menu.parts', 'cog', 'maintenance.parts', 'fleet-ops list part', 'fleet-ops see part'),
         ]);
+    }
+
+    /** Maintenance › Papers, with the count of ended and missing papers once there are any. */
+    get papersItem() {
+        const item = this.createItem('vehicle-papers.menu-fleet', 'file-shield', 'maintenance.papers', 'fleet-ops view vehicle', 'fleet-ops see vehicle', [
+            'papers',
+            'vehicle papers',
+            'insurance',
+            'ended papers',
+            'missing papers',
+        ]);
+        const count = this.vehiclePapers.count;
+
+        if (count > 0) {
+            item.badge = String(count);
+            item.tooltip = this.intl.t('vehicle-papers.menu-count', { count });
+        }
+
+        return item;
     }
 
     get connectivityItems() {
@@ -216,6 +238,16 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
                     'earnings',
                 ]),
                 badge: this.intl.t('driver-pay.new'),
+            },
+            {
+                ...this.createItem('vehicle-papers.menu-settings', 'file-shield', 'settings.vehicle-papers', 'fleet-ops view vehicle', 'fleet-ops see vehicle', [
+                    'vehicle papers',
+                    'vehicle documents',
+                    'insurance',
+                    'registration',
+                    'kinds of paper',
+                ]),
+                badge: this.intl.t('vehicle-papers.new'),
             },
             this.createItem('menu.customer-apps', 'mobile-screen-button', 'settings.customer-apps', 'fleet-ops view customer-app-settings', 'fleet-ops see customer-app-settings'),
             this.createItem('menu.map', 'map', 'settings.map', 'fleet-ops view map-settings', 'fleet-ops see map-settings'),
@@ -413,6 +445,7 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
             'management.issues': 10,
             'maintenance.index': 0,
             'maintenance.schedules': 1,
+            'maintenance.papers': 1.5,
             'maintenance.work-orders': 2,
             'maintenance.maintenances': 3,
             'maintenance.equipment': 4,
@@ -428,6 +461,7 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
             'settings.index': 0,
             'settings.navigator-app': 1,
             'settings.driver-pay': 1,
+            'settings.vehicle-papers': 1,
             'settings.customer-apps': 1,
             'settings.map': 2,
             'settings.payments': 3,

@@ -16400,3 +16400,1033 @@ body[data-theme='dark'] .driver-pay-alert--danger {
     border-color: #7f1d1d;
     color: #fecaca;
 }
+
+/* Vehicle papers: Settings › Vehicle papers, a vehicle's Papers tab, Maintenance › Papers. */
+.vehicle-papers-layout {
+    min-height: 100%;
+}
+
+.vehicle-papers-page {
+    min-width: 0;
+    max-width: 1180px;
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.vehicle-papers-page__head {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+}
+
+.vehicle-papers-page__title {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex-grow: 1;
+    min-width: 0;
+}
+
+.vehicle-papers-page__title h1 {
+    margin: 0;
+    font-size: 22px;
+    line-height: 28px;
+    font-weight: 700;
+    color: #111827;
+}
+
+.vehicle-papers-eyebrow,
+.vehicle-papers-label {
+    font-size: 11px;
+    line-height: 16px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #6b7280;
+}
+
+.vehicle-papers-label {
+    font-size: 12px;
+    letter-spacing: 0;
+    text-transform: none;
+    font-weight: 600;
+    color: #374151;
+}
+
+.vehicle-papers-muted {
+    color: #6b7280;
+}
+
+.vehicle-papers-mono {
+    font-family: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    white-space: nowrap;
+}
+
+.vehicle-papers-link {
+    color: #2563eb;
+    text-decoration: underline;
+}
+
+.vehicle-papers-panel {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    overflow: hidden;
+    font-size: 13px;
+    color: #111827;
+}
+
+.vehicle-papers-panel__head {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #111827;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.vehicle-papers-line {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-bottom: 1px solid #f3f4f6;
+}
+
+.vehicle-papers-line:last-child {
+    border-bottom: 0;
+}
+
+.vehicle-papers-line--wrap {
+    flex-wrap: wrap;
+}
+
+.vehicle-papers-line--end {
+    justify-content: flex-end;
+}
+
+.vehicle-papers-line--column {
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.vehicle-papers-empty {
+    margin: 0;
+    padding: 16px 14px;
+    color: #6b7280;
+}
+
+.vehicle-papers-tag,
+.vehicle-papers-needed {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 8px;
+    border-radius: 4px;
+    background: #e5e7eb;
+    color: #374151;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.vehicle-papers-needed {
+    height: 18px;
+    padding: 0 5px;
+    background: transparent;
+    border: 1px solid #9ca3af;
+    color: #4b5563;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.vehicle-papers-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    line-height: 18px;
+    border: 1px solid transparent;
+}
+
+.vehicle-papers-alert__icon {
+    margin-top: 2px;
+    flex-shrink: 0;
+}
+
+.vehicle-papers-alert--info {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+    color: #1e3a8a;
+}
+
+.vehicle-papers-alert--warning {
+    background: #fffbeb;
+    border-color: #fde68a;
+    color: #78350f;
+}
+
+.vehicle-papers-alert--danger {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #7f1d1d;
+}
+
+/* Status: colour, glyph and word together. */
+.vehicle-papers-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 20px;
+    padding: 0 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    border: 1px solid transparent;
+}
+
+.vehicle-papers-status--valid {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.vehicle-papers-status--expiring {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.vehicle-papers-status--expired {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.vehicle-papers-status--no_expiry,
+.vehicle-papers-status--replaced {
+    background: #e5e7eb;
+    color: #374151;
+}
+
+.vehicle-papers-status--missing {
+    background: transparent;
+    border: 1px dashed #ef4444;
+    color: #b91c1c;
+}
+
+.vehicle-papers-status--not_needed {
+    padding: 0;
+    background: transparent;
+    color: #6b7280;
+    font-weight: 500;
+}
+
+/* Tables: the kinds, and the fleet against its kinds. */
+.vehicle-papers-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.vehicle-papers-table th {
+    text-align: left;
+    padding: 8px 12px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #6b7280;
+    background: #f9fafb;
+    border-bottom: 1px solid #e5e7eb;
+    white-space: nowrap;
+}
+
+.vehicle-papers-table td {
+    padding: 9px 12px;
+    border-bottom: 1px solid #f3f4f6;
+    color: #111827;
+    vertical-align: middle;
+}
+
+.vehicle-papers-table tbody tr.is-selected td,
+.vehicle-papers-table td.is-selected {
+    background: #eff6ff;
+}
+
+.vehicle-papers-table td.is-selected {
+    box-shadow: inset 0 0 0 2px #3b82f6;
+}
+
+.vehicle-papers-matrix.is-loading {
+    opacity: 0.6;
+}
+
+.vehicle-papers-matrix tbody th.vehicle-papers-matrix__vehicle {
+    padding: 9px 12px;
+    background: transparent;
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 13px;
+    font-weight: 400;
+    color: #111827;
+    border-bottom: 1px solid #f3f4f6;
+}
+
+.vehicle-papers-cell {
+    display: inline-flex;
+    padding: 2px;
+    margin: -2px;
+    border-radius: 6px;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+}
+
+.vehicle-papers-cell:hover,
+.vehicle-papers-cell:focus-visible {
+    box-shadow: 0 0 0 2px #93c5fd;
+    outline: none;
+}
+
+.vehicle-papers-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+}
+
+.vehicle-papers-kpi {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px;
+    text-align: left;
+    border-radius: 6px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    font-size: 12px;
+    color: #6b7280;
+}
+
+.vehicle-papers-kpi.is-on {
+    border-color: #3b82f6;
+    background: #eff6ff;
+}
+
+.vehicle-papers-kpi__value {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 22px;
+    line-height: 28px;
+    font-weight: 800;
+    color: #111827;
+}
+
+.vehicle-papers-kpi__value--expired svg {
+    color: #dc2626;
+}
+
+.vehicle-papers-kpi__value--missing svg {
+    color: #ef4444;
+}
+
+.vehicle-papers-kpi__value--expiring svg {
+    color: #d97706;
+}
+
+.vehicle-papers-kpi__value--valid svg {
+    color: #059669;
+}
+
+.vehicle-papers-filters {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.vehicle-papers-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 15px;
+    border: 1px solid #d1d5db;
+    background: #fff;
+    color: #374151;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.vehicle-papers-filter.is-on {
+    background: #111827;
+    border-color: #111827;
+    color: #fff;
+}
+
+.vehicle-papers-search {
+    width: 240px;
+    max-width: 100%;
+}
+
+.vehicle-papers-pager {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-top: 1px solid #e5e7eb;
+}
+
+/* First run. */
+.vehicle-papers-first-run {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 760px;
+}
+
+.vehicle-papers-first-run__intro h2 {
+    margin: 0 0 4px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #111827;
+}
+
+.vehicle-papers-starter-name {
+    width: 240px;
+    flex-shrink: 0;
+}
+
+/* Telling dispatch. */
+.vehicle-papers-notify {
+    max-width: 760px;
+}
+
+.vehicle-papers-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #111827;
+}
+
+.vehicle-papers-check--top {
+    align-items: flex-start;
+}
+
+.vehicle-papers-check--top > input {
+    margin-top: 2px;
+}
+
+.vehicle-papers-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 12px;
+    background: #f3f4f6;
+    border: 1px solid #e5e7eb;
+    font-size: 12px;
+    font-weight: 600;
+    color: #111827;
+    white-space: nowrap;
+}
+
+.vehicle-papers-chip--on {
+    background: #dbeafe;
+    border-color: #bfdbfe;
+    color: #1e3a8a;
+}
+
+.vehicle-papers-chip__remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 8px;
+    background: transparent;
+    border: 0;
+    color: inherit;
+    cursor: pointer;
+}
+
+.vehicle-papers-recipient-pick {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+    max-width: 520px;
+}
+
+/* Drawers: a kind of paper, renewing in place. */
+.vehicle-papers-drawer {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    background: #fff;
+    color: #111827;
+    font-size: 13px;
+}
+
+.vehicle-papers-drawer__head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px;
+    border-bottom: 1px solid #e5e7eb;
+    font-size: 15px;
+}
+
+.vehicle-papers-drawer__head .vehicle-papers-muted {
+    font-size: 12px;
+}
+
+.vehicle-papers-drawer__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.vehicle-papers-drawer__foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    border-top: 1px solid #e5e7eb;
+}
+
+.vehicle-papers-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.vehicle-papers-field > label,
+.vehicle-papers-field > legend {
+    font-size: 12px;
+    font-weight: 600;
+    color: #374151;
+    padding: 0;
+    margin-bottom: 5px;
+}
+
+.vehicle-papers-field > label {
+    margin-bottom: 0;
+}
+
+.vehicle-papers-help {
+    font-size: 12px;
+    color: #6b7280;
+}
+
+.vehicle-papers-help--danger {
+    color: #b91c1c;
+}
+
+.vehicle-papers-type-pick {
+    width: auto;
+    height: 26px;
+    padding-top: 0;
+    padding-bottom: 0;
+    font-size: 12px;
+}
+
+.vehicle-papers-danger-link {
+    color: #dc2626 !important;
+}
+
+/* Adding a paper: the file beside what it says. */
+.vehicle-papers-modal__head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    font-size: 15px;
+}
+
+.vehicle-papers-modal__head .vehicle-papers-muted {
+    font-size: 12px;
+}
+
+.vehicle-papers-modal__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 240px) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+}
+
+.vehicle-papers-modal__foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    font-size: 13px;
+}
+
+.vehicle-papers-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 16px;
+    font-size: 13px;
+    color: #111827;
+}
+
+.vehicle-papers-fields--compact {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.vehicle-papers-fields__wide {
+    grid-column: 1 / -1;
+}
+
+.vehicle-papers-file {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.vehicle-papers-file__preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 280px;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    background: #f9fafb;
+    overflow: hidden;
+}
+
+.vehicle-papers-file__preview img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+.vehicle-papers-file__preview iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: #fff;
+}
+
+.vehicle-papers-file__glyph {
+    color: #9ca3af;
+}
+
+.vehicle-papers-file__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+}
+
+.vehicle-papers-file__name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+.vehicle-papers-drop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 160px;
+    padding: 20px;
+    text-align: center;
+    border: 2px dashed #d1d5db;
+    border-radius: 8px;
+    color: #6b7280;
+    font-size: 12px;
+}
+
+.vehicle-papers-drop b {
+    font-size: 13px;
+    color: #111827;
+}
+
+/* The vehicle's Papers tab. */
+.vehicle-papers-tab {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    font-size: 13px;
+    color: #111827;
+}
+
+.vehicle-papers-tab__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.vehicle-papers-slot {
+    border-bottom: 1px solid #f3f4f6;
+}
+
+.vehicle-papers-slot:last-child {
+    border-bottom: 0;
+}
+
+.vehicle-papers-slot--missing {
+    background: #fef2f2;
+}
+
+.vehicle-papers-slot__main {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+}
+
+.vehicle-papers-slot__text {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.vehicle-papers-slot__name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.vehicle-papers-slot__line {
+    color: #4b5563;
+}
+
+.vehicle-papers-slot__status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.vehicle-papers-slot__actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.vehicle-papers-slot__next {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 14px 12px 60px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: #eff6ff;
+    color: #1e3a8a;
+    font-size: 12px;
+}
+
+/* A small sheet of paper; dashed and empty when the paper is missing. */
+.vehicle-papers-glyph {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex-shrink: 0;
+    width: 34px;
+    height: 42px;
+    padding: 9px 6px;
+    border-radius: 3px;
+    background: #f9fafb;
+    border: 1px solid #d1d5db;
+}
+
+.vehicle-papers-glyph i {
+    display: block;
+    height: 2px;
+    border-radius: 1px;
+    background: #9ca3af;
+}
+
+.vehicle-papers-glyph i:first-child {
+    width: 60%;
+    background: #10b981;
+}
+
+.vehicle-papers-glyph--expiring i:first-child {
+    background: #f59e0b;
+}
+
+.vehicle-papers-glyph--expired i:first-child {
+    background: #ef4444;
+}
+
+.vehicle-papers-glyph--no_expiry i:first-child {
+    background: #3b82f6;
+}
+
+.vehicle-papers-glyph--none {
+    background: transparent;
+    border: 1px dashed #9ca3af;
+}
+
+.vehicle-papers-history {
+    margin: 0 14px 12px 60px;
+    padding-top: 8px;
+    border-top: 1px dashed #e5e7eb;
+}
+
+.vehicle-papers-panel > .vehicle-papers-history {
+    margin: 0;
+    padding: 10px 14px;
+    border-top: 0;
+}
+
+.vehicle-papers-history__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: #4b5563;
+    cursor: pointer;
+}
+
+.vehicle-papers-history__list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.vehicle-papers-history__item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 12px;
+}
+
+@media (width <= 900px) {
+    .vehicle-papers-modal__grid,
+    .vehicle-papers-fields {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .vehicle-papers-slot__main {
+        flex-wrap: wrap;
+    }
+}
+
+/* Dark theme. */
+body[data-theme='dark'] .vehicle-papers-page__title h1,
+body[data-theme='dark'] .vehicle-papers-first-run__intro h2,
+body[data-theme='dark'] .vehicle-papers-panel,
+body[data-theme='dark'] .vehicle-papers-panel__head,
+body[data-theme='dark'] .vehicle-papers-table td,
+body[data-theme='dark'] .vehicle-papers-matrix tbody th.vehicle-papers-matrix__vehicle,
+body[data-theme='dark'] .vehicle-papers-kpi__value,
+body[data-theme='dark'] .vehicle-papers-check,
+body[data-theme='dark'] .vehicle-papers-drawer,
+body[data-theme='dark'] .vehicle-papers-fields,
+body[data-theme='dark'] .vehicle-papers-drop b,
+body[data-theme='dark'] .vehicle-papers-tab,
+body[data-theme='dark'] .vehicle-papers-chip {
+    color: #f3f4f6;
+}
+
+body[data-theme='dark'] .vehicle-papers-eyebrow,
+body[data-theme='dark'] .vehicle-papers-muted,
+body[data-theme='dark'] .vehicle-papers-help,
+body[data-theme='dark'] .vehicle-papers-empty,
+body[data-theme='dark'] .vehicle-papers-table th,
+body[data-theme='dark'] .vehicle-papers-kpi,
+body[data-theme='dark'] .vehicle-papers-drop,
+body[data-theme='dark'] .vehicle-papers-slot__line,
+body[data-theme='dark'] .vehicle-papers-history__toggle,
+body[data-theme='dark'] .vehicle-papers-status--not_needed {
+    color: #9ca3af;
+}
+
+body[data-theme='dark'] .vehicle-papers-label,
+body[data-theme='dark'] .vehicle-papers-field > label,
+body[data-theme='dark'] .vehicle-papers-field > legend {
+    color: #e5e7eb;
+}
+
+body[data-theme='dark'] .vehicle-papers-link {
+    color: #93c5fd;
+}
+
+body[data-theme='dark'] .vehicle-papers-panel,
+body[data-theme='dark'] .vehicle-papers-kpi {
+    background: #1f2937;
+    border-color: #374151;
+}
+
+body[data-theme='dark'] .vehicle-papers-drawer {
+    background: #111827;
+}
+
+body[data-theme='dark'] .vehicle-papers-panel__head,
+body[data-theme='dark'] .vehicle-papers-table th,
+body[data-theme='dark'] .vehicle-papers-drawer__head,
+body[data-theme='dark'] .vehicle-papers-drawer__foot,
+body[data-theme='dark'] .vehicle-papers-pager {
+    border-color: #374151;
+}
+
+body[data-theme='dark'] .vehicle-papers-line,
+body[data-theme='dark'] .vehicle-papers-table td,
+body[data-theme='dark'] .vehicle-papers-matrix tbody th.vehicle-papers-matrix__vehicle,
+body[data-theme='dark'] .vehicle-papers-slot,
+body[data-theme='dark'] .vehicle-papers-history {
+    border-color: #2b3645;
+}
+
+body[data-theme='dark'] .vehicle-papers-table th {
+    background: #111827;
+}
+
+body[data-theme='dark'] .vehicle-papers-table tbody tr.is-selected td,
+body[data-theme='dark'] .vehicle-papers-table td.is-selected,
+body[data-theme='dark'] .vehicle-papers-kpi.is-on {
+    background: #172033;
+}
+
+body[data-theme='dark'] .vehicle-papers-kpi.is-on {
+    border-color: #3b82f6;
+}
+
+body[data-theme='dark'] .vehicle-papers-tag {
+    background: #374151;
+    color: #e5e7eb;
+}
+
+body[data-theme='dark'] .vehicle-papers-needed {
+    border-color: #6b7280;
+    color: #d1d5db;
+}
+
+body[data-theme='dark'] .vehicle-papers-status--valid {
+    background: #064e3b;
+    color: #a7f3d0;
+}
+
+body[data-theme='dark'] .vehicle-papers-status--expiring {
+    background: #713f12;
+    color: #fde68a;
+}
+
+body[data-theme='dark'] .vehicle-papers-status--expired {
+    background: #7f1d1d;
+    color: #fecaca;
+}
+
+body[data-theme='dark'] .vehicle-papers-status--no_expiry,
+body[data-theme='dark'] .vehicle-papers-status--replaced {
+    background: #374151;
+    color: #e5e7eb;
+}
+
+body[data-theme='dark'] .vehicle-papers-status--missing {
+    border-color: #f87171;
+    color: #fecaca;
+}
+
+body[data-theme='dark'] .vehicle-papers-filter {
+    background: #111827;
+    border-color: #4b5563;
+    color: #d1d5db;
+}
+
+body[data-theme='dark'] .vehicle-papers-filter.is-on {
+    background: #f9fafb;
+    border-color: #f9fafb;
+    color: #111827;
+}
+
+body[data-theme='dark'] .vehicle-papers-chip {
+    background: #111827;
+    border-color: #374151;
+}
+
+body[data-theme='dark'] .vehicle-papers-chip--on {
+    background: #1e3a8a;
+    border-color: #1e3a8a;
+    color: #bfdbfe;
+}
+
+body[data-theme='dark'] .vehicle-papers-alert--info,
+body[data-theme='dark'] .vehicle-papers-slot__next {
+    background: #172554;
+    border-color: #1e3a8a;
+    color: #bfdbfe;
+}
+
+body[data-theme='dark'] .vehicle-papers-alert--warning {
+    background: #2a2208;
+    border-color: #78350f;
+    color: #fcd34d;
+}
+
+body[data-theme='dark'] .vehicle-papers-alert--danger {
+    background: #2a1114;
+    border-color: #7f1d1d;
+    color: #fecaca;
+}
+
+body[data-theme='dark'] .vehicle-papers-slot--missing {
+    background: #1f1416;
+}
+
+body[data-theme='dark'] .vehicle-papers-glyph {
+    background: #f3f4f6;
+    border-color: #f3f4f6;
+}
+
+body[data-theme='dark'] .vehicle-papers-glyph--none {
+    background: transparent;
+    border-color: #6b7280;
+}
+
+body[data-theme='dark'] .vehicle-papers-file__preview {
+    background: #0b1120;
+    border-color: #374151;
+}
+
+body[data-theme='dark'] .vehicle-papers-drop {
+    border-color: #4b5563;
+}
+
+body[data-theme='dark'] .vehicle-papers-help--danger {
+    color: #fca5a5;
+}
+
+body[data-theme='dark'] .vehicle-papers-danger-link {
+    color: #fca5a5 !important;
+}

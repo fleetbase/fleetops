@@ -264,6 +264,8 @@ export default buildRoutes(function () {
             });
         });
 
+        this.route('papers');
+
         this.route('maintenances', function () {
             this.route('index', { path: '/' }, function () {
                 this.route('new');
@@ -320,6 +322,7 @@ export default buildRoutes(function () {
     this.route('settings', function () {
         this.route('navigator-app');
         this.route('driver-pay');
+        this.route('vehicle-papers');
         this.route('customer-apps');
         this.route('notifications');
         this.route('push-apps');

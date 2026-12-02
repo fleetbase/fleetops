@@ -1,60 +1,92 @@
-<div class="vehicle-details-documents p-4 space-y-3 text-xs dark:text-gray-100">
-    <div class="flex items-center justify-between gap-3">
-        <p class="min-w-0 text-gray-500 dark:text-gray-400">{{t "vehicle-documents.intro"}}</p>
-        {{#unless this.editing}}
-            {{! Its own width: the label never wraps however long the intro is. }}
-            <div class="shrink-0 whitespace-nowrap">
-                <Button @text={{t "vehicle-documents.add"}} @icon="plus" @size="xs" @type="primary" @onClick={{this.startAdding}} @permission="fleet-ops update vehicle" />
-            </div>
-        {{/unless}}
-    </div>
-
-    {{#if (eq this.editing "new")}}
-        <div class="rounded-md border border-gray-200 dark:border-gray-700 p-3">
-            <Vehicle::Details::DocumentForm @component={{this}} />
-        </div>
-    {{/if}}
-
+<div class="vehicle-details-documents vehicle-papers-tab" data-test-vehicle-papers-tab>
     {{#if this.load.isRunning}}
         <div class="flex items-center justify-center py-10">
             <Spinner />
         </div>
-    {{else if this.rows.length}}
-        <div class="space-y-2">
-            {{#each this.rows as |document|}}
-                <div class="rounded-md border border-gray-200 dark:border-gray-700 px-3 py-2">
-                    <div class="flex items-center justify-between gap-3">
-                        <div class="min-w-0">
-                            <div class="font-semibold truncate">{{document.title}}</div>
-                            <div class="mt-0.5 text-gray-500 dark:text-gray-400 truncate">
-                                {{document.typeLabel}}{{#if document.issuer}} · {{document.issuer}}{{/if}}{{#if document.number}} · <span class="font-mono">{{document.number}}</span>{{/if}}
-                            </div>
-                            <div class="mt-1 flex items-center gap-2">
-                                <Badge @status={{document.statusColor}} @hideStatusDot={{true}}>{{document.statusLabel}}</Badge>
-                                {{#if document.expires_at}}
-                                    <span class="text-gray-500 dark:text-gray-400">{{t "vehicle-documents.ends-on" date=(format-date-fns document.expires_at "dd MMM yyyy")}}</span>
-                                {{/if}}
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-1 shrink-0">
-                            <Button @size="xs" @icon="eye" @text={{t "vehicle-documents.view"}} @onClick={{fn this.view document}} />
-                            <Button @size="xs" @icon="pencil" @text={{t "vehicle-documents.edit"}} @onClick={{fn this.startEditing document}} @permission="fleet-ops update vehicle" />
-                            <Button @size="xs" @type="danger" @icon="trash" @onClick={{fn this.confirmRemove document}} @permission="fleet-ops update vehicle" />
-                        </div>
-                    </div>
-                    {{#if document.isEditing}}
-                        <div class="mt-3 border-t border-gray-200 dark:border-gray-700 pt-3">
-                            <Vehicle::Details::DocumentForm @component={{this}} />
-                        </div>
-                    {{/if}}
-                </div>
+    {{else if this.loadFailed}}
+        <div class="vehicle-papers-alert vehicle-papers-alert--danger">
+            <FaIcon @icon="circle-exclamation" class="vehicle-papers-alert__icon" />
+            <span class="flex-1">{{t "vehicle-papers.panel.load-failed"}}</span>
+            <Button @size="xs" @text={{t "vehicle-papers.try-again"}} @onClick={{perform this.load}} @wrapperClass="shrink-0" class="whitespace-nowrap" />
+        </div>
+    {{else}}
+        {{#if this.configured}}
+            <div class="vehicle-papers-tab__head">
+                <span class="min-w-0">{{this.headline}}</span>
+                <LinkTo @route="settings.vehicle-papers" class="vehicle-papers-link shrink-0 whitespace-nowrap">{{t "vehicle-papers.panel.kinds-link"}}</LinkTo>
+            </div>
+        {{else}}
+            {{! State 2: no kinds yet, so nothing can be missing. }}
+            <div class="vehicle-papers-alert vehicle-papers-alert--info" data-test-vehicle-papers-not-set-up>
+                <FaIcon @icon="circle-info" class="vehicle-papers-alert__icon" />
+                <span>
+                    {{t "vehicle-papers.panel.not-set-up"}}
+                    <LinkTo @route="settings.vehicle-papers" class="vehicle-papers-link whitespace-nowrap">{{t "vehicle-papers.set-up-link"}}</LinkTo>
+                </span>
+            </div>
+        {{/if}}
+
+        {{#if this.slotRows.length}}
+            <section class="vehicle-papers-panel" aria-label={{t "vehicle-papers.panel.needed-title"}}>
+                <h4 class="vehicle-papers-panel__head">{{t "vehicle-papers.panel.needed-title"}}</h4>
+                {{#each this.slotRows as |row|}}
+                    <VehiclePapers::PaperRow
+                        @row={{row}}
+                        @canEdit={{this.canEdit}}
+                        @onAdd={{this.add}}
+                        @onRenew={{this.renew}}
+                        @onCorrect={{this.correct}}
+                        @onRemove={{this.confirmRemove}}
+                        @onView={{this.view}}
+                        @onToggleHistory={{this.toggleHistory}}
+                    />
+                {{/each}}
+            </section>
+        {{/if}}
+
+        <section class="vehicle-papers-panel" aria-label={{t "vehicle-papers.panel.other-title"}}>
+            <h4 class="vehicle-papers-panel__head">
+                <span>{{if this.configured (t "vehicle-papers.panel.other-title") (t "vehicle-papers.panel.papers-title")}}</span>
+                <span class="flex-1"></span>
+                <Button
+                    @size="xs"
+                    @icon="plus"
+                    @text={{if this.configured (t "vehicle-papers.panel.add-other") (t "vehicle-documents.add")}}
+                    @onClick={{this.addOther}}
+                    @permission="fleet-ops update vehicle"
+                    @wrapperClass="shrink-0"
+                    class="whitespace-nowrap"
+                    data-test-add-other-paper
+                />
+            </h4>
+            {{#each this.otherRows as |row|}}
+                <VehiclePapers::PaperRow
+                    @row={{row}}
+                    @canEdit={{this.canEdit}}
+                    @onAdd={{this.add}}
+                    @onRenew={{this.renew}}
+                    @onCorrect={{this.correct}}
+                    @onRemove={{this.confirmRemove}}
+                    @onView={{this.view}}
+                    @onToggleHistory={{this.toggleHistory}}
+                />
+            {{else}}
+                <p class="vehicle-papers-empty">
+                    {{if (or this.configured this.slotRows.length) (t "vehicle-papers.panel.no-other") (t "vehicle-documents.empty")}}
+                </p>
             {{/each}}
-        </div>
-    {{else if (not this.editing)}}
-        <div class="flex flex-col items-center justify-center py-10 text-gray-400 dark:text-gray-600">
-            <FaIcon @icon="folder-open" @size="2x" class="mb-3" />
-            <p class="text-sm font-semibold text-gray-600 dark:text-gray-300">{{t "vehicle-documents.empty"}}</p>
-            <p class="text-xs">{{t "vehicle-documents.empty-description"}}</p>
-        </div>
+        </section>
+
+        {{#if this.looseHistory.length}}
+            <section class="vehicle-papers-panel" aria-label={{t "vehicle-papers.panel.earlier-title"}}>
+                <VehiclePapers::EarlierPapers
+                    @items={{this.looseHistory}}
+                    @isOpen={{this.looseHistoryOpen}}
+                    @onToggle={{fn this.toggleHistory "__loose"}}
+                    @onView={{this.view}}
+                    @showName={{true}}
+                />
+            </section>
+        {{/if}}
     {{/if}}
 </div>
