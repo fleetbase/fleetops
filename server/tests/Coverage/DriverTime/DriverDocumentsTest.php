@@ -95,7 +95,7 @@ test('a document is sent as a photo or a PDF, replaces the earlier copy, and is 
 
     $refusals = [
         ['Passport', covDriverTime_png(), null, 'That is not a document your organization asks for.'],
-        ['Insurance', covDriverTime_png(), 'text/plain', 'Send a photo or a PDF.'],
+        ['Insurance', base64_encode('Just some words, not a photo.'), 'text/plain', 'Send a photo or a PDF.'],
         ['Insurance', '!!!', 'image/jpeg', 'The file did not arrive in one piece. Try again.'],
         ['Insurance', base64_encode(str_repeat('x', DriverDocuments::MAX_BYTES + 1)), 'image/jpeg', 'That file is too large. Keep it under 12 MB.'],
     ];
@@ -109,6 +109,21 @@ test('a document is sent as a photo or a PDF, replaces the earlier copy, and is 
         ->and($documents[0]['file']['url'])->toStartWith('https://files.test/storage/uploads/driver-documents/driver_one/driving-licence-')
         ->and($documents[0]['file']['content_type'])->toBe('application/pdf')
         ->and(DriverDocuments::summary($driver, $documents)['state'])->toBe('needed');
+});
+
+test('a photo is taken whatever the phone calls it: iOS\'s image/jpg, or no type at all', function () {
+    $driver = covDriverTime_documentsWorld();
+
+    // iOS's photo picker reports a JPEG as image/jpg.
+    $aliased = DriverDocuments::submit($driver, 'Driving licence', covDriverTime_png(), 'image/jpg');
+    // With no type, or a generic one, the file itself says what it is.
+    $sniffed = DriverDocuments::submit($driver, 'Insurance', covDriverTime_png(), 'application/octet-stream');
+
+    expect($aliased->content_type)->toBe('image/jpeg')
+        ->and($aliased->original_filename)->toEndWith('.jpg')
+        ->and($sniffed->content_type)->toBe('image/png')
+        ->and(DriverDocuments::contentTypeOf('IMAGE/HEIF', ''))->toBe('image/heic')
+        ->and(DriverDocuments::contentTypeOf(null, base64_decode(covDriverTime_png())))->toBe('image/png');
 });
 
 test('a file the disk will not take is not stored', function () {
