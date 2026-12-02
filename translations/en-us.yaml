@@ -4861,6 +4861,7 @@ driver-pay-settings:
     weekday-7: Sunday
 routes-board:
     title: Routes
+    carried-over: Still running from {date}
     refresh: Refresh
     date: Day
     previous-day: Previous day

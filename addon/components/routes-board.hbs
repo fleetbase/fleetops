@@ -57,6 +57,9 @@
                                 <span>{{or row.vehicle.name row.vehicle.plate_number}}</span>
                             {{/if}}
                             <span>{{t "routes-board.done-of" done=row.done total=row.total}}</span>
+                            {{#if row.carried_over}}
+                                <span class="text-yellow-700 dark:text-yellow-400">{{t "routes-board.carried-over" date=(format-date-fns row.scheduled_date "d MMM")}}</span>
+                            {{/if}}
                             {{#if row.finish_at}}
                                 <span>{{t "routes-board.finish" time=(format-date-fns row.finish_at "HH:mm")}}</span>
                             {{/if}}

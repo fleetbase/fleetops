@@ -77,8 +77,19 @@ class ManifestDispatchController extends Controller
     public function day(Request $request): JsonResponse
     {
         $date = $this->dateFrom($request->input('date'));
+        /*
+         * The day's routes, and any route still being driven from an earlier day. A driver who
+         * started yesterday's route (or one dated in UTC, a day behind them) is on it today in the
+         * app, so dispatch sees it today too, marked as carried over. Not for days to come.
+         */
+        $carryOver = $date >= now()->subDay()->toDateString() && $date <= now()->addDay()->toDateString();
         $manifests = Manifest::where('company_uuid', session('company'))
-            ->whereDate('scheduled_date', $date)
+            ->where(function ($query) use ($date, $carryOver) {
+                $query->whereDate('scheduled_date', $date);
+                if ($carryOver) {
+                    $query->orWhere(fn ($q) => $q->whereDate('scheduled_date', '<', $date)->whereIn('status', ['active', 'in_progress']));
+                }
+            })
             ->whereNotIn('status', ['cancelled', 'canceled'])
             ->with(['driver', 'vehicle', 'stops' => fn ($q) => $q->orderBy('sequence')->with('place')])
             ->orderBy('created_at')
@@ -88,8 +99,9 @@ class ManifestDispatchController extends Controller
         $geometry = $request->input('geometry', '1') !== '0';
         $routes   = app(ManifestRouteService::class);
 
-        $rows = $manifests->map(function (Manifest $manifest) use ($pending, $geometry, $routes) {
+        $rows = $manifests->map(function (Manifest $manifest) use ($pending, $geometry, $routes, $date) {
             $row = $this->summary($manifest, $pending[$manifest->uuid] ?? 0);
+            $row['carried_over'] = $manifest->scheduled_date && $manifest->scheduled_date->toDateString() < $date;
             $row['stops'] = $manifest->stops->map(fn (ManifestStop $stop) => [
                 'id'       => $stop->public_id,
                 'sequence' => (int) $stop->sequence,
