@@ -185,7 +185,9 @@ export default class DriverPayDetailsComponent extends Component {
             tips: formatMoney(week.tips ?? 0, this.currency),
             tipped: this.intl.t('driver-pay.jobs-count', { count: tipped }),
             target: target ? `${target.done ?? 0} / ${target.goal ?? 0}` : '—',
-            targetNote: target ? this.intl.t('driver-pay.target-note', { amount: formatMoney(target.bonus ?? 0, this.currency), goal: target.goal ?? 0 }) : this.intl.t('driver-pay.no-target'),
+            targetNote: target
+                ? this.intl.t('driver-pay.target-note', { amount: formatMoney(target.bonus ?? 0, this.currency), goal: target.goal ?? 0 })
+                : this.intl.t('driver-pay.no-target'),
         };
     }
 
@@ -336,7 +338,9 @@ export default class DriverPayDetailsComponent extends Component {
         const quote = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`;
         const rows = [[this.intl.t('driver-pay.col-finished'), this.intl.t('driver-pay.col-order'), this.intl.t('driver-pay.col-worked-out'), this.intl.t('driver-pay.col-pay')]];
         for (const row of this.jobs) {
-            const detail = [row.failed ? this.intl.t('driver-pay.couldnt-deliver') : null, ...row.lines.map((line) => `${line.label} ${line.amountText}`), row.adjusted].filter(Boolean).join('; ');
+            const detail = [row.failed ? this.intl.t('driver-pay.couldnt-deliver') : null, ...row.lines.map((line) => `${line.label} ${line.amountText}`), row.adjusted]
+                .filter(Boolean)
+                .join('; ');
             rows.push([row.job.finished_at ?? '', row.tracking, detail, row.total]);
         }
         const csv = rows.map((cells) => cells.map(quote).join(',')).join('\n');

@@ -101,7 +101,7 @@
                 <h4>{{t "delivery-attempts-report.what-happened"}}</h4>
                 <div class="delivery-attempts-report__stack" role="img" aria-label={{this.outcomeAriaLabel}}>
                     {{#each this.byOutcome as |outcomeRow|}}
-                        <i style={{outcomeRow.style}}></i>
+                        <span style={{outcomeRow.style}}></span>
                     {{/each}}
                 </div>
                 <div class="delivery-attempts-report__legend">

@@ -58,7 +58,7 @@
                         </thead>
                         <tbody>
                             {{#each this.rows as |row|}}
-                                <tr class="driver-pay-table__row {{if row.isSelected 'is-selected'}}" role="button" tabindex="0" {{on "click" (fn this.select row.plan)}}>
+                                <tr class="driver-pay-table__row {{if row.isSelected 'is-selected'}}" tabindex="0" {{on "click" (fn this.select row.plan)}}>
                                     <td>
                                         <span class="inline-flex items-center gap-2">
                                             <b>{{row.plan.name}}</b>

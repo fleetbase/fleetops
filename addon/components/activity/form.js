@@ -143,7 +143,11 @@ export default class ActivityFormComponent extends Component {
     get workOrderAnswers() {
         const stored = this.args.resource?.get?.('work_order_answers');
         const chosen = Array.isArray(stored) ? stored : ['carry_on', 'stop', 'fixed_on_site'];
-        return ['carry_on', 'stop', 'fixed_on_site'].map((value) => ({ value, selected: chosen.includes(value), label: this.intl.t(`order-config-manager.step.work-order-answer-${value}`) }));
+        return ['carry_on', 'stop', 'fixed_on_site'].map((value) => ({
+            value,
+            selected: chosen.includes(value),
+            label: this.intl.t(`order-config-manager.step.work-order-answer-${value}`),
+        }));
     }
 
     @task *loadWorkOrderAssignee() {

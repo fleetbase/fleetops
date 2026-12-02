@@ -41,7 +41,9 @@ export default class ActivityEventSelectorComponent extends Component {
             },
             'order.delivery_attempt_failed': {
                 name: 'order.delivery_attempt_failed',
-                description: this.intl?.t?.('activity.form.event-selector.events.order.delivery_attempt_failed') ?? 'Triggers when a driver could not deliver an order and recorded a failed delivery attempt.',
+                description:
+                    this.intl?.t?.('activity.form.event-selector.events.order.delivery_attempt_failed') ??
+                    'Triggers when a driver could not deliver an order and recorded a failed delivery attempt.',
             },
             'order.returning': {
                 name: 'order.returning',

@@ -197,7 +197,9 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
             this.createHubItem('Dashboard', 'chart-line', 'analytics.index', 'fleet-ops view analytics', 'fleet-ops see analytics', ['dashboard', 'fleetops dashboard', 'metrics']),
             this.createItem('menu.reports', 'file-import', 'analytics.reports', 'iam list report', 'iam see report'),
             {
-                ...this.createItem('menu.delivery-attempts', 'house-circle-exclamation', 'analytics.delivery-attempts', 'fleet-ops view analytics', 'fleet-ops see analytics', ['failed deliveries']),
+                ...this.createItem('menu.delivery-attempts', 'house-circle-exclamation', 'analytics.delivery-attempts', 'fleet-ops view analytics', 'fleet-ops see analytics', [
+                    'failed deliveries',
+                ]),
                 badge: this.intl.t('delivery-attempts-report.new'),
             },
         ]);
@@ -208,7 +210,11 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
             this.createHubItem('Settings Hub', 'sliders', 'settings.index', null, null, ['settings hub', 'configuration dashboard', 'setup focus']),
             this.createItem('menu.navigator-app', 'location-arrow', 'settings.navigator-app', 'fleet-ops view navigator-settings', 'fleet-ops see navigator-settings'),
             {
-                ...this.createItem('driver-pay.menu', 'money-bill-wave', 'settings.driver-pay', 'fleet-ops view navigator-settings', 'fleet-ops see navigator-settings', ['driver pay', 'pay plans', 'earnings']),
+                ...this.createItem('driver-pay.menu', 'money-bill-wave', 'settings.driver-pay', 'fleet-ops view navigator-settings', 'fleet-ops see navigator-settings', [
+                    'driver pay',
+                    'pay plans',
+                    'earnings',
+                ]),
                 badge: this.intl.t('driver-pay.new'),
             },
             this.createItem('menu.customer-apps', 'mobile-screen-button', 'settings.customer-apps', 'fleet-ops view customer-app-settings', 'fleet-ops see customer-app-settings'),

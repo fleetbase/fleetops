@@ -57,7 +57,10 @@ export default class OrderDetailsDeliveryAttemptsComponent extends Component {
                 overriddenLabel: attempt.overridden ? this.outcomes[attempt.overridden.from] : null,
                 instructionLabel: attempt.instruction ? this.outcomes[attempt.instruction.outcome] : null,
                 callCount: (attempt.calls ?? []).length,
-                calls: (attempt.calls ?? []).map((call) => ({ ...call, length: call.duration_s != null ? `${Math.floor(call.duration_s / 60)}:${String(call.duration_s % 60).padStart(2, '0')}` : null })),
+                calls: (attempt.calls ?? []).map((call) => ({
+                    ...call,
+                    length: call.duration_s != null ? `${Math.floor(call.duration_s / 60)}:${String(call.duration_s % 60).padStart(2, '0')}` : null,
+                })),
                 choices: (attempt.allowed ?? []).map((key) => ({ key, label: this.outcomes[key] ?? key })),
                 isAnswering: this.answering === attempt.id,
             };

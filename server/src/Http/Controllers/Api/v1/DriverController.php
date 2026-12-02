@@ -625,7 +625,9 @@ class DriverController extends Controller
             }
             $device->forceFill(array_intersect_key($details, array_flip(\Illuminate\Support\Facades\Schema::getColumnListing($device->getTable()))))->save();
         } catch (\Throwable $e) {
-            report($e);
+            if (function_exists('report')) {
+                report($e);
+            }
         }
 
         return $this->jsonResponse([

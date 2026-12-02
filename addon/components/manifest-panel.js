@@ -257,7 +257,11 @@ export default class ManifestPanelComponent extends Component {
 
     @task({ enqueue: true }) *save(ids, extra = {}) {
         try {
-            const plan = yield this.fetch.post(`fleet-ops/manifests/${this.args.manifestId}/sequence`, { stop_ids: ids, revision: this.revision, source: 'manual', ...extra }, { rawError: true });
+            const plan = yield this.fetch.post(
+                `fleet-ops/manifests/${this.args.manifestId}/sequence`,
+                { stop_ids: ids, revision: this.revision, source: 'manual', ...extra },
+                { rawError: true }
+            );
             this.changed(plan);
             this.notifications.success(this.intl.t('manifest-panel.saved'));
         } catch (error) {

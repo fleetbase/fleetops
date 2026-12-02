@@ -14,7 +14,34 @@ export default class NavigatorAppDisplaySettingsComponent extends Component {
     @service store;
     @service currentUser;
 
-    @tracked settings = { showServiceRateToDrivers: true, allowDriverDispatch: false, allowDriverCloseIssues: false, allowDriverReopenIssues: true, autoSendTrackingLink: false, driverShifts: true, driverBreaks: true, hoursOfServiceRules: 'eu', failedDeliveryDispatchDecides: false, failedDeliveryDecideMinutes: 5, failedDeliveryCallFirst: false, failedDeliveryAllowNeighbour: true, failedDeliveryAllowSafePlace: true, allowDriverOptimise: true, allowDriverReorder: true, driverRouteChangesNeedApproval: false, allowDriverAddStops: true, allowDriverAddOrderWaypoints: false, driverOrderWaypointsNeedApproval: true, allowDriverCreateOrders: false, driverCreateOrderTypes: [], driverCreateOrderPickupFrom: 'driver', driverCreateOrderAllowCod: true, driverCreateOrderCodLimit: 50000, driverCreateOrderSendTrackingLink: true, driverCreatedOrdersNeedReview: false };
+    @tracked settings = {
+        showServiceRateToDrivers: true,
+        allowDriverDispatch: false,
+        allowDriverCloseIssues: false,
+        allowDriverReopenIssues: true,
+        autoSendTrackingLink: false,
+        driverShifts: true,
+        driverBreaks: true,
+        hoursOfServiceRules: 'eu',
+        failedDeliveryDispatchDecides: false,
+        failedDeliveryDecideMinutes: 5,
+        failedDeliveryCallFirst: false,
+        failedDeliveryAllowNeighbour: true,
+        failedDeliveryAllowSafePlace: true,
+        allowDriverOptimise: true,
+        allowDriverReorder: true,
+        driverRouteChangesNeedApproval: false,
+        allowDriverAddStops: true,
+        allowDriverAddOrderWaypoints: false,
+        driverOrderWaypointsNeedApproval: true,
+        allowDriverCreateOrders: false,
+        driverCreateOrderTypes: [],
+        driverCreateOrderPickupFrom: 'driver',
+        driverCreateOrderAllowCod: true,
+        driverCreateOrderCodLimit: 50000,
+        driverCreateOrderSendTrackingLink: true,
+        driverCreatedOrdersNeedReview: false,
+    };
     @tracked orderConfigs = [];
     @tracked currency = 'USD';
     @tracked loaded = false;

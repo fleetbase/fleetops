@@ -64,7 +64,11 @@ export default class NavigatorAppVersionOverrideComponent extends Component {
     }
 
     get noteRows() {
-        return this.notes.map((value, index) => ({ index, value, placeholder: this.instance.release_notes[index] || this.intl.t(`navigator-app-version-override.release-notes-example-${index + 1}`) }));
+        return this.notes.map((value, index) => ({
+            index,
+            value,
+            placeholder: this.instance.release_notes[index] || this.intl.t(`navigator-app-version-override.release-notes-example-${index + 1}`),
+        }));
     }
 
     /** The instance's own release notes, shown as what drivers get while these are empty. */

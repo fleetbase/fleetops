@@ -72,7 +72,7 @@
                                                     @wrapperClass="w-32"
                                                 />
                                             {{else}}
-                                                {{#each (array this.overrideDraft.path) as |fieldPath|}}
+                                                {{#each (array this.overrideDraft.path)}}
                                                     <DriverPayMoney @currency={{this.currency}} @value={{this.overrideDraft.value}} @onChange={{this.setOverrideMoney}} @placeholder="0.00" @label={{t "driver-pay.override-value"}}/>
                                                 {{/each}}
                                             {{/if}}
@@ -149,7 +149,7 @@
                         </thead>
                         <tbody>
                             {{#each this.jobs as |row|}}
-                                <tr class="driver-pay-table__row {{if row.isOpen 'is-open'}}" role="button" tabindex="0" {{on "click" (fn this.toggleJob row.id)}}>
+                                <tr class="driver-pay-table__row {{if row.isOpen 'is-open'}}" tabindex="0" {{on "click" (fn this.toggleJob row.id)}}>
                                     <td class="whitespace-nowrap">{{row.finished}}</td>
                                     <td class="font-mono text-xs">{{row.tracking}}</td>
                                     <td>

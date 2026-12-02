@@ -77,9 +77,7 @@ export default class DriverPayPreviewComponent extends Component {
     get noFeeText() {
         const min = Number(this.args.rule?.limits?.min) || 0;
         const zero = formatMoney(0, this.currency);
-        return min > 0
-            ? this.intl.t('driver-pay.preview-no-fee', { zero, min: formatMoney(min, this.currency) })
-            : this.intl.t('driver-pay.preview-no-fee-no-min', { zero });
+        return min > 0 ? this.intl.t('driver-pay.preview-no-fee', { zero, min: formatMoney(min, this.currency) }) : this.intl.t('driver-pay.preview-no-fee-no-min', { zero });
     }
 
     get otherCurrency() {

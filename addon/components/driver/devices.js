@@ -35,10 +35,16 @@ export default class DriverDevicesComponent extends Component {
             return {
                 ...device,
                 heading: device.name || what || (device.platform === 'ios' ? 'iPhone' : device.platform === 'android' ? 'Android phone' : this.intl.t('driver-devices.unknown-device')),
-                detail: [device.name ? what : null, device.os_version, device.app_version ? this.intl.t('driver-devices.app-version', { version: [device.app_version, device.app_build].filter(Boolean).join(' · ') }) : null]
+                detail: [
+                    device.name ? what : null,
+                    device.os_version,
+                    device.app_version ? this.intl.t('driver-devices.app-version', { version: [device.app_version, device.app_build].filter(Boolean).join(' · ') }) : null,
+                ]
                     .filter(Boolean)
                     .join(' · '),
-                statusLabel: this.intl.t(device.status === 'invalid' ? 'driver-devices.status-invalid' : device.signed_in ? 'driver-devices.status-signed-in' : 'driver-devices.status-signed-out'),
+                statusLabel: this.intl.t(
+                    device.status === 'invalid' ? 'driver-devices.status-invalid' : device.signed_in ? 'driver-devices.status-signed-in' : 'driver-devices.status-signed-out'
+                ),
                 statusColor: device.status === 'invalid' ? 'danger' : device.signed_in ? 'success' : 'info',
                 isDevelopment: ['development', 'sandbox', 'debug'].includes(device.environment),
                 isTarget: this.composing && this.target === device.id,
@@ -81,10 +87,7 @@ export default class DriverDevicesComponent extends Component {
 
     @task *send() {
         try {
-            const result = yield this.fetch.post(
-                `drivers/${this.driverId}/send-notification`,
-                { title: this.title, message: this.message, device: this.target }
-            );
+            const result = yield this.fetch.post(`drivers/${this.driverId}/send-notification`, { title: this.title, message: this.message, device: this.target });
             this.devices = result.devices ?? this.devices;
             if (result.failures?.length) {
                 this.notifications.warning(this.intl.t('driver-devices.sent-partly', { reason: result.failures.join(', ') }));
