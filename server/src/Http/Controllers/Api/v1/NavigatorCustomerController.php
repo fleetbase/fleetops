@@ -3,10 +3,12 @@
 namespace Fleetbase\FleetOps\Http\Controllers\Api\v1;
 
 use Fleetbase\FleetOps\Models\Contact;
+use Fleetbase\FleetOps\Models\Vendor;
 use Fleetbase\FleetOps\Support\DriverOrders;
 use Fleetbase\FleetOps\Support\DriverToken;
 use Fleetbase\Http\Controllers\Controller;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -15,10 +17,13 @@ use Illuminate\Support\Facades\DB;
  * order of their own (allowDriverCreateOrders), for the order or for one of its waypoints.
  *
  * The organisation's contacts search (`GET contacts`) is closed to drivers. This one answers
- * only what the driver needs to pick a customer: an id, a name, a phone and an email, and
- * only of the organisation's contacts of type `customer`.
+ * only what the driver needs to pick a customer: an id, a name, a phone, an email and its
+ * kind (`contact`, with the contact's own `type`, or `vendor`), of the organisation's
+ * contacts of any type (not a driver's own record) and its vendors: an order's or a
+ * waypoint's customer may be either.
  *
- *   - With a query (2 to 120 characters): customers whose name, phone or email contains it.
+ *   - With a query (2 to 120 characters): contacts and vendors whose name, phone or email
+ *     contains it, by name.
  *   - With a shorter one, or none: the driver's own recent customers, those of the orders
  *     they created or were given (and of those orders' waypoints), most recent first. An
  *     API key has no "own" customers and gets none.
@@ -51,32 +56,35 @@ class NavigatorCustomerController extends Controller
         $query = mb_substr(trim((string) $request->input('query', '')), 0, 120);
         $limit = max(1, min(static::MAX_LIMIT, (int) $request->input('limit', static::LIMIT)));
 
-        $contacts = mb_strlen($query) >= 2
+        $customers = mb_strlen($query) >= 2
             ? $this->matching($companyUuid, $query, $limit)
             : ($driver ? $this->recentOf($driver, $limit) : collect());
 
-        return response()->json(['data' => $contacts->map(fn (Contact $contact) => static::row($contact))->values()]);
+        return response()->json(['data' => $customers->map(fn (Model $customer) => static::row($customer))->values()]);
     }
 
-    /** The organisation's customers whose name, phone or email contains the query. */
+    /** The organisation's contacts and vendors whose name, phone or email contains the query, by name. */
     protected function matching(string $companyUuid, string $query, int $limit)
     {
-        $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_strtolower($query)) . '%';
+        $like    = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_strtolower($query)) . '%';
+        $matches = fn (string $table) => function (Builder $q) use ($table, $like) {
+            $q->whereRaw("LOWER({$table}.name) LIKE ?", [$like])
+                ->orWhereRaw("LOWER({$table}.phone) LIKE ?", [$like])
+                ->orWhereRaw("LOWER({$table}.email) LIKE ?", [$like]);
+        };
 
-        return static::customers($companyUuid)
-            ->where(function (Builder $q) use ($like) {
-                $q->whereRaw('LOWER(contacts.name) LIKE ?', [$like])
-                    ->orWhereRaw('LOWER(contacts.phone) LIKE ?', [$like])
-                    ->orWhereRaw('LOWER(contacts.email) LIKE ?', [$like]);
-            })
-            ->orderBy('contacts.name')
-            ->limit($limit)
-            ->get();
+        $contacts = static::contacts($companyUuid)->where($matches('contacts'))->orderBy('contacts.name')->limit($limit)->get();
+        $vendors  = static::vendors($companyUuid)->where($matches('vendors'))->orderBy('vendors.name')->limit($limit)->get();
+
+        return $contacts->concat($vendors)
+            ->sortBy(fn (Model $customer) => mb_strtolower((string) $customer->name))
+            ->take($limit)
+            ->values();
     }
 
     /**
-     * The customers of the driver's latest orders (created by them in the app, or assigned to
-     * them) and of those orders' waypoints, most recent first.
+     * The customers (contacts or vendors) of the driver's latest orders (created by them in
+     * the app, or assigned to them) and of those orders' waypoints, most recent first.
      */
     protected function recentOf($driver, int $limit)
     {
@@ -95,48 +103,79 @@ class NavigatorCustomerController extends Controller
             ->whereIn('payload_uuid', $orders->pluck('payload_uuid')->filter()->unique()->values())
             ->whereNull('deleted_at')
             ->whereNotNull('customer_uuid')
-            ->where('customer_type', 'like', '%Contact%')
+            ->where(fn ($q) => $q->where('customer_type', 'like', '%Contact%')->orWhere('customer_type', 'like', '%Vendor%'))
             ->orderBy('order')
-            ->get(['payload_uuid', 'customer_uuid'])
+            ->get(['payload_uuid', 'customer_uuid', 'customer_type'])
             ->groupBy('payload_uuid');
 
-        $uuids = [];
-        foreach ($orders as $order) {
-            if ($order->customer_uuid && str_contains((string) $order->customer_type, 'Contact')) {
-                $uuids[$order->customer_uuid] = true;
+        // uuid => 'contact' | 'vendor', in the order first seen.
+        $seen = [];
+        $note = function ($uuid, $type) use (&$seen) {
+            $kind = static::kindOf($type);
+            if ($uuid && $kind && !isset($seen[$uuid])) {
+                $seen[$uuid] = $kind;
             }
+        };
+        foreach ($orders as $order) {
+            $note($order->customer_uuid, $order->customer_type);
             foreach ($byPayload->get($order->payload_uuid, []) as $waypoint) {
-                $uuids[$waypoint->customer_uuid] = true;
+                $note($waypoint->customer_uuid, $waypoint->customer_type);
             }
         }
-        $uuids = array_keys($uuids);
-        if (!$uuids) {
+        if (!$seen) {
             return collect();
         }
 
-        $found = static::customers($driver->company_uuid)->whereIn('contacts.uuid', $uuids)->get()->keyBy('uuid');
+        $kinds    = collect($seen);
+        $contacts = static::contacts($driver->company_uuid)->whereIn('contacts.uuid', $kinds->filter(fn ($k) => $k === 'contact')->keys()->all())->get()->keyBy('uuid');
+        $vendors  = static::vendors($driver->company_uuid)->whereIn('vendors.uuid', $kinds->filter(fn ($k) => $k === 'vendor')->keys()->all())->get()->keyBy('uuid');
 
-        return collect($uuids)->map(fn ($uuid) => $found->get($uuid))->filter()->take($limit)->values();
+        return $kinds->map(fn ($kind, $uuid) => $kind === 'vendor' ? $vendors->get($uuid) : $contacts->get($uuid))
+            ->filter()
+            ->take($limit)
+            ->values();
     }
 
-    /** The organisation's contacts of type `customer`, not deleted. */
-    protected static function customers(string $companyUuid): Builder
+    /** 'contact' or 'vendor' from a stored customer_type (any spelling of the class), else null. */
+    protected static function kindOf(?string $type): ?string
     {
-        return Contact::query()
-            ->where('contacts.company_uuid', $companyUuid)
-            ->where('contacts.type', 'customer')
-            ->whereNull('contacts.deleted_at')
-            ->select(['contacts.uuid', 'contacts.public_id', 'contacts.name', 'contacts.phone', 'contacts.email']);
+        $type = strtolower((string) $type);
+
+        return match (true) {
+            str_contains($type, 'contact') => 'contact',
+            str_contains($type, 'vendor')  => 'vendor',
+            default                        => null,
+        };
+    }
+
+    /** The organisation's contacts a driver may pick (any type, not a driver's own record). */
+    protected static function contacts(string $companyUuid): Builder
+    {
+        return DriverOrders::pickableContacts($companyUuid)
+            ->select(['contacts.uuid', 'contacts.public_id', 'contacts.name', 'contacts.phone', 'contacts.email', 'contacts.type']);
+    }
+
+    /** The organisation's vendors, not deleted. */
+    protected static function vendors(string $companyUuid): Builder
+    {
+        return DriverOrders::pickableVendors($companyUuid)
+            ->select(['vendors.uuid', 'vendors.public_id', 'vendors.name', 'vendors.phone', 'vendors.email']);
     }
 
     /** Only what a driver needs to pick a customer. */
-    protected static function row(Contact $contact): array
+    protected static function row(Model $customer): array
     {
-        return [
-            'id'    => $contact->public_id,
-            'name'  => $contact->name,
-            'phone' => $contact->phone ?: null,
-            'email' => $contact->email ?: null,
+        $row = [
+            'id'    => $customer->public_id,
+            'name'  => $customer->name,
+            'phone' => $customer->phone ?: null,
+            'email' => $customer->email ?: null,
+            'kind'  => $customer instanceof Vendor ? 'vendor' : 'contact',
         ];
+        if ($customer instanceof Contact) {
+            $row['type'] = $customer->type ?: null;
+        }
+
+        return $row;
     }
 }

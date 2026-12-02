@@ -15,8 +15,10 @@ use Fleetbase\FleetOps\Support\Manifests\ManifestStops;
 use Fleetbase\FleetOps\Support\Routing\MatrixProvider;
 use Fleetbase\LaravelMysqlSpatial\Types\Point;
 use Fleetbase\Models\Company;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -308,7 +310,7 @@ class DriverOrders
 
         // A customer given by name and phone (or email): the organisation's contact with that
         // name and number, else a new one. Kept as given for the duplicate check. A customer
-        // named by its id: one of the organisation's customers, else none.
+        // named by its id: one of the organisation's contacts or vendors, else none.
         $customer = $request->input('customer');
         if (is_string($customer) && $customer !== '') {
             if (static::ownCustomer($customer, $driver->company_uuid)) {
@@ -330,7 +332,7 @@ class DriverOrders
             }
         }
 
-        // A customer per waypoint, the same way: an id of the organisation's customers, or a
+        // A customer per waypoint, the same way: an id of the organisation's contacts or vendors, or a
         // name and phone (or email) found or made. Payload::setWaypoints reads `customer_id`
         // (and `customer_uuid`) without asking whose contact it is, so those are held to the
         // same rule: a `customer_id` sent as is counts as `customer`, a `customer_uuid` is dropped.
@@ -371,7 +373,7 @@ class DriverOrders
     }
 
     /**
-     * A waypoint's `customer` (a contact id, or `{name, phone, email}`) as the `customer_id` and
+     * A waypoint's `customer` (a contact or vendor id, or `{name, phone, email}`) as the `customer_id` and
      * `customer_type` Payload::setWaypoints reads; dropped when it is not one of the organisation's
      * customers and cannot be made.
      */
@@ -388,20 +390,46 @@ class DriverOrders
         }
         if ($contact) {
             $waypoint['customer_id']   = $contact->public_id;
-            $waypoint['customer_type'] = 'fleetops:contact';
+            $waypoint['customer_type'] = $contact instanceof \Fleetbase\FleetOps\Models\Vendor ? 'fleetops:vendor' : 'fleetops:contact';
         }
 
         return $waypoint;
     }
 
-    /** The organisation's customer with this public id, not deleted; null otherwise. */
-    protected static function ownCustomer(string $publicId, string $companyUuid): ?\Fleetbase\FleetOps\Models\Contact
+    /**
+     * The organisation's contact (of any type, not a driver's own record) or vendor with this
+     * public id, not deleted; null otherwise. A vendor's public id need not start with `vendor_`.
+     */
+    protected static function ownCustomer(string $publicId, string $companyUuid): \Fleetbase\FleetOps\Models\Contact|\Fleetbase\FleetOps\Models\Vendor|null
     {
-        return \Fleetbase\FleetOps\Models\Contact::where('public_id', $publicId)
-            ->where('company_uuid', $companyUuid)
-            ->where('type', 'customer')
-            ->whereNull('deleted_at')
-            ->first();
+        return static::pickableContacts($companyUuid)->where('contacts.public_id', $publicId)->first()
+            ?? static::pickableVendors($companyUuid)->where('vendors.public_id', $publicId)->first();
+    }
+
+    /**
+     * The organisation's contacts a driver may name as a customer: any type, not deleted, and
+     * not the record of one of the organisation's drivers (a contact on a driver's user).
+     */
+    public static function pickableContacts(string $companyUuid): Builder
+    {
+        return \Fleetbase\FleetOps\Models\Contact::query()
+            ->where('contacts.company_uuid', $companyUuid)
+            ->whereNull('contacts.deleted_at')
+            ->where(fn ($q) => $q->whereNull('contacts.user_uuid')->orWhereNotExists(
+                fn ($d) => $d->select(DB::raw(1))
+                    ->from('drivers')
+                    ->whereColumn('drivers.user_uuid', 'contacts.user_uuid')
+                    ->whereColumn('drivers.company_uuid', 'contacts.company_uuid')
+                    ->whereNull('drivers.deleted_at')
+            ));
+    }
+
+    /** The organisation's vendors, not deleted. */
+    public static function pickableVendors(string $companyUuid): Builder
+    {
+        return \Fleetbase\FleetOps\Models\Vendor::query()
+            ->where('vendors.company_uuid', $companyUuid)
+            ->whereNull('vendors.deleted_at');
     }
 
     /** The organisation's customer with this name and phone (or email), else a new one; null when it cannot be made. */
