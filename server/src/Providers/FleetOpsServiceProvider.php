@@ -86,6 +86,7 @@ class FleetOpsServiceProvider extends CoreServiceProvider
         \Fleetbase\FleetOps\Console\Commands\PruneTelematicsData::class,
         \Fleetbase\FleetOps\Console\Commands\WatchDriverHours::class,
         \Fleetbase\FleetOps\Console\Commands\RebuildOpenManifests::class,
+        \Fleetbase\FleetOps\Console\Commands\WatchVehiclePapers::class,
     ];
 
     /**
@@ -175,6 +176,8 @@ class FleetOpsServiceProvider extends CoreServiceProvider
             $schedule->command('fleetops:prune-telematics-data')->everyFifteenMinutes()->withoutOverlapping(14)->storeOutputInDb();
             // Drivers' hours warnings (break due, limit reached) and shift-starting reminders.
             $schedule->command('fleetops:watch-driver-hours')->everyFiveMinutes()->withoutOverlapping(10);
+            // Vehicle papers that end soon or have ended, told once; the summary on Mondays.
+            $schedule->command('fleetops:watch-vehicle-papers')->dailyAt('07:00')->withoutOverlapping(60)->storeOutputInDb();
         });
         $this->registerNotifications();
         $this->registerAiCapabilities();
@@ -281,6 +284,8 @@ class FleetOpsServiceProvider extends CoreServiceProvider
             \Fleetbase\FleetOps\Notifications\DriverHoursLimitReached::class,
             \Fleetbase\FleetOps\Notifications\DriverWaypointRequested::class,
             \Fleetbase\FleetOps\Notifications\DriverChangedRoute::class,
+            \Fleetbase\FleetOps\Notifications\VehiclePaperAlert::class,
+            \Fleetbase\FleetOps\Notifications\VehiclePapersSummary::class,
         ]);
 
         // Register Notifiables

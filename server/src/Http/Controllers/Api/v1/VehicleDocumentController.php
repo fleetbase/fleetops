@@ -9,7 +9,11 @@ use Fleetbase\Http\Controllers\Controller;
 /**
  * A vehicle's papers, read from the Navigator app.
  *
- *   GET /v1/vehicles/{id}/documents — each paper, with its number, issuer, end date and file
+ *   GET /v1/vehicles/{id}/documents — each paper, with its number, issuer, end date and file,
+ *   and the papers the vehicle needs that are not on file
+ *
+ * Only the papers the driver carries: office-only papers, replaced papers and
+ * renewals that have not started are left out.
  *
  * The organization keeps the papers (the vehicle's Papers tab in the console);
  * nothing is written here. A driver signed in with their own token reads only
@@ -27,8 +31,6 @@ class VehicleDocumentController extends Controller
             return response()->apiError('Vehicle resource not found.', 404);
         }
 
-        $documents = VehicleDocuments::forVehicle($vehicle);
-
-        return response()->json(['documents' => $documents, 'summary' => VehicleDocuments::summary($documents)]);
+        return response()->json(VehicleDocuments::forDriver($vehicle));
     }
 }

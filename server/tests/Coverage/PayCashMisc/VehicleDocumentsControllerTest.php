@@ -55,7 +55,7 @@ test('a vehicle\'s papers come soonest to end first, with a count of those runni
         ['file_insurance', 'expiring', 18],
         ['file_registration', 'valid', 181],
     ])
-        ->and($body['summary'])->toBe(['total' => 2, 'expired' => 0, 'expiring' => 1, 'next' => ['id' => 'file_insurance', 'title' => 'Insurance certificate', 'type' => 'insurance', 'expires_at' => '2026-12-20', 'status' => 'expiring']])
+        ->and($body['summary'])->toBe(['total' => 2, 'expired' => 0, 'expiring' => 1, 'missing' => 0, 'next' => ['id' => 'file_insurance', 'title' => 'Insurance certificate', 'type' => 'insurance', 'expires_at' => '2026-12-20', 'status' => 'expiring']])
         ->and((new VehicleController())->documents('vehicle_x')->getStatusCode())->toBe(404);
 });
 

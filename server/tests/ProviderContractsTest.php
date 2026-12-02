@@ -148,6 +148,13 @@ class FleetOpsProviderContractsScheduledEventFake
         return $this;
     }
 
+    public function dailyAt(string $time): self
+    {
+        $this->methods[] = ['dailyAt', $time];
+
+        return $this;
+    }
+
     public function withoutOverlapping($expiresAt = 1440): self
     {
         $this->expiresAt = $expiresAt;
@@ -306,6 +313,7 @@ test('fleetops service provider executes package registration and boot wiring', 
                 'fleetops:drain-telematic-inbox',
                 'fleetops:prune-telematics-data',
                 'fleetops:watch-driver-hours',
+                'fleetops:watch-vehicle-papers',
             ])
             ->and($provider->schedule?->commands['fleetops:dispatch-orders']->methods)->toContain(['everyMinute'], ['withoutOverlapping'], ['storeOutputInDb'])
             ->and($provider->schedule?->commands['fleetops:update-estimations']->methods)->toContain(['everyTenMinutes'], ['withoutOverlapping'])
@@ -316,6 +324,9 @@ test('fleetops service provider executes package registration and boot wiring', 
             // Drivers' hours warnings and shift reminders, every five minutes.
             ->and($provider->schedule?->commands['fleetops:watch-driver-hours']->methods)->toContain(['everyFiveMinutes'], ['withoutOverlapping'])
             ->and($provider->schedule?->commands['fleetops:watch-driver-hours']->expiresAt)->toBe(10)
+            // Vehicle papers ending or ended, and the Monday summary, each morning.
+            ->and($provider->schedule?->commands['fleetops:watch-vehicle-papers']->methods)->toContain(['dailyAt', '07:00'], ['withoutOverlapping'], ['storeOutputInDb'])
+            ->and($provider->schedule?->commands['fleetops:watch-vehicle-papers']->expiresAt)->toBe(60)
             ->and($orchestrationRegistry->has('vroom'))->toBeTrue()
             ->and($orchestrationRegistry->has('greedy'))->toBeTrue()
             ->and($orchestrationRegistry->has('capacity'))->toBeTrue()
@@ -327,7 +338,9 @@ test('fleetops service provider executes package registration and boot wiring', 
                 OrderDispatchFailed::class,
                 LateDeparture::class,
                 RouteDeviation::class,
-                ProlongedStoppage::class
+                ProlongedStoppage::class,
+                Fleetbase\FleetOps\Notifications\VehiclePaperAlert::class,
+                Fleetbase\FleetOps\Notifications\VehiclePapersSummary::class
             )
             ->and(NotificationRegistry::$notifiables)->toContain(
                 Fleetbase\FleetOps\Models\Contact::class,

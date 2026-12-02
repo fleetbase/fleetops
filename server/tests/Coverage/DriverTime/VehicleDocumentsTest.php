@@ -81,8 +81,10 @@ test('a vehicle\'s papers are listed soonest to end first, with where each stand
         'total'    => 5,
         'expired'  => 1,
         'expiring' => 1,
+        // Before the organisation saves its kinds no vehicle needs any, so nothing is missing.
+        'missing'  => 0,
         'next'     => ['id' => 'file_mot', 'title' => 'Roadworthiness certificate', 'type' => 'roadworthiness', 'expires_at' => '2026-05-01', 'status' => 'expired'],
-    ])->and(VehicleDocuments::summary([]))->toBe(['total' => 0, 'expired' => 0, 'expiring' => 0, 'next' => null]);
+    ])->and(VehicleDocuments::summary([]))->toBe(['total' => 0, 'expired' => 0, 'expiring' => 0, 'missing' => 0, 'next' => null]);
 });
 
 test('two papers ending the same day are ordered by title, and one with no end goes after one with an end', function () {

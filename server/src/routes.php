@@ -808,6 +808,17 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                 $router->post('import', $controller('import'));
                             }
                         );
+                        // Vehicle papers across the organisation: the fleet page, the sidebar count,
+                        // and the kinds of paper (also under fleet-ops/ below, beside the other settings).
+                        $router->group(
+                            ['prefix' => 'vehicle-documents'],
+                            function ($router) {
+                                $router->get('overview', 'VehiclePaperController@overview');
+                                $router->get('count', 'VehiclePaperController@count');
+                            }
+                        );
+                        $router->get('settings/vehicle-papers-settings', 'VehiclePaperController@getSettings');
+                        $router->post('settings/vehicle-papers-settings', 'VehiclePaperController@saveSettings');
                         $router->fleetbaseRoutes('trailers', function ($router, $controller) {
                             $router->get('statuses', $controller('statuses'));
                             $router->get('types', $controller('types'));
@@ -962,6 +973,13 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                         $router->get('profile-identity', 'FleetOpsLookupController@profileIdentity');
                                     }
                                 );
+                                $router->group(
+                                    ['prefix' => 'vehicle-documents'],
+                                    function ($router) {
+                                        $router->get('overview', 'VehiclePaperController@overview');
+                                        $router->get('count', 'VehiclePaperController@count');
+                                    }
+                                );
                                 // The depot's cash desk; the console page lives in Ledger (Payments › Cash desk).
                                 $router->group(
                                     ['prefix' => 'cash-handovers'],
@@ -1017,6 +1035,8 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                         $router->post('navigator-app-settings', 'SettingController@saveNavigatorAppSettings');
                                         $router->get('driver-pay-settings', 'CashHandoverController@getPaySettings');
                                         $router->post('driver-pay-settings', 'CashHandoverController@savePaySettings');
+                                        $router->get('vehicle-papers-settings', 'VehiclePaperController@getSettings');
+                                        $router->post('vehicle-papers-settings', 'VehiclePaperController@saveSettings');
                                         $router->get('driver-join-code', 'SettingController@getDriverJoinCode');
                                         $router->post('driver-join-code', 'SettingController@rotateDriverJoinCode');
                                         $router->get('notification-notifiables', 'SettingController@getNotifiables');

@@ -204,7 +204,10 @@ class VehicleController extends FleetOpsController
     }
 
     /**
-     * The vehicle's papers (insurance, registration, roadworthiness…), soonest to end first.
+     * The vehicle's papers: the current ones soonest to end first (`documents`), a
+     * slot per kind of paper the vehicle needs (`slots`), the papers that fill no
+     * slot (`other`), the papers renewals replaced (`history`), and the
+     * organisation's kinds. See VehicleDocuments::sheet().
      */
     public function documents(string $id): JsonResponse
     {
@@ -213,15 +216,14 @@ class VehicleController extends FleetOpsController
             return response()->error('Vehicle not found.', 404);
         }
 
-        $documents = VehicleDocuments::forVehicle($vehicle);
-
-        return response()->json(['documents' => $documents, 'summary' => VehicleDocuments::summary($documents)]);
+        return response()->json(VehicleDocuments::sheet($vehicle));
     }
 
     /**
      * Files a paper on the vehicle: `file` is a file already uploaded (its id),
-     * with what the paper says — document_type, title, number, issuer, holder,
-     * issued_at, expires_at, notes.
+     * with what the paper says — kind_id (or document_type from older clients),
+     * title, number, issuer, holder, issued_at, expires_at, notes — and, to renew
+     * a paper, `replaces`: the paper it renews, which is then kept as history.
      */
     public function storeDocument(Request $request, string $id): JsonResponse
     {
