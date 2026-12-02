@@ -98,12 +98,42 @@ class RoutingProviderPolicy
             'providers' => $providers,
             'defaults'  => [
                 'display_engine'      => $displayEngine,
-                // Optimization follows the routing engine unless set on its own
-                'optimization_engine' => (string) (data_get($settings, 'defaults.optimization_engine') ?: config('fleetops.routing.optimization_engine') ?: $displayEngine),
+                // VROOM when its extension is installed and switched on, otherwise the routing engine
+                'optimization_engine' => (string) (data_get($settings, 'defaults.optimization_engine') ?: config('fleetops.routing.optimization_engine') ?: static::fallbackOptimizationEngine($providers, $displayEngine)),
             ],
             'server_routing' => in_array($serverRouting, static::SERVER_ROUTING_MODES, true) ? $serverRouting : 'road',
             'exceptions'     => $exceptions,
         ];
+    }
+
+    /**
+     * The optimization engine organizations get when neither the admin panel nor
+     * ROUTING_OPTIMIZATION_ENGINE names one: VROOM (Fleetbase Hosted Routing by
+     * default) when the VROOM extension is installed and allowed, else the routing engine.
+     *
+     * @param array<string, bool> $providers
+     */
+    protected static function fallbackOptimizationEngine(array $providers, string $displayEngine): string
+    {
+        return ($providers['vroom'] ?? false) && static::vroomInstalled() ? 'vroom' : $displayEngine;
+    }
+
+    /**
+     * Whether the VROOM extension (fleetbase/vroom) is installed. Swappable in tests.
+     *
+     * @var (callable(): bool)|null
+     */
+    protected static $vroomInstalledResolver;
+
+    public static function resolveVroomInstalledUsing(?callable $resolver): void
+    {
+        static::$vroomInstalledResolver = $resolver;
+        Cache::forget(static::CACHE_KEY);
+    }
+
+    public static function vroomInstalled(): bool
+    {
+        return static::$vroomInstalledResolver ? (bool) (static::$vroomInstalledResolver)() : class_exists('Fleetbase\\Vroom\\Support\\Vroom');
     }
 
     /**
