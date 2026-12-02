@@ -233,6 +233,26 @@ class OrderChat
     }
 
     /**
+     * Mark the order's channel as about a finished order (`order_status`, `finished_at`),
+     * without closing it: the driver app files the chat under "Finished orders" until
+     * someone writes in it again. Nothing happens when the order never opened a chat.
+     */
+    public static function markFinished(Order $order): bool
+    {
+        $channel = static::find($order);
+        if (!$channel) {
+            return false;
+        }
+
+        $meta                 = (array) ($channel->meta ?? []);
+        $meta['order_status'] = $order->status;
+        $meta['finished_at']  = $meta['finished_at'] ?? now()->toISOString();
+        $channel->meta        = $meta;
+
+        return $channel->save();
+    }
+
+    /**
      * Stop new messages in the order's channel. Its history stays readable.
      */
     public static function close(Order $order): bool

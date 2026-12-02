@@ -117,6 +117,15 @@ class OrderObserver
                 }
             }
 
+            // A completed, failed or canceled order's chat moves under "Finished orders" in the driver app.
+            if (in_array($order->status, ['completed', 'failed', 'canceled'], true)) {
+                try {
+                    \Fleetbase\FleetOps\Support\OrderChat::markFinished($order);
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('Could not mark the order chat finished', ['order' => $order->public_id, 'error' => $e->getMessage()]);
+                }
+            }
+
             $this->runStatusTriggers($order);
         }
     }
