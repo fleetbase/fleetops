@@ -96,8 +96,16 @@ class DriverPay
         return $out;
     }
 
-    public static function visible(?string $companyUuid): bool
+    /**
+     * Whether drivers see their pay. With a driver: whether their pay plan shows
+     * pay (a "Salaried" plan doesn't). Without one: the earlier company-wide switch.
+     */
+    public static function visible(?string $companyUuid, ?Driver $driver = null): bool
     {
+        if ($driver) {
+            return DriverPayPlans::showsPay($driver);
+        }
+
         return (bool) static::settings($companyUuid)['showPayToDrivers'];
     }
 
@@ -149,10 +157,11 @@ class DriverPay
     /* -- Jobs. ------------------------------------------------------------------ */
 
     /**
-     * The driver's jobs finished (completed, or could not be delivered) in the
-     * window, with what each pays.
+     * The driver's orders finished (completed, or could not be delivered) in the
+     * window: uuid, public_id, payload_uuid, tracking_number_uuid, status, adhoc,
+     * distance, meta and finished_at (the last status its tracking number got, UTC).
      */
-    public static function jobs(Driver $driver, Carbon $from, Carbon $to, array $settings): Collection
+    public static function finishedOrders(Driver $driver, Carbon $from, Carbon $to, bool $withMeta = true): Collection
     {
         $fromUtc = $from->copy()->utc();
         $toUtc   = $to->copy()->utc();
@@ -164,7 +173,7 @@ class DriverPay
             ->where('updated_at', '>=', $fromUtc)
             ->whereNotNull('tracking_number_uuid')
             ->toBase()
-            ->get(['uuid', 'public_id', 'payload_uuid', 'tracking_number_uuid', 'status', 'adhoc', 'meta']);
+            ->get(array_merge(['uuid', 'public_id', 'payload_uuid', 'tracking_number_uuid', 'status', 'adhoc', 'distance'], $withMeta ? ['meta'] : []));
 
         if ($orders->isEmpty()) {
             return collect();
@@ -178,25 +187,36 @@ class DriverPay
             ->groupBy('tracking_number_uuid')
             ->pluck('finished_at', 'tracking_number_uuid');
 
-        $orders = $orders->map(function ($order) use ($finishedAt) {
+        return $orders->map(function ($order) use ($finishedAt) {
             $at                 = $finishedAt->get($order->tracking_number_uuid);
             $order->finished_at = $at ? Carbon::parse($at, 'UTC') : null;
 
             return $order;
         })->filter(fn ($order) => $order->finished_at && $order->finished_at >= $fromUtc && $order->finished_at < $toUtc)->values();
+    }
+
+    /**
+     * The driver's jobs finished (completed, or could not be delivered) in the
+     * window, with what each pays. A job finished since pay plans keeps the pay
+     * worked out when it finished (`meta.driver_pay.lines`, Support\DriverPayCalculator);
+     * one finished before is paid by the earlier one-rule settings and has no lines.
+     */
+    public static function jobs(Driver $driver, Carbon $from, Carbon $to, array $settings, bool $consoleLines = false): Collection
+    {
+        $orders = static::finishedOrders($driver, $from, $to);
 
         if ($orders->isEmpty()) {
             return collect();
         }
 
         $payloads  = Payload::query()->setEagerLoads([])->whereIn('uuid', $orders->pluck('payload_uuid')->filter()->unique())->toBase()
-            ->get(['uuid', 'cod_amount', 'cod_currency', 'cod_payment_method', 'payment_method', 'dropoff_uuid'])->keyBy('uuid');
+            ->get(['uuid', 'cod_amount', 'cod_currency', 'cod_payment_method', 'payment_method', 'pickup_uuid', 'dropoff_uuid'])->keyBy('uuid');
         $waypoints = Waypoint::query()->setEagerLoads([])->whereIn('payload_uuid', $orders->pluck('payload_uuid')->filter()->unique())->toBase()
             ->selectRaw('payload_uuid, COUNT(*) as n')->groupBy('payload_uuid')->pluck('n', 'payload_uuid');
         $places    = Place::query()->setEagerLoads([])->whereIn('uuid', $payloads->pluck('dropoff_uuid')->filter()->unique())->toBase()->get(['uuid', 'name', 'street1'])->keyBy('uuid');
         $tracking  = TrackingNumber::query()->setEagerLoads([])->whereIn('uuid', $orders->pluck('tracking_number_uuid'))->toBase()->pluck('tracking_number', 'uuid');
 
-        return $orders->map(function ($order) use ($settings, $payloads, $waypoints, $places, $tracking) {
+        return $orders->map(function ($order) use ($settings, $payloads, $waypoints, $places, $tracking, $consoleLines) {
             $meta     = is_string($order->meta) ? (json_decode($order->meta, true) ?: []) : (array) $order->meta;
             $set      = (array) data_get($meta, 'driver_pay', []);
             $payload  = $payloads->get($order->payload_uuid);
@@ -204,11 +224,26 @@ class DriverPay
             $failed   = $order->status === 'failed';
             $extraWps = max(0, (int) $waypoints->get($order->payload_uuid, 0));
 
-            $base    = $failed ? 0 : static::minor($set['base'] ?? null, $settings['basePerJob']);
-            $extra   = $failed ? 0 : static::minor($set['extra'] ?? null, $extraWps * $settings['perExtraWaypoint']);
-            $attempt = $failed ? static::minor($set['attempt'] ?? null, $settings['attemptPay']) : 0;
-            $tip     = static::minor($set['tip'] ?? data_get($meta, 'tip'), 0);
+            $stored   = DriverPayCalculator::stored($meta);
+
+            if ($stored) {
+                $amountOf = fn (string $key) => (int) collect($stored['lines'])->where('key', $key)->sum('amount');
+                $base     = $amountOf('base');
+                $extra    = $amountOf('per_waypoint');
+                $attempt  = $amountOf('attempt');
+                $tip      = (int) ($stored['tip'] ?? 0);
+                $pay      = (int) ($stored['pay'] ?? (($stored['total'] ?? 0) - $tip));
+                $wpLabel  = (string) data_get(collect($stored['lines'])->firstWhere('key', 'per_waypoint'), 'label', '');
+                $extraWps = $extra > 0 && preg_match('/^(\d+) extra waypoint/', $wpLabel, $mm) ? (int) $mm[1] : 0;
+            } else {
+                $base    = $failed ? 0 : static::minor($set['base'] ?? null, $settings['basePerJob']);
+                $extra   = $failed ? 0 : static::minor($set['extra'] ?? null, $extraWps * $settings['perExtraWaypoint']);
+                $attempt = $failed ? static::minor($set['attempt'] ?? null, $settings['attemptPay']) : 0;
+                $tip     = static::minor($set['tip'] ?? data_get($meta, 'tip'), 0);
+                $pay     = $base + $extra + $attempt;
+            }
             $hold    = filter_var($set['hold'] ?? false, FILTER_VALIDATE_BOOLEAN);
+            $adjusted = $stored['adjustment'] ?? null;
 
             $cash    = $payload && (int) $payload->cod_amount > 0 && in_array(strtolower((string) $payload->cod_payment_method), ['', 'cash', 'cod'], true);
             $method  = strtolower((string) (data_get($meta, 'payment.method') ?? $payload?->payment_method ?? ''));
@@ -220,13 +255,21 @@ class DriverPay
                 'finished_at'     => $order->finished_at->toISOString(),
                 'status'          => $hold ? 'on_hold' : ($failed ? 'not_delivered' : 'completed'),
                 'hold_reason'     => $hold ? ($set['hold_reason'] ?? null) : null,
-                'currency'        => $set['currency'] ?? $settings['currency'] ?? ($payload?->cod_currency ?: null),
-                'pay'             => $base + $extra + $attempt,
+                'currency'        => $stored['currency'] ?? $set['currency'] ?? $settings['currency'] ?? ($payload?->cod_currency ?: null),
+                'pay'             => $pay,
                 'parts'           => array_filter(['base' => $base, 'extra' => $extra, 'extra_waypoints' => $extra ? $extraWps : 0, 'attempt' => $attempt]),
                 'tip'             => $tip,
                 'payment'         => $cash ? 'cash' : (str_contains($method, 'card') ? 'card' : null),
                 'cash_amount'     => $cash ? (int) $payload->cod_amount : null,
                 'offer'           => (bool) $order->adhoc,
+                // How the pay was worked out, for jobs finished since pay plans (empty before).
+                'lines'           => $stored ? ($consoleLines ? DriverPayCalculator::consoleLines($stored['lines']) : DriverPayCalculator::appLines($stored['lines'])) : [],
+                'total'           => $pay + $tip,
+                'plan_name'       => $stored['plan_name'] ?? null,
+                'outcome'         => $failed ? 'attempt_failed' : 'completed',
+                'distance_m'      => $stored['distance_m'] ?? (is_numeric($order->distance) ? (int) round((float) $order->distance) : null),
+                'waypoints'       => $stored['waypoints'] ?? ($waypoints->get($order->payload_uuid, 0) + ($payload && $payload->dropoff_uuid ? 1 : 0) + ($payload && $payload->pickup_uuid ? 1 : 0)),
+                'adjusted'        => $adjusted ? ['amount' => (int) $adjusted['amount'], 'reason' => $adjusted['reason'] ?? null] + ($consoleLines ? ['by' => $adjusted['by'] ?? null] : []) : null,
             ];
         })->sortByDesc('finished_at')->values();
     }
@@ -243,8 +286,8 @@ class DriverPay
         $settings = static::settings($driver->company_uuid);
         $cash     = CashHandovers::totals(CashHandovers::heldOrders($driver));
 
-        if (!$settings['showPayToDrivers']) {
-            return ['visible' => false, 'cash_held' => $cash];
+        if (!DriverPayPlans::showsPay($driver)) {
+            return ['visible' => false, 'shows_pay' => false, 'target' => null, 'cash_held' => $cash];
         }
 
         $timezone   = static::timezoneOf($driver, $timezone);
@@ -293,6 +336,10 @@ class DriverPay
             'days'           => $days,
             'payout'         => $payout,
             'payout_failed'  => static::lastFailedPayout($driver),
+            // The driver's pay plan shows pay (always true here: a salaried plan returns early).
+            'shows_pay'      => true,
+            // Weekly target bonus progress this week, or null when the driver's plan has none.
+            'target'         => DriverPayCalculator::weeklyTarget($driver, null, $timezone),
         ];
     }
 
@@ -302,7 +349,7 @@ class DriverPay
     public static function payouts(Driver $driver, ?string $timezone = null, int $weeks = 8): array
     {
         $settings = static::settings($driver->company_uuid);
-        if (!$settings['showPayToDrivers']) {
+        if (!DriverPayPlans::showsPay($driver)) {
             return ['visible' => false, 'payouts' => []];
         }
         $timezone = static::timezoneOf($driver, $timezone);

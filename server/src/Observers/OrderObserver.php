@@ -108,6 +108,15 @@ class OrderObserver
             // pricing policy asks for it. This comes first, so triggers see the final price.
             OrderRepricing::settle($order);
 
+            // A finished job keeps what it paid its driver, worked out now by their pay plan.
+            if (in_array($order->status, \Fleetbase\FleetOps\Support\DriverPayCalculator::FINISHED, true)) {
+                try {
+                    \Fleetbase\FleetOps\Support\DriverPayCalculator::record($order);
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('Could not record driver pay', ['order' => $order->public_id, 'error' => $e->getMessage()]);
+                }
+            }
+
             $this->runStatusTriggers($order);
         }
     }

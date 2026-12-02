@@ -969,6 +969,23 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                         $router->post('{id}/dispute', 'CashHandoverController@dispute');
                                     }
                                 );
+                                // Driver pay plans (Settings › Driver pay) and each driver's pay.
+                                $router->group(
+                                    ['prefix' => 'driver-pay'],
+                                    function ($router) {
+                                        $router->get('plans', 'DriverPayPlanController@index');
+                                        $router->post('plans', 'DriverPayPlanController@create');
+                                        $router->put('plans/{id}', 'DriverPayPlanController@update');
+                                        $router->delete('plans/{id}', 'DriverPayPlanController@delete');
+                                        $router->post('plans/{id}/default', 'DriverPayPlanController@setDefault');
+                                        $router->get('plans/{id}/drivers', 'DriverPayPlanController@drivers');
+                                        $router->post('plans/{id}/drivers', 'DriverPayPlanController@assignDrivers');
+                                        $router->post('preview', 'DriverPayPlanController@preview');
+                                        $router->get('drivers/{driverId}', 'DriverPayPlanController@driver');
+                                        $router->put('drivers/{driverId}', 'DriverPayPlanController@updateDriver');
+                                        $router->post('drivers/{driverId}/jobs/{orderId}/adjust', 'DriverPayPlanController@adjust');
+                                    }
+                                );
                                 $router->group(
                                     ['prefix' => 'live'],
                                     function ($router) {

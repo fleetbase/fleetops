@@ -149,8 +149,9 @@ class NavigatorSettings
                 'allow_neighbour'  => $settings['failedDeliveryAllowNeighbour'],
                 'allow_safe_place' => $settings['failedDeliveryAllowSafePlace'],
             ],
-            // Whether drivers see their pay (Earnings, payouts): FleetOps → Settings → Navigator App → Driver pay.
-            'show_driver_pay'       => DriverPay::visible($companyUuid),
+            // Whether drivers see their pay (Earnings, payouts): the signed-in driver's pay plan shows pay
+            // (Settings → Driver pay); without a driver, the earlier company-wide switch.
+            'show_driver_pay'       => DriverPay::visible($companyUuid, DriverToken::driver()),
             // The organization's routing distance unit (Settings → Routing), so the app shows distances the way the console does.
             'distance_unit'         => static::distanceUnit($companyUuid),
             // Shifts: shown when the organization lets drivers see them and plans any in the scheduler.
