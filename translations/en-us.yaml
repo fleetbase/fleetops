@@ -2306,8 +2306,8 @@ navigator-app-display-settings:
     driver-route-changes-need-approval-help-text: When on, a new order a driver chooses for their route is saved as a proposal for dispatch instead of changing the route at once. The route stays as it is until dispatch accepts it.
     allow-driver-add-stops: Let drivers add stops to their route
     allow-driver-add-stops-help-text: When on, a driver can add a stop of their own to today's route (fuel, a break, the depot, another place). It is placed where it adds least time, and the driver can take it off again. Customers' orders are not changed.
-    allow-driver-add-order-waypoints: Let drivers ask to add a waypoint to an order
-    allow-driver-add-order-waypoints-help-text: When on, an order in the Navigator app offers "Ask to add a waypoint". The request goes to dispatch, and the order is not changed until dispatch approves it.
+    allow-driver-add-order-waypoints: Drivers can add waypoints to an existing order
+    allow-driver-add-order-waypoints-help-text: Pickups or drop-offs on orders assigned to them, with items and notes.
     failed-delivery-dispatch-decides: Dispatch decides failed deliveries
     failed-delivery-dispatch-decides-help-text: When on, a driver who cannot deliver gives the reason and proof, then waits for dispatch to say what happens to the parcel (the order's Failed delivery panel). When off, the driver chooses from the outcomes allowed.
     failed-delivery-decide-minutes: Minutes dispatch has to answer
@@ -2319,6 +2319,45 @@ navigator-app-display-settings:
     failed-delivery-allow-safe-place: Parcels may be left in a safe place
     failed-delivery-allow-safe-place-help-text: The driver takes a photo of where they left it. Never offered for cash on delivery, refused or damaged parcels.
     saved: Settings saved.
+    own-work-title: Drivers who run their own work
+    own-work-new: NEW
+    order-waypoints-when: When a driver adds a waypoint
+    order-waypoints-at-once: It applies at once; dispatch is told
+    order-waypoints-approve: Dispatch approves each one first
+    todays-behaviour: (today's behaviour)
+    allow-driver-create-orders: Drivers can create new orders
+    allow-driver-create-orders-help-text: Orders a driver creates are assigned to them and join their route.
+    order-types: Order types drivers can use
+    order-types-none: This organisation has no order types yet.
+    pickup-from: Pickup starts at
+    pickup-from-driver: Where the driver is
+    pickup-from-depot: The organisation's depot
+    cod-up-to: Cash on delivery, up to
+    per-order: per order
+    text-tracking-link: Text the customer a tracking link
+    dispatch-reviews: Dispatch reviews new orders before they're sent to the customer
+    what-the-app-does: What the app does
+    col-option: Option
+    col-off: Off
+    col-on: On
+    does-add-waypoints: Add waypoints to an order
+    does-add-waypoints-off: No "Add a waypoint" on the order, no order rows in Route's add menu.
+    does-add-waypoints-on: The order screen and Route's add menu offer it.
+    does-at-once: … applies at once
+    does-at-once-off: '"Ask dispatch to add it": dashed on Route until answered.'
+    does-at-once-on: '"Add to the order": on the route at once, Undo until arrival.'
+    does-create-orders: Create new orders
+    does-create-orders-off: No + on Jobs, no Home tile, no "A new order" in the menu.
+    does-create-orders-on: All three entry points, and the new order forms.
+    does-order-types: Order types
+    does-order-types-off: —
+    does-order-types-on: Only the ticked types show as chips; the first is the default.
+    does-cod: Cash on delivery
+    does-cod-off: The switch is hidden.
+    does-cod-on: Switch and amount, checked against the limit.
+    does-offline: Offline
+    does-offline-off: —
+    does-offline-on: Both work offline and send with signal; approval waits for signal.
 navigator-app-version-override:
     title: App updates for your drivers
     help-text: Leave a field empty to use the instance's setting, shown greyed out. A version below the minimum must update from the required date; below the latest is offered the update.

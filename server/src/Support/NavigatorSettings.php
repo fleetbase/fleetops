@@ -49,11 +49,33 @@ class NavigatorSettings
         'allowDriverAddStops'           => true,
         // Whether a driver may ask dispatch to add a waypoint to a customer's order. Off: only dispatch changes an order's waypoints.
         'allowDriverAddOrderWaypoints'  => false,
+        // Whether a waypoint a driver adds to an order waits for dispatch to approve it. Off: it is added at once and dispatch is told.
+        'driverOrderWaypointsNeedApproval' => true,
+        // Drivers who run their own work. Whether a driver may create a new order from the app; it is assigned to them and joins their route.
+        'allowDriverCreateOrders'          => false,
+        // The order configs (public ids) a driver may create orders with, the first being the default. Empty: the organisation's default config only.
+        'driverCreateOrderTypes'           => [],
+        // Where a new order's pickup starts: where the driver is (`driver`), or the organisation's depot (`depot`).
+        'driverCreateOrderPickupFrom'      => 'driver',
+        // Whether a driver's new order may take cash on delivery, and up to how much per order (minor units of the organisation's currency; 0 = no limit).
+        'driverCreateOrderAllowCod'        => true,
+        'driverCreateOrderCodLimit'        => 50000,
+        // Whether the customer of a driver's new order is texted the tracking link.
+        'driverCreateOrderSendTrackingLink' => true,
+        // Whether dispatch reviews a driver's new order before it is sent to the customer.
+        'driverCreatedOrdersNeedReview'    => false,
     ];
+
+    /** Settings that are a list of ids. */
+    public const LISTS = ['driverCreateOrderTypes'];
+
+    /** Settings that are an amount of money in minor units, 0 or more. */
+    public const AMOUNTS = ['driverCreateOrderCodLimit'];
 
     /** Settings that are one of a list, not a switch. */
     public const CHOICES = [
-        'hoursOfServiceRules' => ['eu', 'us_fmcsa', 'off'],
+        'hoursOfServiceRules'         => ['eu', 'us_fmcsa', 'off'],
+        'driverCreateOrderPickupFrom' => ['driver', 'depot'],
     ];
 
     public static function get(string $companyUuid): array
@@ -80,6 +102,15 @@ class NavigatorSettings
         foreach (static::DEFAULTS as $key => $default) {
             if (isset(static::CHOICES[$key])) {
                 $normalized[$key] = array_key_exists($key, $settings) && in_array($settings[$key], static::CHOICES[$key], true) ? $settings[$key] : $default;
+                continue;
+            }
+            if (in_array($key, static::LISTS, true)) {
+                $list             = array_key_exists($key, $settings) && is_array($settings[$key]) ? $settings[$key] : $default;
+                $normalized[$key] = array_values(array_unique(array_filter($list, fn ($id) => is_string($id) && $id !== '' && strlen($id) <= 191)));
+                continue;
+            }
+            if (in_array($key, static::AMOUNTS, true)) {
+                $normalized[$key] = array_key_exists($key, $settings) && is_numeric($settings[$key]) ? max(0, (int) round((float) $settings[$key])) : $default;
                 continue;
             }
             if (is_int($default)) {
@@ -135,9 +166,74 @@ class NavigatorSettings
             'driver_route_changes_need_approval' => $settings['driverRouteChangesNeedApproval'],
             // Whether the app offers "Add a stop" on today's route (fuel, break, depot, other), and taking the driver's own stops off.
             'allow_driver_add_stops'             => $settings['allowDriverAddStops'],
-            // Whether an order's menu offers "Ask to add a waypoint" (a request dispatch approves; the order is not changed).
-            'allow_driver_add_order_waypoints'   => $settings['allowDriverAddOrderWaypoints'],
+            // Whether an order and Route's add menu offer "Add a waypoint" on an order, and whether it waits for dispatch.
+            'allow_driver_add_order_waypoints'      => $settings['allowDriverAddOrderWaypoints'],
+            'driver_order_waypoints_need_approval'  => $settings['driverOrderWaypointsNeedApproval'],
+            // Whether the app offers creating a new order (+ on Jobs, Home, Route's add menu), and how.
+            'allow_driver_create_orders'            => $settings['allowDriverCreateOrders'],
+            'driver_create_orders'                  => static::driverCreateOrdersFor($companyUuid, $settings),
         ];
+    }
+
+    /**
+     * What a driver's new order may be, as the app reads it: the order types (first is the
+     * default), where the pickup starts, cash on delivery and its limit, the tracking text,
+     * and whether dispatch reviews it first.
+     */
+    public static function driverCreateOrdersFor(string $companyUuid, ?array $settings = null): array
+    {
+        $settings ??= static::get($companyUuid);
+        $types      = [];
+        $ids        = $settings['driverCreateOrderTypes'];
+        if ($ids) {
+            try {
+                $configs = \Fleetbase\FleetOps\Models\OrderConfig::where('company_uuid', $companyUuid)
+                    ->where(fn ($q) => $q->whereIn('public_id', $ids)->orWhereIn('uuid', $ids))
+                    ->get(['uuid', 'public_id', 'name', 'key', 'namespace']);
+                foreach ($ids as $id) {
+                    $config = $configs->first(fn ($c) => $c->public_id === $id || $c->uuid === $id);
+                    if ($config) {
+                        $types[] = ['id' => $config->public_id, 'key' => $config->key, 'namespace' => $config->namespace, 'name' => $config->name];
+                    }
+                }
+            } catch (\Throwable $e) {
+                $types = [];
+            }
+        }
+
+        return [
+            'order_types'        => $types,
+            'pickup_from'        => $settings['driverCreateOrderPickupFrom'],
+            'allow_cod'          => $settings['driverCreateOrderAllowCod'],
+            'cod_limit'          => $settings['driverCreateOrderAllowCod'] && $settings['driverCreateOrderCodLimit'] > 0 ? $settings['driverCreateOrderCodLimit'] : null,
+            'currency'           => static::currency($companyUuid),
+            'send_tracking_link' => $settings['driverCreateOrderSendTrackingLink'],
+            'needs_review'       => $settings['driverCreatedOrdersNeedReview'],
+        ];
+    }
+
+    /** The organisation's currency code, for amounts it sets (USD when it never chose). */
+    public static function currency(string $companyUuid): string
+    {
+        try {
+            $currency = \Fleetbase\Models\Company::where('uuid', $companyUuid)->value('currency');
+        } catch (\Throwable $e) {
+            $currency = null;
+        }
+
+        return is_string($currency) && $currency !== '' ? strtoupper($currency) : 'USD';
+    }
+
+    /** Whether a waypoint a driver adds to an order waits for dispatch. On unless turned off (today's behaviour). */
+    public static function driverOrderWaypointsNeedApproval(?string $companyUuid): bool
+    {
+        return static::flag($companyUuid, 'driverOrderWaypointsNeedApproval');
+    }
+
+    /** Whether a driver may create a new order from the app. Off unless turned on. */
+    public static function allowsDriverCreateOrders(?string $companyUuid): bool
+    {
+        return static::flag($companyUuid, 'allowDriverCreateOrders');
     }
 
     /** The drivers' hours rule set the organization holds its drivers to, or null for none. */

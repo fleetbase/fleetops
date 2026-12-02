@@ -72,8 +72,8 @@
         </InputGroup>
         <InputGroup @name={{t "navigator-app-display-settings.hours-rules"}} @helpText={{t "navigator-app-display-settings.hours-rules-help-text"}}>
             <select class="form-select form-input w-full" {{on "change" this.setHoursRules}}>
-                {{#each this.hoursRuleOptions as |option|}}
-                    <option value={{option.value}} selected={{eq option.value this.settings.hoursOfServiceRules}}>{{option.label}}</option>
+                {{#each this.hoursRuleOptions as |ruleItem|}}
+                    <option value={{ruleItem.value}} selected={{eq ruleItem.value this.settings.hoursOfServiceRules}}>{{ruleItem.label}}</option>
                 {{/each}}
             </select>
         </InputGroup>
@@ -164,16 +164,111 @@
                 />
             </div>
         </InputGroup>
-        <InputGroup>
-            <div class="flex items-center">
-                <Toggle
-                    @isToggled={{this.settings.allowDriverAddOrderWaypoints}}
-                    @onToggle={{this.toggleDriverAddOrderWaypoints}}
-                    @label={{t "navigator-app-display-settings.allow-driver-add-order-waypoints"}}
-                    @helpText={{t "navigator-app-display-settings.allow-driver-add-order-waypoints-help-text"}}
-                />
+        {{! Drivers who run their own work: adding waypoints to their orders, and creating new orders. }}
+        <div class="rounded-lg border border-blue-500 dark:border-blue-700 p-4 mb-4" data-test-own-work-settings>
+            <div class="flex items-center mb-3">
+                <h4 class="text-sm font-semibold text-gray-900 dark:text-white">{{t "navigator-app-display-settings.own-work-title"}}</h4>
+                <Badge @status="info" @hideStatusDot={{true}} @wrapperClass="ml-2" @disableHumanize={{true}} @text={{t "navigator-app-display-settings.own-work-new"}} />
             </div>
-        </InputGroup>
+            <InputGroup>
+                <div class="flex items-center">
+                    <Toggle
+                        @isToggled={{this.settings.allowDriverAddOrderWaypoints}}
+                        @onToggle={{this.toggleDriverAddOrderWaypoints}}
+                        @label={{t "navigator-app-display-settings.allow-driver-add-order-waypoints"}}
+                        @helpText={{t "navigator-app-display-settings.allow-driver-add-order-waypoints-help-text"}}
+                    />
+                </div>
+            </InputGroup>
+            {{#if this.settings.allowDriverAddOrderWaypoints}}
+                <div class="ml-12 mb-4 space-y-2 text-sm text-gray-800 dark:text-gray-100" role="radiogroup" aria-label={{t "navigator-app-display-settings.order-waypoints-when"}}>
+                    <label class="flex items-center">
+                        <input type="radio" class="form-radio" name="driverOrderWaypointsNeedApproval" checked={{not this.settings.driverOrderWaypointsNeedApproval}} {{on "change" (fn this.setOrderWaypointsNeedApproval false)}} />
+                        <span class="ml-2">{{t "navigator-app-display-settings.order-waypoints-at-once"}}</span>
+                    </label>
+                    <label class="flex items-center">
+                        <input type="radio" class="form-radio" name="driverOrderWaypointsNeedApproval" checked={{this.settings.driverOrderWaypointsNeedApproval}} {{on "change" (fn this.setOrderWaypointsNeedApproval true)}} />
+                        <span class="ml-2">{{t "navigator-app-display-settings.order-waypoints-approve"}} <span class="text-gray-500 dark:text-gray-400">{{t "navigator-app-display-settings.todays-behaviour"}}</span></span>
+                    </label>
+                </div>
+            {{/if}}
+            <InputGroup>
+                <div class="flex items-center">
+                    <Toggle
+                        @isToggled={{this.settings.allowDriverCreateOrders}}
+                        @onToggle={{this.toggleDriverCreateOrders}}
+                        @label={{t "navigator-app-display-settings.allow-driver-create-orders"}}
+                        @helpText={{t "navigator-app-display-settings.allow-driver-create-orders-help-text"}}
+                    />
+                </div>
+            </InputGroup>
+            {{#if this.settings.allowDriverCreateOrders}}
+                <div class="ml-12 mb-4 space-y-2 text-sm text-gray-800 dark:text-gray-100" data-test-create-order-options>
+                    <div class="font-semibold">{{t "navigator-app-display-settings.order-types"}}</div>
+                    <div class="flex flex-wrap gap-1.5">
+                        {{#each this.orderTypeChips as |chip|}}
+                            <button
+                                type="button"
+                                class="px-3 py-1 rounded-full border text-xs font-semibold {{if chip.on 'bg-blue-600 border-blue-600 text-white' 'border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200'}}"
+                                aria-pressed={{if chip.on "true" "false"}}
+                                {{on "click" (fn this.toggleOrderType chip.id)}}
+                            >{{chip.name}}</button>
+                        {{else}}
+                            <span class="text-gray-500 dark:text-gray-400">{{t "navigator-app-display-settings.order-types-none"}}</span>
+                        {{/each}}
+                    </div>
+                    <div class="font-semibold pt-1">{{t "navigator-app-display-settings.pickup-from"}}</div>
+                    <label class="flex items-center">
+                        <input type="radio" class="form-radio" name="driverCreateOrderPickupFrom" checked={{eq this.settings.driverCreateOrderPickupFrom "driver"}} {{on "change" (fn this.setPickupFrom "driver")}} />
+                        <span class="ml-2">{{t "navigator-app-display-settings.pickup-from-driver"}}</span>
+                    </label>
+                    <label class="flex items-center">
+                        <input type="radio" class="form-radio" name="driverCreateOrderPickupFrom" checked={{eq this.settings.driverCreateOrderPickupFrom "depot"}} {{on "change" (fn this.setPickupFrom "depot")}} />
+                        <span class="ml-2">{{t "navigator-app-display-settings.pickup-from-depot"}}</span>
+                    </label>
+                    <div class="flex items-center flex-wrap gap-2 pt-1">
+                        <label class="flex items-center">
+                            <input type="checkbox" class="form-checkbox" checked={{this.settings.driverCreateOrderAllowCod}} {{on "change" this.toggleAllowCod}} />
+                            <span class="ml-2">{{t "navigator-app-display-settings.cod-up-to"}}</span>
+                        </label>
+                        <div class="w-40">
+                            <MoneyInput @currency={{this.currency}} @value={{this.settings.driverCreateOrderCodLimit}} @onChange={{this.setCodLimit}} @disabled={{not this.settings.driverCreateOrderAllowCod}} />
+                        </div>
+                        <span>{{t "navigator-app-display-settings.per-order"}}</span>
+                    </div>
+                    <label class="flex items-center">
+                        <input type="checkbox" class="form-checkbox" checked={{this.settings.driverCreateOrderSendTrackingLink}} {{on "change" this.toggleSendTrackingLink}} />
+                        <span class="ml-2">{{t "navigator-app-display-settings.text-tracking-link"}}</span>
+                    </label>
+                    <label class="flex items-center">
+                        <input type="checkbox" class="form-checkbox" checked={{this.settings.driverCreatedOrdersNeedReview}} {{on "change" this.toggleNeedsReview}} />
+                        <span class="ml-2">{{t "navigator-app-display-settings.dispatch-reviews"}}</span>
+                    </label>
+                </div>
+            {{/if}}
+            {{! What each option does in the app. }}
+            <div class="mt-2 rounded-md border border-gray-200 dark:border-gray-700 overflow-hidden text-xs">
+                <div class="px-3 py-2 font-semibold text-gray-900 dark:text-white bg-gray-50 dark:bg-gray-800">{{t "navigator-app-display-settings.what-the-app-does"}}</div>
+                <table class="w-full">
+                    <thead>
+                        <tr class="text-left text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+                            <th class="px-3 py-1.5 font-semibold">{{t "navigator-app-display-settings.col-option"}}</th>
+                            <th class="px-3 py-1.5 font-semibold">{{t "navigator-app-display-settings.col-off"}}</th>
+                            <th class="px-3 py-1.5 font-semibold">{{t "navigator-app-display-settings.col-on"}}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{#each this.whatTheAppDoes as |row|}}
+                            <tr class="border-t border-gray-200 dark:border-gray-700 align-top">
+                                <td class="px-3 py-2 font-semibold text-gray-900 dark:text-white">{{row.option}}</td>
+                                <td class="px-3 py-2 text-gray-500 dark:text-gray-400">{{row.off}}</td>
+                                <td class="px-3 py-2 text-gray-800 dark:text-gray-100">{{row.on}}</td>
+                            </tr>
+                        {{/each}}
+                    </tbody>
+                </table>
+            </div>
+        </div>
         <div class="mt-3 flex items-center mb-4">
             <Button
                 @type="primary"

@@ -87,7 +87,7 @@ class ManifestStops
      * @return array{position: int, after: ?ManifestStop, before: ?ManifestStop, added_duration_s: ?int, added_distance_m: ?int, added_late_s: ?int, measured: string}
      *                                                                                                                                                          `position` is the index among the stops still to do (0 = first)
      */
-    public function fit(Manifest $manifest, Point $point, int $serviceS = 0, ?Point $from = null): array
+    public function fit(Manifest $manifest, Point $point, int $serviceS = 0, ?Point $from = null, ?array $bounds = null): array
     {
         $sequencer = ManifestSequencer::make();
         $state     = $sequencer->state($manifest, $from);
@@ -112,17 +112,57 @@ class ManifestStops
 
         $baseline = $this->walk($rest, null, 0, $indexOf, $newIndex, $serviceS, $matrix, $state);
         $best     = null;
-        for ($position = $minimum; $position <= count($rest); $position++) {
-            $run  = $this->walk($rest, $position, 1, $indexOf, $newIndex, $serviceS, $matrix, $state);
-            $cost = ($run['drive'] - $baseline['drive']) + max(0, $run['late'] - $baseline['late']) * static::LATE_WEIGHT;
-            if ($best === null || $cost < $best['cost'] - 1e-6) {
+        $gaps     = [];
+        $lastFix  = $this->lastFixed($state['all']);
+        // Every gap is priced for the whole day; the ones the new stop may not take say why.
+        for ($position = 0; $position <= count($rest); $position++) {
+            $run     = $this->walk($rest, $position, 1, $indexOf, $newIndex, $serviceS, $matrix, $state);
+            $cost    = ($run['drive'] - $baseline['drive']) + max(0, $run['late'] - $baseline['late']) * static::LATE_WEIGHT;
+            $reason  = null;
+            $because = null;
+            if ($position < $minimum) {
+                $reason  = 'locked';
+                $because = $rest[$minimum - 1] ?? null;
+            } elseif ($bounds && $position < $bounds['min']) {
+                $reason  = $bounds['min_reason'] ?? 'precedence';
+                $because = $bounds['min_stop'] ?? null;
+            } elseif ($bounds && $position > $bounds['max']) {
+                $reason  = $bounds['max_reason'] ?? 'precedence';
+                $because = $bounds['max_stop'] ?? null;
+            }
+            $after  = $position > 0 ? $rest[$position - 1] : $lastFix;
+            $gaps[] = [
+                'position'         => $position,
+                'after_stop_id'    => $after?->public_id,
+                'after_name'       => $after ? ManifestPins::nameOf($after) : null,
+                'before_stop_id'   => ($rest[$position] ?? null)?->public_id,
+                'added_duration_s' => (int) round($run['drive'] - $baseline['drive']),
+                'added_distance_m' => (int) round($run['distance'] - $baseline['distance']),
+                'added_late_s'     => (int) round(max(0, $run['late'] - $baseline['late'])),
+                'finish_at'        => static::iso($run['end']),
+                'allowed'          => $reason === null,
+                'reason'           => $reason,
+                'reason_stop_id'   => $because?->public_id,
+                'reason_stop_name' => $because ? ManifestPins::nameOf($because) : null,
+            ];
+            if ($reason === null && ($best === null || $cost < $best['cost'] - 1e-6)) {
                 $best = ['cost' => $cost, 'position' => $position, 'run' => $run];
             }
         }
+        if ($best === null) {
+            // No gap may take it: last, as before.
+            $position = count($rest);
+            $best     = ['cost' => 0, 'position' => $position, 'run' => $this->walk($rest, $position, 1, $indexOf, $newIndex, $serviceS, $matrix, $state)];
+        }
 
         $position = $best['position'];
+        foreach ($gaps as $i => $gap) {
+            $gaps[$i]['best'] = $gap['position'] === $position && $gap['allowed'];
+        }
 
         return [
+            'gaps'             => $gaps,
+            'finish_at'        => static::iso($baseline['end']),
             'position'         => $position,
             'after'            => $position > 0 ? $rest[$position - 1] : ($this->lastFixed($state['all'])),
             'before'           => $rest[$position] ?? null,
@@ -182,7 +222,12 @@ class ManifestStops
             $prev = $to;
         }
 
-        return ['drive' => $drive, 'distance' => $distance, 'late' => $late];
+        return ['drive' => $drive, 'distance' => $distance, 'late' => $late, 'end' => $time];
+    }
+
+    protected static function iso($ts): ?string
+    {
+        return is_numeric($ts) && $ts > 0 ? Carbon::createFromTimestamp((int) round($ts))->toISOString() : null;
     }
 
     /** The stops still to do (not done, not the one the driver is at), in their order. */

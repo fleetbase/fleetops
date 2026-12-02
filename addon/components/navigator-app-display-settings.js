@@ -11,13 +11,42 @@ export default class NavigatorAppDisplaySettingsComponent extends Component {
     @service fetch;
     @service notifications;
     @service intl;
+    @service store;
+    @service currentUser;
 
-    @tracked settings = { showServiceRateToDrivers: true, allowDriverDispatch: false, allowDriverCloseIssues: false, allowDriverReopenIssues: true, autoSendTrackingLink: false, driverShifts: true, driverBreaks: true, hoursOfServiceRules: 'eu', failedDeliveryDispatchDecides: false, failedDeliveryDecideMinutes: 5, failedDeliveryCallFirst: false, failedDeliveryAllowNeighbour: true, failedDeliveryAllowSafePlace: true, allowDriverOptimise: true, allowDriverReorder: true, driverRouteChangesNeedApproval: false, allowDriverAddStops: true, allowDriverAddOrderWaypoints: false };
+    @tracked settings = { showServiceRateToDrivers: true, allowDriverDispatch: false, allowDriverCloseIssues: false, allowDriverReopenIssues: true, autoSendTrackingLink: false, driverShifts: true, driverBreaks: true, hoursOfServiceRules: 'eu', failedDeliveryDispatchDecides: false, failedDeliveryDecideMinutes: 5, failedDeliveryCallFirst: false, failedDeliveryAllowNeighbour: true, failedDeliveryAllowSafePlace: true, allowDriverOptimise: true, allowDriverReorder: true, driverRouteChangesNeedApproval: false, allowDriverAddStops: true, allowDriverAddOrderWaypoints: false, driverOrderWaypointsNeedApproval: true, allowDriverCreateOrders: false, driverCreateOrderTypes: [], driverCreateOrderPickupFrom: 'driver', driverCreateOrderAllowCod: true, driverCreateOrderCodLimit: 50000, driverCreateOrderSendTrackingLink: true, driverCreatedOrdersNeedReview: false };
+    @tracked orderConfigs = [];
+    @tracked currency = 'USD';
     @tracked loaded = false;
 
     constructor() {
         super(...arguments);
         this.load.perform();
+        this.loadOrderConfigs.perform();
+        this.currency = this.currentUser.getCompany?.()?.currency || this.currentUser.currency || 'USD';
+    }
+
+    /** The organisation's order types, for the ones drivers may create orders with. */
+    @task *loadOrderConfigs() {
+        try {
+            this.orderConfigs = yield this.store.findAll('order-config').then(Array.from);
+        } catch (error) {
+            this.orderConfigs = [];
+        }
+    }
+
+    get orderTypeChips() {
+        const chosen = this.settings.driverCreateOrderTypes ?? [];
+        return this.orderConfigs.map((config) => ({ id: config.public_id, name: config.name, on: chosen.includes(config.public_id) }));
+    }
+
+    /** What each option does in the app, off and on (s228). */
+    get whatTheAppDoes() {
+        return ['add-waypoints', 'at-once', 'create-orders', 'order-types', 'cod', 'offline'].map((key) => ({
+            option: this.intl.t(`navigator-app-display-settings.does-${key}`),
+            off: this.intl.t(`navigator-app-display-settings.does-${key}-off`),
+            on: this.intl.t(`navigator-app-display-settings.does-${key}-on`),
+        }));
     }
 
     @task *load() {
@@ -105,6 +134,41 @@ export default class NavigatorAppDisplaySettingsComponent extends Component {
 
     @action toggleDriverAddOrderWaypoints(allowDriverAddOrderWaypoints) {
         this.settings = { ...this.settings, allowDriverAddOrderWaypoints };
+    }
+
+    @action setOrderWaypointsNeedApproval(driverOrderWaypointsNeedApproval) {
+        this.settings = { ...this.settings, driverOrderWaypointsNeedApproval };
+    }
+
+    @action toggleDriverCreateOrders(allowDriverCreateOrders) {
+        this.settings = { ...this.settings, allowDriverCreateOrders };
+    }
+
+    /** Ticked in the order they were ticked: the first is the app's default. */
+    @action toggleOrderType(id) {
+        const chosen = this.settings.driverCreateOrderTypes ?? [];
+        const driverCreateOrderTypes = chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id];
+        this.settings = { ...this.settings, driverCreateOrderTypes };
+    }
+
+    @action setPickupFrom(driverCreateOrderPickupFrom) {
+        this.settings = { ...this.settings, driverCreateOrderPickupFrom };
+    }
+
+    @action toggleAllowCod(event) {
+        this.settings = { ...this.settings, driverCreateOrderAllowCod: event.target.checked };
+    }
+
+    @action setCodLimit(driverCreateOrderCodLimit) {
+        this.settings = { ...this.settings, driverCreateOrderCodLimit: parseInt(driverCreateOrderCodLimit, 10) || 0 };
+    }
+
+    @action toggleSendTrackingLink(event) {
+        this.settings = { ...this.settings, driverCreateOrderSendTrackingLink: event.target.checked };
+    }
+
+    @action toggleNeedsReview(event) {
+        this.settings = { ...this.settings, driverCreatedOrdersNeedReview: event.target.checked };
     }
 
     @task *save() {

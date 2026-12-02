@@ -45,6 +45,8 @@ class Manifest extends FleetbaseResource
             'pending_stops'    => $this->pending_stops,
             'driver_name'      => $this->driver_name,
             'vehicle_name'     => $this->vehicle_name,
+            // Whether the day ends back at the depot (the vehicle's return-to-depot), with the read of one manifest only.
+            'returns_to_depot' => $this->when($this->relationLoaded('stops'), fn () => (bool) $this->vehicle?->return_to_depot),
             'notes'            => $this->notes,
             // Present only when the manifest was loaded with them, so a list
             // endpoint stays a list.

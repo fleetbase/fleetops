@@ -103,6 +103,8 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
             $router->get('navigator/settings', 'NavigatorController@getSettings');
             // Places a driver may add to their route as a stop of their own: name, address and point only.
             $router->get('navigator/places/search', 'NavigatorPlaceController@search');
+            // A driver's new order (allowDriverCreateOrders): road distance, time and best order of its waypoints.
+            $router->post('navigator/order-preview', 'DriverOrderController@preview');
 
             // drivers routes
             $router->group(['prefix' => 'drivers', 'middleware' => []], function () use ($router) {
@@ -359,6 +361,8 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                 $router->get('{id}', 'ManifestController@show');
                 $router->get('{id}/route', 'ManifestController@route');
                 $router->post('{id}/optimize', 'ManifestController@optimize');
+                // Where a run started with a progress_key has got to, read while the app waits.
+                $router->get('{id}/optimize/progress/{key}', 'ManifestController@optimizeProgress');
                 $router->post('{id}/sequence', 'ManifestController@sequence');
                 // A stop of no order: fuel, a break, the depot, another place.
                 $router->post('{id}/stops', 'ManifestController@addStop');

@@ -57,6 +57,10 @@ class RouteProposalDecided extends Notification implements ShouldQueue, SendsToP
             'reason'   => $reason,
             'proposal' => $extra['proposal'] ?? null,
             'change'   => $extra['change'] ?? null,
+            // Who decided and when, for "Sam Reyes, 14:11" beside dispatch's reason.
+            'decided_by' => $extra['decided_by'] ?? null,
+            'decided_at' => $extra['decided_at'] ?? null,
+            'place'      => $extra['place'] ?? null,
             'revision' => (int) $manifest->revision,
         ], fn ($value) => $value !== null);
     }

@@ -27,6 +27,7 @@ use Fleetbase\FleetOps\Models\ServiceQuote;
 use Fleetbase\FleetOps\Models\Waypoint;
 use Fleetbase\FleetOps\Support\AdhocDispatch\AdhocDispatch;
 use Fleetbase\FleetOps\Support\AdhocDispatch\AdhocOfferListing;
+use Fleetbase\FleetOps\Support\DriverOrders;
 use Fleetbase\FleetOps\Support\DriverToken;
 use Fleetbase\FleetOps\Support\NavigatorSettings;
 use Fleetbase\FleetOps\Support\OrderChat;
@@ -113,7 +114,8 @@ class OrderController extends Controller
 
     protected function orderIdempotencyCacheKey(string $idempotencyKey): string
     {
-        return 'fleetops:order-create:' . sha1(implode('|', [(string) $this->sessionCompany(), (string) session('api_credential'), $idempotencyKey]));
+        // The person as well: a driver's own token shares the organisation's credential in the session.
+        return 'fleetops:order-create:' . sha1(implode('|', [(string) $this->sessionCompany(), (string) session('api_credential'), (string) session('user'), $idempotencyKey]));
     }
 
     protected function replayIdempotentOrder(string $cacheKey, Request $request)
@@ -139,6 +141,18 @@ class OrderController extends Controller
     protected function createOrderFromRequest(CreateOrderRequest $request)
     {
         set_time_limit(180);
+
+        // A driver creating an order of their own from the Navigator app (allowDriverCreateOrders;
+        // RestrictDriverToken has already checked the option, the type, its fields and the cash).
+        $creator = DriverToken::driver($request);
+        if ($creator) {
+            if ($refusal = DriverOrders::prepare($request, $creator)) {
+                return $refusal;
+            }
+            if (!$request->boolean('confirm_duplicate') && ($duplicate = DriverOrders::duplicateOf($request, $creator))) {
+                return response()->apiError('This customer or place already has an order of yours today.', 409, ['code' => DriverOrders::CODE_DUPLICATE, 'duplicate' => DriverOrders::duplicatePayload($duplicate)]);
+            }
+        }
 
         // get request input
         $input = $this->orderCreateInputFromRequest($request);
@@ -402,13 +416,18 @@ class OrderController extends Controller
         $order->load(['trackingNumber', 'trackingStatuses', 'driverAssigned', 'vehicleAssigned', 'purchaseRate.serviceQuote.items', 'customer', 'facilitator']);
 
         // Determine if order should be dispatched on creation, unless its config turns dispatch off
-        $shouldDispatch = $request->boolean('dispatch') && $integratedVendorOrder === null && $orderConfig->allowsDispatch();
+        $shouldDispatch = ($creator ? DriverOrders::dispatchesOnCreate($creator->company_uuid) : $request->boolean('dispatch')) && $integratedVendorOrder === null && $orderConfig->allowsDispatch();
 
         $this->dispatchFinalizeApiOrderCreation(
             $order->uuid,
             $serviceQuote instanceof ServiceQuote ? $serviceQuote->uuid : null,
             $shouldDispatch
         );
+
+        // A driver's own order: its cash, where it joins their route, and the customer's text.
+        if ($creator) {
+            return $this->orderResource($order)->additional(['driver_order' => DriverOrders::afterCreate($order, $creator, $request)]);
+        }
 
         // response the driver resource
         return $this->orderResource($order);

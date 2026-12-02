@@ -43,13 +43,13 @@ class DriverWaypointRequested extends Notification implements ShouldQueue
             $mail->line('Note: ' . $this->context['note']);
         }
 
-        return $mail->line('The order is unchanged until you approve the request.');
+        return $mail->line(!empty($this->context['applied']) ? 'It is on the order and the driver\'s route now.' : 'The order is unchanged until you approve the request.');
     }
 
     public function toArray($notifiable): array
     {
         return [
-            'event'      => 'order.waypoint_requested',
+            'event'      => !empty($this->context['applied']) ? 'order.waypoint_added' : 'order.waypoint_requested',
             'subject'    => 'Driver asked to add a waypoint',
             'order_id'   => $this->order->public_id,
             'order_uuid' => $this->order->uuid,
@@ -70,6 +70,8 @@ class DriverWaypointRequested extends Notification implements ShouldQueue
         $driver = $this->context['driver'] ?? 'A driver';
         $number = $this->order->trackingNumber?->tracking_number ?? $this->order->public_id;
 
-        return "{$driver} asked to add a waypoint to order {$number}.";
+        return !empty($this->context['applied'])
+            ? "{$driver} added a waypoint to order {$number}."
+            : "{$driver} asked to add a waypoint to order {$number}.";
     }
 }

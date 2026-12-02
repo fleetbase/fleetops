@@ -121,7 +121,12 @@ class ManifestApprovals
                 'order'          => $order ? ['id' => $order->public_id, 'tracking_number' => $order->trackingNumber?->tracking_number] : ['id' => $after['order_id'] ?? null],
                 'place'          => $place ? ['id' => $place->public_id, 'name' => $place->name, 'address' => $place->address, 'location' => static::locationOf($place)] : null,
                 'after_waypoint' => $after['after_waypoint'] ?? null,
+                'after_stop_id'  => $after['after_stop_id'] ?? null,
+                'role'           => $after['role'] ?? null,
+                'items'          => $after['items'] ?? [],
+                'new_items'      => count((array) ($after['new_items'] ?? [])),
                 'note'           => $after['note'] ?? null,
+                'why'            => data_get($event->meta, 'why'),
             ];
         }
 
@@ -365,7 +370,36 @@ class ManifestApprovals
             return ['refused', 409, 'order_has_no_payload', 'This order has no route to add a waypoint to.'];
         }
 
-        // The order's waypoints as they are, in order, with the new one where it was asked for.
+        // Asked with the app's one modal (role, items, a gap on the route): applied as the driver
+        // would have had it at once, by OrderWaypoints, at the gap they chose while it still holds.
+        if (isset($after['role']) || isset($after['after_stop_id']) || isset($after['position'])) {
+            $role     = in_array($after['role'] ?? null, OrderWaypoints::ROLES, true) ? $after['role'] : 'dropoff';
+            $stops    = ManifestStops::make();
+            $bounds   = OrderWaypoints::make()->bounds($manifest, $order, $role);
+            $position = !empty($after['after_stop_id']) ? $stops->positionAfter($manifest, (string) $after['after_stop_id']) : null;
+            if ($position !== null && ($position < $bounds['min'] || $position > $bounds['max'] || $position < $stops->firstAllowedPosition($manifest))) {
+                $position = null;
+            }
+            if ($position === null && ($point = ManifestSequencer::pointOf($place))) {
+                try {
+                    $position = $stops->fit($manifest, $point, 0, null, $bounds)['position'];
+                } catch (\Throwable) {
+                    $position = null;
+                }
+            }
+            $items = array_map(fn ($e) => $e->uuid, OrderWaypoints::make()->itemsOf($order, (array) ($after['items'] ?? [])));
+            $stop  = OrderWaypoints::make()->apply($manifest, $order, $place, [
+                'role'      => $role,
+                'items'     => $items,
+                'new_items' => (array) ($after['new_items'] ?? []),
+                'customer'  => !empty($after['customer']) ? [$after['customer'], $after['customer_type'] ?? \Fleetbase\FleetOps\Models\Contact::class] : null,
+                'note'      => $after['note'] ?? null,
+            ], $position, ManifestEvents::SOURCE_DISPATCH, ['approved_proposal' => $event->uuid, 'proposed_by' => 'driver']);
+
+            return $stop ? ['applied'] : ['refused', 500, 'approve_failed', 'The waypoint could not be added. The order is unchanged.'];
+        }
+
+        // An older request (place and note): the order's waypoints as they are, with the new one where it was asked for.
         $existing = Waypoint::where('payload_uuid', $payload->uuid)->orderBy('order')->orderBy('created_at')->get();
         $list     = $existing->map(fn ($w) => ['place_uuid' => $w->place_uuid, 'type' => $w->type ?: 'dropoff', 'customer_uuid' => $w->customer_uuid])->values()->all();
         $afterPoint = (array) ($after['after_waypoint'] ?? []);
@@ -448,9 +482,13 @@ class ManifestApprovals
 
         try {
             $driver = $manifest->driver_uuid ? Driver::where('uuid', $manifest->driver_uuid)->withoutGlobalScopes()->first() : null;
+            $placeUuid = data_get($event->after, 'place') ?? data_get($event->after, 'stop.place');
             $driver?->notify(new RouteProposalDecided($manifest->fresh() ?? $manifest, $driver, $decision, $this->whatWasProposed($event), $reason, [
-                'proposal' => $event->uuid,
-                'change'   => ManifestHistory::changeOf($event),
+                'proposal'   => $event->uuid,
+                'change'     => ManifestHistory::changeOf($event),
+                'decided_by' => $meta['decided_by_name'] ?? null,
+                'decided_at' => $meta['decided_at'] ?? null,
+                'place'      => $placeUuid ? Place::where('uuid', $placeUuid)->value('name') : null,
             ]));
         } catch (\Throwable $e) {
             Log::warning('The driver could not be told about a route proposal decision.', ['event' => $event->uuid, 'error' => $e->getMessage()]);

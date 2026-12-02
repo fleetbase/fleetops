@@ -71,6 +71,8 @@ class RestrictDriverToken
      *   manifest-stop     the `{id}` stop is on the caller's manifest; pinning or unpinning it (`locked`) only on today's
      *   manifest-stop-today  as `manifest-stop`, and the manifest is today's (or an earlier day's still open)
      *   driver-fields     a driver changes only their own profile fields
+     *   driver-creates-orders  the organisation lets drivers create orders (allowDriverCreateOrders)
+     *   driver-order      as `driver-creates-orders`, and the new order meets DriverOrders::refusal()
      *   body-driver       a `driver` sent is the caller
      *   body-vehicle      a `vehicle` sent is the caller's vehicle
      *   body-order        an `order` sent is the caller's
@@ -172,7 +174,11 @@ class RestrictDriverToken
         'OrderController@getEditableEntityFields' => 'order',
         'OrderTrackingLinkController@show'        => 'order',
         'OrderTrackingLinkController@send'        => 'order',
-        'OrderController@create'                  => 'deny',
+        // A new order of the driver's own (allowDriverCreateOrders): assigned to them, of a type
+        // drivers may use, with its required fields and cash within the limit (DriverOrders).
+        'OrderController@create'                  => 'driver-order',
+        // The Waypoints step of a new order: road distance and time, and the best order of its waypoints.
+        'DriverOrderController@preview'           => 'driver-creates-orders',
         'OrderController@update'                  => 'deny',
         'OrderController@delete'                  => 'deny',
         'OrderController@scheduleOrder'           => 'deny',
@@ -189,6 +195,8 @@ class RestrictDriverToken
         'ManifestController@route'      => 'allow',
         // Re-sequencing (optimise, its preview, applying a sequence): the driver's own route, today's only.
         'ManifestController@optimize'   => 'manifest-today',
+        // How far the driver's own optimise run has got (the key is scoped to the manifest).
+        'ManifestController@optimizeProgress' => 'manifest-today',
         'ManifestController@sequence'   => 'manifest-today',
         'ManifestController@updateStop' => 'manifest-stop',
         // Stops of the driver's own (fuel, break, depot, other): added to today's route only, and
@@ -349,6 +357,12 @@ class RestrictDriverToken
 
             case 'deny':
                 return static::refuse('A driver\'s own sign-in cannot do this. It is for dispatch or the organization\'s API key.');
+
+            case 'driver-creates-orders':
+                return \Fleetbase\FleetOps\Support\DriverOrders::notAllowed($driver);
+
+            case 'driver-order':
+                return \Fleetbase\FleetOps\Support\DriverOrders::refusal($request, $driver);
 
             case 'self':
             case 'self:driverId':

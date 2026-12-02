@@ -58,9 +58,15 @@ class ManifestSequencer
     protected const PRECEDENCE_PENALTY = 1.0e12;
 
     /** Penalty per second late, per objective (time is in seconds, distance in metres). */
-    protected const LATE_WEIGHT = ['time' => 60.0, 'distance' => 500.0];
+    protected const LATE_WEIGHT = ['time' => 60.0, 'distance' => 500.0, 'windows' => 100000.0];
 
-    protected const SHIFT_WEIGHT = ['time' => 20.0, 'distance' => 150.0];
+    protected const SHIFT_WEIGHT = ['time' => 20.0, 'distance' => 150.0, 'windows' => 20.0];
+
+    /** What a run can aim for: least driving time, fewest km, or every window met even if the day is longer. */
+    public const OBJECTIVES = ['time', 'distance', 'windows'];
+
+    /** The steps a run reports while it works ({@see plan()}'s `progress`), in order. */
+    public const PHASES = ['matrix', 'solve', 'measure'];
 
     public static function make(): static
     {
@@ -72,27 +78,61 @@ class ManifestSequencer
     /**
      * A proposed sequence for the stops still to do. Nothing is written.
      *
-     * @param array{from?: ?Point, objective?: string, measure?: bool} $options
+     * Scope (all optional): `scope` all | from | next, with `from_stop` (the first stop that may
+     * move; the ones before keep their order) or `count` (only the next N move; the rest keep
+     * theirs); `keep_next` keeps the stop the driver is heading to first; `end_at_depot` true ends
+     * the day at a depot stop on the route (else back at the start), false not at all, null as the
+     * vehicle's return-to-depot says. Scoped stops are held in place the way a lock is.
+     *
+     * `progress`, a callable, is told each step as the run reaches it (matrix, solve, measure,
+     * done), with what is known so far; the answer carries each step's time in `phases`.
+     * `include_matrix` adds the duration matrix the solver worked on, so a client can price a
+     * hand-made order on the same road times.
+     *
+     * @param array{from?: ?Point, objective?: string, measure?: bool, scope?: ?string, from_stop?: ?string, count?: ?int, keep_next?: bool, end_at_depot?: ?bool, progress?: ?callable, include_matrix?: bool} $options
+     *
+     * @throws \InvalidArgumentException `from_stop_not_found` when the scope's first stop is not one still to do
      */
     public function plan(Manifest $manifest, array $options = []): array
     {
         $started   = microtime(true);
-        $objective = ($options['objective'] ?? 'time') === 'distance' ? 'distance' : 'time';
-        $state     = $this->state($manifest, $options['from'] ?? null);
+        $objective = in_array($options['objective'] ?? 'time', static::OBJECTIVES, true) ? $options['objective'] ?? 'time' : 'time';
+        $state     = $this->state($manifest, $options['from'] ?? null, $options);
         $warnings  = $state['warnings'];
+
+        // Each step as it is reached, for a client waiting on the answer; and how long each took.
+        $phases   = [];
+        $progress = is_callable($options['progress'] ?? null) ? $options['progress'] : null;
+        $report   = function (string $phase, array $data = []) use (&$phases, $progress) {
+            if ($progress) {
+                try {
+                    $progress(['phase' => $phase, 'phases' => $phases] + $data);
+                } catch (\Throwable) {
+                }
+            }
+        };
+        $places = count($state['points']);
 
         $engine         = static::ENGINE_BUILTIN;
         $fallbackReason = null;
         $optimised      = $state['optimise'];
 
         if (count($state['free']) >= 2) {
-            $matrix = MatrixProvider::matrix($state['points'], $manifest->company_uuid, 'manifest:' . $manifest->uuid . ':' . (int) $manifest->revision);
-            $model  = $this->model($state, $matrix, $objective);
+            $report('matrix', ['places' => $places, 'pairs' => $places * ($places - 1)]);
+            $stepStarted = microtime(true);
+            $matrix      = MatrixProvider::matrix($state['points'], $manifest->company_uuid, 'manifest:' . $manifest->uuid . ':' . (int) $manifest->revision);
+            $phases[]    = ['key' => 'matrix', 'ms' => (int) round((microtime(true) - $stepStarted) * 1000), 'places' => $places, 'pairs' => $places * ($places - 1), 'engine' => $matrix['engine']];
+            $model       = $this->model($state, $matrix, $objective);
+
+            $vroom = $this->usesVroom($manifest);
+            $report('solve', ['engine' => $vroom && $state['lockedCount'] === 0 ? static::ENGINE_VROOM : static::ENGINE_BUILTIN, 'time_limit_s' => static::TIME_LIMIT]);
+            $stepStarted = microtime(true);
 
             $order = null;
-            if ($this->usesVroom($manifest)) {
+            if ($vroom) {
                 if ($state['lockedCount'] > 0) {
-                    $fallbackReason = 'locked_waypoints';
+                    // Held in place by the run's own scope rather than by a lock: said as such.
+                    $fallbackReason = $state['realLockedCount'] > 0 ? 'locked_waypoints' : 'scoped';
                 } else {
                     try {
                         [$order, $fallbackReason] = $this->solveWithVroom($manifest, $model, $objective);
@@ -120,10 +160,14 @@ class ManifestSequencer
                 $warnings[] = $matrix['fallback_reason'];
             }
             $matrixEngine = $matrix['engine'];
+            $phases[]     = ['key' => 'solve', 'ms' => (int) round((microtime(true) - $stepStarted) * 1000), 'engine' => $engine];
         } else {
             $matrix       = null;
             $matrixEngine = null;
         }
+
+        $report('measure');
+        $stepStarted = microtime(true);
 
         $after  = $this->repairPrecedence([...$state['fixed'], ...$optimised, ...$state['tail']], $state['ranks']);
         $before = $state['all'];
@@ -146,6 +190,8 @@ class ManifestSequencer
             $afterEval  = $this->measure($manifest, $state, $this->pendingPart($after), $matrix, false);
         }
 
+        $phases[] = ['key' => 'measure', 'ms' => (int) round((microtime(true) - $stepStarted) * 1000), 'measured' => $afterEval['measured']];
+
         $beforeSequence = [];
         foreach ($before as $index => $stop) {
             $beforeSequence[$stop->uuid] = $index + 1;
@@ -164,6 +210,9 @@ class ManifestSequencer
                 'window_end'    => $window && $window[1] ? Carbon::createFromTimestamp($window[1])->toISOString() : null,
                 'window_ok'     => $eta && $window && $window[1] ? $eta <= $window[1] : null,
                 'locked'        => (bool) $stop->locked || $stop->status === 'arrived',
+                // Who keeps it where it is: arrived (the driver is there), dispatch or driver (a lock or a pin), scope (this run left it alone).
+                'held_by'       => $stop->status === 'arrived' ? 'arrived' : ($stop->locked ? (ManifestPins::lockedBy($stop) ?? 'dispatch') : (isset($state['scoped'][$stop->uuid]) ? 'scope' : null)),
+                'service_s'     => (int) ($state['service'][$stop->uuid] ?? 0),
                 'status'        => $stop->status,
             ];
         }
@@ -192,6 +241,8 @@ class ManifestSequencer
             'matrix'          => $matrixEngine,
             'fallback_reason' => $fallbackReason,
             'objective'       => $objective,
+            'scope'           => $state['scope'],
+            'end_at'          => $state['endAt'],
             'unchanged'       => $unchanged,
             'moved'           => count(array_filter($stops, fn ($row) => $row['from_sequence'] !== $row['to_sequence'])),
             'before'          => $this->summary($beforeEval, $state),
@@ -203,8 +254,22 @@ class ManifestSequencer
             'shift_end'       => $state['shiftEnd'] ? Carbon::createFromTimestamp($state['shiftEnd'])->toISOString() : null,
             'return_to_start' => $state['returnToStart'],
             'warnings'        => array_values(array_unique($warnings)),
+            'phases'          => $phases,
             'solved_in_ms'    => (int) round((microtime(true) - $started) * 1000),
         ];
+
+        // The proposed order's road, to draw while the driver decides.
+        $result['after_route'] = $afterEval['route'] ?? null;
+
+        if (($options['include_matrix'] ?? false) && $matrix) {
+            // The road times the solver worked on: row and column 0 are the start, then the stops by id.
+            $result['matrix_ids'] = ['start', ...array_map(fn ($stop) => $stop->public_id, $state['optimise'])];
+            $result['durations']  = array_map(fn ($row) => array_map(fn ($v) => (int) round($v), $row), $matrix['durations']);
+            $result['distances']  = array_map(fn ($row) => array_map(fn ($v) => (int) round($v), $row), $matrix['distances']);
+            $result['start_at']   = Carbon::createFromTimestamp($state['startTs'])->toISOString();
+        }
+
+        $report('done', ['phases' => $phases]);
 
         if (!$unchanged) {
             $result['proposal_token'] = $this->rememberProposal($manifest, $result);
@@ -240,7 +305,7 @@ class ManifestSequencer
      * fixed, what is optimised and what cannot be, their windows, service times and
      * ranks, the start and the shift end.
      */
-    public function state(Manifest $manifest, ?Point $from = null): array
+    public function state(Manifest $manifest, ?Point $from = null, array $options = []): array
     {
         $manifest->loadMissing(['driver', 'vehicle']);
         $all = ManifestStop::where('manifest_uuid', $manifest->uuid)->orderBy('sequence')->orderBy('created_at')->with(['place', 'waypoint', 'order'])->get()->all();
@@ -291,11 +356,71 @@ class ManifestSequencer
 
         $ranks = $this->ranks($all);
 
-        $locked      = [];
-        $free        = [];
+        // End at the depot: a depot stop on the route goes last; without one the day ends back at the start.
+        $endAtDepot    = array_key_exists('end_at_depot', $options) && $options['end_at_depot'] !== null ? (bool) $options['end_at_depot'] : null;
+        $returnToStart = (bool) ($manifest->vehicle?->return_to_depot);
+        $endAt         = null;
+        $depotStop     = null;
+        // Only when asked for: without the option a run ends as the vehicle's setting says, as it always has.
+        if ($endAtDepot === true) {
+            foreach ($optimise as $stop) {
+                if ($stop->kind === 'depot' && !$stop->locked) {
+                    $depotStop = $stop;
+                }
+            }
+        }
+        if ($depotStop) {
+            $optimise      = [...array_values(array_filter($optimise, fn ($stop) => $stop !== $depotStop)), $depotStop];
+            $returnToStart = false;
+            $endAt         = ['kind' => 'depot', 'stop_id' => $depotStop->public_id, 'name' => $depotStop->label ?: $depotStop->place?->name];
+        } elseif ($endAtDepot !== null) {
+            $returnToStart = $endAtDepot;
+        }
+        if (!$endAt && $returnToStart) {
+            $endAt = ['kind' => 'start'];
+        }
+
+        // What this run leaves where it is, by slot: before the chosen stop, past the first N, the next stop, the depot.
+        $scope  = in_array($options['scope'] ?? 'all', ['all', 'from', 'next'], true) ? ($options['scope'] ?? 'all') : 'all';
+        $hold   = [];
+        if ($scope === 'from') {
+            $at = null;
+            foreach ($optimise as $index => $stop) {
+                if ($stop->public_id === ($options['from_stop'] ?? null) || $stop->uuid === ($options['from_stop'] ?? null)) {
+                    $at = $index;
+                }
+            }
+            if ($at === null) {
+                throw new \InvalidArgumentException('from_stop_not_found');
+            }
+            for ($i = 0; $i < $at; $i++) {
+                $hold[$i] = true;
+            }
+        } elseif ($scope === 'next') {
+            $count = max(1, (int) ($options['count'] ?? 0));
+            for ($i = $count; $i < count($optimise); $i++) {
+                $hold[$i] = true;
+            }
+        }
+        if (($options['keep_next'] ?? false) && !$arrived && $optimise) {
+            $hold[0] = true;
+        }
+        if ($depotStop) {
+            $hold[count($optimise) - 1] = true;
+        }
+
+        $locked     = [];
+        $free       = [];
+        $scoped     = [];
+        $realLocked = 0;
         foreach ($optimise as $index => $stop) {
-            if ($stop->locked) {
+            if ($stop->locked || isset($hold[$index])) {
                 $locked[$index] = $stop;
+                if ($stop->locked) {
+                    $realLocked++;
+                } else {
+                    $scoped[$stop->uuid] = true;
+                }
             } else {
                 $free[] = $stop;
             }
@@ -325,13 +450,17 @@ class ManifestSequencer
             'free'          => $free,
             'locked'        => $locked,
             'lockedCount'   => count($locked),
+            'realLockedCount' => $realLocked,
+            'scoped'        => $scoped,
+            'scope'         => ['type' => $scope, 'from_stop' => $scope === 'from' ? ($options['from_stop'] ?? null) : null, 'count' => $scope === 'next' ? max(1, (int) ($options['count'] ?? 0)) : null, 'keep_next' => (bool) ($options['keep_next'] ?? false)],
+            'endAt'         => $endAt,
             'origin'        => $origin,
             'points'        => $points,
             'windows'       => $windows,
             'service'       => $service,
             'ranks'         => $ranks,
             'shiftEnd'      => $shiftEnd,
-            'returnToStart' => (bool) ($manifest->vehicle?->return_to_depot),
+            'returnToStart' => $returnToStart,
             'startTs'       => now()->timestamp + ($lastArrived ? (int) ($service[$lastArrived->uuid] ?? 0) : 0),
             'unassignable'  => $unassignable,
             'warnings'      => $warnings,
@@ -882,6 +1011,7 @@ class ManifestSequencer
         $legs     = [];
         $provider = null;
         $measured = null;
+        $drawn    = null;
         $distance = null;
         $duration = null;
 
@@ -891,6 +1021,7 @@ class ManifestSequencer
                 if (($route['provider'] ?? 'none') !== 'none' && count($route['legs'] ?? []) === count($pending)) {
                     $provider = $route['provider'];
                     $measured = in_array($provider, ['calculated', 'calculate'], true) ? 'straight_line' : 'road';
+                    $drawn    = $measured === 'road' ? $route : null;
                     $distance = $route['distance_m'] !== null ? (int) round($route['distance_m']) : null;
                     $duration = $route['duration_s'] !== null ? (int) round($route['duration_s']) : null;
                     foreach ($route['legs'] as $leg) {
@@ -967,6 +1098,8 @@ class ManifestSequencer
             'windows_missed' => $missed,
             'measured'   => $measured,
             'provider'   => $provider,
+            // The road itself, shaped as GET manifests/{id}/route answers, when the roads answered.
+            'route'      => $drawn ? array_intersect_key($drawn, array_flip(['polyline', 'distance_m', 'duration_s', 'provider', 'leg_geometry', 'legs'])) : null,
         ];
     }
 

@@ -21,6 +21,7 @@ use Fleetbase\Http\Controllers\Controller;
 use Fleetbase\LaravelMysqlSpatial\Types\Point;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -247,7 +248,16 @@ class ManifestController extends Controller
      *
      * Without `dry_run` (apps from before the preview) the proposal is applied at once.
      *
-     * Body: `latitude`, `longitude` (where the driver is), `objective`: time (default) or distance.
+     * Body: `latitude`, `longitude` (where the driver is), `objective`: time (default), distance,
+     * or windows (every window met even if the day is longer). What to optimise: `scope` all
+     * (default) | from (with `from_stop_id`: the ones before it keep their order) | next (with
+     * `count`: the rest keep theirs); `keep_next` keeps the stop the driver is heading to first;
+     * `end_at_depot` true or false for this run (left out: the vehicle's return-to-depot).
+     *
+     * `progress_key` (8–64 letters, digits, `-` or `_`): each step is written as it is reached,
+     * for `GET manifests/{id}/optimize/progress/{key}` to read while the client waits. A dry run
+     * also answers with the duration matrix it solved on (`matrix_ids`, `durations`, `distances`,
+     * `start_at`) and each stop's `service_s`, so a hand-made order can be priced on it.
      */
     public function optimize(Request $request, string $id)
     {
@@ -261,12 +271,45 @@ class ManifestController extends Controller
         }
 
         $from      = static::pointFrom($request);
-        $objective = $request->input('objective') === 'distance' ? 'distance' : 'time';
+        $objective = in_array($request->input('objective'), ManifestSequencer::OBJECTIVES, true) ? $request->input('objective') : 'time';
         $sequencer = ManifestSequencer::make();
 
+        $scope = $request->input('scope', 'all');
+        if (!in_array($scope, ['all', 'from', 'next'], true)) {
+            return response()->apiError('scope must be all, from or next.', 422, ['code' => 'invalid_scope']);
+        }
+        if ($scope === 'from' && !is_string($request->input('from_stop_id'))) {
+            return response()->apiError('from_stop_id names the first waypoint to optimise.', 422, ['code' => 'invalid_scope']);
+        }
+        if ($scope === 'next' && (!is_numeric($request->input('count')) || (int) $request->input('count') < 1)) {
+            return response()->apiError('count is how many of the next waypoints to optimise.', 422, ['code' => 'invalid_scope']);
+        }
+
+        $options = [
+            'from'           => $from,
+            'objective'      => $objective,
+            'scope'          => $scope,
+            'from_stop'      => $request->input('from_stop_id'),
+            'count'          => $scope === 'next' ? (int) $request->input('count') : null,
+            'keep_next'      => $request->boolean('keep_next'),
+            'end_at_depot'   => $request->has('end_at_depot') && $request->input('end_at_depot') !== null ? $request->boolean('end_at_depot') : null,
+            'include_matrix' => $request->boolean('dry_run'),
+        ];
+        $progressKey = static::progressKey($manifest, $request->input('progress_key'));
+        if ($progressKey) {
+            $options['progress'] = function (array $step) use ($progressKey) {
+                Cache::put($progressKey, $step + ['at' => now()->toISOString()], 120);
+            };
+        }
+
         try {
-            $plan = $sequencer->plan($manifest, ['from' => $from, 'objective' => $objective]);
+            $plan = $sequencer->plan($manifest, $options);
+        } catch (\InvalidArgumentException $e) {
+            return response()->apiError('That waypoint is not one still to do on this route.', 422, ['code' => 'invalid_scope']);
         } catch (\Throwable $e) {
+            if ($progressKey) {
+                Cache::put($progressKey, ['phase' => 'failed', 'at' => now()->toISOString()], 120);
+            }
             Log::warning('Manifest could not be optimised.', ['manifest' => $manifest->public_id, 'error' => $e->getMessage()]);
 
             return response()->apiError('The route could not be optimised. Try again in a moment.', 503, ['code' => 'optimise_failed']);
@@ -288,6 +331,33 @@ class ManifestController extends Controller
         }
 
         return $this->show($id);
+    }
+
+    /**
+     * GET /v1/manifests/{id}/optimize/progress/{key} — where a run started with that
+     * `progress_key` has got to: `phase` (waiting until the run reports, then matrix, solve,
+     * measure, done, or failed), what is known so far (places and pairs, the engine, the
+     * solver's time limit) and the steps finished with their times.
+     */
+    public function optimizeProgress(string $id, string $key)
+    {
+        $manifest = static::findManifest($id);
+        if (!$manifest) {
+            return response()->apiError('Manifest resource not found.', 404);
+        }
+
+        $cacheKey = static::progressKey($manifest, $key);
+        if (!$cacheKey) {
+            return response()->apiError('Not a progress key.', 422, ['code' => 'invalid_progress_key']);
+        }
+
+        return response()->json(Cache::get($cacheKey) ?? ['phase' => 'waiting', 'phases' => []]);
+    }
+
+    /** The cache key a run's progress is kept under, scoped to the manifest; null when the key is not one. */
+    protected static function progressKey(Manifest $manifest, $key): ?string
+    {
+        return is_string($key) && preg_match('/^[A-Za-z0-9_-]{8,64}$/', $key) ? 'manifest_optimise_progress:' . $manifest->uuid . ':' . $key : null;
     }
 
     /**
@@ -387,7 +457,13 @@ class ManifestController extends Controller
      * the route; ManifestStops::fit). `driver_latitude` / `driver_longitude`: where the driver is.
      *
      * `dry_run=1` writes nothing and answers where it would go: `{position, after_stop_id,
-     * after_name, sequence, added_duration_s, added_distance_m, added_late_s, measured, revision}`.
+     * after_name, sequence, added_duration_s, added_distance_m, added_late_s, measured, revision}`,
+     * and `gaps`: every gap among the stops still to do with its price for the whole day
+     * (`added_duration_s`, `added_distance_m`, `added_late_s`, `finish_at`), `allowed`, `best`,
+     * and why not (`reason`: locked | pickup_first | order_ends_there, `reason_stop_id`), with
+     * the day's `finish_at` as it is. With `order` (and `role`: pickup | dropoff) it prices a
+     * waypoint on that order instead (gaps that would break the order's precedence are not
+     * allowed), and says `needs_approval`, `order_locked` and `service_area` (outside one).
      *
      * Otherwise 201 with the manifest (as GET manifests/{id}) and `added: {stop_id, sequence,
      * after_stop_id, added_duration_s, added_distance_m}`. 202 `{pending: true}` when the
@@ -411,6 +487,30 @@ class ManifestController extends Controller
             return response()->apiError('This route was cancelled.', 422, ['code' => 'manifest_closed']);
         }
 
+        // A waypoint on one of the driver's orders, priced before it is added (dry run only;
+        // it is added through POST orders/{id}/waypoint-requests).
+        $order  = null;
+        $bounds = null;
+        $role   = null;
+        if ($request->filled('order')) {
+            if (!$request->boolean('dry_run')) {
+                return response()->apiError('A waypoint on an order is added with POST orders/{id}/waypoint-requests.', 422, ['code' => 'use_waypoint_requests']);
+            }
+            if ($isDriver && !NavigatorSettings::allowsDriverAddOrderWaypoints($manifest->company_uuid)) {
+                return response()->apiError('Your organisation does not let drivers add waypoints to orders.', 403, ['code' => 'waypoint_requests_off']);
+            }
+            $order = \Fleetbase\FleetOps\Models\Order::where('company_uuid', $manifest->company_uuid)->where(fn ($q) => $q->where('public_id', $request->input('order'))->orWhere('uuid', $request->input('order')))->first();
+            if (!$order || ($isDriver && !DriverToken::ownsOrder(DriverToken::driver(), $order))) {
+                return response()->apiError('Order resource not found.', 404, ['code' => 'unknown_order']);
+            }
+            $role = $request->input('role', 'dropoff');
+            if (!in_array($role, \Fleetbase\FleetOps\Support\Manifests\OrderWaypoints::ROLES, true)) {
+                return response()->apiError('role must be pickup or dropoff.', 422, ['code' => 'invalid_role']);
+            }
+            $bounds = \Fleetbase\FleetOps\Support\Manifests\OrderWaypoints::make()->bounds($manifest, $order, $role);
+            $request->merge(['kind' => 'custom']);
+        }
+
         $kind = $request->input('kind');
         if (!in_array($kind, ManifestStops::KINDS, true)) {
             return response()->apiError('kind must be one of: ' . implode(', ', ManifestStops::KINDS) . '.', 422, ['code' => 'invalid_kind']);
@@ -423,7 +523,7 @@ class ManifestController extends Controller
             }
             $duration = (int) $duration;
         } else {
-            $duration = ManifestStops::defaultDuration($kind, $manifest->company_uuid);
+            $duration = $order ? 0 : ManifestStops::defaultDuration($kind, $manifest->company_uuid);
         }
 
         $stops   = ManifestStops::make();
@@ -459,7 +559,7 @@ class ManifestController extends Controller
         }
 
         try {
-            $fit = $explicit === null ? $stops->fit($manifest, $point, (int) ($duration ?? 0), $from) : null;
+            $fit = $explicit === null || $dryRun ? $stops->fit($manifest, $point, (int) ($duration ?? 0), $from, $bounds) : null;
         } catch (\Throwable $e) {
             Log::warning('Where a new stop fits could not be worked out; it goes last.', ['manifest' => $manifest->public_id, 'error' => $e->getMessage()]);
             $fit = null;
@@ -471,8 +571,27 @@ class ManifestController extends Controller
         $position = $explicit ?? $fit['position'];
 
         if ($dryRun) {
+            // Asked for a gap: its own price, not the best one's.
+            if ($explicit !== null && $fit && isset($fit['gaps'][$explicit])) {
+                $fit = array_merge($fit, array_intersect_key($fit['gaps'][$explicit], array_flip(['added_duration_s', 'added_distance_m', 'added_late_s'])), ['before' => null]);
+            }
+            $waypoints = $order ? \Fleetbase\FleetOps\Support\Manifests\OrderWaypoints::make() : null;
+            $outside   = $waypoints?->outsideServiceArea($point, $manifest->company_uuid);
+            $locked    = $waypoints ? $waypoints->lockedByDispatch($manifest, $order) : false;
+            $extra     = [
+                // Every gap with its price for the day, whether it may be taken and why not.
+                'gaps'           => $fit['gaps'] ?? [],
+                'finish_at'      => $fit['finish_at'] ?? null,
+                'service_area'   => $outside ? ['inside' => false, 'name' => $outside['name']] : null,
+                'order_locked'   => $order ? $locked : null,
+                // Whether adding it goes to dispatch: a driver's route changes held for approval, an order waypoint
+                // the organisation approves, outside the service area, or on an order dispatch locked.
+                'needs_approval' => $order
+                    ? (NavigatorSettings::driverOrderWaypointsNeedApproval($manifest->company_uuid) || (bool) $outside || $locked)
+                    : NavigatorSettings::driverRouteChangesNeedApproval($manifest->company_uuid),
+            ];
             $after = $fit['after'] ?? null;
-            if ($explicit !== null && !$fit) {
+            if ($explicit !== null) {
                 $after = $explicit > 0 ? ManifestStop::where('manifest_uuid', $manifest->uuid)->whereNotIn('status', [...ManifestStop::DONE_STATUSES, 'arrived'])->orderBy('sequence')->skip($explicit - 1)->first() : null;
             }
 
@@ -488,7 +607,7 @@ class ManifestController extends Controller
                 'added_late_s'     => $fit['added_late_s'] ?? null,
                 'measured'         => $fit['measured'] ?? null,
                 'planned_duration_s' => $duration,
-            ]);
+            ] + $extra);
         }
 
         $label      = is_string($request->input('label')) && trim($request->input('label')) !== '' ? mb_substr(trim($request->input('label')), 0, 120) : null;
@@ -527,7 +646,9 @@ class ManifestController extends Controller
      * DELETE /v1/manifest-stops/{id} — take a stop of no order off the route.
      *
      * A driver's own token: only a stop they added themselves (`added_by: driver`), still to
-     * do — 403 `not_your_stop`, 422 `stop_not_pending`. An API key: any stop of no order
+     * do — 403 `not_your_stop`, 422 `stop_not_pending`. That includes a waypoint they added to
+     * one of their orders at once (POST orders/{id}/waypoint-requests, 201): it comes off the
+     * order too, its items go back where they were bound and new items with it. An API key: any stop of no order
      * still to do (an order's waypoints come off with the order: 422 `order_stop`).
      * The stops are renumbered, legs and totals worked out again, the revision bumped and a
      * `stop_removed` event written; the answer is the manifest, as GET manifests/{id}.
@@ -540,6 +661,22 @@ class ManifestController extends Controller
         }
 
         $by = ManifestEvents::requestSource();
+        // A waypoint the driver added to their order at once comes off the order again (Undo).
+        if ($stop->order_uuid && \Fleetbase\FleetOps\Support\Manifests\OrderWaypoints::isDriversOwn($stop)) {
+            if ($stop->status !== 'pending') {
+                return response()->apiError($stop->status === 'arrived' ? 'You are at this waypoint: mark it done or skip it instead.' : 'This waypoint is done already.', 422, ['code' => 'stop_not_pending']);
+            }
+            $manifestId = Manifest::where('uuid', $stop->manifest_uuid)->value('public_id');
+            try {
+                $manifest = \Fleetbase\FleetOps\Support\Manifests\OrderWaypoints::make()->undo($stop, $by);
+            } catch (\Throwable $e) {
+                Log::warning('An order waypoint could not be taken off.', ['stop' => $stop->public_id, 'error' => $e->getMessage()]);
+
+                return response()->apiError('The waypoint could not be removed. Your route is unchanged.', 500, ['code' => 'remove_stop_failed']);
+            }
+
+            return $manifest ? $this->show($manifest->public_id) : response()->json(['id' => $manifestId, 'deleted' => true, 'stops' => []]);
+        }
         if ($stop->order_uuid) {
             return $by === ManifestEvents::SOURCE_DRIVER
                 ? response()->apiError('This waypoint is part of an order. Use Can\'t deliver or Skip instead.', 403, ['code' => 'not_your_stop'])
