@@ -1,6 +1,6 @@
-<ContentPanel @title={{t "entity-field-editing-settings.entitiy-field-editing-settings"}} @open={{true}} @wrapperClass="bordered-classic">
+<ContentPanel @title={{t "entity-field-editing-settings.entitiy-field-editing-settings"}} @open={{true}} @wrapperClass="bordered-classic" @panelBodyClass="p-0i">
     <OrderConfigManager @onConfigChanged={{this.onConfigChanged}} as |Action Context|>
-        <div>
+        <div class="px-4 pt-3 border-b border-gray-200 dark:border-gray-700">
             <InputGroup @name={{t "entity-field-editing-settings.select-order-config"}} @helpText={{t "entity-field-editing-settings.select-order-config-help-text"}}>
                 <DropdownButton
                     class="order-config-select-button mr-2"
@@ -40,28 +40,25 @@
     </OrderConfigManager>
     {{#if this.selectedOrderConfig}}
         {{#let (get this.entityEditingSettings this.selectedOrderConfig.id) as |orderConfigEntityEditingSettings|}}
-            <InputGroup>
-                <div class="flex items-center">
-                    <Toggle
-                        @isToggled={{orderConfigEntityEditingSettings.is_editable}}
-                        @onToggle={{this.enableEditableEntityFields}}
-                        @label={{t "entity-field-editing-settings.enable-driver-to-edit-entity-fields"}}
-                        @helpText={{t "entity-field-editing-settings.enable-driver-to-edit-entity-fields-help-text"}}
-                    />
-                </div>
-            </InputGroup>
-            {{#if orderConfigEntityEditingSettings.is_editable}}
-                <div class="bg-gray-100 border-gray-600 rounded-lg px-4 py-2 dark:bg-gray-700 dark:border-gray-800">
-                    {{#let (get (get this.entityEditingSettings this.selectedOrderConfig.id) "editable_entity_fields") as |editableEntityFields|}}
-                        {{#each this.entityFields as |entityField|}}
-                            <div class="mt-1">
-                                <Checkbox @value={{includes entityField editableEntityFields}} @label={{smart-humanize entityField}} @onToggle={{fn this.toggleFieldEditable entityField}} />
-                            </div>
-                        {{/each}}
-                    {{/let}}
-                </div>
-            {{/if}}
-            <div class="mt-4 flex items-center">
+            <NavigatorAppSettings::ToggleRow
+                @label={{t "entity-field-editing-settings.enable-driver-to-edit-entity-fields"}}
+                @description={{t "entity-field-editing-settings.enable-driver-to-edit-entity-fields-help-text"}}
+                @isToggled={{orderConfigEntityEditingSettings.is_editable}}
+                @onToggle={{this.enableEditableEntityFields}}
+            >
+                {{#if orderConfigEntityEditingSettings.is_editable}}
+                    <div class="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2">
+                        {{#let (get (get this.entityEditingSettings this.selectedOrderConfig.id) "editable_entity_fields") as |editableEntityFields|}}
+                            {{#each this.entityFields as |entityField|}}
+                                <div class="mt-1">
+                                    <Checkbox @value={{includes entityField editableEntityFields}} @label={{smart-humanize entityField}} @onToggle={{fn this.toggleFieldEditable entityField}} />
+                                </div>
+                            {{/each}}
+                        {{/let}}
+                    </div>
+                {{/if}}
+            </NavigatorAppSettings::ToggleRow>
+            <div class="flex items-center justify-end px-4 py-3">
                 <Button
                     @type="primary"
                     @size="sm"

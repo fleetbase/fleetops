@@ -23,7 +23,6 @@ export default class NavigatorAppDisplaySettingsComponent extends Component {
         super(...arguments);
         this.load.perform();
         this.loadOrderConfigs.perform();
-        this.currency = this.currentUser.getCompany?.()?.currency || this.currentUser.currency || 'USD';
     }
 
     /** The organisation's order types, for the ones drivers may create orders with. */
@@ -55,6 +54,14 @@ export default class NavigatorAppDisplaySettingsComponent extends Component {
             this.settings = { ...this.settings, ...(navigatorAppSettings ?? {}) };
         } catch (error) {
             // Keep the defaults on screen; saving will report any real problem.
+        }
+        // The cash limit is in the organisation's own currency, as the server reads it
+        // (NavigatorSettings::currency: the company's currency, USD when it never chose one).
+        try {
+            const company = yield this.currentUser.loadCompany();
+            this.currency = company?.currency ? String(company.currency).toUpperCase() : 'USD';
+        } catch (error) {
+            this.currency = 'USD';
         }
         this.loaded = true;
     }
@@ -159,8 +166,12 @@ export default class NavigatorAppDisplaySettingsComponent extends Component {
         this.settings = { ...this.settings, driverCreateOrderAllowCod: event.target.checked };
     }
 
+    /**
+     * MoneyInput reports the amount in the currency's minor unit (cents, pence; the main unit
+     * for a currency without decimals), which is what the server stores. 0 means no limit.
+     */
     @action setCodLimit(driverCreateOrderCodLimit) {
-        this.settings = { ...this.settings, driverCreateOrderCodLimit: parseInt(driverCreateOrderCodLimit, 10) || 0 };
+        this.settings = { ...this.settings, driverCreateOrderCodLimit: Math.max(0, Math.round(Number(driverCreateOrderCodLimit)) || 0) };
     }
 
     @action toggleSendTrackingLink(event) {

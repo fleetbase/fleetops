@@ -2299,13 +2299,13 @@ navigator-app-display-settings:
     hours-rules-eu: GB and EU (4 h 30 driving before a 45 min break, 9 h a day, 56 h a week)
     hours-rules-us_fmcsa: US FMCSA (8 h driving before a 30 min break, 11 h a day, 14 h on duty, 70 h in 8 days)
     hours-rules-off: None (no hours shown to drivers)
-    allow-driver-optimise: Let drivers optimise their route
+    allow-driver-optimise: Drivers can optimise their route
     allow-driver-optimise-help-text: When on, a driver with three or more waypoints left today can ask for a better order. The app shows the proposal (road distance and time before and after, which waypoints move, any time window it misses) and the driver chooses to use it or keep their own. Waypoints already done, the one the driver is at, locked waypoints and pickup before drop-off are never changed.
-    allow-driver-reorder: Let drivers reorder their route by hand
+    allow-driver-reorder: Drivers can reorder waypoints
     allow-driver-reorder-help-text: When on, a driver can drag today's waypoints into a new order and pin one as "Do this one next". The waypoint the driver is at and waypoints dispatch locked stay where they are, and an order's pickup always comes before its drop-off.
     driver-route-changes-need-approval: Dispatch approves drivers' route changes
     driver-route-changes-need-approval-help-text: When on, a new order a driver chooses for their route is saved as a proposal for dispatch instead of changing the route at once. The route stays as it is until dispatch accepts it.
-    allow-driver-add-stops: Let drivers add waypoints to their route
+    allow-driver-add-stops: Drivers can add their own waypoints (fuel, break, depot, other)
     allow-driver-add-stops-help-text: When on, a driver can add a waypoint of their own to today's route (fuel, a break, the depot, another place). It is placed where it adds least time, and the driver can take it off again. Customers' orders are not changed.
     allow-driver-add-order-waypoints: Drivers can add waypoints to an existing order
     allow-driver-add-order-waypoints-help-text: Pickups or drop-offs on orders assigned to them, with items and notes.
@@ -2359,9 +2359,38 @@ navigator-app-display-settings:
     does-offline: Offline
     does-offline-off: —
     does-offline-on: Both work offline and send with signal; approval waits for signal.
+    page-intro: What drivers can do in the Navigator app. Changes reach drivers the next time the app checks in.
+    group-orders: Orders and issues
+    group-orders-help: What drivers see on the orders assigned to them, and what they can do with orders and the issues they report.
+    group-route: Route
+    group-route-help: How drivers can change today's route themselves, and whether dispatch approves it first.
+    own-work-help: Let drivers add waypoints to their orders and create new orders from the app.
+    order-types-help: Pick the order types drivers can create. The first one you pick is the app's default.
+    cod-allow: Drivers can take cash on delivery
+    cod-limit: Most cash per order
+    cod-limit-help: The most a driver can collect on one order they create, in {currency}. Enter 0 for no limit.
+    what-the-app-does-help: What drivers see in the app with each of the options above off and on.
+    group-failed: When a delivery fails
+    group-failed-help: What a driver who cannot deliver is asked for, and who decides what happens to the parcel.
+    group-hours: Shifts and hours
+    group-hours-help: Shifts, breaks, and the driving-hours rules the app counts against.
 navigator-app-version-override:
     title: App updates for your drivers
     help-text: Leave a field empty to use the instance's setting, shown greyed out. A version below the minimum must update from the required date; below the latest is offered the update.
+    intro: Tell your drivers when a newer Navigator app is out, and when they must install it. Set it per platform, iOS and Android.
+    when: Use it after you publish a new version of your app, or to stop drivers working on a version that is too old. Most organisations only fill in the latest version and the store link.
+    empty-hint: Every field is optional. An empty field keeps the instance's setting, shown under it as the instance default.
+    instance-default: 'Instance default:'
+    latest-version-help: The newest version you have published. Drivers on an older version see an update prompt they can put off. Numbers only, for example 3.0.1.
+    required-from-help: Optional. From this date the latest version is required. Until then drivers are told how many days they have left; after it they must update to keep working.
+    store-url-help: Where the Update button takes drivers who installed the app from the App Store or Google Play. For example https://apps.apple.com/app/id1234567890 or https://play.google.com/store/apps/details?id=com.example.navigator.
+    advanced: Advanced
+    advanced-help: Rarely needed. Use these to block old versions at once, or for an app you hand out outside the stores.
+    minimum-version-help: The oldest version that may still be used. Drivers below it must update before they can carry on, at once and with no grace period. For example 3.0.0.
+    install-url-help: For an app you hand out yourself rather than through a store (an enterprise build, TestFlight, or an Android APK). Drivers whose copy did not come from a store are sent here. For example https://testflight.apple.com/join/AbCd1234 or https://example.com/navigator-3.0.1.apk.
+    release-notes-example-1: Faster sign-in
+    release-notes-example-2: Add waypoints to an order
+    release-notes-example-3: Fixes for photo proof of delivery
     minimum-version: Minimum version
     latest-version: Latest version
     required-from: Required from
@@ -2460,7 +2489,7 @@ driver-onboard-settings:
     require-driver-to-upload-onboard-documents-help-text: This setting enforces documents that a driver must provide before their account can be created.
     required-onboard-documents: Required onboard documents
     required-onboard-documents-help-text: Input all the onboard documents required for a driver to provide below using the "Add onboard document" button.
-    enter-document-name: Enter document name
+    enter-document-name: For example, Driving licence
     add-onboard-document: Add onboard document
     join-title: Sign-up code for new drivers
     join-help: A new driver opens Navigator, taps "Get started" and either scans this QR code or types the code. Scanning also connects the app to this server.

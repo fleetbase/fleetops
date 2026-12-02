@@ -1,14 +1,17 @@
 <Layout::Section::Header @title={{t "settings.navigator-app.navigator-app-settings"}} />
 
 <Layout::Section::Body class="overflow-y-scroll-i h-full">
-    <div class="container mx-auto h-screen">
+    <div class="container mx-auto">
         <div class="max-w-3xl my-10 mx-auto space-y-6">
-            <EntityFieldEditingSettings />
+            {{! What drivers can do in the app, in groups: orders and issues, route, own work, failed deliveries, shifts and hours. }}
             <NavigatorAppDisplaySettings />
-            <NavigatorAppVersionOverride />
-            <DriverPaySettings />
+            {{! How drivers sign up, what they may edit on an order's items, and what they are paid. }}
             <DriverOnboardSettings />
+            <EntityFieldEditingSettings />
+            <DriverPaySettings />
+            {{! Telling drivers a newer app is out, and when they must install it. }}
+            <NavigatorAppVersionOverride />
         </div>
     </div>
-    <Spacer @height="600px" />
+    <Spacer @height="200px" />
 </Layout::Section::Body>
