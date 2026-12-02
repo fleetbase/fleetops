@@ -330,7 +330,7 @@ class ManifestDispatchController extends Controller
         } catch (\Throwable $e) {
             Log::warning('Dispatch could not add a stop to a manifest.', ['manifest' => $manifest->public_id, 'error' => $e->getMessage()]);
 
-            return response()->apiError('The stop could not be added. The route is unchanged.', 500, ['code' => 'add_stop_failed']);
+            return response()->apiError('The waypoint could not be added. The route is unchanged.', 500, ['code' => 'add_stop_failed']);
         }
 
         return response()->json($this->planOf($manifest->fresh()), 201);
@@ -341,13 +341,13 @@ class ManifestDispatchController extends Controller
         $manifest = $this->findManifest($id);
         $stop     = $manifest ? $this->findStop($manifest, $stopId) : null;
         if (!$stop) {
-            return response()->apiError('Stop not found.', 404);
+            return response()->apiError('Waypoint not found.', 404);
         }
         if ($stop->order_uuid) {
             return response()->apiError('This waypoint is part of an order; it comes off the route with the order (unassign or edit the order).', 422, ['code' => 'order_stop']);
         }
         if ($stop->status !== 'pending') {
-            return response()->apiError($stop->status === 'arrived' ? 'The driver is at this stop: it can be marked done or skipped, not removed.' : 'This stop is done already.', 422, ['code' => 'stop_not_pending']);
+            return response()->apiError($stop->status === 'arrived' ? 'The driver is at this waypoint: it can be marked done or skipped, not removed.' : 'This waypoint is done already.', 422, ['code' => 'stop_not_pending']);
         }
 
         $after = ManifestStops::make()->remove($stop, ManifestEvents::SOURCE_DISPATCH);
@@ -363,7 +363,7 @@ class ManifestDispatchController extends Controller
         $manifest = $this->findManifest($id);
         $stop     = $manifest ? $this->findStop($manifest, $stopId) : null;
         if (!$stop) {
-            return response()->apiError('Stop not found.', 404);
+            return response()->apiError('Waypoint not found.', 404);
         }
         if (in_array($stop->status, ManifestStop::DONE_STATUSES, true)) {
             return response()->apiError('This waypoint is done already.', 422, ['code' => 'stop_not_pending']);

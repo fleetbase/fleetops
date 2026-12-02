@@ -193,7 +193,7 @@ export default class ManifestPanelComponent extends Component {
     @action didChangeManifest() {
         this.movedIds = [];
         this.optimisation = null;
-        this.addingStop = false;
+        this.resetAddStop();
         this.declining = null;
         this.arrivedMove = null;
         this.load.perform();
@@ -313,11 +313,30 @@ export default class ManifestPanelComponent extends Component {
         this.optimisation = null;
     }
 
-    /* -- Adding and removing stops ------------------------------------------------- */
+    /* -- Adding and removing waypoints ------------------------------------------------- */
 
-    @action toggleAddStop() {
-        this.addingStop = !this.addingStop;
+    /** A fresh, empty add-a-waypoint form. */
+    resetAddStop() {
+        this.addingStop = false;
         this.newStop = { kind: 'fuel', place: null, label: '', minutes: '', after: '' };
+    }
+
+    @action openAddStop() {
+        this.resetAddStop();
+        this.addingStop = true;
+    }
+
+    /** Cancel: the form closes and forgets what was typed. */
+    @action cancelAddStop() {
+        this.resetAddStop();
+    }
+
+    /** Enter in a field adds the waypoint, as the Add waypoint button does. */
+    @action submitAddStop(event) {
+        event?.preventDefault?.();
+        if (!this.addStop.isRunning) {
+            this.addStop.perform();
+        }
     }
 
     @action setNewStop(key, eventOrValue) {
@@ -336,7 +355,7 @@ export default class ManifestPanelComponent extends Component {
         if (after) body.after_stop_id = after;
         try {
             const plan = yield this.fetch.post(`fleet-ops/manifests/${this.args.manifestId}/stops`, body, { rawError: true });
-            this.addingStop = false;
+            this.resetAddStop();
             this.changed(plan);
             this.notifications.success(this.intl.t('manifest-panel.add.added'));
         } catch (error) {

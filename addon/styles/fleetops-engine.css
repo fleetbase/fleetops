@@ -15756,3 +15756,49 @@ body[data-theme='dark'] .delivery-attempts-report__high {
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+/* Operations › Routes (routes-board, manifest-panel): the class is doubled to outrank .btn.btn-xs and .form-input-sm. Inputs and buttons that sit side by side share one height (2rem), gap and margins. */
+.routes-row {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+}
+.routes-controls.routes-controls .btn-wrapper {
+    margin: 0;
+    flex-shrink: 0;
+}
+.routes-controls.routes-controls .btn,
+.routes-controls.routes-controls input.form-input,
+.routes-controls.routes-controls select.form-select,
+.routes-controls.routes-controls .ember-power-select-trigger {
+    height: 2rem;
+    min-height: 2rem;
+    margin: 0;
+    box-sizing: border-box;
+}
+.routes-controls.routes-controls .btn {
+    padding-top: 0;
+    padding-bottom: 0;
+    align-items: center;
+}
+.routes-controls.routes-controls input.form-input,
+.routes-controls.routes-controls select.form-select,
+.routes-controls.routes-controls .ember-power-select-trigger {
+    padding-top: 0;
+    padding-bottom: 0;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+}
+.routes-controls.routes-controls .ember-power-select-trigger {
+    display: flex;
+    align-items: center;
+}
+.routes-controls.routes-controls .ember-power-select-trigger .ember-power-select-selected-item,
+.routes-controls.routes-controls .ember-power-select-trigger .ember-power-select-placeholder {
+    margin-left: 0;
+    line-height: 1.25rem;
+}
+.routes-board-stop-marker {
+    background: transparent;
+    border: 0;
+}

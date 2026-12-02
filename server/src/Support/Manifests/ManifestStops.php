@@ -421,7 +421,7 @@ class ManifestStops
         $lat = $input['latitude'] ?? null;
         $lng = $input['longitude'] ?? null;
         if (!is_numeric($lat) || !is_numeric($lng)) {
-            return [null, ['place_required', 'Say where the stop is: a place, or latitude and longitude.', 422]];
+            return [null, ['place_required', 'Say where the waypoint is: a place, or latitude and longitude.', 422]];
         }
         $point = new Point((float) $lat, (float) $lng);
         if (!ManifestSequencer::validPoint($point)) {

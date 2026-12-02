@@ -28,7 +28,7 @@ class DriverRouteChanged extends Notification implements ShouldQueue, SendsToPus
     use PushesToApps;
 
     public static string $name        = 'Driver Route Changed';
-    public static string $description = 'Notify a driver when dispatch reorders their route, locks a waypoint, or adds or removes a stop on it.';
+    public static string $description = 'Notify a driver when dispatch reorders their route, locks a waypoint, or adds or removes a waypoint on it.';
     public static string $package     = 'fleet-ops';
 
     public string $title   = 'Your route changed';

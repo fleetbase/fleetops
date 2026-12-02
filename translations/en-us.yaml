@@ -2304,8 +2304,8 @@ navigator-app-display-settings:
     allow-driver-reorder-help-text: When on, a driver can drag today's waypoints into a new order and pin one as "Do this one next". The waypoint the driver is at and waypoints dispatch locked stay where they are, and an order's pickup always comes before its drop-off.
     driver-route-changes-need-approval: Dispatch approves drivers' route changes
     driver-route-changes-need-approval-help-text: When on, a new order a driver chooses for their route is saved as a proposal for dispatch instead of changing the route at once. The route stays as it is until dispatch accepts it.
-    allow-driver-add-stops: Let drivers add stops to their route
-    allow-driver-add-stops-help-text: When on, a driver can add a stop of their own to today's route (fuel, a break, the depot, another place). It is placed where it adds least time, and the driver can take it off again. Customers' orders are not changed.
+    allow-driver-add-stops: Let drivers add waypoints to their route
+    allow-driver-add-stops-help-text: When on, a driver can add a waypoint of their own to today's route (fuel, a break, the depot, another place). It is placed where it adds least time, and the driver can take it off again. Customers' orders are not changed.
     allow-driver-add-order-waypoints: Drivers can add waypoints to an existing order
     allow-driver-add-order-waypoints-help-text: Pickups or drop-offs on orders assigned to them, with items and notes.
     failed-delivery-dispatch-decides: Dispatch decides failed deliveries
@@ -4921,18 +4921,20 @@ manifest-panel:
         waiting: Working out the best order…
         waiting-detail: '{open, plural, one {# open waypoint} other {# open waypoints}}, {locked} locked. Nothing changes until you press Apply.'
     add:
-        button: Add stop
+        button: Add a waypoint
         kind: Kind
         place: Place
-        place-placeholder: Search places
+        place-placeholder: Search for a place or address
         place-required: Choose a place first.
         label: Label
+        label-placeholder: e.g. Fuel at Shell
         minutes: Minutes there
+        minutes-placeholder: e.g. 15
         where: Where
         best: Where it fits best
         after: After {name}
-        submit: Add
-        added: Stop added.
+        submit: Add waypoint
+        added: Waypoint added.
     proposals:
         held: Your organisation holds drivers' route changes for approval.
         none: Nothing waiting for approval.

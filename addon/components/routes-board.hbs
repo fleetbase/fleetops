@@ -1,10 +1,10 @@
-<div class="routes-board" {{did-update this.didChangeDate @date}} {{did-update this.didChangeSelection @manifestId}} {{did-update this.didLoadMap @map}} ...attributes>
+<div class="routes-board routes-controls" {{did-insert this.setElement}} {{did-update this.didChangeDate @date}} {{did-update this.didChangeSelection @manifestId}} {{did-update this.didLoadMap @map}} ...attributes>
     {{! ── The day's routes (s229, left) ─────────────────────────────────── }}
     <section
         class="routes-board-list absolute left-3 top-3 bottom-3 z-[500] w-[330px] max-w-[calc(100%-1.5rem)] flex flex-col min-h-0 overflow-hidden rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-xl"
         aria-label={{t "routes-board.title"}}
     >
-        <div class="flex items-center gap-2 px-3.5 py-3 border-b border-gray-200 dark:border-gray-700">
+        <div class="routes-row px-3.5 py-3 border-b border-gray-200 dark:border-gray-700">
             <span class="text-sm font-bold flex-1 text-gray-900 dark:text-gray-100">{{t "routes-board.title"}}</span>
             {{#if this.live}}
                 <span class="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
@@ -16,9 +16,9 @@
         </div>
 
         <div class="flex flex-col gap-2 p-3 min-h-0 flex-1 overflow-y-auto">
-            <div class="flex items-center gap-1.5">
+            <div class="routes-row">
                 <Button @size="xs" @icon="chevron-left" @helpText={{t "routes-board.previous-day"}} @onClick={{fn this.shiftDate -1}} />
-                <input type="date" class="form-input form-input-sm flex-1" value={{this.date}} {{on "change" this.setDate}} aria-label={{t "routes-board.date"}} />
+                <input type="date" class="form-input flex-1 min-w-0" value={{this.date}} {{on "change" this.setDate}} aria-label={{t "routes-board.date"}} />
                 <Button @size="xs" @icon="chevron-right" @helpText={{t "routes-board.next-day"}} @onClick={{fn this.shiftDate 1}} />
             </div>
 
@@ -74,7 +74,7 @@
                 <div class="px-2.5 py-10 text-center flex flex-col items-center gap-2">
                     <span class="text-sm font-bold text-gray-900 dark:text-gray-100">{{t "routes-board.empty"}}</span>
                     <span class="text-xs leading-relaxed text-gray-500 dark:text-gray-400">{{t "routes-board.empty-hint"}}</span>
-                    <div class="flex gap-1.5 mt-1.5">
+                    <div class="routes-row mt-1.5">
                         <Button @size="xs" @text={{t "routes-board.open-orchestrator"}} @onClick={{this.openOrchestrator}} />
                         {{#unless this.isToday}}
                             <Button @size="xs" @text={{t "routes-board.today"}} @onClick={{this.goToday}} />

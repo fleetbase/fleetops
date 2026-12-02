@@ -3,8 +3,9 @@ import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
 import { debug } from '@ember/debug';
+import { scheduleOnce } from '@ember/runloop';
 import { task, timeout } from 'ember-concurrency';
-import { colorForId, darkenColor } from '../utils/route-colors';
+import { colorForId, darkenColor, waypointIconHtml } from '../utils/route-colors';
 import { decodePolyline } from '../utils/tracking-live-source';
 
 /** Coalesce a burst of `manifest.changed` (an optimise, a drag) into one reload. */
@@ -49,7 +50,9 @@ export default class RoutesBoardComponent extends Component {
     @tracked toast = null;
 
     layerGroup = null;
+    drawnOn = null;
     drawnFor = null;
+    element = null;
     socketConsumer = null;
     socketActive = false;
 
@@ -110,8 +113,9 @@ export default class RoutesBoardComponent extends Component {
         this.load.perform();
     }
 
+    /** After render, so the route panel that opens or closes with the choice is measured when fitting. */
     @action didChangeSelection() {
-        this.draw();
+        scheduleOnce('afterRender', this, this.draw);
     }
 
     @action didLoadMap() {
@@ -175,16 +179,27 @@ export default class RoutesBoardComponent extends Component {
         return window.L || window.leaflet;
     }
 
-    /** The map the routes are drawn on: a Leaflet map (the Google adapter is not drawn on). */
+    /**
+     * The map the routes are drawn on: the page's Leaflet map, once it has loaded. The page's
+     * controller outlives the map (it is a singleton), so on a second visit `@map` can still be
+     * the previous visit's map, already removed from the page: that one is never drawn on.
+     */
     get map() {
         const map = this.args.map;
-        return map && typeof map.addLayer === 'function' && typeof map.fitBounds === 'function' ? map : null;
+        if (!map || typeof map.addLayer !== 'function' || typeof map.fitBounds !== 'function') return null;
+        const container = typeof map.getContainer === 'function' ? map.getContainer() : null;
+        if (!container || !container.isConnected || !map._loaded) return null;
+        return map;
+    }
+
+    @action setElement(element) {
+        this.element = element;
     }
 
     clearLayers() {
         try {
-            if (this.layerGroup && this.map) {
-                this.map.removeLayer(this.layerGroup);
+            if (this.layerGroup && this.drawnOn) {
+                this.drawnOn.removeLayer(this.layerGroup);
             }
         } catch (error) {
             debug(`[routes-board] clear layers: ${error.message}`);
@@ -192,65 +207,128 @@ export default class RoutesBoardComponent extends Component {
         this.layerGroup = null;
     }
 
+    /** The route's line: the road route the server worked out, else straight lines through its waypoints. */
+    lineOf(row, waypoints) {
+        const road = row.route?.polyline ? decodePolyline(row.route.polyline).filter(([lat, lng]) => Math.abs(lat) <= 90 && Math.abs(lng) <= 180) : [];
+        if (road.length > 1) return { line: road, road: true };
+        return { line: waypoints.map((waypoint) => [waypoint.location.latitude, waypoint.location.longitude]), road: false };
+    }
+
+    /**
+     * Every route of the day, one colour per driver, numbered waypoints on each. With a route
+     * chosen, it is drawn last (on top), heavier and at full strength; the others fade back.
+     */
     draw() {
         const L = this.leaflet;
         const map = this.map;
         if (!L || !map) return;
 
         this.clearLayers();
+        if (this.drawnOn !== map) {
+            // A new map (a new visit to the page) has not been fitted to anything yet.
+            this.drawnOn = map;
+            this.drawnFor = null;
+        }
+
         const group = L.layerGroup();
         const selectedId = this.args.manifestId;
-        const bounds = [];
+        const rows = this.rows;
+        const hasSelected = Boolean(selectedId && rows.some((row) => row.id === selectedId));
+        // The chosen route last, so its line and markers sit above the others.
+        const ordered = hasSelected ? [...rows.filter((row) => row.id !== selectedId), ...rows.filter((row) => row.id === selectedId)] : rows;
+        const allPoints = [];
+        const selectedPoints = [];
 
-        for (const row of this.rows) {
-            const dimmed = selectedId && row.id !== selectedId;
+        for (const row of ordered) {
+            const selected = hasSelected && row.id === selectedId;
+            const faded = hasSelected && !selected;
             const color = row.color;
-            const stops = (row.stops ?? []).filter((stop) => stop.location);
-            let line = row.route?.polyline ? decodePolyline(row.route.polyline) : [];
-            const roadLine = line.length > 1;
-            if (!roadLine) {
-                line = stops.map((stop) => [stop.location.latitude, stop.location.longitude]);
-            }
+            const waypoints = (row.stops ?? []).filter((stop) => stop.location && Number.isFinite(stop.location.latitude) && Number.isFinite(stop.location.longitude));
+            const { line, road } = this.lineOf(row, waypoints);
+            const points = line.length ? line : waypoints.map((waypoint) => [waypoint.location.latitude, waypoint.location.longitude]);
 
             if (line.length > 1) {
-                L.polyline(line, { color: darkenColor(color, 36), weight: dimmed ? 4 : 8, opacity: dimmed ? 0.15 : 0.7, lineCap: 'round', lineJoin: 'round' }).addTo(group);
+                if (road) {
+                    // The console's cased route line (see routeStyleForStatus): a darker, wider casing under the colour.
+                    L.polyline(line, {
+                        color: darkenColor(color, 36),
+                        weight: selected ? 10 : faded ? 5 : 7,
+                        opacity: faded ? 0.2 : 0.82,
+                        lineCap: 'round',
+                        lineJoin: 'round',
+                        interactive: false,
+                    }).addTo(group);
+                }
                 const main = L.polyline(line, {
                     color,
-                    weight: dimmed ? 2 : 4,
-                    opacity: dimmed ? 0.35 : 1,
-                    dashArray: roadLine ? null : '6 8',
+                    weight: selected ? 6 : faded ? 3 : 4,
+                    opacity: faded ? 0.45 : 1,
+                    dashArray: road ? null : '8 8',
                     lineCap: 'round',
                     lineJoin: 'round',
                 }).addTo(group);
+                main.bindTooltip(row.driver?.name ?? row.id, { sticky: true });
                 main.on('click', () => this.select(row));
-                if (!dimmed) bounds.push(...line);
             }
 
-            for (const stop of stops) {
-                const done = stop.status === 'completed' || stop.status === 'skipped';
-                const size = dimmed ? 16 : 22;
-                const html = `<div style="width:${size}px;height:${size}px;border-radius:50%;background:${done ? '#9CA3AF' : color};border:2px solid #fff;display:flex;align-items:center;justify-content:center;color:#fff;font:700 ${dimmed ? 9 : 11}px ui-sans-serif,system-ui,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.4);opacity:${dimmed ? 0.5 : 1}">${stop.sequence}</div>`;
-                const marker = L.marker([stop.location.latitude, stop.location.longitude], {
+            for (const waypoint of waypoints) {
+                const done = waypoint.status === 'completed' || waypoint.status === 'skipped';
+                const fill = done ? '#9CA3AF' : color;
+                const size = faded ? 22 : 32;
+                const html = faded
+                    ? `<div style="width:${size}px;height:${size}px;background:${fill};border:2px solid #fff;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:11px;box-shadow:0 1px 4px rgba(0,0,0,0.4);font-family:ui-sans-serif,system-ui,sans-serif;opacity:0.6;">${waypoint.sequence}</div>`
+                    : waypointIconHtml(waypoint.sequence, fill);
+                const marker = L.marker([waypoint.location.latitude, waypoint.location.longitude], {
                     icon: L.divIcon({ html, className: 'routes-board-stop-marker', iconSize: [size, size], iconAnchor: [size / 2, size / 2] }),
-                    zIndexOffset: dimmed ? 0 : 500,
+                    zIndexOffset: selected ? 1000 : faded ? 0 : 500,
+                    title: `${waypoint.sequence}. ${(waypoint.name ?? '').trim()}`,
                 }).addTo(group);
-                marker.bindTooltip(`${row.driver?.name ?? row.id} · ${stop.sequence}. ${stop.name ?? ''}`);
+                marker.bindTooltip(`${row.driver?.name ?? row.id} · ${waypoint.sequence}. ${(waypoint.name ?? '').trim()}`);
                 marker.on('click', () => this.select(row));
             }
+
+            allPoints.push(...points);
+            if (selected) selectedPoints.push(...points);
         }
 
         group.addTo(map);
         this.layerGroup = group;
 
-        // Fit once per day and per chosen route, not on every live reload.
-        const key = `${this.date}|${selectedId ?? ''}`;
-        if (bounds.length && this.drawnFor !== key) {
+        // Fit once per map, day and chosen route (to the chosen route when there is one), not on every live reload.
+        const fitTo = hasSelected && selectedPoints.length ? selectedPoints : allPoints;
+        const key = `${this.date}|${hasSelected ? selectedId : ''}`;
+        if (fitTo.length && this.drawnFor !== key) {
             this.drawnFor = key;
-            try {
-                map.fitBounds(L.latLngBounds(bounds), { padding: [60, 60], maxZoom: 15 });
-            } catch (error) {
-                debug(`[routes-board] fit bounds: ${error.message}`);
+            this.fit(map, fitTo);
+        }
+    }
+
+    /** Fit the map to these points, keeping them clear of the list (left) and the route panel (right) that float over it. */
+    fit(map, points) {
+        const L = this.leaflet;
+        try {
+            // The map may have been sized while the page was still laying out.
+            map.invalidateSize({ pan: false });
+            const mapBox = map.getContainer().getBoundingClientRect();
+            const boxOf = (selector) => {
+                const box = this.element?.querySelector(selector)?.getBoundingClientRect();
+                return box && box.width > 0 && box.height > 0 ? box : null;
+            };
+            const list = boxOf('.routes-board-list');
+            const panel = boxOf('.routes-board-panel');
+            const gap = 40;
+            let left = list ? Math.max(0, list.right - mapBox.left) + gap : gap;
+            let right = panel ? Math.max(0, mapBox.right - panel.left) + gap : gap;
+            // On a narrow screen the panels cover most of the map; keep at least a third of it for the route.
+            if (mapBox.width - left - right < mapBox.width / 3) {
+                left = gap;
+                right = gap;
             }
+            const bounds = L.latLngBounds(points);
+            if (!bounds.isValid()) return;
+            map.fitBounds(bounds, { paddingTopLeft: [left, gap], paddingBottomRight: [right, gap], maxZoom: 16 });
+        } catch (error) {
+            debug(`[routes-board] fit bounds: ${error.message}`);
         }
     }
 
