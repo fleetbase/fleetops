@@ -1639,6 +1639,8 @@ class OrderController extends Controller
             return response()->apiError('No order config found for order.');
         }
         $activities = $stop ? $this->nextActivitiesForServiceStop($order, $order->payload, $stop) : $orderConfig->nextActivity();
+        // The stop these steps are for, on an order with several: the app names it and shows its own status.
+        $stopSummary = $stop ? $this->serviceStopSummary($order->payload, $stop) : null;
 
         // Dispatch is not a driver's step unless the organization lets drivers dispatch: it is not
         // offered, and an order still waiting for dispatch has no step for the driver at all.
@@ -1650,7 +1652,10 @@ class OrderController extends Controller
 
         // If activity is to complete order add proof of delivery properties if required
         // This is a temporary fix until activity is updated to handle POD on it's own
-        $activities = $activities->map(function ($activity) use ($order, $orderConfig) {
+        $activities = $activities->map(function ($activity) use ($order, $orderConfig, $stopSummary) {
+            if ($stopSummary) {
+                $activity->set('_stop', $stopSummary);
+            }
             if ($activity->completesOrder() && $order->pod_required) {
                 $activity->set('require_pod', true);
                 $activity->set('pod_method', $order->pod_method);

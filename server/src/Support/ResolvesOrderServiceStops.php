@@ -334,6 +334,40 @@ trait ResolvesOrderServiceStops
             ->exists();
     }
 
+    /**
+     * Which stop a step is for, and where that stop stands: its place in the order's
+     * stops, its own status (not the order's), and what it is called. Sent with the
+     * next steps of an order with several stops, so the driver app can say
+     * "Waypoint 3 of 4 · Not started" instead of the order's own status.
+     */
+    protected function serviceStopSummary(Payload $payload, array $stop): array
+    {
+        $place    = $stop['place'] ?? null;
+        $waypoint = $stop['waypoint'] ?? null;
+        $code     = null;
+        $label    = null;
+
+        if ($waypoint instanceof Waypoint) {
+            $code  = $waypoint->status_code;
+            $label = $waypoint->status;
+        } else {
+            $trackingNumberUuid = $this->serviceStopTrackingNumberUuid($payload, $stop);
+            $status             = $trackingNumberUuid ? $this->trackingNumberStatus($trackingNumberUuid) : null;
+            $code               = $status?->code;
+            $label              = $status?->status;
+        }
+
+        return [
+            'type'        => $stop['type'] ?? 'waypoint',
+            'id'          => $place instanceof Place ? $place->public_id : null,
+            'name'        => $place instanceof Place ? ($place->name ?: $place->address) : null,
+            'sequence'    => (int) ($stop['sequence'] ?? 0),
+            'total'       => $this->payloadServiceStops($payload)->count(),
+            'status_code' => $code ? strtolower((string) $code) : 'created',
+            'status'      => $label,
+        ];
+    }
+
     protected function serviceStopTrackingNumberUuid(Payload $payload, array $stop): ?string
     {
         $waypoint = $stop['waypoint'] ?? null;
