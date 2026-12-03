@@ -20,6 +20,7 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
     @service sidebar;
     @service orderPresentation;
     @service abilities;
+    @service canvasShell;
     @tracked routingControl;
     @tracked routingCompleted = false;
     @tracked realtimeOrderPublicId = null;

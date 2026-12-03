@@ -15465,3 +15465,62 @@ body[data-theme='light'] .oc-ov-card--end .oc-ov-tag {
 .oc-unit-input--error > .form-input {
     border-color: var(--oc-err-border);
 }
+
+/* ─── Canvas shell (Map-Canvas+) ─────────────────────────────────────────────
+   Only rendered in the canvas layout; the classic layout never gets these classes. */
+
+/* The element the live map backdrop component provides, and the map portalled into it. */
+.fleetops-live-map-backdrop,
+.fleetops-backdrop-live-map {
+    position: absolute;
+    inset: 0;
+}
+
+.fleetops-backdrop-live-map .live-map-component,
+.fleetops-backdrop-live-map .next-leaflet-container-map {
+    width: 100%;
+    height: 100%;
+}
+
+/* Orders map view: the map tools float over the backdrop; the gaps pass the pointer to the map. */
+.fleetops-canvas-map-chrome.next-map-container {
+    position: absolute;
+    inset: 0;
+    overflow: visible;
+    background: transparent;
+    pointer-events: none;
+}
+
+.fleetops-canvas-map-chrome.next-map-container > * {
+    pointer-events: auto;
+}
+
+/* Floating view switch, top centre (C2, J1). */
+.fleetops-canvas-view-switch {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    z-index: 20;
+    transform: translateX(-50%);
+}
+
+/* Table and board views: a floating card on the canvas. */
+.fleetops-canvas-card {
+    position: absolute;
+    inset: 64px 12px 12px;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    border: 1px solid var(--fb-chrome-border, rgba(148, 163, 184, 0.22));
+    border-radius: var(--fb-radius-chrome, 14px);
+    background: var(--fb-surface, #fff);
+    box-shadow: var(--fb-shadow-chrome, 0 10px 30px rgba(15, 23, 42, 0.18));
+}
+
+.fleetops-canvas-card > .next-view-section-body,
+.fleetops-canvas-card > .next-table-wrapper {
+    flex: 1 1 auto;
+    min-height: 0;
+}

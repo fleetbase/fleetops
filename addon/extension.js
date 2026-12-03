@@ -1,4 +1,6 @@
 import { MenuItem, Widget, ExtensionComponent } from '@fleetbase/ember-core/contracts';
+import { LIVE_MAP_BACKDROP, LIVE_MAP_BACKDROP_ROUTES } from './utils/canvas-shell';
+import { registerFleetOpsPages } from './utils/fleet-ops-pages';
 
 export default {
     setupExtension(app, universe) {
@@ -217,6 +219,11 @@ export default {
         // Create registries
         this.createRegistries(registryService);
 
+        // Canvas shell (Map-Canvas+): the live map as the console backdrop, and the
+        // Fleet-Ops pages for the dock flyout. Both are no-ops on hosts without them,
+        // and the classic layout keeps its yielded sidebar and per-route map.
+        this.registerCanvasShell(universe, registryService, intlService);
+
         // Declare the registries extensions can add table columns, actions and
         // buttons to, e.g. `fleet-ops:driver:table:columns` or `fleet-ops:order:details:menu`.
         universe
@@ -260,6 +267,17 @@ export default {
                 universe.extensionManager.ensureEngineLoaded('@fleetbase/fleetops-engine');
             });
         }
+    },
+
+    registerCanvasShell(universe, registryService, intlService) {
+        if (typeof universe?.registerBackdrop === 'function') {
+            universe.registerBackdrop(LIVE_MAP_BACKDROP, new ExtensionComponent('@fleetbase/fleetops-engine', 'map/live-map-backdrop'), {
+                routes: LIVE_MAP_BACKDROP_ROUTES,
+                keepAlive: true,
+            });
+        }
+
+        registerFleetOpsPages(registryService, (key) => intlService?.t(key));
     },
 
     registerWidgets(widgetService) {

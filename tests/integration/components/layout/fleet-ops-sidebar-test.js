@@ -519,4 +519,26 @@ module('Integration | Component | layout/fleet-ops-sidebar', function (hooks) {
 
         assert.dom(this.element).includesText('template block text');
     });
+    test('it does not list the canvas shell page tree as an extension panel', async function (assert) {
+        class MenuServiceStub extends Service {
+            getMenuItems() {
+                return [];
+            }
+
+            getMenuPanels() {
+                return [
+                    { title: 'Canvas Operations', _fleetOpsCanvasPages: true, items: [{ title: 'Orders', slug: 'orders' }] },
+                    { title: 'Partner Tools', icon: 'box', items: [{ title: 'Permits', slug: 'permits' }] },
+                ];
+            }
+        }
+
+        this.owner.register('service:universe/menu-service', MenuServiceStub);
+        this.owner.register('service:universe', UniverseStub);
+
+        await render(hbs`<Layout::FleetOpsSidebar />`);
+
+        assert.dom(this.element).includesText('Partner Tools', 'other extensions keep their panels');
+        assert.dom(this.element).doesNotIncludeText('Canvas Operations', 'the page tree is the sidebar itself');
+    });
 });
