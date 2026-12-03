@@ -1,18 +1,7 @@
 import { tracked } from '@glimmer/tracking';
 
-/**
- * Name Fleet-Ops registers its live map under with `universe.registerBackdrop`.
- *
- * @type {String}
- */
-export const LIVE_MAP_BACKDROP = 'fleet-ops:live-map';
-
-/**
- * Routes the live map backdrop is shown on.
- *
- * @type {String[]}
- */
-export const LIVE_MAP_BACKDROP_ROUTES = ['console.fleet-ops'];
+// Defined in extension.js, which the console copies into the host and so must stay self-contained.
+export { LIVE_MAP_BACKDROP, LIVE_MAP_BACKDROP_ROUTES } from '../extension';
 
 /**
  * Map layer categories the live map backdrop shows when no route has asked for any.
