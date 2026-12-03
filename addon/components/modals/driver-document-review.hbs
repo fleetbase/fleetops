@@ -1,0 +1,164 @@
+<Modal
+    class="flb--default-modal driver-panel-modal {{or @options.modalClass 'modal-xl'}}"
+    @modalIsOpened={{@modalIsOpened}}
+    @modalId={{@modalId}}
+    @zIndex={{or @options._zIndex 1060}}
+    @onClose={{@onDecline}}
+    @options={{@options}}
+    @size="xl"
+    as |modal|
+>
+    <modal.header @onClose={{modal.close}} @closeButton={{false}}>
+        <div class="driver-panel-modal__head">
+            <span class="driver-panel-modal__title">
+                <b title={{this.document.name}}>{{this.document.name}}</b>
+                {{#if (or @options.driverName @options.driverId)}}
+                    <span class="driver-panel-muted">
+                        {{#if @options.driverName}}<span>{{@options.driverName}}</span>{{/if}}
+                        {{#if (and @options.driverName @options.driverId)}} · {{/if}}
+                        {{#if @options.driverId}}<span class="driver-panel-mono">{{@options.driverId}}</span>{{/if}}
+                    </span>
+                {{/if}}
+            </span>
+            <Button @size="xs" @icon="xmark" @onClick={{modal.close}} @wrapperClass="shrink-0" aria-label={{t "driver-documents.close"}} />
+        </div>
+    </modal.header>
+    <modal.body>
+        <div class="modal-body-container driver-panel-modal__body">
+            <div class="driver-panel-review" data-test-document-review-modal>
+                <div class="driver-panel-preview">
+                    {{#if this.isImage}}
+                        <img src={{this.file.url}} alt={{this.document.name}} />
+                    {{else if this.isPdf}}
+                        <iframe src={{this.file.url}} title={{this.document.name}}></iframe>
+                    {{else if this.file}}
+                        <div class="driver-panel-preview__card">
+                            <FaIcon @icon="file-lines" @size="2x" class="driver-panel-muted" />
+                            <span class="driver-panel-mono" title={{this.fileName}}>{{this.fileName}}</span>
+                            <span class="driver-panel-muted">{{t "driver-documents.no-preview"}}</span>
+                            <Button @size="xs" @icon="eye" @text={{t "driver-documents.open-full-size"}} @onClick={{this.openFile}} @wrapperClass="shrink-0" class="whitespace-nowrap" />
+                        </div>
+                    {{else}}
+                        <span class="driver-panel-muted">{{t "driver-documents.line-missing"}}</span>
+                    {{/if}}
+                </div>
+                {{#if this.sendingBack}}
+                    <div class="driver-panel-reason">
+                        <label for="driver-document-reason-{{@modalId}}" class="driver-panel-label">{{t "driver-documents.reject-title"}}</label>
+                        <Textarea
+                            id="driver-document-reason-{{@modalId}}"
+                            class="form-input w-full"
+                            rows="4"
+                            placeholder={{t "driver-documents.reject-placeholder"}}
+                            @value={{this.note}}
+                            data-test-document-reason
+                        />
+                        <span class="driver-panel-muted">
+                            {{#if @options.driverName}}
+                                {{t "driver-documents.reject-prompt-name" name=@options.driverName}}
+                            {{else}}
+                                {{t "driver-documents.reject-prompt"}}
+                            {{/if}}
+                        </span>
+                    </div>
+                {{else}}
+                    <dl class="driver-panel-facts">
+                        <dt>{{t "driver-documents.fact-status"}}</dt>
+                        <dd>
+                            <Badge
+                                @status={{this.document.statusColor}}
+                                @icon={{this.document.statusIcon}}
+                                @wrapperClass="driver-panel-badge {{if this.document.isMissing 'driver-panel-badge--missing'}}"
+                            >{{this.document.statusLabel}}</Badge>
+                        </dd>
+                        {{#if @options.sentText}}
+                            <dt>{{t "driver-documents.fact-sent"}}</dt>
+                            <dd>{{@options.sentText}}</dd>
+                        {{/if}}
+                        {{#if this.file}}
+                            <dt>{{t "driver-documents.fact-file"}}</dt>
+                            <dd class="driver-panel-facts__file">
+                                <span class="driver-panel-mono" title={{this.fileName}}>{{this.fileName}}</span>
+                                {{#if this.file.file_size}}
+                                    <span class="driver-panel-muted">· {{format-bytes this.file.file_size 1}}</span>
+                                {{/if}}
+                            </dd>
+                        {{/if}}
+                        {{#if (and this.document.line (or (eq this.document.status "approved") (eq this.document.status "rejected")))}}
+                            <dt>{{t "driver-documents.fact-reviewed"}}</dt>
+                            <dd>{{this.document.line}}</dd>
+                        {{/if}}
+                        {{#if this.document.note}}
+                            <dt>{{t "driver-documents.fact-reason"}}</dt>
+                            <dd>{{this.document.note}}</dd>
+                        {{/if}}
+                        {{#if @options.held}}
+                            <dt>{{t "driver-documents.fact-needed"}}</dt>
+                            <dd>
+                                {{#if @options.driverName}}
+                                    {{t "driver-documents.needed-before-online-name" name=@options.driverName}}
+                                {{else}}
+                                    {{t "driver-documents.needed-before-online"}}
+                                {{/if}}
+                            </dd>
+                        {{/if}}
+                    </dl>
+                {{/if}}
+            </div>
+        </div>
+    </modal.body>
+    <modal.footer>
+        <div class="driver-panel-modal__foot">
+            {{#if this.sendingBack}}
+                <Button @size="sm" @text={{t "common.cancel"}} @onClick={{this.cancelSendingBack}} @disabled={{this.busy}} @wrapperClass="shrink-0" class="whitespace-nowrap" />
+                <span class="flex-1"></span>
+                <Button
+                    @type="danger"
+                    @size="sm"
+                    @icon="rotate-left"
+                    @text={{t "driver-documents.reject-confirm"}}
+                    @onClick={{this.sendBack}}
+                    @isLoading={{eq this.busy "rejected"}}
+                    @disabled={{this.cannotSendBack}}
+                    @permission="fleet-ops update driver"
+                    @wrapperClass="shrink-0"
+                    class="whitespace-nowrap"
+                    data-test-document-send-back-confirm
+                />
+            {{else}}
+                {{#if this.file.url}}
+                    <Button @size="sm" @icon="eye" @text={{t "driver-documents.open-full-size"}} @onClick={{this.openFile}} @wrapperClass="shrink-0" class="whitespace-nowrap" />
+                {{/if}}
+                <span class="flex-1"></span>
+                {{#if this.canReject}}
+                    <Button
+                        @size="sm"
+                        @icon="rotate-left"
+                        @text={{t "driver-documents.reject"}}
+                        @onClick={{this.startSendingBack}}
+                        @disabled={{this.busy}}
+                        @permission="fleet-ops update driver"
+                        @wrapperClass="shrink-0"
+                        class="whitespace-nowrap"
+                        data-test-document-send-back
+                    />
+                {{/if}}
+                {{#if this.canApprove}}
+                    <Button
+                        @type="primary"
+                        @size="sm"
+                        @icon="check"
+                        @text={{t "driver-documents.approve"}}
+                        @onClick={{this.approve}}
+                        @isLoading={{eq this.busy "approved"}}
+                        @disabled={{this.busy}}
+                        @permission="fleet-ops update driver"
+                        @wrapperClass="shrink-0"
+                        class="whitespace-nowrap"
+                        data-test-document-approve
+                    />
+                {{/if}}
+            {{/if}}
+        </div>
+    </modal.footer>
+</Modal>

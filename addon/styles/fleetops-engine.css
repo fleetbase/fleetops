@@ -17427,3 +17427,428 @@ body[data-theme='dark'] .vehicle-papers-help--danger {
 body[data-theme='dark'] .vehicle-papers-danger-link {
     color: #fca5a5 !important;
 }
+
+/* Driver panel: Documents and Devices, one line per thing with one action.
+   Badges, buttons, statuses and versions never wrap or shrink; only the name
+   and the grey line under it shorten, with an ellipsis. */
+.driver-panel-section .next-content-panel-header-left,
+.driver-panel-section .next-content-panel-title-container {
+    min-width: 0;
+}
+
+.driver-panel-summary {
+    min-width: 0;
+    margin-left: 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+    color: #6b7280;
+}
+
+.driver-panel-list {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #111827;
+}
+
+.driver-panel-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 10px 14px;
+    border-top: 1px solid #f3f4f6;
+}
+
+.driver-panel-row:first-child {
+    border-top: 0;
+}
+
+.driver-panel-row__text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.driver-panel-row__name,
+.driver-panel-row__line {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.driver-panel-row__name {
+    font-size: 13px;
+    font-weight: 700;
+    color: #111827;
+}
+
+.driver-panel-row__line {
+    font-size: 12px;
+    color: #6b7280;
+}
+
+.driver-panel-row__actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.driver-panel-row__actions > *,
+.driver-panel-row__actions .btn,
+.driver-panel-row__actions .btn-wrapper {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+/* A paper: lines on a page; dashed and empty when it was never sent. */
+.driver-panel-paper {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    flex-shrink: 0;
+    width: 26px;
+    height: 32px;
+    padding: 6px 4px;
+    border-radius: 3px;
+    background: #f9fafb;
+    border: 1px solid #d1d5db;
+}
+
+.driver-panel-paper i {
+    display: block;
+    height: 2px;
+    border-radius: 1px;
+    background: #9ca3af;
+}
+
+.driver-panel-paper i:first-child {
+    width: 70%;
+    background: #2563eb;
+}
+
+.driver-panel-paper i:last-child {
+    width: 80%;
+}
+
+.driver-panel-paper--none {
+    background: transparent;
+    border: 1.5px dashed #9ca3af;
+}
+
+.driver-panel-phone {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    background: #f3f4f6;
+    border: 1px solid #e5e7eb;
+    color: #4b5563;
+}
+
+.driver-panel-badge,
+.driver-panel-badge .status-badge-inner-wrap {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.driver-panel-badge--missing .status-badge-inner-wrap {
+    background: transparent !important;
+    border: 1px dashed #ef4444;
+    color: #b91c1c !important;
+}
+
+.driver-panel-mono,
+.driver-panel-version {
+    font-family: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    white-space: nowrap;
+}
+
+.driver-panel-version {
+    flex-shrink: 0;
+    font-size: 11px;
+    color: #6b7280;
+}
+
+.driver-panel-dev {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+    height: 18px;
+    padding: 0 6px;
+    border-radius: 4px;
+    background: #fef3c7;
+    color: #92400e;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+}
+
+.driver-panel-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: #111827;
+    white-space: nowrap;
+}
+
+.driver-panel-dot {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 4px;
+    background: #9ca3af;
+}
+
+.driver-panel-dot--signed-in {
+    background: #10b981;
+}
+
+.driver-panel-dot--invalid {
+    background: #ef4444;
+}
+
+.driver-panel-spacer {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.driver-panel-empty,
+.driver-panel-muted {
+    color: #6b7280;
+}
+
+.driver-panel-empty {
+    font-size: 12px;
+}
+
+/* The review and notify windows. */
+.driver-panel-modal__head,
+.driver-panel-modal__foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+}
+
+.driver-panel-modal__title {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 15px;
+}
+
+.driver-panel-modal__title > b,
+.driver-panel-modal__title > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.driver-panel-modal__title > span {
+    font-size: 12px;
+}
+
+.flb--modal.flb--default-modal.driver-panel-modal > .flb--modal-dialog > .flb--modal-content > .flb--modal-body > .driver-panel-modal__body {
+    padding: 16px 20px 20px;
+}
+
+.driver-panel-review {
+    display: grid;
+    grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+    font-size: 13px;
+    color: #111827;
+}
+
+.driver-panel-preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 360px;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    background: #f9fafb;
+    overflow: hidden;
+}
+
+.driver-panel-preview img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+.driver-panel-preview iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: #fff;
+}
+
+.driver-panel-preview__card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+    padding: 16px;
+    text-align: center;
+}
+
+.driver-panel-preview__card .driver-panel-mono {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+.driver-panel-facts {
+    display: grid;
+    grid-template-columns: 90px minmax(0, 1fr);
+    gap: 10px 8px;
+    margin: 0;
+    align-items: center;
+}
+
+.driver-panel-facts dt {
+    color: #6b7280;
+    font-weight: 400;
+}
+
+.driver-panel-facts dd {
+    margin: 0;
+    min-width: 0;
+}
+
+.driver-panel-facts dd .driver-panel-badge {
+    display: inline-flex;
+}
+
+.driver-panel-facts__file {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.driver-panel-reason,
+.driver-panel-field,
+.driver-panel-notify {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+}
+
+.driver-panel-notify {
+    gap: 12px;
+}
+
+.driver-panel-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #374151;
+}
+
+@media (width <= 700px) {
+    .driver-panel-review {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .driver-panel-preview {
+        height: 260px;
+    }
+}
+
+body[data-theme='dark'] .driver-panel-summary,
+body[data-theme='dark'] .driver-panel-row__line,
+body[data-theme='dark'] .driver-panel-version,
+body[data-theme='dark'] .driver-panel-empty,
+body[data-theme='dark'] .driver-panel-muted,
+body[data-theme='dark'] .driver-panel-facts dt {
+    color: #9ca3af;
+}
+
+body[data-theme='dark'] .driver-panel-list {
+    background: #1f2937;
+    border-color: #374151;
+    color: #f3f4f6;
+}
+
+body[data-theme='dark'] .driver-panel-row {
+    border-top-color: #2b3645;
+}
+
+body[data-theme='dark'] .driver-panel-row__name,
+body[data-theme='dark'] .driver-panel-state,
+body[data-theme='dark'] .driver-panel-review {
+    color: #f3f4f6;
+}
+
+body[data-theme='dark'] .driver-panel-label {
+    color: #d1d5db;
+}
+
+body[data-theme='dark'] .driver-panel-paper {
+    background: #e5e7eb;
+    border-color: #e5e7eb;
+}
+
+body[data-theme='dark'] .driver-panel-paper--none {
+    background: transparent;
+    border-color: #6b7280;
+}
+
+body[data-theme='dark'] .driver-panel-phone {
+    background: #111827;
+    border-color: #374151;
+    color: #d1d5db;
+}
+
+body[data-theme='dark'] .driver-panel-badge--missing .status-badge-inner-wrap {
+    border-color: #f87171;
+    color: #fca5a5 !important;
+}
+
+body[data-theme='dark'] .driver-panel-dev {
+    background: #78350f;
+    color: #fde68a;
+}
+
+body[data-theme='dark'] .driver-panel-dot {
+    background: #6b7280;
+}
+
+body[data-theme='dark'] .driver-panel-dot--signed-in {
+    background: #34d399;
+}
+
+body[data-theme='dark'] .driver-panel-dot--invalid {
+    background: #f87171;
+}
+
+body[data-theme='dark'] .driver-panel-preview {
+    background: #0b1120;
+    border-color: #374151;
+}

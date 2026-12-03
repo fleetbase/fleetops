@@ -2403,43 +2403,79 @@ driver-devices:
     title: Devices
     none: This driver has not signed in to the Navigator app on any phone yet.
     unknown-device: Unknown device
-    app-version: Navigator {version}
     status-signed-in: Signed in
     status-signed-out: Signed out
-    status-invalid: Notifications not reaching it
+    status-invalid: Not reachable
+    status-invalid-help: Notifications are not reaching this phone.
+    summary-signed-in: "{count} signed in"
+    summary-signed-out: "{count} signed out"
+    summary-invalid: "{count} not reachable"
+    version-help: Navigator app version (build)
     development-build: Development build
+    dev: DEV
     last-seen: Last seen {date}
     notify: Notify
     notify-all: Send a notification
+    notify-name: Notify {name}
+    notify-one: Notify this phone
     message-title: Title
     message-title-placeholder: For example, Call dispatch
     message-body: Message
     message-body-placeholder: What the driver should know
-    to-one-device: Sent to this device only.
+    to-one-device: Sent to {device} only.
     to-all-devices: Sent to every phone the driver is signed in on.
+    to-all-devices-name: "Sent to {count, plural, one {the phone} other {the # phones}} {name} is signed in on."
     send: Send
     sent: "Notification sent to {count, plural, one {# device} other {# devices}}."
     sent-partly: "Sent, but at least one device did not accept it: {reason}"
 driver-documents:
     title: Documents
     held: This driver cannot go online until every document is approved.
-    all-approved: Every document has been approved.
     status-missing: Not sent
     status-submitted: Waiting for review
     status-approved: Approved
     status-rejected: Sent back
+    summary-waiting: "{count} waiting for review"
+    summary-back: "{count} sent back"
+    summary-missing: "{count} not sent"
+    summary-approved: All approved
+    line-missing: Not sent yet
+    line-back-on-by: Sent back {date} by {name}
+    line-back-on: Sent back {date}
+    line-back-by: Sent back by {name}
+    line-approved-on-by: Approved {date} by {name}
+    line-approved-on: Approved {date}
+    line-approved-by: Approved by {name}
+    sent-on: Sent {date}
+    review: Review
     view: View
+    more: More
+    close: Close
     approve: Approve
     reject: Send back
-    reject-title: Send this document back
-    reject-prompt: Tell the driver what is wrong so they can send it again.
-    reject-placeholder: For example, the photo is blurry or the document has expired
+    reject-title: Why is it going back?
+    reject-prompt: The driver sees this in the app and can send it again.
+    reject-prompt-name: "{name} sees this in the app and can send it again."
+    reject-placeholder: For example, the photo is blurry or the document has ended
     reject-confirm: Send back
+    open-full-size: Open full size
+    no-preview: No preview for this kind of file
+    fact-status: Status
+    fact-sent: Sent
+    fact-file: File
+    fact-reviewed: Reviewed
+    fact-reason: Reason
+    fact-needed: Needed
+    needed-before-online: Before the driver can go online
+    needed-before-online-name: Before {name} can go online
     approved: Document approved.
     rejected: Document sent back to the driver.
     released: Every document is approved. The driver can now go online.
-    sent-on: Sent {date}
-    reviewed-by: Reviewed by {name}
+driver-panel:
+    today: today
+    yesterday: yesterday
+    today-at: today, {time}
+    yesterday-at: yesterday, {time}
 vehicle-documents:
     title: Papers
     add: Add a paper
