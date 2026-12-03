@@ -2,7 +2,7 @@ import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
 import { render, settled } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
-import { BackdropTarget } from '@fleetbase/fleetops-engine/utils/canvas-shell';
+import { BackdropTarget, liveMapBackdropTarget } from '@fleetbase/fleetops-engine/utils/canvas-shell';
 
 module('Integration | Component | map/live-map-backdrop', function (hooks) {
     setupRenderingTest(hooks);
@@ -23,7 +23,6 @@ module('Integration | Component | map/live-map-backdrop', function (hooks) {
     });
 
     test('it uses the shared holder by default', async function (assert) {
-        const { liveMapBackdropTarget } = await import('@fleetbase/fleetops-engine/utils/canvas-shell');
         this.show = true;
 
         await render(hbs`{{#if this.show}}<Map::LiveMapBackdrop />{{/if}}`);

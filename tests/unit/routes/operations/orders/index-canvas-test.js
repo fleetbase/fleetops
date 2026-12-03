@@ -1,23 +1,38 @@
 import { module, test } from 'qunit';
 import { setupTest } from 'dummy/tests/helpers';
 import Service from '@ember/service';
+import OrdersIndexController from '@fleetbase/fleetops-engine/controllers/operations/orders/index';
+import OrdersIndexRoute from '@fleetbase/fleetops-engine/routes/operations/orders/index';
 import { ORDERS_INDEX_ROUTE } from '@fleetbase/fleetops-engine/utils/orders-canvas-context';
 
 module('Unit | Route | operations/orders/index (canvas shell)', function (hooks) {
     setupTest(hooks);
 
     hooks.beforeEach(function () {
+        // The dummy app has no app/ re-exports for the orders index controller and route.
+        const calls = [];
+        this.calls = calls;
+        this.owner.register(
+            'controller:operations/orders/index',
+            class extends OrdersIndexController {
+                syncCanvas() {
+                    calls.push('sync');
+                }
+                releaseCanvas() {
+                    calls.push('release');
+                }
+            }
+        );
+        this.owner.register('route:operations/orders/index', OrdersIndexRoute);
+        // The engine host provides this; the dummy app does not.
+        this.owner.register('service:hostRouter', class extends Service {});
         this.owner.register(
             'service:order-socket-events',
             class extends Service {
                 startCompany() {}
             }
         );
-        this.calls = [];
-        const controller = this.owner.lookup('controller:operations/orders/index');
-        controller.syncCanvas = () => this.calls.push('sync');
-        controller.releaseCanvas = () => this.calls.push('release');
-        this.controller = controller;
+        this.controller = this.owner.lookup('controller:operations/orders/index');
     });
 
     test('the index syncs the canvas on setup and releases it on exit', function (assert) {

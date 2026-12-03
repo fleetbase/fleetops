@@ -2,6 +2,7 @@ import { module, test } from 'qunit';
 import { setupTest } from 'dummy/tests/helpers';
 import { setupIntl } from 'ember-intl/test-support';
 import Service from '@ember/service';
+import OrdersIndexController from '@fleetbase/fleetops-engine/controllers/operations/orders/index';
 import { ORDERS_BACKDROP_OWNER, ORDERS_INDEX_ROUTE, ORDERS_MAP_LAYERS } from '@fleetbase/fleetops-engine/utils/orders-canvas-context';
 
 class CanvasShellStub extends Service {
@@ -33,6 +34,8 @@ module('Unit | Controller | operations/orders/index (canvas shell)', function (h
     setupIntl(hooks, 'en-us');
 
     hooks.beforeEach(function () {
+        // The dummy app has no app/ re-export for the orders index controller.
+        this.owner.register('controller:operations/orders/index', OrdersIndexController);
         this.owner.register('service:canvas-shell', CanvasShellStub);
         this.owner.register('service:abilities', AbilitiesStub);
         this.owner.register(

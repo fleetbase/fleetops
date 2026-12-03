@@ -38,6 +38,8 @@ class UniverseStub extends Service {
     getService() {
         return null;
     }
+    on() {}
+    off() {}
 }
 
 class MenuServiceStub extends Service {
