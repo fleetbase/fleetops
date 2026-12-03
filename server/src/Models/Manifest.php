@@ -23,8 +23,19 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * ordered list of ManifestStops representing the physical locations to visit.
  *
  * Status lifecycle:
- *   draft → active → in_progress → completed
- *                               ↘ cancelled
+ *   draft → published → active → in_progress → completed
+ *                    ↘ cancelled (from any status before completed)
+ *
+ *   draft        an Orchestrator plan not yet released; only dispatchers see it
+ *   published    released to the driver (`published_at`). Routes ManifestBuilder makes
+ *                from a driver's own assignments start here: the driver already has
+ *                those orders
+ *   active       the driver went online or opened it
+ *   in_progress  the driver worked a stop (arrived, completed or skipped)
+ *   completed    every stop is done
+ *
+ * A publish can be booked for later with `publish_at`; the queued
+ * PublishScheduledManifest job carries it out (Support\Dispatch\ManifestPublisher).
  */
 class Manifest extends Model
 {
@@ -62,6 +73,8 @@ class Manifest extends Model
         'status',
         'revision',
         'scheduled_date',
+        'published_at',
+        'publish_at',
         'started_at',
         'completed_at',
         'optimized_at',
@@ -79,14 +92,29 @@ class Manifest extends Model
     protected $casts = [
         'meta'           => Json::class,
         'scheduled_date' => 'date',
+        'published_at'   => 'datetime',
+        'publish_at'     => 'datetime',
         'started_at'     => 'datetime',
         'completed_at'   => 'datetime',
         'optimized_at'   => 'datetime',
         'revision'       => 'integer',
     ];
 
+    public const STATUS_DRAFT       = 'draft';
+    public const STATUS_PUBLISHED   = 'published';
+    public const STATUS_ACTIVE      = 'active';
+    public const STATUS_IN_PROGRESS = 'in_progress';
+    public const STATUS_COMPLETED   = 'completed';
+    public const STATUS_CANCELLED   = 'cancelled';
+
     /** Statuses of a manifest that is still being worked (or can be reopened the same day). */
-    public const OPEN_STATUSES = ['draft', 'active', 'in_progress'];
+    public const OPEN_STATUSES = ['draft', 'published', 'active', 'in_progress'];
+
+    /**
+     * Statuses a driver may see: published or later. A draft is the dispatcher's
+     * working copy and never reaches a driver.
+     */
+    public const DRIVER_VISIBLE_STATUSES = ['published', 'active', 'in_progress', 'completed'];
 
     /**
      * Attributes appended to the model's JSON representation.
@@ -175,6 +203,29 @@ class Manifest extends Model
         return $query->whereIn('status', ['active', 'in_progress']);
     }
 
+    /**
+     * Manifests a driver may see: published or later, and a cancelled route
+     * only when it had been published, so a driver hears that a route they
+     * were given was called off but never sees a cancelled draft.
+     */
+    public function scopeVisibleToDriver($query)
+    {
+        return $query->where(function ($query) {
+            $query->whereIn('status', self::DRIVER_VISIBLE_STATUSES)
+                ->orWhere(function ($query) {
+                    $query->where('status', self::STATUS_CANCELLED)->whereNotNull('published_at');
+                });
+        });
+    }
+
+    /**
+     * Manifests whose stops can still change.
+     */
+    public function scopeOpen($query)
+    {
+        return $query->whereIn('status', self::OPEN_STATUSES);
+    }
+
     public function scopeForDriver($query, string $driverUuid)
     {
         return $query->where('driver_uuid', $driverUuid);
@@ -187,6 +238,40 @@ class Manifest extends Model
 
     // ── Business Logic ────────────────────────────────────────────────────────
 
+    public function isOpen(): bool
+    {
+        return in_array($this->status, self::OPEN_STATUSES, true);
+    }
+
+    public function isDraft(): bool
+    {
+        return $this->status === self::STATUS_DRAFT;
+    }
+
+    public function isVisibleToDriver(): bool
+    {
+        return in_array($this->status, self::DRIVER_VISIBLE_STATUSES, true)
+            || ($this->status === self::STATUS_CANCELLED && $this->published_at !== null);
+    }
+
+    /**
+     * Release a draft to its driver. Returns false, changing nothing, when the
+     * manifest is not a draft: publishing is a one-way step and running it
+     * twice must not move `published_at`.
+     *
+     * Side effects (history, telling the driver) belong to Support\Dispatch\ManifestPublisher.
+     */
+    public function markPublished(): bool
+    {
+        if (!$this->isDraft()) {
+            return false;
+        }
+
+        $this->update(['status' => self::STATUS_PUBLISHED, 'published_at' => now(), 'publish_at' => null]);
+
+        return true;
+    }
+
     /**
      * Mark the manifest as in_progress and record the start time.
      */
@@ -198,11 +283,12 @@ class Manifest extends Model
     }
 
     /**
-     * A draft becomes active: the driver went online, or opened it.
+     * A published route becomes active: the driver went online, or opened it.
+     * A draft is not the driver's yet and stays a draft.
      */
     public function activate(): self
     {
-        if ($this->status === 'draft') {
+        if ($this->status === self::STATUS_PUBLISHED) {
             $this->update(['status' => 'active']);
         }
 
@@ -210,11 +296,11 @@ class Manifest extends Model
     }
 
     /**
-     * The first arrival (or completion) on a draft or active manifest starts it.
+     * The first arrival (or completion) on a published or active manifest starts it.
      */
     public function markStarted(): self
     {
-        if (in_array($this->status, ['draft', 'active'], true)) {
+        if (in_array($this->status, [self::STATUS_PUBLISHED, self::STATUS_ACTIVE], true)) {
             $this->start();
         }
 
@@ -248,7 +334,7 @@ class Manifest extends Model
      */
     public function cancel(): self
     {
-        $this->update(['status' => 'cancelled']);
+        $this->update(['status' => self::STATUS_CANCELLED, 'publish_at' => null]);
 
         return $this;
     }

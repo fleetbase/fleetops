@@ -531,7 +531,6 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                 $router->post('run', 'OrchestrationController@run');
                 $router->post('commit', 'OrchestrationController@commit');
             });
-
         });
 
         /*
@@ -1176,7 +1175,11 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                         $router->delete('{id}/stops/{stop}', 'ManifestDispatchController@removeStop');
                                         $router->post('{id}/stops/{stop}/lock', 'ManifestDispatchController@lockStop');
                                         $router->get('/', 'ManifestController@index');
+                                        $router->post('publish', 'ManifestController@publishMany');
+                                        $router->get('best-fit', 'ManifestController@bestFit');
                                         $router->get('{id}', 'ManifestController@show');
+                                        $router->post('{id}/publish', 'ManifestController@publish');
+                                        $router->post('{id}/orders', 'ManifestController@insertOrder');
                                         $router->post('{id}/cancel', 'ManifestController@cancel');
                                         $router->delete('{id}', 'ManifestController@destroy');
                                     }

@@ -313,6 +313,7 @@ class FleetOpsServiceProvider extends CoreServiceProvider
             \Fleetbase\FleetOps\Notifications\DriverChangedRoute::class,
             \Fleetbase\FleetOps\Notifications\VehiclePaperAlert::class,
             \Fleetbase\FleetOps\Notifications\VehiclePapersSummary::class,
+            \Fleetbase\FleetOps\Notifications\ManifestPublished::class,
         ]);
 
         // Register Notifiables

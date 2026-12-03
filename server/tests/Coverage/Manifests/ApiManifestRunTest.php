@@ -136,10 +136,13 @@ test('today\'s route is made sure of on request, and a failure to do so still an
         ->and(covManifests_Db::$log->messages('warning'))->toBe(['Today\'s manifest could not be ensured.']);
 });
 
-test('reading a route brings it up to date; the driver opening today\'s draft starts it; a failure still answers', function () {
+test('reading a route brings it up to date; the driver opening today\'s published route starts it; a failure still answers', function () {
+    // A draft is the dispatcher's: the driver cannot open it at all.
     covManifests_runRoute(['status' => 'draft']);
     covManifests_runAsDriver();
+    covManifests_apiRefused((new ManifestController())->show('manifest_one'), 404, 'Manifest resource not found.');
 
+    Manifest::where('uuid', 'manifest-1')->update(['status' => 'published', 'published_at' => now()]);
     [$status, $body] = covManifests_apiOut((new ManifestController())->show('manifest_one'));
 
     expect($status)->toBe(200)

@@ -77,14 +77,16 @@ test('a driver\'s day is in their timezone, else the company\'s, else the app\'s
     expect(ManifestBuilder::dayFor($order, null))->toBe('2026-08-05');
 });
 
-test('the driver\'s manifest for a day is the one being worked, else made as a draft', function () {
+test('the driver\'s manifest for a day is the one being worked, else made and published at once', function () {
     $driver  = covManifests_Db::driver(['vehicle_uuid' => 'vehicle-1']);
     $builder = ManifestBuilder::make();
 
     expect($builder->openFor($driver, '2026-08-05'))->toBeNull();
 
     $made = $builder->openFor($driver, '2026-08-05', true, null, ManifestEvents::SOURCE_DISPATCH);
-    expect($made->status)->toBe('draft')
+    // Built from orders the driver already holds: there is nothing to release, so it is published.
+    expect($made->status)->toBe('published')
+        ->and($made->published_at)->not->toBeNull()
         ->and($made->vehicle_uuid)->toBe('vehicle-1')
         ->and($made->meta)->toBe(['origin' => 'auto'])
         ->and(covManifests_Db::events('created')[0]->after)->toBe(['scheduled_date' => '2026-08-05', 'driver' => 'driver_one'])
@@ -209,7 +211,7 @@ test('stops added by the driver, the orchestrator or nobody in particular say wh
 
 test('settling a route the builder made and nobody started, left empty, deletes it', function () {
     covManifests_Db::driver();
-    $manifest = covManifests_Db::manifest(['status' => 'draft', 'meta' => json_encode(['origin' => 'auto'])]);
+    $manifest = covManifests_Db::manifest(['status' => 'published', 'meta' => json_encode(['origin' => 'auto'])]);
     $stop     = covManifests_Db::stop('only', 1);
     $stop->load('manifest');
 

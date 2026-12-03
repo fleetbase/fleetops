@@ -53,7 +53,8 @@ class ManifestChanged implements ShouldBroadcast
     public static function channelNamesFor(Manifest $manifest): array
     {
         $channels = [];
-        if ($manifest->driver_uuid) {
+        // A draft is not the driver's yet: only the company hears about it.
+        if ($manifest->driver_uuid && $manifest->status !== Manifest::STATUS_DRAFT) {
             $publicId = Driver::where('uuid', $manifest->driver_uuid)->withoutGlobalScopes()->value('public_id');
             if ($publicId) {
                 $channels[] = 'driver.' . $publicId;
