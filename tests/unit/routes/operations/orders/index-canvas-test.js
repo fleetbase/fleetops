@@ -53,7 +53,10 @@ module('Unit | Route | operations/orders/index (canvas shell)', function (hooks)
         route.deactivate({ to: { name: ORDERS_INDEX_ROUTE } });
         assert.deepEqual(this.calls, ['sync'], 'back on the index');
 
+        route.deactivate({ to: { name: `${ORDERS_INDEX_ROUTE}.index` } });
+        assert.deepEqual(this.calls, ['sync', 'sync'], 'closing the sheet lands on the index leaf');
+
         route.deactivate();
-        assert.deepEqual(this.calls, ['sync'], 'no transition');
+        assert.deepEqual(this.calls, ['sync', 'sync'], 'no transition');
     });
 });

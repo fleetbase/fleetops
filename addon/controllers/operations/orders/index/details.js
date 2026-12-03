@@ -7,6 +7,7 @@ import { isArray } from '@ember/array';
 import { task } from 'ember-concurrency';
 import { colorForId, routeColorForStatus, routeStyleForStatus } from '../../../../utils/route-colors';
 import { buildRoutePointMarkerPresentation, buildRoutePointsFromPayload } from '../../../../utils/route-visualization';
+import { orderDetailsChips, orderDetailsCrumbs } from '../../../../utils/orders-canvas-context';
 
 export default class OperationsOrdersIndexDetailsController extends Controller {
     @controller('operations.orders.index') index;
@@ -328,8 +329,26 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
         }
     }
 
+    /** Canvas layout: Fleet-Ops › Orders › <tracking number>, with the order's status chips. */
+    syncCanvasContext() {
+        this.canvasShell.setContext(orderDetailsCrumbs(this.intl.t('menu.orders'), this.model), orderDetailsChips(this.model));
+    }
+
+    /** Whether the order details route is still the current one (the session starts after the order reloads). */
+    get isDetailsRouteCurrent() {
+        const current = this.hostRouter?.currentRouteName;
+        return typeof current !== 'string' || current.startsWith('console.fleet-ops.operations.orders.index.details');
+    }
+
     async setupDetailsSession() {
+        // Closed before the order finished loading: the next page owns the map, the layout and the context bar.
+        if (!this.isDetailsRouteCurrent) {
+            return;
+        }
+
+        // Switching the index to its map view resets the context bar to the index's, so the order's goes on after.
         this.index.changeLayout('map');
+        this.syncCanvasContext();
         await this.setupRealtime();
         await this.syncRoutingControl();
         this.syncMapContext();

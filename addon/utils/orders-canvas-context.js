@@ -89,7 +89,7 @@ export function ordersCrumbs(ordersLabel, viewLabel) {
 }
 
 /**
- * Crumbs for an order: Fleet-Ops › Orders › <public id>.
+ * Crumbs for an order: Fleet-Ops › Orders › <tracking number>, falling back to the public id.
  *
  * @param {String} ordersLabel
  * @param {Object} order
@@ -97,12 +97,26 @@ export function ordersCrumbs(ordersLabel, viewLabel) {
  */
 export function orderDetailsCrumbs(ordersLabel, order) {
     const crumbs = [FLEET_OPS_CRUMB, { label: ordersLabel, route: ORDERS_INDEX_ROUTE }];
-    const label = order?.public_id ?? order?.tracking ?? order?.id;
+    const label = order?.tracking || order?.public_id || order?.id;
     if (label) {
         crumbs.push({ label: String(label) });
     }
 
     return crumbs;
+}
+
+/**
+ * A status or type code as words: `driver_enroute` → "Driver Enroute".
+ *
+ * @param {String} code
+ * @returns {String}
+ */
+export function humanizeStatus(code) {
+    return String(code ?? '')
+        .split(/[_-]/)
+        .filter(Boolean)
+        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+        .join(' ');
 }
 
 /**
@@ -115,12 +129,7 @@ export function orderDetailsChips(order) {
     const chips = [];
     const status = order?.status;
     if (status) {
-        const label = String(status)
-            .split(/[_-]/)
-            .filter(Boolean)
-            .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-            .join(' ');
-        chips.push({ label, tone: status === 'completed' ? 'ok' : 'info' });
+        chips.push({ label: humanizeStatus(status), tone: status === 'completed' ? 'ok' : 'info' });
     }
 
     if (isLocationStale(order)) {

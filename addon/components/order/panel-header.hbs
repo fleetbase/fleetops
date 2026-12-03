@@ -1,36 +1,72 @@
-<div class="px-4 py-2">
-    <div class="flex flex-1 flex-row items-start justify-between">
-        <div class="flex flex-row space-x-3">
-            <div class="pt-1">
-                <div class="rounded-md bg-white p-1">
-                    <img src={{concat "data:image/png;base64," @resource.tracking_number.qr_code}} class="w-12 h-12" alt={{@resource.public_id}} />
-                </div>
+{{#if this.isCanvas}}
+    <div class="fleetops-sheet-head" data-test-order-sheet-head>
+        <div class="fleetops-sheet-head-main">
+            <div class="fleetops-sheet-head-title">
+                <strong data-test-order-sheet-title>{{@resource.tracking}}</strong>
+                {{#if this.meta}}
+                    <span class="fleetops-sheet-head-meta" data-test-order-sheet-meta>{{this.meta}}</span>
+                {{/if}}
             </div>
-            <div class="flex flex-col">
-                <div class="font-semibold">{{@resource.tracking}}</div>
-                <div class="flex flex-row space-x-1">
-                    <Badge @status={{@resource.status}} />
-                    {{#if @resource.dispatched_at}}
-                        <Badge @status="dispatched">{{concat "Dispatched at " @resource.dispatchedAt}}</Badge>
-                    {{/if}}
-                </div>
-                <div class="mt-1">
-                    <div class="text-xs text-gray-400 dark:text-gray-500">Date Created: {{@resource.createdAt}}</div>
-                    <div class="text-xs text-gray-400 dark:text-gray-500">Type: {{smart-humanize @resource.type}}</div>
-                </div>
+            <div class="fleetops-sheet-pills">
+                {{#if @resource.status}}
+                    <span class="fleetops-sheet-pill is-{{this.statusTone}}" data-test-order-sheet-pill="status">● {{this.statusLabel}}</span>
+                {{/if}}
+                {{#if this.driverName}}
+                    <span class="fleetops-sheet-pill is-info" data-test-order-sheet-pill="driver">Driver · {{this.driverName}}</span>
+                {{else}}
+                    <span class="fleetops-sheet-pill is-warn" data-test-order-sheet-pill="driver">No driver</span>
+                {{/if}}
+                {{#if @resource.dispatched_at}}
+                    <span class="fleetops-sheet-pill is-neutral" data-test-order-sheet-pill="dispatched">Dispatched {{@resource.dispatchedAt}}</span>
+                {{/if}}
             </div>
         </div>
-        <div class="next-view-header-right">
-            <Layout::Resource::Panel::HeaderActions
-                @resource={{@resource}}
-                @saveTask={{@saveTask}}
-                @saveOptions={{@saveOptions}}
-                @saveDisabled={{@saveDisabled}}
-                @pojoResource={{@pojoResource}}
-                @authSchema={{@authSchema}}
-                @actionButtons={{@actionButtons}}
-                @onPressCancel={{@onPressCancel}}
-            />
+        <Layout::Resource::Panel::HeaderActions
+            @resource={{@resource}}
+            @saveTask={{@saveTask}}
+            @saveOptions={{@saveOptions}}
+            @saveDisabled={{@saveDisabled}}
+            @pojoResource={{@pojoResource}}
+            @authSchema={{@authSchema}}
+            @actionButtons={{@actionButtons}}
+            @onPressCancel={{@onPressCancel}}
+        />
+    </div>
+{{else}}
+    <div class="px-4 py-2">
+        <div class="flex flex-1 flex-row items-start justify-between">
+            <div class="flex flex-row space-x-3">
+                <div class="pt-1">
+                    <div class="rounded-md bg-white p-1">
+                        <img src={{concat "data:image/png;base64," @resource.tracking_number.qr_code}} class="w-12 h-12" alt={{@resource.public_id}} />
+                    </div>
+                </div>
+                <div class="flex flex-col">
+                    <div class="font-semibold">{{@resource.tracking}}</div>
+                    <div class="flex flex-row space-x-1">
+                        <Badge @status={{@resource.status}} />
+                        {{#if @resource.dispatched_at}}
+                            <Badge @status="dispatched">{{concat "Dispatched at " @resource.dispatchedAt}}</Badge>
+                        {{/if}}
+                    </div>
+                    <div class="mt-1">
+                        <div class="text-xs text-gray-400 dark:text-gray-500">Date Created: {{@resource.createdAt}}</div>
+                        <div class="text-xs text-gray-400 dark:text-gray-500">Type: {{smart-humanize @resource.type}}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="next-view-header-right">
+                <Layout::Resource::Panel::HeaderActions
+                    @resource={{@resource}}
+                    @saveTask={{@saveTask}}
+                    @saveOptions={{@saveOptions}}
+                    @saveDisabled={{@saveDisabled}}
+                    @pojoResource={{@pojoResource}}
+                    @authSchema={{@authSchema}}
+                    @actionButtons={{@actionButtons}}
+                    @onPressCancel={{@onPressCancel}}
+                />
+            </div>
         </div>
     </div>
-</div>
+{{/if}}

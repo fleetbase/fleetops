@@ -73,12 +73,25 @@ export default class OperationsOrdersIndexController extends Controller {
     @tracked status;
     @tracked type;
     @tracked orderConfig;
+    @tracked boardOrderConfigs = [];
+    boardOrderConfigsRequested = false;
     @tracked bulkSearchValue = '';
     @tracked bulk_query = '';
     @tracked layout = 'map';
 
     /** action buttons */
     get actionButtons() {
+        const buttons = this.tableActionButtons;
+        if (!this.canvasShell.isCanvas) {
+            return buttons;
+        }
+
+        // Canvas (C2_Table): "New" lives in the view switch pill, and the card header
+        // keeps compact icon buttons, each named by its tooltip.
+        return buttons.filter((button) => button.id !== 'create').map((button) => (button.text ? { ...button, text: undefined, helpText: button.text, wrapperClass: undefined } : button));
+    }
+
+    get tableActionButtons() {
         return [
             {
                 id: 'refresh',
@@ -578,7 +591,51 @@ export default class OperationsOrdersIndexController extends Controller {
             this.canvasShell.releaseLayers(ORDERS_BACKDROP_OWNER);
         }
 
-        this.canvasShell.setContext(ordersCrumbs(this.intl.t('menu.orders'), this.canvasViewLabel), ordersChips(this.model));
+        let chips = ordersChips(this.model);
+        if (this.layout === 'kanban') {
+            chips = [this.boardTypeChip, ...chips];
+            this.loadBoardOrderConfigs();
+        }
+
+        this.canvasShell.setContext(ordersCrumbs(this.intl.t('menu.orders'), this.canvasViewLabel), chips);
+    }
+
+    /**
+     * The board's order type filter as a context bar menu chip (canvas): the board
+     * has no header of its own there (J1).
+     */
+    get boardTypeChip() {
+        const allLabel = this.intl.t('common.all-order-types');
+        const selected = this.boardOrderConfigs.find((config) => config.id === this.type);
+        const select = (config) => this.selectBoardType(config);
+
+        return {
+            label: selected?.name ?? allLabel,
+            tone: 'menu',
+            menu: [
+                { label: allLabel, checked: !selected, action: () => select(null) },
+                ...this.boardOrderConfigs.map((config) => ({ label: config.name, checked: config === selected, action: () => select(config) })),
+            ],
+        };
+    }
+
+    /** Filters the board to one order type, or to all of them (`null`). */
+    @action selectBoardType(config) {
+        this.orderConfig = config ?? null;
+        this.type = config?.id ?? null;
+        this.syncCanvas();
+    }
+
+    /** Loads the order types for the board's filter chip once, then refreshes the context bar. */
+    async loadBoardOrderConfigs() {
+        if (this.boardOrderConfigsRequested) {
+            return;
+        }
+
+        this.boardOrderConfigsRequested = true;
+        const configs = await this.store.findAll('order-config');
+        this.boardOrderConfigs = typeof configs?.toArray === 'function' ? configs.toArray() : [...(configs ?? [])];
+        this.syncCanvas();
     }
 
     /** Take the orders layers off the backdrop (leaving the orders pages). */

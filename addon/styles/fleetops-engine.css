@@ -15498,35 +15498,209 @@ body[data-theme='light'] .oc-ov-card--end .oc-ov-tag {
     pointer-events: auto;
 }
 
-/* Floating view switch, top centre (C2, J1). */
+/* Map tools on the canvas (CmpMap, controls left): 16px in from the content edge,
+   grouped in rounded glass cards like the rest of the chrome, 36px buttons. The
+   `body .fb-canvas` prefix outranks ember-ui's themed toolbar rules. */
+body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-container-layout-map .next-map-container-toolbar-container {
+    top: 16px;
+    left: 16px;
+    width: 40px;
+    margin: 0;
+}
+
+body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-container-layout-map .next-map-container-toolbar-container .next-map-container-toolbar-zoom-control,
+body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-container-layout-map .next-map-container-toolbar-container .next-map-container-toolbar-drivers-panel,
+body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-container-layout-map .next-map-container-toolbar-container .next-map-container-toolbar-panel,
+body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-container-layout-map .next-map-container-toolbar-container .next-map-container-toolbar-actions {
+    gap: 2px;
+    margin-bottom: 8px;
+    padding: 2px;
+    border: 1px solid var(--fb-chrome-border);
+    border-radius: 12px;
+    background-color: var(--fb-chrome);
+    box-shadow: var(--fb-shadow-chrome);
+    backdrop-filter: blur(14px);
+}
+
+body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-container-layout-map .next-map-container-toolbar-container .toolbar-button {
+    width: 34px;
+    height: 34px;
+    margin: 0;
+    border-radius: 9px;
+    color: var(--fb-text);
+}
+
+body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-container-layout-map .next-map-container-toolbar-container .toolbar-button:hover {
+    background-color: var(--fb-subtle);
+}
+
+/* Floating view switch, top centre (C2, J1). In the canvas it renders into the
+   centred top-row slot, level with the bars; elsewhere it floats over the map. */
 .fleetops-canvas-view-switch {
     position: absolute;
     top: 12px;
     left: 50%;
     z-index: 20;
     transform: translateX(-50%);
-    transition: left 160ms ease-out;
 }
 
-/* With a record sheet open on the right (the order sheet is `lg`, 640px), the switch
-   centres over the map that is still uncovered instead of floating over the sheet. */
-.fb-canvas-content:has(.fb-sheet.is-right.is-top) .fleetops-canvas-view-switch {
-    left: calc((100% - 640px) / 2);
+.fb-canvas-center-slot .fleetops-canvas-view-switch {
+    position: static;
+    transform: none;
 }
 
-/* Table and board views: a floating card on the canvas. */
+/* Table and board views: a floating card that fills the content area, which already
+   sits inside the chrome insets (C2_Table). */
 .fleetops-canvas-card {
     position: absolute;
-    inset: 64px 12px 12px;
+    inset: 0;
     z-index: 10;
     display: flex;
     flex-direction: column;
     min-height: 0;
     overflow: hidden;
-    border: 1px solid var(--fb-chrome-border, rgba(148, 163, 184, 0.22));
-    border-radius: var(--fb-radius-chrome, 14px);
+    border: 1px solid var(--fb-border, #e3e8ef);
+    border-radius: 16px;
     background: var(--fb-surface, #fff);
     box-shadow: var(--fb-shadow-chrome, 0 10px 30px rgba(15, 23, 42, 0.18));
+}
+
+/* The board has no card of its own: its columns float on the canvas (J1_Kanban). */
+.fleetops-canvas-card.fleetops-canvas-card-board {
+    overflow: visible;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+/* Column colours by order status (the column's 3px top rule, J1). */
+.fb-canvas .kanban-column[data-column-id='created'] {
+    --fb-column-color: #60a5fa;
+}
+
+.fb-canvas .kanban-column[data-column-id='dispatched'],
+.fb-canvas .kanban-column[data-column-id='assigned'] {
+    --fb-column-color: #a5b4fc;
+}
+
+.fb-canvas .kanban-column[data-column-id='started'],
+.fb-canvas .kanban-column[data-column-id='enroute'],
+.fb-canvas .kanban-column[data-column-id='driver_enroute'],
+.fb-canvas .kanban-column[data-column-id='arrived'],
+.fb-canvas .kanban-column[data-column-id='accepted'] {
+    --fb-column-color: #2dd4bf;
+}
+
+.fb-canvas .kanban-column[data-column-id='completed'] {
+    --fb-column-color: #4ade80;
+}
+
+.fb-canvas .kanban-column[data-column-id='canceled'],
+.fb-canvas .kanban-column[data-column-id='failed'],
+.fb-canvas .kanban-column[data-column-id='attempt_failed'],
+.fb-canvas .kanban-column[data-column-id='returning'],
+.fb-canvas .kanban-column[data-column-id='returned'] {
+    --fb-column-color: #f87171;
+}
+
+/* The compact order tile on the canvas board (J1): id and tag, route, driver. */
+.fleetops-kanban-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 12px;
+    color: var(--fb-text);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.fleetops-kanban-tile-head,
+.fleetops-kanban-tile-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.fleetops-kanban-tile-id {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 12.5px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-kanban-tile-tag {
+    flex: none;
+    padding: 1px 6px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.fleetops-kanban-tile-tag.is-warn {
+    background-color: var(--fb-warn-subtle);
+    color: var(--fb-warn);
+}
+
+.fleetops-kanban-tile-route {
+    overflow: hidden;
+    color: var(--fb-text);
+    opacity: 0.85;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-kanban-tile-meta {
+    color: var(--fb-muted);
+}
+
+.fleetops-kanban-tile-avatar {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.fleetops-kanban-tile-avatar.is-unassigned {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #94a3b8;
+    color: #0b1220;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.fleetops-kanban-tile-driver {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-kanban-tile-action {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--fb-muted);
+    cursor: pointer;
+}
+
+.fleetops-kanban-tile-action:hover {
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
 }
 
 .fleetops-canvas-card > .next-view-section-body,
@@ -17920,4 +18094,87 @@ body[data-theme='dark'] .driver-panel-dot--invalid {
 body[data-theme='dark'] .driver-panel-preview {
     background: #0b1120;
     border-color: #374151;
+}
+
+/* Order sheet header on the canvas (B2): title + meta line, then status pills. */
+.fleetops-sheet-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+}
+
+.fleetops-sheet-head-main {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.fleetops-sheet-head-title {
+    display: flex;
+    min-width: 0;
+    align-items: baseline;
+    gap: 10px;
+}
+
+.fleetops-sheet-head-title strong {
+    flex: none;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.fleetops-sheet-head-meta {
+    overflow: hidden;
+    color: var(--fb-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-sheet-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.fleetops-sheet-pill {
+    padding: 2px 8px;
+    border-radius: 99px;
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+.fleetops-sheet-pill.is-info {
+    background-color: var(--fb-info-subtle);
+    color: var(--fb-info);
+}
+
+.fleetops-sheet-pill.is-ok {
+    background-color: var(--fb-ok-subtle);
+    color: var(--fb-ok);
+}
+
+.fleetops-sheet-pill.is-warn {
+    background-color: var(--fb-warn-subtle);
+    color: var(--fb-warn);
+}
+
+.fleetops-sheet-pill.is-critical {
+    background-color: var(--fb-critical-subtle);
+    color: var(--fb-critical);
+}
+
+/*
+ * A minimized drawer's notch is centred on the content area, which puts it on
+ * the bottom edge of a right-hand sheet. While a sheet is open it stays out of
+ * the way (B2: nothing sits on the sheet); closing the sheet brings it back.
+ */
+.fb-canvas:has(.fb-sheet:not(.is-hidden)) .fleetops-canvas-map-chrome .next-drawer.drawer-is-minimized {
+    visibility: hidden;
 }

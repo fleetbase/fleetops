@@ -2,6 +2,7 @@ fleet-ops:
     extension-name: Fleet-Ops
 
 common:
+    all-order-types: All types
     last-modified: Last modified
     "yes": "Yes"
     "no": "No"

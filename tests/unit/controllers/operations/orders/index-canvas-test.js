@@ -79,6 +79,8 @@ module('Unit | Controller | operations/orders/index (canvas shell)', function (h
 
     test('canvas table and board views release the layers', function (assert) {
         this.shell.isCanvas = true;
+        // The board's order type chip loads the types once; the chip tests cover that.
+        this.controller.boardOrderConfigsRequested = true;
 
         this.controller.changeLayout('table');
         this.controller.changeLayout('kanban');
@@ -122,5 +124,88 @@ module('Unit | Controller | operations/orders/index (canvas shell)', function (h
 
         abilities.allowed = false;
         assert.strictEqual(this.controller.canvasPrimaryAction, null);
+    });
+
+    test('table header buttons: classic keeps them all, the canvas drops New and makes the rest icon buttons', function (assert) {
+        const classic = this.controller.actionButtons;
+        assert.deepEqual(
+            classic.map((button) => button.id),
+            ['refresh', 'create', 'export', 'import-orders']
+        );
+        assert.strictEqual(classic[2].text, this.t('common.export'));
+
+        this.shell.isCanvas = true;
+        const canvas = this.controller.actionButtons;
+        assert.deepEqual(
+            canvas.map((button) => button.id),
+            ['refresh', 'export', 'import-orders'],
+            'New is in the view switch pill instead'
+        );
+        assert.strictEqual(canvas[0].helpText, this.t('common.refresh'), 'an icon-only button is unchanged');
+        assert.strictEqual(canvas[1].text, undefined);
+        assert.strictEqual(canvas[1].helpText, this.t('common.export'), 'the label becomes the tooltip');
+        assert.strictEqual(canvas[1].wrapperClass, undefined);
+    });
+
+    test('board on the canvas: the order type filter is a context bar menu chip', async function (assert) {
+        const express = { id: 'cfg_express', name: 'Express' };
+        const freight = { id: 'cfg_freight', name: 'Freight' };
+        let loads = 0;
+        this.controller.store = {
+            findAll: (modelName) => {
+                loads++;
+                assert.strictEqual(modelName, 'order-config');
+                return Promise.resolve({ toArray: () => [express, freight] });
+            },
+        };
+        this.shell.isCanvas = true;
+
+        this.controller.changeLayout('kanban');
+        await this.controller.loadBoardOrderConfigs();
+
+        const lastChips = () => this.shell.calls.filter(([kind]) => kind === 'context').at(-1)[2];
+        let chip = lastChips()[0];
+        assert.strictEqual(chip.tone, 'menu');
+        assert.strictEqual(chip.label, this.t('common.all-order-types'));
+        assert.deepEqual(
+            chip.menu.map((item) => [item.label, item.checked]),
+            [
+                [this.t('common.all-order-types'), true],
+                ['Express', false],
+                ['Freight', false],
+            ]
+        );
+
+        chip.menu[2].action();
+        assert.strictEqual(this.controller.type, 'cfg_freight', 'choosing a type filters the board');
+        assert.strictEqual(this.controller.orderConfig, freight);
+        chip = lastChips()[0];
+        assert.strictEqual(chip.label, 'Freight', 'the chip names the chosen type');
+
+        chip.menu[0].action();
+        assert.strictEqual(this.controller.type, null, 'All order types clears the filter');
+        assert.strictEqual(this.controller.orderConfig, null);
+        assert.strictEqual(loads, 1, 'the order types load once');
+
+        this.controller.changeLayout('table');
+        assert.notOk(
+            lastChips().some((c) => c.tone === 'menu'),
+            'the table has no type chip'
+        );
+    });
+
+    test('board type chip: a store result without toArray, or none at all', async function (assert) {
+        this.shell.isCanvas = true;
+        this.controller.store = { findAll: () => Promise.resolve([{ id: 'a', name: 'A' }]) };
+        await this.controller.loadBoardOrderConfigs();
+        assert.deepEqual(
+            this.controller.boardOrderConfigs.map((c) => c.id),
+            ['a']
+        );
+
+        this.controller.boardOrderConfigsRequested = false;
+        this.controller.store = { findAll: () => Promise.resolve(null) };
+        await this.controller.loadBoardOrderConfigs();
+        assert.deepEqual(this.controller.boardOrderConfigs, []);
     });
 });

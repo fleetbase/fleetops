@@ -1,19 +1,27 @@
 {{#if this.canvasShell.hasViewSwitch}}
-    <div class="fleetops-canvas-view-switch" data-test-orders-view-switch>
-        <Layout::ViewSwitch
-            @label={{t "resource.orders"}}
-            @views={{this.canvasViews}}
-            @selected={{this.layout}}
-            @onChange={{this.changeLayout}}
-            @primaryAction={{this.canvasPrimaryAction}}
-        />
-    </div>
+    {{! The view switch sits in the canvas' top row, level with the bars (C2). }}
+    <Layout::Canvas::CenterSlot>
+        <div class="fleetops-canvas-view-switch" data-test-orders-view-switch>
+            <Layout::ViewSwitch
+                @label={{t "resource.orders"}}
+                @views={{this.canvasViews}}
+                @selected={{this.layout}}
+                @onChange={{this.changeLayout}}
+                @primaryAction={{this.canvasPrimaryAction}}
+            />
+        </div>
+    </Layout::Canvas::CenterSlot>
 {{else}}
     <MapContainer::Topbar class="next-topbar-{{this.layout}}">
         <MapContainer::ViewSwitch>
             <FaIcon @icon="layer-group" class="mr-2 text-gray-400 dark:text-gray-600" />
             <button type="button" id="ops-map-view-button" class="{{if (eq this.layout 'map') 'active'}}" {{on "click" (fn this.changeLayout "map")}}>{{t "common.map"}}</button>
-            <button type="button" id="ops-table-view-button" class="{{if (eq this.layout 'table') 'active'}} flex flex-row items-center relative" {{on "click" (fn this.changeLayout "table")}}>
+            <button
+                type="button"
+                id="ops-table-view-button"
+                class="{{if (eq this.layout 'table') 'active'}} flex flex-row items-center relative"
+                {{on "click" (fn this.changeLayout "table")}}
+            >
                 <div class="mr-1.5">{{t "common.table"}}</div>
                 <Badge
                     class="flex items-center justify-center -mr-4"
@@ -97,34 +105,37 @@
 
 {{#if (eq this.layout "kanban")}}
     <Order::CanvasCard @enabled={{this.canvasShell.isCanvas}} @kind="board" @label={{t "menu.order-board"}}>
-        <Layout::Section::Header
-            @title={{t "menu.order-board"}}
-            @subtitle={{@model.length}}
-            @subtitleClass="text-xs text-center font-semibold ml-2 w-6 h-6 rounded-full bg-blue-100 text-blue-900 dark:bg-blue-900 dark:text-blue-100 flex items-center justify-center"
-            @actionsWrapperClass="space-x-1"
-        >
-            <div class="flex flex-row items-center space-x-2">
-                <div class="w-64">
-                    <div class="fleetbase-model-select fleetbase-power-select ember-model-select">
-                        <ModelSelect
-                            @modelName="order-config"
-                            @selectedItemComponent={{component "select-option/order-config" compact=true}}
-                            @selectedModel={{or this.orderConfig this.type}}
-                            @placeholder={{t "order.fields.order-type-placeholder"}}
-                            @triggerClass="form-select form-input order-board-type-filter"
-                            @infiniteScroll={{false}}
-                            @renderInPlace={{true}}
-                            @allowClear={{true}}
-                            @onChange={{fn (mut this.orderConfig)}}
-                            @onChangeId={{fn (mut this.type)}}
-                            as |orderConfig|
-                        >
-                            <SelectOption::OrderConfig @option={{orderConfig}} />
-                        </ModelSelect>
+        {{! On the canvas the columns float on their own (J1) and the order type filter is a context bar chip. }}
+        {{#unless this.canvasShell.isCanvas}}
+            <Layout::Section::Header
+                @title={{t "menu.order-board"}}
+                @subtitle={{@model.length}}
+                @subtitleClass="text-xs text-center font-semibold ml-2 w-6 h-6 rounded-full bg-blue-100 text-blue-900 dark:bg-blue-900 dark:text-blue-100 flex items-center justify-center"
+                @actionsWrapperClass="space-x-1"
+            >
+                <div class="flex flex-row items-center space-x-2">
+                    <div class="w-64">
+                        <div class="fleetbase-model-select fleetbase-power-select ember-model-select">
+                            <ModelSelect
+                                @modelName="order-config"
+                                @selectedItemComponent={{component "select-option/order-config" compact=true}}
+                                @selectedModel={{or this.orderConfig this.type}}
+                                @placeholder={{t "order.fields.order-type-placeholder"}}
+                                @triggerClass="form-select form-input order-board-type-filter"
+                                @infiniteScroll={{false}}
+                                @renderInPlace={{true}}
+                                @allowClear={{true}}
+                                @onChange={{fn (mut this.orderConfig)}}
+                                @onChangeId={{fn (mut this.type)}}
+                                as |orderConfig|
+                            >
+                                <SelectOption::OrderConfig @option={{orderConfig}} />
+                            </ModelSelect>
+                        </div>
                     </div>
                 </div>
-            </div>
-        </Layout::Section::Header>
+            </Layout::Section::Header>
+        {{/unless}}
         <Layout::Section::Body>
             <Order::Kanban @orders={{@model}} @headerOffset={{160}} @orderConfig={{this.type}} />
         </Layout::Section::Body>
