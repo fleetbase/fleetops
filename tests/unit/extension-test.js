@@ -125,4 +125,38 @@ module('Unit | FleetOps extension', function () {
         assert.false(byId['fleet-ops-kpi-earnings-widget'].default, 'Earnings is no longer a default');
         assert.false(byId['fleet-ops-kpi-aov-widget'].default, 'Avg Order Value is no longer a default');
     });
+    test('it registers the live map backdrop and the Fleet-Ops pages for the canvas shell', function (assert) {
+        const backdrops = [];
+        const registered = [];
+        const universe = {
+            registerBackdrop(...args) {
+                backdrops.push(args);
+            },
+        };
+        const registry = {
+            register(...args) {
+                registered.push(args);
+            },
+        };
+
+        extension.registerCanvasShell(universe, registry, { t: (key) => `t:${key}` });
+
+        assert.strictEqual(backdrops.length, 1);
+        const [name, component, options] = backdrops[0];
+        assert.strictEqual(name, 'fleet-ops:live-map');
+        assert.deepEqual([component.engine, component.path], ['@fleetbase/fleetops-engine', 'map/live-map-backdrop'], 'an engine component the host loads lazily');
+        assert.deepEqual(options, { routes: ['console.fleet-ops'], keepAlive: true });
+        assert.true(registered.length > 0, 'registers the page panels');
+        assert.true(registered.every(([registryName, type]) => registryName === 'engine:fleet-ops' && type === 'menu-panel'));
+        assert.strictEqual(registered[0][3].title, 't:menu.operations', 'translated with the application intl');
+    });
+
+    test('it skips the backdrop on hosts without registerBackdrop', function (assert) {
+        const registered = [];
+        extension.registerCanvasShell({}, { register: (...args) => registered.push(args) }, null);
+        extension.registerCanvasShell(null, null, null);
+
+        assert.true(registered.length > 0, 'pages are still registered where there is a registry');
+        assert.strictEqual(registered[0][3].title, 'menu.operations', 'untranslated without intl');
+    });
 });

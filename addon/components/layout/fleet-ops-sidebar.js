@@ -3,6 +3,7 @@ import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
 import isMenuItemActive from '@fleetbase/ember-ui/utils/is-menu-item-active';
+import { CANVAS_PAGES_FLAG } from '../../utils/fleet-ops-pages';
 
 const SECTION_REGISTRY_KEYS = {
     operations: 'universeOperationsMenuItems',
@@ -263,7 +264,8 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
     createMenuItemsFromUniverseRegistry() {
         const registeredMenuItems = this.menuService.getMenuItems('engine:fleet-ops');
 
-        this.universeMenuPanels = this.menuService.getMenuPanels('engine:fleet-ops');
+        // The canvas shell's page tree (utils/fleet-ops-pages) is this sidebar's own pages; list only other extensions' panels.
+        this.universeMenuPanels = this.menuService.getMenuPanels('engine:fleet-ops').filter((panel) => !panel?.[CANVAS_PAGES_FLAG]);
         this.universeMenuItems = registeredMenuItems.filter((menuItem) => menuItem.section === undefined);
         this.universeOperationsMenuItems = registeredMenuItems.filter((menuItem) => menuItem.section === 'operations');
         this.universeManagementMenuItems = registeredMenuItems.filter((menuItem) => menuItem.section === 'management');

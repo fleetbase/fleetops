@@ -1,6 +1,7 @@
 import Route from '@ember/routing/route';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
+import { ORDERS_INDEX_ROUTE, orderDetailsChips, orderDetailsCrumbs } from '../../../../utils/orders-canvas-context';
 
 export default class OperationsOrdersIndexDetailsRoute extends Route {
     @service notifications;
@@ -11,6 +12,7 @@ export default class OperationsOrdersIndexDetailsRoute extends Route {
     @service abilities;
     @service intl;
     @service sidebar;
+    @service canvasShell;
 
     @action willTransition(transition) {
         const fromName = transition.from?.name;
@@ -42,8 +44,14 @@ export default class OperationsOrdersIndexDetailsRoute extends Route {
         this.sidebar.hide();
     }
 
-    deactivate() {
+    deactivate(transition) {
         this.sidebar.show();
+
+        // Back on the orders index: its crumbs and chips replace the order's.
+        // Leaving the orders pages altogether, the next page sets its own.
+        if (transition?.to?.name === ORDERS_INDEX_ROUTE) {
+            this.controllerFor('operations.orders.index').syncCanvas?.();
+        }
     }
 
     beforeModel() {
@@ -80,6 +88,9 @@ export default class OperationsOrdersIndexDetailsRoute extends Route {
 
         // Change layout to map
         controller.index?.changeLayout?.('map');
+
+        // Canvas layout: Fleet-Ops › Orders › <order>, with its status chips.
+        this.canvasShell.setContext(orderDetailsCrumbs(this.intl.t('menu.orders'), model), orderDetailsChips(model));
 
         // load activity and reload order if lightweight payload
         await model.loadTrackingActivity();
