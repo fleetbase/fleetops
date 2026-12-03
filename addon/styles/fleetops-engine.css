@@ -15491,7 +15491,10 @@ body[data-theme='light'] .oc-ov-card--end .oc-ov-tag {
     pointer-events: none;
 }
 
-.fleetops-canvas-map-chrome.next-map-container > * {
+/* The drawer and the order list overlay are left out: each spans the whole map and sets
+   its own pointer events (a minimized drawer or a backdrop-less overlay passes them
+   through), so forcing `auto` on them would block the map and the view switch. */
+.fleetops-canvas-map-chrome.next-map-container > *:not(.next-drawer, .next-content-overlay) {
     pointer-events: auto;
 }
 
