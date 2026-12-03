@@ -1,0 +1,82 @@
+<div class="vehicle-papers-fields {{if @compact 'vehicle-papers-fields--compact'}}" data-test-paper-fields>
+    <div class="vehicle-papers-field">
+        {{#if this.form.fixedKind}}
+            <span class="vehicle-papers-label">{{t "vehicle-documents.field-type"}}</span>
+            <span class="flex items-center gap-2 flex-wrap">
+                <b>{{this.form.kind.name}}</b>
+                {{#if @needed}}
+                    <span class="vehicle-papers-needed">{{t "vehicle-papers.needed"}}</span>
+                {{/if}}
+            </span>
+        {{else}}
+            <label for="{{this.uid}}-kind">{{t "vehicle-documents.field-type"}}</label>
+            <select id="{{this.uid}}-kind" class="form-select w-full" {{on "change" this.pickKind}}>
+                {{#each this.kindOptions as |kindOption|}}
+                    <option value={{kindOption.id}} selected={{kindOption.selected}}>{{kindOption.name}}</option>
+                {{/each}}
+                <option value="" selected={{not this.form.kindId}}>{{t "vehicle-papers.form.something-else"}}</option>
+            </select>
+        {{/if}}
+    </div>
+    {{#if this.form.needsTitle}}
+        <div class="vehicle-papers-field">
+            <label for="{{this.uid}}-title">{{t "vehicle-papers.form.name-label"}}</label>
+            <input
+                id="{{this.uid}}-title"
+                type="text"
+                class="form-input w-full"
+                value={{this.form.title}}
+                placeholder={{t "vehicle-documents.field-title-placeholder"}}
+                {{on "input" (fn this.set "title")}}
+            />
+        </div>
+    {{/if}}
+    {{#if this.form.hasNumber}}
+        <div class="vehicle-papers-field">
+            <label for="{{this.uid}}-number">{{this.numberLabel}}</label>
+            <input id="{{this.uid}}-number" type="text" class="form-input w-full font-mono" value={{this.form.number}} placeholder={{t "vehicle-papers.form.number-placeholder"}} {{on "input" (fn this.set "number")}} />
+            {{#if this.previousNumber}}
+                <span class="vehicle-papers-help">{{t "vehicle-papers.form.was"}} <span class="font-mono whitespace-nowrap">{{this.previousNumber}}</span>.</span>
+            {{else if this.form.numberLabel}}
+                <span class="vehicle-papers-help">{{t "vehicle-papers.form.number-help" label=this.form.numberLabel}}</span>
+            {{/if}}
+        </div>
+    {{/if}}
+    <div class="vehicle-papers-field">
+        <label for="{{this.uid}}-issuer">{{t "vehicle-documents.field-issuer"}}</label>
+        <input
+            id="{{this.uid}}-issuer"
+            type="text"
+            class="form-input w-full"
+            value={{this.form.issuer}}
+            placeholder={{t "vehicle-documents.field-issuer-placeholder"}}
+            {{on "input" (fn this.set "issuer")}}
+        />
+    </div>
+    <div class="vehicle-papers-field">
+        <label for="{{this.uid}}-holder">{{t "vehicle-papers.form.holder"}}</label>
+        <input id="{{this.uid}}-holder" type="text" class="form-input w-full" value={{this.form.holder}} placeholder={{t "vehicle-papers.form.holder-placeholder"}} {{on "input" (fn this.set "holder")}} />
+    </div>
+    <div class="vehicle-papers-field">
+        <label for="{{this.uid}}-issued">{{if (eq this.form.mode "renew") (t "vehicle-papers.form.starts-on") (t "vehicle-papers.form.issued-on")}}</label>
+        <input id="{{this.uid}}-issued" type="date" class="form-input w-full" value={{this.form.issued_at}} {{on "input" (fn this.set "issued_at")}} />
+    </div>
+    {{#if this.form.ends}}
+        <div class="vehicle-papers-field">
+            <label for="{{this.uid}}-ends">{{t "vehicle-documents.field-expires"}}</label>
+            <input id="{{this.uid}}-ends" type="date" class="form-input w-full" value={{this.form.expires_at}} {{on "input" (fn this.set "expires_at")}} />
+            <span class="vehicle-papers-help">{{t "vehicle-papers.form.amber-help" days=this.form.warnDays}}</span>
+        </div>
+    {{/if}}
+    <div class="vehicle-papers-field vehicle-papers-fields__wide">
+        <label for="{{this.uid}}-notes">{{t "vehicle-documents.field-notes"}}</label>
+        <input
+            id="{{this.uid}}-notes"
+            type="text"
+            class="form-input w-full"
+            value={{this.form.notes}}
+            placeholder={{t "vehicle-papers.form.notes-placeholder"}}
+            {{on "input" (fn this.set "notes")}}
+        />
+    </div>
+</div>

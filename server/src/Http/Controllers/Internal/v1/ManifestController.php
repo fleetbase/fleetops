@@ -9,6 +9,7 @@ use Fleetbase\FleetOps\Support\Dispatch\DispatchDate;
 use Fleetbase\FleetOps\Support\Dispatch\InsertionEstimator;
 use Fleetbase\FleetOps\Support\Dispatch\ManifestPublisher;
 use Fleetbase\FleetOps\Support\Dispatch\RouteReassignment;
+use Fleetbase\FleetOps\Support\Manifests\ManifestPins;
 use Fleetbase\FleetOps\Traits\AuthorizesMethods;
 use Fleetbase\Http\Controllers\Controller;
 use Illuminate\Database\Eloquent\Builder;
@@ -28,7 +29,7 @@ use Illuminate\Http\Request;
  *   POST   /int/v1/fleet-ops/manifests/publish      — publish drafts (by ids or date), now or later
  *   GET    /int/v1/fleet-ops/manifests/best-fit     — cheapest insertion of an order, per driver
  *   POST   /int/v1/fleet-ops/manifests/{id}/publish — publish one draft, now or later
- *   POST   /int/v1/fleet-ops/manifests/{id}/stops   — insert an order as a stop at a position
+ *   POST   /int/v1/fleet-ops/manifests/{id}/orders  — put an order on the route at a position
  *   GET    /int/v1/fleet-ops/manifest-stops/{id}    — get a single stop
  *   PATCH  /int/v1/fleet-ops/manifest-stops/{id}    — update a stop (status, sequence)
  */
@@ -47,7 +48,7 @@ class ManifestController extends Controller
             'updateStop'  => 'update order',
             'publish'     => 'dispatch order',
             'publishMany' => 'dispatch order',
-            'insertStop'  => 'assign-driver-for order',
+            'insertOrder' => 'assign-driver-for order',
             'bestFit'     => 'list order',
         ]);
     }
@@ -136,7 +137,7 @@ class ManifestController extends Controller
     }
 
     /**
-     * Update a manifest stop (status, sequence, notes).
+     * Update a manifest stop (status, sequence, notes, locked).
      * Used by the dispatcher for manual reordering and by the Navigator app
      * for arrived/completed/skipped status transitions.
      *
@@ -157,8 +158,16 @@ class ManifestController extends Controller
                 'skipped'   => $stop->markSkipped(),
                 default     => $stop->update($data),
             };
-        } else {
+        } elseif ($data) {
             $stop->update($data);
+        }
+
+        // Dispatch locks any stop where it stands (`meta.locked_by: dispatch`); a driver can neither move nor unlock it.
+        if ($request->has('locked')) {
+            $manifest = Manifest::where('uuid', $stop->manifest_uuid)->first();
+            if ($manifest) {
+                ManifestPins::make()->dispatchSetLocked($manifest, $stop->fresh(), $request->boolean('locked'));
+            }
         }
 
         return response()->json(['stop' => $stop->fresh(['place', 'order.trackingNumber'])]);
@@ -240,51 +249,67 @@ class ManifestController extends Controller
     }
 
     /**
-     * Insert an order into a route as a stop, re-numbering the route.
+     * Put an order on a route, at a position among the stops still to do.
      *
-     * The order leaves whatever route it was on (that route closes up) and
-     * takes the route's driver and vehicle; both drivers are told. Without a
-     * position the order goes where it adds the least distance.
+     * The order takes the route's driver, vehicle and day; its stops still to do
+     * leave any other route (which closes up) and its points join this one
+     * (ManifestBuilder), then move to the position. Both drivers are told: the
+     * per-order assigned / unassigned notices and each route's `manifest.changed`.
+     * Without a position or `after_stop_id` the order goes where it adds least
+     * drive time (ManifestStops::fit); with neither and no coordinates, at the end.
      *
-     * POST /int/v1/fleet-ops/manifests/{id}/stops
-     * Body: { order: public id or uuid, position?: 1-based int }
-     * 200 { manifest, order, position }; 422 when the route is finished or the order cannot be routed.
+     * Positions count the stops still to do, 0 being next, the same way
+     * `manifests/{id}/stops` places a stop of no order. A position ahead of the
+     * stops locked at the head of the route moves to just after them.
+     *
+     * POST /int/v1/fleet-ops/manifests/{id}/orders
+     * Body: { order: public id or uuid, position?: int >= 0, after_stop_id?: stop public id }
+     * 200 { manifest, order, position }; 422 when the route is finished, the order
+     * is finished, or the position is not a whole number from 0.
      */
-    public function insertStop(Request $request, string $id): JsonResponse
+    public function insertOrder(Request $request, string $id): JsonResponse
     {
-        $manifest = $this->manifestQueryByPublicId($id)->with(['driver', 'stops.place'])->firstOrFail();
+        $manifest = $this->manifestQueryByPublicId($id)->with(['driver'])->firstOrFail();
         if (!$manifest->isOpen()) {
-            return response()->json(['error' => sprintf('Stops cannot be added to a %s route.', $manifest->status)], 422);
+            return response()->json(['error' => sprintf('Orders cannot be added to a %s route.', $manifest->status)], 422);
         }
 
         $order = $this->findOrder((string) $request->input('order', ''));
         if (!$order) {
-            return response()->json(['error' => 'No order found to insert.'], 422);
+            return response()->json(['error' => 'No order found to add.'], 422);
         }
-        if (in_array($order->status, ['completed', 'canceled'], true)) {
+        if (in_array($order->status, ['completed', 'canceled', 'cancelled'], true)) {
             return response()->json(['error' => sprintf('A %s order cannot be added to a route.', $order->status)], 422);
         }
 
         $position = $request->input('position');
-        if ($position !== null && (filter_var($position, FILTER_VALIDATE_INT) === false || (int) $position < 1)) {
-            return response()->json(['error' => 'position must be a whole number from 1.'], 422);
+        if ($position !== null && (filter_var($position, FILTER_VALIDATE_INT) === false || (int) $position < 0)) {
+            return response()->json(['error' => 'position must be a whole number from 0.'], 422);
+        }
+
+        if ($position === null && $request->filled('after_stop_id')) {
+            $position = $this->routeReassignment()->positionAfter($manifest, $order, (string) $request->input('after_stop_id'));
+            if ($position === null) {
+                return response()->json(['error' => 'after_stop_id is not a stop on this route.'], 422);
+            }
         }
 
         if ($position === null) {
             $estimator = $this->insertionEstimator();
             $point     = $estimator->orderPoint($order);
-            $position  = $point ? $estimator->bestPosition($manifest, $point)['position'] : null;
+            $position  = $point ? ($estimator->fit($manifest, $point)['position'] ?? null) : null;
         }
 
-        $this->routeReassignment()->reassign($order, null, ['manifest' => $manifest, 'position' => $position === null ? null : (int) $position]);
+        $this->routeReassignment()->reassign($order, null, array_filter(['manifest' => $manifest, 'position' => $position === null ? null : (int) $position], fn ($value) => $value !== null));
 
         $manifest = $manifest->fresh($this->manifestShowRelations());
-        $stop     = $manifest->stops->first(fn (ManifestStop $stop) => $stop->order_uuid === $order->uuid && !$stop->isDone());
+        $rest     = $manifest->stops->reject(fn (ManifestStop $stop) => in_array($stop->status, [...ManifestStop::DONE_STATUSES, 'arrived'], true))->values();
+        $at       = $rest->search(fn (ManifestStop $stop) => $stop->order_uuid === $order->uuid);
 
         return response()->json([
             'manifest' => $manifest,
             'order'    => $order->public_id,
-            'position' => $stop?->sequence,
+            'position' => $at === false ? null : $at,
         ]);
     }
 
@@ -293,8 +318,11 @@ class ManifestController extends Controller
      *
      * GET /int/v1/fleet-ops/manifests/best-fit?order={id}&scheduled_date=Y-m-d
      * The date defaults to the order's scheduled day, then today.
+     * Each route is priced on the organisation's road matrix (ManifestStops::fit); `position`
+     * can be sent straight to `manifests/{id}/orders`.
      * 200 { order, scheduled_date, candidates: [{ manifest_id, driver_id, driver_name, vehicle_id, status,
-     *       position, extra_distance_m, extra_duration_s, extra_km, extra_minutes, stop_count }] }
+     *       position, after_stop_id, added_duration_s, added_distance_m, added_late_s, extra_km,
+     *       extra_minutes, measured, stop_count }] }
      */
     public function bestFit(Request $request): JsonResponse
     {
@@ -321,7 +349,7 @@ class ManifestController extends Controller
             ->open()
             ->whereNotNull('driver_uuid')
             ->whereDate('scheduled_date', $date)
-            ->with(['driver', 'vehicle', 'stops.place'])
+            ->with(['driver', 'vehicle'])
             ->get();
 
         return response()->json([

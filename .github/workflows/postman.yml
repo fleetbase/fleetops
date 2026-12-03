@@ -20,7 +20,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main, 'release/v*', 'dev-v*']
+    branches: [main, 'feature/map-canvas', 'release/v*', 'dev-v*']
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,7 +30,10 @@ jobs:
     uses: fleetbase/fleetbase/.github/workflows/api-contract.yml@main
     with:
       collections: "Fleetbase API"
-      build-from-source: false
+      # Built from source: with extra-overlays and no stack file the reusable workflow resolves
+      # the overlays into a lock but then pulls the published image, so the API under test was
+      # still the last release's fleetops. Building makes it serve this branch.
+      build-from-source: true
       # Without this the run tests the version of fleetbase/fleetops-api baked into the
       # published image, not the branch under review. The workflow checks this
       # repository out at the commit under test and swaps it into the container.

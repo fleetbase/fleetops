@@ -4,7 +4,6 @@ if (!function_exists('Fleetbase\Traits\config')) {
     eval('namespace Fleetbase\Traits; function config($key = null, $default = null) { return $key === "api.cache.enabled" ? false : $default; }');
 }
 
-use Fleetbase\FleetOps\Events\ManifestUpdated;
 use Fleetbase\FleetOps\Models\Driver;
 use Fleetbase\FleetOps\Models\Manifest;
 use Fleetbase\FleetOps\Models\ManifestStop;
@@ -24,8 +23,8 @@ use NotificationChannels\Fcm\FcmChannel;
 
 /**
  * The Dispatch workspace's supporting pieces on their own: the reasons map,
- * strict dates, the broadcast and push a driver receives, the plan run model,
- * the insertion estimate's edge cases and the publisher's refusals.
+ * strict dates, the push a driver receives, the plan run model, best-fit ranking
+ * and the publisher's refusals.
  */
 function dispatchSupportManifest(array $attributes = [], ?Driver $driver = null): Manifest
 {
@@ -54,18 +53,6 @@ function dispatchSupportDriver(string $key = 'a', ?Point $location = null): Driv
     }
 
     return $driver;
-}
-
-function dispatchSupportStop(string $status, ?Point $location, int $sequence): ManifestStop
-{
-    $place = new Place();
-    $place->setRawAttributes(['uuid' => 'place-' . $sequence, 'location' => $location], true);
-
-    $stop = new ManifestStop();
-    $stop->setRawAttributes(['uuid' => 'stop-' . $sequence, 'status' => $status, 'sequence' => $sequence], true);
-    $stop->setRelation('place', $place);
-
-    return $stop;
 }
 
 function dispatchSupportOrder(?Point $dropoff): Order
@@ -130,32 +117,6 @@ test('dispatch dates are strict days and moments are read leniently', function (
         ->and(DispatchDate::moment(null))->toBeNull();
 });
 
-test('manifest updated broadcasts to the route driver and the company', function () {
-    Carbon::setTestNow(Carbon::parse('2026-11-27 18:00:00'));
-    $event = new ManifestUpdated(dispatchSupportManifest([], dispatchSupportDriver()), ManifestUpdated::STOP_ADDED, ['order_late']);
-
-    expect($event->broadcastAs())->toBe('manifest.updated')
-        ->and(array_map(fn ($channel) => $channel->name, $event->broadcastOn()))->toBe(['driver.driver_a', 'driver.driver-a', 'company.company-1'])
-        ->and($event->data)->toBe([
-            'id'             => 'manifest_public',
-            'driver'         => 'driver_a',
-            'status'         => 'published',
-            'scheduled_date' => '2026-11-28',
-            'change'         => 'stop_added',
-            'orders'         => ['order_late'],
-            'stop_count'     => 3,
-        ])
-        ->and($event->broadcastWith())->toMatchArray(['event' => 'manifest.updated', 'created_at' => '2026-11-27 18:00:00', 'data' => $event->data]);
-
-    // A driverless route only reaches the company channel.
-    $driverless = new ManifestUpdated(dispatchSupportManifest(['scheduled_date' => null]), ManifestUpdated::RESEQUENCED);
-    expect($driverless->channelNames)->toBe(['company.company-1'])
-        ->and($driverless->data['driver'])->toBeNull()
-        ->and($driverless->data['scheduled_date'])->toBeNull();
-
-    Carbon::setTestNow();
-});
-
 test('the published route push names the day and the stop count', function () {
     $notification = new ManifestPublished(dispatchSupportManifest());
 
@@ -180,36 +141,92 @@ test('a plan run stores its scope and reasons as json', function () {
         ->and($run->getCasts())->toMatchArray(['scheduled_date' => 'date', 'committed_at' => 'datetime']);
 });
 
-test('the insertion estimate skips unlocated stops and offers each driver once', function () {
-    $estimator = new InsertionEstimator();
+test('best fit prices each route, ranks on-time routes by drive added and offers each driver once', function () {
+    $estimator = new class extends InsertionEstimator {
+        public array $fits = [];
+
+        public function fit(Manifest $manifest, Point $point): ?array
+        {
+            return $this->fits[$manifest->public_id] ?? null;
+        }
+    };
 
     expect($estimator->bestFit(dispatchSupportOrder(null), collect([dispatchSupportManifest()])))->toBe([]);
 
-    // No known start, a finished stop, an unlocated stop, then two located ones.
-    $route = dispatchSupportManifest(['public_id' => 'manifest_one'], dispatchSupportDriver('a', new Point(0, 0)));
-    $route->setRelation('stops', collect([
-        dispatchSupportStop('completed', new Point(1.300, 103.800), 1),
-        dispatchSupportStop('pending', null, 2),
-        dispatchSupportStop('pending', new Point(1.300, 103.820), 3),
-        dispatchSupportStop('pending', new Point(1.300, 103.840), 4),
-    ]));
-    $fit = $estimator->bestPosition($route, new Point(1.300, 103.830));
+    $after = new ManifestStop();
+    $after->setRawAttributes(['public_id' => 'stop_after'], true);
+    $fit = fn (int $position, int $seconds, int $metres, int $late = 0, ?ManifestStop $after = null) => [
+        'position' => $position, 'after' => $after, 'added_duration_s' => $seconds, 'added_distance_m' => $metres, 'added_late_s' => $late, 'measured' => 'road',
+    ];
+    $estimator->fits = [
+        'manifest_cheap'   => $fit(2, 300, 2500, 0, $after),
+        'manifest_dearer'  => $fit(0, 900, 8000),
+        'manifest_late'    => $fit(1, 60, 400, 120),
+        'manifest_again_a' => $fit(0, 1200, 9000),
+    ];
 
-    // Between the two located stops; the unlocated one keeps its place.
-    expect($fit['position'])->toBe(4)
-        ->and($fit['distance'])->toBeGreaterThanOrEqual(0.0);
+    $routes = collect([
+        dispatchSupportManifest(['public_id' => 'manifest_late', 'stop_count' => 4], dispatchSupportDriver('c')),
+        dispatchSupportManifest(['public_id' => 'manifest_dearer'], dispatchSupportDriver('b')),
+        dispatchSupportManifest(['public_id' => 'manifest_again_a'], dispatchSupportDriver('a')),
+        dispatchSupportManifest(['public_id' => 'manifest_cheap'], dispatchSupportDriver('a')),
+        // A route that cannot be priced is left out.
+        dispatchSupportManifest(['public_id' => 'manifest_unpriced'], dispatchSupportDriver('d')),
+    ]);
+    $offers = $estimator->bestFit(dispatchSupportOrder(new Point(1.300, 103.830)), $routes);
 
-    // The same driver's second, costlier route is not offered.
-    $farther = dispatchSupportManifest(['public_id' => 'manifest_two'], dispatchSupportDriver('a'));
-    $farther->setRelation('stops', collect([dispatchSupportStop('pending', new Point(1.500, 104.000), 1)]));
-    $offers = $estimator->bestFit(dispatchSupportOrder(new Point(1.300, 103.830)), collect([$farther, $route]));
+    // Late for a window ranks last, whatever it adds; driver A is offered once, on the cheaper route.
+    expect(array_column($offers, 'manifest_id'))->toBe(['manifest_cheap', 'manifest_dearer', 'manifest_late'])
+        ->and($offers[0])->toMatchArray([
+            'driver_id'        => 'driver_a',
+            'driver_name'      => 'Driver A',
+            'vehicle_id'       => null,
+            'status'           => 'published',
+            'position'         => 2,
+            'after_stop_id'    => 'stop_after',
+            'added_duration_s' => 300,
+            'added_distance_m' => 2500,
+            'added_late_s'     => 0,
+            'extra_km'         => 2.5,
+            'extra_minutes'    => 5.0,
+            'measured'         => 'road',
+            'stop_count'       => 3,
+        ])
+        ->and($offers[1]['after_stop_id'])->toBeNull();
+});
 
-    expect(array_column($offers, 'manifest_id'))->toBe(['manifest_one']);
+test('best fit prices a route with the road-matrix fit, and a fit that throws prices nothing', function () {
+    $estimator = new InsertionEstimator();
+    app()->instance('log', new class {
+        public array $warnings = [];
 
-    // An empty route with no start costs nothing and appends.
-    $empty = dispatchSupportManifest(['public_id' => 'manifest_empty']);
-    $empty->setRelation('stops', collect());
-    expect($estimator->bestPosition($empty, new Point(1.3, 103.8)))->toBe(['position' => 1, 'distance' => 0.0, 'duration' => 0.0]);
+        public function warning($message, array $context = [])
+        {
+            $this->warnings[] = $message;
+        }
+
+        public function __call($method, $arguments)
+        {
+            return null;
+        }
+    });
+    Illuminate\Support\Facades\Log::clearResolvedInstance('log');
+    app()->instance(Fleetbase\FleetOps\Support\Manifests\ManifestStops::class, new class extends Fleetbase\FleetOps\Support\Manifests\ManifestStops {
+        public function fit(Manifest $manifest, Point $point, int $serviceS = 0, ?Point $from = null, ?array $bounds = null): array
+        {
+            if ($manifest->public_id === 'manifest_broken') {
+                throw new RuntimeException('matrix down');
+            }
+
+            return ['position' => 1, 'priced' => $manifest->public_id];
+        }
+    });
+
+    expect($estimator->fit(dispatchSupportManifest(), new Point(1.3, 103.8)))->toBe(['position' => 1, 'priced' => 'manifest_public'])
+        ->and($estimator->fit(dispatchSupportManifest(['public_id' => 'manifest_broken']), new Point(1.3, 103.8)))->toBeNull()
+        ->and(app('log')->warnings)->toBe(['A route could not be priced for an insertion']);
+
+    app()->forgetInstance(Fleetbase\FleetOps\Support\Manifests\ManifestStops::class);
 });
 
 test('the publisher refuses anything but a draft and ignores bookings that do not match', function () {

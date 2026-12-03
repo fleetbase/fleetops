@@ -255,14 +255,14 @@ test('fuel provider summary seams scope transactions and connections', function 
         ->and(fleetopsQuerySeamInvoke($summary, $class, 'connections', ['company-seam-1'])->pluck('uuid')->all())->toBe(['fpc-1']);
 });
 
-test('shift change listener seams detect creation events and notify drivers', function () {
+test('shift change listener ignores events that carry no shift', function () {
     fleetopsQuerySeamBoot();
 
+    // The listener hands shifts to deliver(); anything else is not a shift change.
     $listener = (new ReflectionClass(Fleetbase\FleetOps\Listeners\NotifyDriverOnShiftChange::class))->newInstanceWithoutConstructor();
-    $class    = Fleetbase\FleetOps\Listeners\NotifyDriverOnShiftChange::class;
 
-    // Only schedule-item creation events are treated as creations
-    expect(fleetopsQuerySeamInvoke($listener, $class, 'isCreatedEvent', [new stdClass()]))->toBeFalse();
+    expect(fn () => $listener->handle(new stdClass()))->not->toThrow(Throwable::class)
+        ->and(fn () => $listener->handle((object) ['scheduleItem' => 'not-a-shift']))->not->toThrow(Throwable::class);
 });
 
 test('order finalization fires the order ready event', function () {
@@ -288,6 +288,8 @@ test('adhoc dispatch finds online drivers for the orders company', function () {
     ]);
     $connection->getSchemaBuilder()->table('drivers', function ($blueprint) {
         $blueprint->string('online')->nullable();
+        // Drivers on a break are not offered work (DriverMatching).
+        $blueprint->timestamp('break_started_at')->nullable();
     });
     $connection->table('drivers')->insert([
         // Online and in the order's company

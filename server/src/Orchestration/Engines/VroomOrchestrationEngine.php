@@ -360,8 +360,21 @@ class VroomOrchestrationEngine implements OrchestrationEngineInterface
             $vehicleId   = $vehicleDesc['vehicle_id'] ?? null;
             $driverId    = $vehicleDesc['driver_id'] ?? null;
             $sequence    = 0;
+            // Pickups seen on this route and not yet placed: order id => arrival.
+            $openPickups = [];
+            // Order id => [the delivery sequence its pickup comes just before, pickup arrival].
+            $pickups     = [];
 
             foreach ($route['steps'] ?? [] as $step) {
+                // A shipment's pickup is kept too: the manifest gets a stop for it, placed where
+                // the solver put it among the other orders' deliveries, so its interleaving survives.
+                if ($step['type'] === 'pickup') {
+                    $orderId = $jobIdReverse[$step['id']] ?? null;
+                    if ($orderId) {
+                        $openPickups[$orderId] = $this->absoluteArrival($step['arrival'] ?? null, $startTime);
+                    }
+                    continue;
+                }
                 if (!in_array($step['type'], ['job', 'delivery'], true)) {
                     continue;
                 }
@@ -369,16 +382,26 @@ class VroomOrchestrationEngine implements OrchestrationEngineInterface
                 if (!$orderId) {
                     continue;
                 }
+                ++$sequence;
+                foreach ($openPickups as $pickupOrderId => $pickupArrival) {
+                    $pickups[$pickupOrderId] = [$sequence, $pickupArrival];
+                }
+                $openPickups = [];
+
                 $assignments[] = [
-                    'order_id'       => $orderId,
-                    'vehicle_id'     => $vehicleId,
-                    'driver_id'      => $driverId,
-                    'sequence'       => ++$sequence,
-                    'arrival'        => $this->absoluteArrival($step['arrival'] ?? null, $startTime),
-                    'duration'       => $step['duration'] ?? null,
-                    'distance'       => $step['distance'] ?? null,
-                    'route_distance' => $route['distance'] ?? null,
-                    'route_duration' => $route['duration'] ?? null,
+                    'order_id'        => $orderId,
+                    'vehicle_id'      => $vehicleId,
+                    'driver_id'       => $driverId,
+                    'sequence'        => $sequence,
+                    // The pickup comes just before the delivery with this sequence (the
+                    // order's own, or an earlier one when the solver interleaved).
+                    'pickup_sequence' => $pickups[$orderId][0] ?? null,
+                    'pickup_arrival'  => $pickups[$orderId][1] ?? null,
+                    'arrival'         => $this->absoluteArrival($step['arrival'] ?? null, $startTime),
+                    'duration'        => $step['duration'] ?? null,
+                    'distance'        => $step['distance'] ?? null,
+                    'route_distance'  => $route['distance'] ?? null,
+                    'route_duration'  => $route['duration'] ?? null,
                 ];
             }
         }
@@ -445,9 +468,9 @@ class VroomOrchestrationEngine implements OrchestrationEngineInterface
         $pickupId   = crc32($orderId . ':pickup');
         $deliveryId = crc32($orderId . ':delivery');
 
-        // We only create one FleetOps assignment per order, so route pickup
-        // steps are ignored while delivery and unassigned entries still map
-        // back to the order public_id.
+        // One FleetOps assignment per order: the delivery step makes it, and the
+        // pickup step's place in the route rides along on it (pickup_sequence).
+        // Both ids, and unassigned entries, map back to the order public_id.
         $jobIdReverse[$pickupId]   = $orderId;
         $jobIdReverse[$deliveryId] = $orderId;
 

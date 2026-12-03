@@ -3,45 +3,45 @@
 namespace Fleetbase\FleetOps\Support\Dispatch;
 
 use Fleetbase\FleetOps\Models\Manifest;
-use Fleetbase\FleetOps\Models\ManifestStop;
 use Fleetbase\FleetOps\Models\Order;
-use Fleetbase\FleetOps\Support\Utils;
+use Fleetbase\FleetOps\Support\Manifests\ManifestSequencer;
+use Fleetbase\FleetOps\Support\Manifests\ManifestStops;
 use Fleetbase\LaravelMysqlSpatial\Types\Point;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 
 /**
- * Where a late order fits best on routes that are already planned.
+ * Where a late order fits best on routes that are already planned, one answer per driver.
  *
- * For each route, every gap after the driver's last finished stop is tried:
- * the cost of a gap is the detour `prev → order + order → next − prev → next`.
- * The cheapest gap is the route's best fit. Legs are straight-line estimates
- * from Utils::calculateDrivingDistanceAndTime (no routing provider needed, the
- * same estimate the built-in sequencer uses), so the figures rank routes
- * against each other rather than promise an ETA.
- *
- * The route starts from the driver's last known position when there is one,
- * else from its last finished stop. Stops without coordinates are skipped.
+ * Each route is priced by ManifestStops::fit, the same pricing a driver's own added stop
+ * gets: every gap after the stop the driver is at and after the stops locked at the head
+ * of the route, costed as drive time added on the organisation's road matrix (straight
+ * line when it has none, and the answer says so), plus a heavy charge for making a later
+ * stop late for its window. The order is priced at its drop-off (its last waypoint for a
+ * multi-drop order); its pickup, when it has one still to do, goes just before it.
  */
 class InsertionEstimator
 {
     /**
-     * The cheapest insertion on each route, cheapest route first, one entry
-     * per driver.
+     * The cheapest insertion on each route, cheapest first, one entry per driver.
      *
-     * @param Collection<int, Manifest> $manifests open routes, with `stops.place` and `driver` loaded
+     * @param Collection<int, Manifest> $manifests open routes, with `driver` and `vehicle` loaded
      *
-     * @return array<int, array{manifest_id: string, driver_id: ?string, driver_name: ?string, vehicle_id: ?string, status: string, position: int, extra_distance_m: int, extra_duration_s: int, extra_km: float, extra_minutes: float, stop_count: int}>
+     * @return array<int, array{manifest_id: string, driver_id: ?string, driver_name: ?string, vehicle_id: ?string, status: string, position: int, after_stop_id: ?string, added_duration_s: int, added_distance_m: int, added_late_s: int, extra_km: float, extra_minutes: float, measured: string, stop_count: int}>
      */
     public function bestFit(Order $order, Collection $manifests): array
     {
-        $target = $this->orderPoint($order);
-        if (!$target) {
+        $point = $this->orderPoint($order);
+        if (!$point) {
             return [];
         }
 
         $candidates = [];
         foreach ($manifests as $manifest) {
-            $fit = $this->bestPosition($manifest, $target);
+            $fit = $this->fit($manifest, $point);
+            if (!$fit) {
+                continue;
+            }
 
             $candidates[] = [
                 'manifest_id'      => $manifest->public_id,
@@ -49,16 +49,19 @@ class InsertionEstimator
                 'driver_name'      => $manifest->driver?->name,
                 'vehicle_id'       => $manifest->vehicle?->public_id,
                 'status'           => $manifest->status,
-                'position'         => $fit['position'],
-                'extra_distance_m' => (int) round($fit['distance']),
-                'extra_duration_s' => (int) round($fit['duration']),
-                'extra_km'         => round($fit['distance'] / 1000, 2),
-                'extra_minutes'    => round($fit['duration'] / 60, 1),
-                'stop_count'       => $manifest->stops->count(),
+                'position'         => (int) $fit['position'],
+                'after_stop_id'    => $fit['after']?->public_id,
+                'added_duration_s' => (int) $fit['added_duration_s'],
+                'added_distance_m' => (int) $fit['added_distance_m'],
+                'added_late_s'     => (int) $fit['added_late_s'],
+                'extra_km'         => round($fit['added_distance_m'] / 1000, 2),
+                'extra_minutes'    => round($fit['added_duration_s'] / 60, 1),
+                'measured'         => $fit['measured'],
+                'stop_count'       => (int) $manifest->stop_count,
             ];
         }
 
-        usort($candidates, fn (array $a, array $b) => [$a['extra_distance_m'], $a['extra_duration_s']] <=> [$b['extra_distance_m'], $b['extra_duration_s']]);
+        usort($candidates, fn (array $a, array $b) => [$a['added_late_s'] > 0, $a['added_duration_s'], $a['added_distance_m']] <=> [$b['added_late_s'] > 0, $b['added_duration_s'], $b['added_distance_m']]);
 
         // A driver with two open routes that day is offered once, on the cheaper.
         $seen = [];
@@ -74,92 +77,17 @@ class InsertionEstimator
     }
 
     /**
-     * The cheapest gap on one route. Position is 1-based on the whole route,
-     * so it can be sent straight to the insert endpoint.
-     *
-     * @return array{position: int, distance: float, duration: float}
+     * The best gap on one route (ManifestStops::fit), or null when it cannot be priced.
      */
-    public function bestPosition(Manifest $manifest, Point $target): array
+    public function fit(Manifest $manifest, Point $point): ?array
     {
-        $stops    = $manifest->stops->sortBy('sequence')->values();
-        $doneUpTo = 0;
-        foreach ($stops as $index => $stop) {
-            if ($stop->isDone()) {
-                $doneUpTo = $index + 1;
-            }
+        try {
+            return ManifestStops::make()->fit($manifest, $point);
+        } catch (\Throwable $e) {
+            Log::warning('A route could not be priced for an insertion', ['manifest' => $manifest->public_id, 'error' => $e->getMessage()]);
+
+            return null;
         }
-
-        $start = $this->point($manifest->driver?->location) ?? ($doneUpTo > 0 ? $this->stopPoint($stops[$doneUpTo - 1]) : null);
-
-        // Each remaining stop keeps its 1-based route position, so a gap
-        // between two located stops maps back to a route position even when
-        // stops without coordinates sit in between.
-        $remaining = [];
-        foreach ($stops->slice($doneUpTo) as $index => $stop) {
-            $point = $this->stopPoint($stop);
-            if ($point) {
-                $remaining[] = ['position' => $index + 1, 'point' => $point];
-            }
-        }
-
-        $best = null;
-        for ($gap = 0; $gap <= count($remaining); $gap++) {
-            $prev = $gap === 0 ? $start : $remaining[$gap - 1]['point'];
-            $next = $remaining[$gap]['point'] ?? null;
-
-            [$distance, $duration] = $this->detour($prev, $target, $next);
-
-            if ($best === null || $distance < $best['distance']) {
-                $best = [
-                    'position' => $next ? $remaining[$gap]['position'] : $stops->count() + 1,
-                    'distance' => $distance,
-                    'duration' => $duration,
-                ];
-            }
-        }
-
-        return $best;
-    }
-
-    /**
-     * Extra distance and time of visiting `$via` between `$from` and `$to`;
-     * either end may be missing (start of a route with no known start, or the
-     * end of a route).
-     *
-     * @return array{0: float, 1: float}
-     */
-    protected function detour(?Point $from, Point $via, ?Point $to): array
-    {
-        $distance = 0.0;
-        $duration = 0.0;
-
-        if ($from) {
-            [$d, $t] = $this->leg($from, $via);
-            $distance += $d;
-            $duration += $t;
-        }
-        if ($to) {
-            [$d, $t] = $this->leg($via, $to);
-            $distance += $d;
-            $duration += $t;
-        }
-        if ($from && $to) {
-            [$d, $t] = $this->leg($from, $to);
-            $distance -= $d;
-            $duration -= $t;
-        }
-
-        return [max(0.0, $distance), max(0.0, $duration)];
-    }
-
-    /**
-     * @return array{0: float, 1: float}
-     */
-    protected function leg(Point $from, Point $to): array
-    {
-        $matrix = Utils::calculateDrivingDistanceAndTime($from, $to);
-
-        return [(float) $matrix->distance, (float) $matrix->time];
     }
 
     /**
@@ -170,28 +98,6 @@ class InsertionEstimator
         $order->loadMissing(['payload.dropoff', 'payload.waypoints']);
         $place = $order->payload?->dropoff ?? $order->payload?->waypoints?->last();
 
-        return $this->point($place?->location);
-    }
-
-    protected function stopPoint(ManifestStop $stop): ?Point
-    {
-        return $this->point($stop->place?->location);
-    }
-
-    /**
-     * A usable point, or null. POINT(0 0) is the placeholder a driver or
-     * place carries before it has a real position.
-     */
-    protected function point(mixed $location): ?Point
-    {
-        if (!$location instanceof Point) {
-            return null;
-        }
-
-        if ((float) $location->getLat() === 0.0 && (float) $location->getLng() === 0.0) {
-            return null;
-        }
-
-        return $location;
+        return $place ? ManifestSequencer::pointOf($place) : null;
     }
 }

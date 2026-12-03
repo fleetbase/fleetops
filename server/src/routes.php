@@ -38,6 +38,12 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
             $router->post('{number}/share', 'TrackingController@redeemShare');
         });
 
+        // Which Navigator app versions this instance (and an organization) still accepts, read
+        // by the app before and after sign-in: no credential, its own rate limit.
+        $router->prefix('public/navigator')->namespace('Public')->middleware([Fleetbase\FleetOps\Http\Middleware\ForceJsonResponse::class, 'throttle:60,1,navigator-app-version'])->group(function ($router) {
+            $router->get('app-version', 'NavigatorAppVersionController@show');
+        });
+
         $router->prefix('public')->namespace('Public')->middleware([Fleetbase\FleetOps\Http\Middleware\ForceJsonResponse::class, 'throttle:60,1,inspection-public'])->group(function ($router) {
             $router->get('inspections/forms/{id}', 'PublicInspectionController@show');
             $router->post('inspections/forms/{id}/submit', 'PublicInspectionController@submit');
@@ -88,19 +94,35 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
             });
         });
 
+        // A driver's own token (the Navigator app) reaches only the actions listed in
+        // Http/Middleware/RestrictDriverToken::RULES, each with what it must meet (the
+        // driver's own order, vehicle, report…). A route added here is closed to drivers
+        // until it is listed there. API keys are not affected.
         $router->group(['prefix' => 'v1', 'middleware' => ['fleetbase.api', Fleetbase\FleetOps\Http\Middleware\TransformLocationMiddleware::class], 'namespace' => 'Api\v1'], function ($router) {
             // What the organization shows its drivers in the Navigator app.
             $router->get('navigator/settings', 'NavigatorController@getSettings');
+            // Places a driver may add to their route as a stop of their own: name, address and point only.
+            $router->get('navigator/places/search', 'NavigatorPlaceController@search');
+            // What is at a point on the map (a driver dropping a pin): the geocoder's addresses there.
+            $router->get('navigator/places/reverse', 'NavigatorPlaceController@reverse');
+            // Customers a driver may name on a new order of their own (allowDriverCreateOrders): id, name, phone and email only.
+            $router->get('navigator/customers/search', 'NavigatorCustomerController@search');
+            // A driver's new order (allowDriverCreateOrders): road distance, time and best order of its waypoints.
+            $router->post('navigator/order-preview', 'DriverOrderController@preview');
 
             // drivers routes
             $router->group(['prefix' => 'drivers', 'middleware' => []], function () use ($router) {
                 $router->post('register-device', 'DriverController@registerDevice');
+                // A driver deleting their own account (App Store 5.1.1(v)). Their own
+                // token only; registered before `{id}` so `me` is not taken for an id.
+                $router->delete('me', 'DriverAccountController@destroy');
                 // Changing a password requires proving the old one, which a general
                 // PUT can't express. Signing in and resetting one are above.
                 $router->post('{id}/change-password', 'DriverController@changePassword');
                 $router->post('{id}/simulate', 'DriverController@simulate');
                 $router->match(['put', 'patch', 'post'], '{id}/track', 'DriverController@track');
                 $router->post('{id}/register-device', 'DriverController@registerDevice');
+                $router->post('{id}/unregister-device', 'DriverController@unregisterDevice');
                 $router->post('{id}/switch-organization', 'DriverController@switchOrganization');
                 $router->post('{id}/toggle-online', 'DriverController@toggleOnline');
                 $router->post('/', 'DriverController@create');
@@ -111,9 +133,34 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                 $router->get('{id}/manifests', 'ManifestController@forDriver');
                 // What a driver did on one day: waypoints, orders, distance, time on duty.
                 $router->get('{id}/day-summary', 'DriverController@daySummary');
+                // Cash on delivery the driver holds, who at the depot may take it, and their pay.
+                $router->get('{id}/cash', 'CashHandoverController@cash');
+                $router->get('{id}/cash-receivers', 'CashHandoverController@receivers');
+                $router->get('{id}/earnings', 'CashHandoverController@earnings');
+                $router->get('{id}/payouts', 'CashHandoverController@payouts');
                 // The documents the organization asks of a driver, and the driver's own copies.
                 $router->get('{id}/documents', 'DriverDocumentController@index');
                 $router->post('{id}/documents', 'DriverDocumentController@store')->middleware('throttle:20,1,fleetops-driver-documents');
+                // What the driver wants to be rung about.
+                $router->get('{id}/notification-preferences', 'DriverNotificationPreferenceController@show');
+                $router->match(['put', 'patch', 'post'], '{id}/notification-preferences', 'DriverNotificationPreferenceController@update');
+                // Shifts, availability, breaks and hours: the driver's own (Navigator Home, My shifts, My hours, On break).
+                $router->get('{id}/shifts', 'DriverShiftController@shifts');
+                $router->post('{id}/shifts/{shift}/seen', 'DriverShiftController@seen');
+                $router->get('{id}/availability', 'DriverShiftController@availability');
+                $router->post('{id}/availability', 'DriverShiftController@requestAvailability');
+                $router->delete('{id}/availability/request', 'DriverShiftController@withdrawAvailability');
+                $router->post('{id}/time-away', 'DriverShiftController@requestTimeAway');
+                $router->delete('{id}/time-away/{timeAway}', 'DriverShiftController@withdrawTimeAway');
+                $router->get('{id}/hours', 'DriverShiftController@hours');
+                $router->post('{id}/break/start', 'DriverShiftController@startBreak');
+                $router->post('{id}/break/end', 'DriverShiftController@endBreak');
+                // The driver's own notifications: the bell on Home and Me › Activity.
+                $router->get('{id}/notifications', 'DriverNotificationController@index');
+                $router->post('{id}/notifications/read', 'DriverNotificationController@read');
+                $router->post('{id}/notifications/unread', 'DriverNotificationController@unread');
+                $router->post('{id}/notifications/clear', 'DriverNotificationController@clear');
+                $router->delete('{id}/notifications/{notification}', 'DriverNotificationController@destroy');
                 $router->get('{id}/current-organization', 'DriverController@currentOrganization');
                 $router->put('{id}', 'DriverController@update');
                 $router->delete('{id}', 'DriverController@delete');
@@ -193,6 +240,18 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                 $router->put('{id}', 'IssueController@update');
                 $router->delete('{id}', 'IssueController@delete');
             });
+            // Cash handed in at the depot.
+            $router->group(['prefix' => 'cash-handovers'], function () use ($router) {
+                $router->get('/', 'CashHandoverController@query');
+                $router->post('/', 'CashHandoverController@create');
+                $router->get('{id}', 'CashHandoverController@find');
+                $router->post('{id}/confirm', 'CashHandoverController@confirm');
+            });
+            // Failed delivery attempts across orders (a driver's token sees only their own).
+            $router->group(['prefix' => 'delivery-attempts'], function () use ($router) {
+                $router->get('/', 'DeliveryAttemptController@query');
+                $router->get('{id}', 'DeliveryAttemptController@find');
+            });
             // fuel-reports routes
             $router->group(['prefix' => 'fuel-reports'], function () use ($router) {
                 $router->post('/', 'FuelReportController@create');
@@ -271,6 +330,13 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                 $router->delete('{id}/cancel', 'OrderController@cancelOrder');
                 $router->match(['post', 'patch'], '{id}/update-activity', 'OrderController@updateActivity');
                 $router->post('{id}/complete', 'OrderController@completeOrder');
+                // The driver says they took the cash an order asks for.
+                $router->post('{id}/cash-collected', 'OrderController@cashCollected');
+                // A failed delivery: why, what the driver did, and what happens to the parcel.
+                $router->post('{id}/fail', 'DeliveryAttemptController@fail');
+                $router->post('{id}/returned', 'DeliveryAttemptController@returned');
+                // The order's chat between its driver and dispatch: returned, and started when there is none yet.
+                $router->post('{id}/chat-channel', 'OrderController@chatChannel');
                 $router->get('{id}/next-activity', 'OrderController@getNextActivity');
                 $router->get('{id}/tracker', 'OrderController@trackerData');
                 $router->get('{id}/eta', 'OrderController@etaData');
@@ -283,6 +349,14 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                 $router->put('{id}', 'OrderController@update');
                 $router->delete('{id}', 'OrderController@delete');
                 $router->get('{id}/editable-entity-fields', 'OrderController@getEditableEntityFields');
+                // The customer's live tracking link (Navigator "Share live tracking"): read it, or send or record a share.
+                $router->get('{id}/tracking-link', 'OrderTrackingLinkController@show');
+                $router->post('{id}/tracking-link', 'OrderTrackingLinkController@send');
+                // Work orders raised at the order's steps (Navigator): answer a step, and read them with their track.
+                $router->post('{id}/work-orders', 'OrderWorkOrderController@create');
+                // A driver asks dispatch to add a waypoint to the order (allowDriverAddOrderWaypoints); the order is not changed.
+                $router->post('{id}/waypoint-requests', 'OrderWaypointRequestController@create');
+                $router->get('{id}/work-orders', 'OrderWorkOrderController@index');
             });
             // manifests — a driver's route. Read and run only: creating,
             // cancelling and deleting a manifest is dispatch work and stays on
@@ -291,10 +365,19 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                 $router->get('{id}', 'ManifestController@show');
                 $router->get('{id}/route', 'ManifestController@route');
                 $router->post('{id}/optimize', 'ManifestController@optimize');
+                // Where a run started with a progress_key has got to, read while the app waits.
+                $router->get('{id}/optimize/progress/{key}', 'ManifestController@optimizeProgress');
+                $router->post('{id}/sequence', 'ManifestController@sequence');
+                // A stop of no order: fuel, a break, the depot, another place.
+                $router->post('{id}/stops', 'ManifestController@addStop');
+                // The driver takes back a route change still waiting for dispatch.
+                $router->delete('{id}/proposals/{proposal}', 'ManifestController@withdrawProposal');
             });
             $router->group(['prefix' => 'manifest-stops'], function () use ($router) {
                 $router->patch('{id}', 'ManifestController@updateStop');
                 $router->post('{id}', 'ManifestController@updateStop');
+                // Taking a stop of no order off the route (a driver: only one they added).
+                $router->delete('{id}', 'ManifestController@removeStop');
             });
             // inspections — a driver's DVIR. Read the published forms and file
             // against them; authoring forms and reviewing submissions is fleet
@@ -405,6 +488,10 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                 $router->get('{id}/trailers', 'TrailerController@vehicleTrailers');
                 // A vehicle's inspection history, for the driver app's vehicle screen.
                 $router->get('{id}/inspections', 'InspectionController@forVehicle')->middleware(Fleetbase\FleetOps\Http\Middleware\ForceJsonResponse::class);
+                // The vehicle's papers, when it is next due for service, and its logbook — for the driver app's vehicle screens.
+                $router->get('{id}/documents', 'VehicleDocumentController@index');
+                $router->get('{id}/maintenance-schedules', 'VehicleServiceController@index');
+                $router->get('{id}/activity', 'VehicleActivityController@index');
             });
             // trailer routes
             $router->group(['prefix' => 'trailers'], function () use ($router) {
@@ -527,6 +614,8 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                 $router->post('{id}/deactivate-login', $controller('deactivateLogin'));
                                 $router->post('{id}/reactivate-login', $controller('reactivateLogin'));
                                 $router->get('{id}/documents', $controller('documents'));
+                                $router->get('{id}/devices', $controller('devices'));
+                                $router->post('{id}/send-notification', $controller('sendNotification'))->middleware('throttle:20,1,fleetops-driver-push');
                                 $router->post('{id}/documents/review', $controller('reviewDocument'));
                                 $router->match(['get', 'post'], 'export', $controller('export'));
                                 $router->post('import', $controller('import'));
@@ -535,6 +624,10 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                 $router->get('{id}/availabilities', $controller('availabilities'));
                                 $router->get('{id}/hos-status', $controller('hosStatus'));
                                 $router->get('{id}/active-shift', $controller('activeShift'));
+                                // Weekly hours a driver asked for in the Navigator app, for dispatch to answer.
+                                $router->get('{id}/availability-request', $controller('availabilityRequest'));
+                                $router->post('{id}/availability-request/approve', $controller('approveAvailabilityRequest'));
+                                $router->post('{id}/availability-request/decline', $controller('declineAvailabilityRequest'));
                             }
                         );
                         $router->fleetbaseRoutes('entities');
@@ -611,6 +704,7 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                 $router->get('{id}/tracker', 'OrderController@trackerInfo');
                                 $router->get('{id}/eta', 'OrderController@waypointEtas');
                                 $router->post('{id}/ping-driver', $controller('pingDriver'));
+                                $router->post('{id}/offer-again', $controller('offerAgain'));
                                 $router->post('{id}/capture-photo/{subjectId?}', $controller('capturePhoto'));
                                 $router->post('process-imports', $controller('importFromFiles'));
                                 $router->patch('route/{id}', $controller('editOrderRoute'));
@@ -704,10 +798,26 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                 $router->post('{id}/detach-device', $controller('detachDevice'));
                                 $router->post('{id}/attach-equipment', $controller('attachEquipment'));
                                 $router->post('{id}/detach-equipment', $controller('detachEquipment'));
+                                // The vehicle's papers: what the driver shows at the roadside.
+                                $router->get('{id}/documents', $controller('documents'));
+                                $router->post('{id}/documents', $controller('storeDocument'));
+                                $router->put('{id}/documents/{document}', $controller('updateDocument'));
+                                $router->delete('{id}/documents/{document}', $controller('deleteDocument'));
                                 $router->match(['get', 'post'], 'export', $controller('export'));
                                 $router->post('import', $controller('import'));
                             }
                         );
+                        // Vehicle papers across the organisation: the fleet page, the sidebar count,
+                        // and the kinds of paper (also under fleet-ops/ below, beside the other settings).
+                        $router->group(
+                            ['prefix' => 'vehicle-documents'],
+                            function ($router) {
+                                $router->get('overview', 'VehiclePaperController@overview');
+                                $router->get('count', 'VehiclePaperController@count');
+                            }
+                        );
+                        $router->get('settings/vehicle-papers-settings', 'VehiclePaperController@getSettings');
+                        $router->post('settings/vehicle-papers-settings', 'VehiclePaperController@saveSettings');
                         $router->fleetbaseRoutes('trailers', function ($router, $controller) {
                             $router->get('statuses', $controller('statuses'));
                             $router->get('types', $controller('types'));
@@ -863,6 +973,41 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                     }
                                 );
                                 $router->group(
+                                    ['prefix' => 'vehicle-documents'],
+                                    function ($router) {
+                                        $router->get('overview', 'VehiclePaperController@overview');
+                                        $router->get('count', 'VehiclePaperController@count');
+                                    }
+                                );
+                                // The depot's cash desk; the console page lives in Ledger (Payments › Cash desk).
+                                $router->group(
+                                    ['prefix' => 'cash-handovers'],
+                                    function ($router) {
+                                        $router->get('desk', 'CashHandoverController@desk');
+                                        $router->post('desk/code', 'CashHandoverController@rotateCode');
+                                        $router->post('desk/count', 'CashHandoverController@count');
+                                        $router->post('{id}/confirm', 'CashHandoverController@confirm');
+                                        $router->post('{id}/dispute', 'CashHandoverController@dispute');
+                                    }
+                                );
+                                // Driver pay plans (Settings › Driver pay) and each driver's pay.
+                                $router->group(
+                                    ['prefix' => 'driver-pay'],
+                                    function ($router) {
+                                        $router->get('plans', 'DriverPayPlanController@index');
+                                        $router->post('plans', 'DriverPayPlanController@create');
+                                        $router->put('plans/{id}', 'DriverPayPlanController@update');
+                                        $router->delete('plans/{id}', 'DriverPayPlanController@delete');
+                                        $router->post('plans/{id}/default', 'DriverPayPlanController@setDefault');
+                                        $router->get('plans/{id}/drivers', 'DriverPayPlanController@drivers');
+                                        $router->post('plans/{id}/drivers', 'DriverPayPlanController@assignDrivers');
+                                        $router->post('preview', 'DriverPayPlanController@preview');
+                                        $router->get('drivers/{driverId}', 'DriverPayPlanController@driver');
+                                        $router->put('drivers/{driverId}', 'DriverPayPlanController@updateDriver');
+                                        $router->post('drivers/{driverId}/jobs/{orderId}/adjust', 'DriverPayPlanController@adjust');
+                                    }
+                                );
+                                $router->group(
                                     ['prefix' => 'live'],
                                     function ($router) {
                                         $router->get('coordinates', 'LiveController@coordinates');
@@ -887,6 +1032,10 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                         $router->get('driver-onboard-settings/{companyId}', 'SettingController@getDriverOnboardSettings');
                                         $router->get('navigator-app-settings', 'SettingController@getNavigatorAppSettings');
                                         $router->post('navigator-app-settings', 'SettingController@saveNavigatorAppSettings');
+                                        $router->get('driver-pay-settings', 'CashHandoverController@getPaySettings');
+                                        $router->post('driver-pay-settings', 'CashHandoverController@savePaySettings');
+                                        $router->get('vehicle-papers-settings', 'VehiclePaperController@getSettings');
+                                        $router->post('vehicle-papers-settings', 'VehiclePaperController@saveSettings');
                                         $router->get('driver-join-code', 'SettingController@getDriverJoinCode');
                                         $router->post('driver-join-code', 'SettingController@rotateDriverJoinCode');
                                         $router->get('notification-notifiables', 'SettingController@getNotifiables');
@@ -917,6 +1066,10 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                         $router->post('tracking-page-settings', 'SettingController@saveTrackingPageSettings');
                                         $router->post('tracking-page-settings/validate-slug', 'SettingController@validateTrackingPageSlug');
                                         $router->get('admin-tracking-page-settings', 'SettingController@getAdminTrackingPageSettings');
+                                        $router->get('admin-navigator-app-version', 'SettingController@getAdminNavigatorAppVersion');
+                                        $router->post('admin-navigator-app-version', 'SettingController@saveAdminNavigatorAppVersion');
+                                        $router->get('navigator-app-version', 'SettingController@getNavigatorAppVersion');
+                                        $router->post('navigator-app-version', 'SettingController@saveNavigatorAppVersion');
                                         $router->post('admin-tracking-page-settings', 'SettingController@saveAdminTrackingPageSettings');
                                         $router->get('map', 'SettingController@getMapSettings');
                                         $router->post('map', 'SettingController@saveMapSettings');
@@ -1011,12 +1164,22 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                 $router->group(
                                     ['prefix' => 'manifests'],
                                     function ($router) {
+                                        // Route optimisation phase 4: dispatch sees, approves and overrides (ManifestDispatchController).
+                                        $router->get('day', 'ManifestDispatchController@day');
+                                        $router->get('{id}/plan', 'ManifestDispatchController@plan');
+                                        $router->get('{id}/events', 'ManifestDispatchController@events');
+                                        $router->get('{id}/proposals', 'ManifestDispatchController@manifestProposals');
+                                        $router->post('{id}/sequence', 'ManifestDispatchController@sequence');
+                                        $router->post('{id}/optimize', 'ManifestDispatchController@optimize');
+                                        $router->post('{id}/stops', 'ManifestDispatchController@addStop');
+                                        $router->delete('{id}/stops/{stop}', 'ManifestDispatchController@removeStop');
+                                        $router->post('{id}/stops/{stop}/lock', 'ManifestDispatchController@lockStop');
                                         $router->get('/', 'ManifestController@index');
                                         $router->post('publish', 'ManifestController@publishMany');
                                         $router->get('best-fit', 'ManifestController@bestFit');
                                         $router->get('{id}', 'ManifestController@show');
                                         $router->post('{id}/publish', 'ManifestController@publish');
-                                        $router->post('{id}/stops', 'ManifestController@insertStop');
+                                        $router->post('{id}/orders', 'ManifestController@insertOrder');
                                         $router->post('{id}/cancel', 'ManifestController@cancel');
                                         $router->delete('{id}', 'ManifestController@destroy');
                                     }
@@ -1026,6 +1189,20 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                     function ($router) {
                                         $router->get('{id}', 'ManifestController@showStop');
                                         $router->patch('{id}', 'ManifestController@updateStop');
+                                    }
+                                );
+                                $router->group(
+                                    ['prefix' => 'manifest-proposals'],
+                                    function ($router) {
+                                        $router->get('/', 'ManifestDispatchController@proposals');
+                                        $router->post('{id}/approve', 'ManifestDispatchController@approve');
+                                        $router->post('{id}/decline', 'ManifestDispatchController@decline');
+                                    }
+                                );
+                                $router->group(
+                                    ['prefix' => 'manifest-events'],
+                                    function ($router) {
+                                        $router->post('{id}/revert', 'ManifestDispatchController@revert');
                                     }
                                 );
                             }
@@ -1046,6 +1223,11 @@ Route::prefix(config('fleetops.api.routing.internal_prefix', 'int') . '/v1')
     ])
     ->group(function ($router) {
         $router->get('issues/{id}/timeline', 'IssueController@timeline');
+        $router->get('delivery-attempts', 'DeliveryAttemptController@query');
+        $router->get('delivery-attempts/summary', 'DeliveryAttemptController@summary');
+        $router->get('delivery-attempts/export', 'DeliveryAttemptController@export');
+        $router->get('orders/{id}/delivery-attempts','DeliveryAttemptController@index');
+        $router->post('orders/{id}/delivery-attempts/instruct', 'DeliveryAttemptController@instruct');
         $router->get('vendors/{id}/personnels', 'VendorController@vendorPersonnels');
         $router->post('vendors/{id}/personnels', 'VendorController@addVendorPersonnel');
         $router->delete('vendors/{id}/personnels/{contact}', 'VendorController@removeVendorPersonnel');

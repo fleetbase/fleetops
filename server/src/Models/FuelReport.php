@@ -215,6 +215,18 @@ class FuelReport extends Model
         return data_get($this, 'meta.fuel_type');
     }
 
+    /** When the fill-up happened, as the receipt said (ISO 8601). Kept in `meta`; the report may be sent later. */
+    public function getFilledAtAttribute(): ?string
+    {
+        return data_get($this, 'meta.filled_at');
+    }
+
+    /** What the driver's app noticed and the driver saved anyway: "odometer_behind", "over_tank", "price_off". */
+    public function getFlagsAttribute(): array
+    {
+        return array_values(array_filter((array) data_get($this, 'meta.flags', []), 'is_string'));
+    }
+
     public function getSourceAttribute(): ?string
     {
         return data_get($this, 'meta.source');

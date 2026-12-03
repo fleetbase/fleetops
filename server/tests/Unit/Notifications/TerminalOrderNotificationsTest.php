@@ -153,7 +153,8 @@ test('failed order notification formats mail and array payloads from waypoint tr
     expect($notification->title)->toBe('Order WP-FAILED delivery has has failed')
         ->and($notification->message)->toBe('Order WP-FAILED delivery has failed.')
         ->and($notification->reason)->toBe('recipient unavailable')
-        ->and($notification->data)->toBe(['id' => 'order_public', 'type' => 'order_canceled'])
+        // A failed delivery says so (it used to be typed as a cancellation).
+        ->and($notification->data)->toBe(['id' => 'order_public', 'type' => 'order_failed'])
         ->and($notification->toArray())->toMatchArray([
             'event' => 'order.failed_notification',
             'title' => 'Order WP-FAILED delivery has has failed',

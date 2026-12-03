@@ -81,6 +81,15 @@ class FleetOpsApiFuelReportFake extends FuelReport
 {
     public array $updates       = [];
     public bool $deletedForTest = false;
+    public array $loaded        = [];
+
+    /** The receipts are loaded for the resource; there is no database here. */
+    public function load($relations)
+    {
+        $this->loaded[] = $relations;
+
+        return $this;
+    }
 
     public function update(array $attributes = [], array $options = []): bool
     {
@@ -181,7 +190,9 @@ test('api fuel report controller updates finds queries and deletes reports', fun
         'amount'      => 132.45,
         'currency'    => 'SGD',
         'status'      => 'approved',
-        'location'    => 'ignored-location',
+        // A driver may correct where the fill-up happened.
+        'location'    => ['latitude' => 1.31, 'longitude' => 103.81],
+        'driver'      => 'ignored-driver',
     ]));
     $found   = $controller->find('fuel-report-public');
     $query   = $controller->query(new Request(['limit' => 2]));
@@ -189,6 +200,7 @@ test('api fuel report controller updates finds queries and deletes reports', fun
 
     expect($updated['resource'])->toBe('fuel-report')
         ->and($fuelReport->updates[0])->toBe([
+            'location'    => ['latitude' => 1.31, 'longitude' => 103.81],
             'odometer'    => 13000,
             'volume'      => 44,
             'metric_unit' => 'L',
@@ -199,7 +211,9 @@ test('api fuel report controller updates finds queries and deletes reports', fun
         ->and($found)->toBe(['resource' => 'fuel-report', 'fuel_report' => $fuelReport])
         ->and($query)->toBe(['collection' => 'fuel-report', 'items' => [['uuid' => 'fuel-report-a'], ['uuid' => 'fuel-report-b']]])
         ->and($deleted)->toBe(['resource' => 'deleted-fuel-report', 'fuel_report' => $fuelReport])
-        ->and($fuelReport->deletedForTest)->toBeTrue();
+        ->and($fuelReport->deletedForTest)->toBeTrue()
+        // The resource shows the receipt, so the report goes out with its files.
+        ->and($fuelReport->loaded)->toBe(['files', 'files']);
 });
 
 test('api fuel report controller returns missing report responses for update find and delete', function () {

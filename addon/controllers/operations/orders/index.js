@@ -4,6 +4,7 @@ import { tracked } from '@glimmer/tracking';
 import { action, get } from '@ember/object';
 import { buildIdentityStub } from '../../../utils/identity-cell-resource';
 import relationValue from '../../../utils/relation-value';
+import { ORDERS_BACKDROP_OWNER, ORDERS_INDEX_ROUTE, ORDERS_MAP_LAYERS, ordersChips, ordersCrumbs } from '../../../utils/orders-canvas-context';
 
 export default class OperationsOrdersIndexController extends Controller {
     @service orderActions;
@@ -17,6 +18,8 @@ export default class OperationsOrdersIndexController extends Controller {
     @service orderListOverlay;
     @service fetch;
     @service intl;
+    @service canvasShell;
+    @service abilities;
 
     /** query params */
     @tracked queryParams = this.orderActions.queryParamsFor([
@@ -159,6 +162,16 @@ export default class OperationsOrdersIndexController extends Controller {
                 route: 'operations.orders.index.details',
                 onLinkClick: this.orderActions.transition.view,
                 permission: 'fleet-ops view order',
+                resizable: true,
+                sortable: true,
+                filterable: true,
+                filterComponent: 'filter/string',
+            },
+            {
+                id: 'tracking-number-tracking-number',
+                label: this.intl.t('column.tracking'),
+                valuePath: 'tracking_number.tracking_number',
+                cellComponent: 'click-to-copy',
                 resizable: true,
                 sortable: true,
                 filterable: true,
@@ -332,16 +345,6 @@ export default class OperationsOrdersIndexController extends Controller {
                 sortable: true,
             },
             {
-                id: 'tracking-number-tracking-number',
-                label: this.intl.t('column.tracking'),
-                valuePath: 'tracking_number.tracking_number',
-                cellComponent: 'click-to-copy',
-                resizable: true,
-                sortable: true,
-                filterable: true,
-                filterComponent: 'filter/string',
-            },
-            {
                 id: 'type',
                 label: this.intl.t('column.type'),
                 valuePath: 'type',
@@ -451,7 +454,15 @@ export default class OperationsOrdersIndexController extends Controller {
                         icon: 'paper-plane',
                         fn: this.orderActions.dispatch,
                         permission: 'fleet-ops dispatch order',
-                        isVisible: (order) => order.canBeDispatched,
+                        isVisible: (order) => this.orderActions.canQuickDispatch(order),
+                    },
+                    {
+                        id: 'offer-again',
+                        label: this.intl.t('order.actions.offer-again'),
+                        icon: 'arrows-rotate',
+                        fn: this.orderActions.offerAgain,
+                        permission: 'fleet-ops dispatch order',
+                        isVisible: (order) => this.orderActions.canOfferAgain(order),
                     },
                     {
                         id: 'assign-driver',
@@ -525,6 +536,54 @@ export default class OperationsOrdersIndexController extends Controller {
         if (mode === 'table') {
             this.isSearchVisible = false;
         }
+
+        this.syncCanvas();
+    }
+
+    /** Views for the canvas shell's floating view switch (`Layout::ViewSwitch`). */
+    get canvasViews() {
+        return [
+            { id: 'map', label: this.intl.t('common.map'), icon: 'map' },
+            { id: 'table', label: this.intl.t('common.table'), icon: 'table-list', count: this.model?.meta?.total },
+            { id: 'kanban', label: this.intl.t('common.board'), icon: 'table-columns' },
+        ];
+    }
+
+    /** The view switch's primary action: a new order, for users who may create one. */
+    get canvasPrimaryAction() {
+        if (this.abilities.cannot('fleet-ops create order')) {
+            return null;
+        }
+
+        return { label: this.intl.t('common.new'), icon: 'plus', onClick: this.orderActions.transition.create };
+    }
+
+    get canvasViewLabel() {
+        return this.canvasViews.find((view) => view.id === this.layout)?.label;
+    }
+
+    /**
+     * Canvas layout only: put the orders layers on the live map backdrop in map
+     * view (and take them off in the others), and set the context bar's crumbs
+     * and chips. Does nothing in the classic layout.
+     */
+    @action syncCanvas() {
+        if (!this.canvasShell.isCanvas) {
+            return;
+        }
+
+        if (this.layout === 'map') {
+            this.canvasShell.requestLayers(ORDERS_BACKDROP_OWNER, { layers: ORDERS_MAP_LAYERS, mode: 'live', route: ORDERS_INDEX_ROUTE });
+        } else {
+            this.canvasShell.releaseLayers(ORDERS_BACKDROP_OWNER);
+        }
+
+        this.canvasShell.setContext(ordersCrumbs(this.intl.t('menu.orders'), this.canvasViewLabel), ordersChips(this.model));
+    }
+
+    /** Take the orders layers off the backdrop (leaving the orders pages). */
+    @action releaseCanvas() {
+        this.canvasShell.releaseLayers(ORDERS_BACKDROP_OWNER);
     }
 
     @action importOrders() {

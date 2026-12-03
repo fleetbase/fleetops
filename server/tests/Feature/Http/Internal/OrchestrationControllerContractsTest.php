@@ -42,7 +42,6 @@ class FleetOpsOrchestrationCommitControllerProbe extends OrchestrationController
     public bool $throwOnCreateManifest                       = false;
     public int $transactionLevel                             = 0;
     public array $planRuns                                   = [];
-    public array $released                                   = [];
     public array $committedRuns                              = [];
     public ?FleetOpsManifestPublisherFake $publisher         = null;
 
@@ -53,11 +52,6 @@ class FleetOpsOrchestrationCommitControllerProbe extends OrchestrationController
         $run->setRawAttributes(['public_id' => 'plan_' . count($this->planRuns)], true);
 
         return $run;
-    }
-
-    protected function releaseFromPreviousManifest(Order $order, Manifest $manifest): void
-    {
-        $this->released[] = [$order->public_id, $manifest->public_id];
     }
 
     protected function markPlanRunCommitted(mixed $planRunId, ?string $companyUuid): void
@@ -188,6 +182,47 @@ class FleetOpsOrchestrationCommitControllerProbe extends OrchestrationController
         $this->waypointUpdates[] = [$payloadUuid, $waypointPublicId, $sequence];
     }
 
+    /*
+     * A commit now puts the plan on the driver's open manifest for the day when
+     * there is one, and turns every point of an order into a stop (ManifestBuilder).
+     * Here no driver has a manifest yet, and an order's points are not read, so
+     * each order gets the one drop-off stop it falls back to.
+     */
+    public array $settled = [];
+
+    protected function manifestBuilder(): Fleetbase\FleetOps\Support\Manifests\ManifestBuilder
+    {
+        return new class extends Fleetbase\FleetOps\Support\Manifests\ManifestBuilder {
+            public function __construct()
+            {
+            }
+
+            public function pointsFor(Order $order, bool $withReturn = false): array
+            {
+                return [];
+            }
+        };
+    }
+
+    protected function openManifestFor(Driver $driver, string $date): ?Manifest
+    {
+        return null;
+    }
+
+    protected function existingManifestStops(Manifest $manifest)
+    {
+        return collect();
+    }
+
+    protected function resequenceStop(ManifestStop $stop, int $sequence): void
+    {
+    }
+
+    protected function settleCommittedManifest(Manifest $manifest, int $planned): void
+    {
+        $this->settled[] = [$manifest->public_id, $planned];
+    }
+
     protected function getOrderConfigFieldConfigs(string $companyUuid)
     {
         return collect($this->fieldConfigs);
@@ -203,7 +238,7 @@ class FleetOpsManifestPublisherFake extends ManifestPublisher
 {
     public array $calls = [];
 
-    public function publish(Manifest $manifest): bool
+    public function publish(Manifest $manifest, string $source = 'dispatch'): bool
     {
         $this->calls[] = ['publish', $manifest->public_id];
         $manifest->setRawAttributes(array_merge($manifest->getAttributes(), ['status' => 'published']), true);
@@ -815,8 +850,8 @@ test('orchestration commit creates manifests stops assignments and waypoint orde
         ->and($first->is_route_optimized)->toBeTrue()
         ->and($second->saved)->toBeTrue()
         ->and($second->manifest_uuid)->toBe('manifest-1')
-        // Each order left any route it was on before it joined the new one.
-        ->and($controller->released)->toBe([['order_a', 'manifest_public_1'], ['order_b', 'manifest_public_1']])
+        // The manifest is settled once, with the stops planned on it.
+        ->and($controller->settled)->toBe([['manifest_public_1', 2]])
         ->and($controller->committedRuns)->toBe([[null, 'company-uuid']])
         ->and($controller->publisher)->toBeNull();
 });

@@ -69,11 +69,12 @@ class DriverOnboarding
     }
 
     /**
-     * The settings in the form the driver app reads.
+     * The settings in the form the driver app reads. `$settings` when the caller has
+     * already read them; left out, they are read here.
      */
-    public static function summary(Company $company): array
+    public static function summary(Company $company, ?array $settings = null): array
     {
-        $settings  = static::settings($company->uuid);
+        $settings ??= static::settings($company->uuid);
         $documents = static::documents($settings);
         $method    = static::method($settings);
 

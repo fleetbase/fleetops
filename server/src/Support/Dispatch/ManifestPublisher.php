@@ -2,36 +2,39 @@
 
 namespace Fleetbase\FleetOps\Support\Dispatch;
 
-use Fleetbase\FleetOps\Events\ManifestUpdated;
 use Fleetbase\FleetOps\Jobs\NotifyBulkAssignedDriver;
 use Fleetbase\FleetOps\Jobs\PublishScheduledManifest;
 use Fleetbase\FleetOps\Models\Manifest;
+use Fleetbase\FleetOps\Models\ManifestStop;
 use Fleetbase\FleetOps\Models\Order;
 use Fleetbase\FleetOps\Notifications\ManifestPublished;
+use Fleetbase\FleetOps\Support\Manifests\ManifestEvents;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 
 /**
  * Releases draft routes to their drivers, now or at a booked time.
  *
- * Publishing is the moment a driver first hears about a route: the
- * Orchestrator commits drafts quietly, and this sends
- *   - one `manifest_published` push to the route's driver,
- *   - a `manifest.updated` broadcast with `change: published`,
- *   - the per-order `order.driver_assigned` notices older Navigator builds
- *     load their orders from (queued, one job for the route).
+ * Publishing is the moment a driver first hears about a route the Orchestrator
+ * planned: the commit saves those assignments quietly, and this
+ *   - writes the `status` history row (draft → published), which sends the
+ *     route's `manifest.changed` (ManifestBroadcasts),
+ *   - sends one `manifest_published` push to the route's driver,
+ *   - queues the per-order `order.driver_assigned` notices older Navigator
+ *     builds load their orders from (one job for the route).
  */
 class ManifestPublisher
 {
     /**
      * Publish a draft now. False when the manifest is not a draft.
      */
-    public function publish(Manifest $manifest): bool
+    public function publish(Manifest $manifest, string $source = ManifestEvents::SOURCE_DISPATCH): bool
     {
         if (!$manifest->markPublished()) {
             return false;
         }
 
+        ManifestEvents::record($manifest, ManifestEvents::TYPE_STATUS, $source, null, ['status' => Manifest::STATUS_DRAFT], ['status' => Manifest::STATUS_PUBLISHED]);
         $this->tellDriver($manifest);
 
         return true;
@@ -73,7 +76,7 @@ class ManifestPublisher
             return false;
         }
 
-        return $this->publish($manifest);
+        return $this->publish($manifest, ManifestEvents::SOURCE_SYSTEM);
     }
 
     protected function queue(Manifest $manifest, Carbon $at): void
@@ -94,20 +97,12 @@ class ManifestPublisher
             Log::warning('Unable to notify driver of published route', ['manifest' => $manifest->public_id, 'error' => $exception->getMessage()]);
         }
 
-        try {
-            event(new ManifestUpdated($manifest, ManifestUpdated::PUBLISHED, $this->orderIds($manifest), $driver));
-        } catch (\Throwable $exception) {
-            Log::warning('Unable to broadcast manifest.updated', ['manifest' => $manifest->public_id, 'error' => $exception->getMessage()]);
-        }
-
-        $orderUuids = Order::where('manifest_uuid', $manifest->uuid)->where('driver_assigned_uuid', $driver->uuid)->pluck('uuid')->all();
+        $orderUuids = Order::whereIn('uuid', ManifestStop::where('manifest_uuid', $manifest->uuid)->whereNotNull('order_uuid')->select('order_uuid'))
+            ->where('driver_assigned_uuid', $driver->uuid)
+            ->pluck('uuid')
+            ->all();
         if ($orderUuids) {
             NotifyBulkAssignedDriver::dispatch($orderUuids, $driver->uuid);
         }
-    }
-
-    protected function orderIds(Manifest $manifest): array
-    {
-        return Order::where('manifest_uuid', $manifest->uuid)->pluck('public_id')->all();
     }
 }

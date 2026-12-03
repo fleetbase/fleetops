@@ -1,6 +1,7 @@
 <?php
 
-use Fleetbase\FleetOps\Events\ManifestUpdated;
+require_once __DIR__ . '/../../../Coverage/Manifests/covManifestsHarness.php';
+
 use Fleetbase\FleetOps\Http\Controllers\Api\v1\ManifestController as DriverManifestController;
 use Fleetbase\FleetOps\Http\Controllers\Internal\v1\ManifestController;
 use Fleetbase\FleetOps\Http\Controllers\Internal\v1\OrchestrationController;
@@ -12,641 +13,432 @@ use Fleetbase\FleetOps\Models\Manifest;
 use Fleetbase\FleetOps\Models\ManifestStop;
 use Fleetbase\FleetOps\Models\Order;
 use Fleetbase\FleetOps\Notifications\ManifestPublished;
+use Fleetbase\FleetOps\Observers\ManifestOrderObserver;
 use Fleetbase\FleetOps\Orchestration\Engines\GreedyOrchestrationEngine;
 use Fleetbase\FleetOps\Orchestration\OrchestrationEngineRegistry;
 use Fleetbase\FleetOps\Support\Dispatch\ManifestPublisher;
 use Fleetbase\FleetOps\Support\Dispatch\RouteReassignment;
+use Fleetbase\FleetOps\Support\Manifests\ManifestBuilder;
 use Fleetbase\TestSupport\DispatchRecorder;
-use Illuminate\Database\ConnectionResolver;
-use Illuminate\Database\Eloquent\Model as EloquentModel;
-use Illuminate\Database\SQLiteConnection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
 /**
- * The Dispatch workspace's server flow against SQLite: plan tomorrow's orders,
- * commit the plan dated for tomorrow, publish it to drivers (now or later),
- * move an order between drivers through every entry point with both routes
- * kept in step, and insert a late order into a route that is under way.
+ * The Dispatch workspace's server flow on the manifests harness: plan tomorrow's orders,
+ * commit the plan as a draft dated tomorrow, publish it to the driver (now or later), move
+ * orders between drivers' routes from the console's entry points, and put a late order on
+ * a route that is under way where it fits best.
+ *
+ * Today is 5 August 2026. Driver one (van one) and driver two (van two) work in London.
  */
-if (!function_exists('Fleetbase\Observers\event')) {
-    eval('namespace Fleetbase\Observers; function event($event = null, $payload = []) { return []; }');
-}
+beforeEach(function () {
+    covManifests_Db::boot();
+    Carbon::setTestNow('2026-08-05 09:00:00');
+    session(['company' => 'company-1', 'user' => 'user-dispatch']);
+    DispatchRecorder::$dispatched = [];
 
-if (!function_exists('Fleetbase\FleetOps\Support\Dispatch\event')) {
-    eval('namespace Fleetbase\FleetOps\Support\Dispatch; function event($event = null) { if (\DispatchWorkspaceRecorder::$failEvents) { throw new \RuntimeException(\'socket down\'); } \DispatchWorkspaceRecorder::$events[] = $event; return $event; }');
-}
+    // As the service provider wires it (ManifestHooks): stops follow their orders on save.
+    Order::observe(ManifestOrderObserver::class);
 
-if (!function_exists('Fleetbase\FleetOps\Models\event')) {
-    eval('namespace Fleetbase\FleetOps\Models; function event($event = null) { \DispatchWorkspaceRecorder::$modelEvents[] = $event; return $event; }');
-}
-
-class DispatchWorkspaceRecorder
-{
-    public static array $events      = [];
-    public static array $modelEvents = [];
-    public static array $notified    = [];
-    public static bool $failEvents   = false;
-    public static bool $failNotify   = false;
-
-    public static function reset(): void
-    {
-        static::$events               = [];
-        static::$modelEvents          = [];
-        static::$notified             = [];
-        static::$failEvents           = false;
-        static::$failNotify           = false;
-        DispatchRecorder::$dispatched = [];
-    }
-
-    /** `[change, manifest public id, orders]` for each manifest.updated broadcast. */
-    public static function manifestChanges(): array
-    {
-        return array_values(array_map(
-            fn (ManifestUpdated $event) => [$event->data['change'], $event->data['id'], $event->data['orders']],
-            array_filter(static::$events, fn ($event) => $event instanceof ManifestUpdated)
-        ));
-    }
-}
-
-/** A point as MySQL stores it (SRID, then WKB), which the spatial models read back. */
-function dispatchWorkspaceWkb(float $latitude, float $longitude): string
-{
-    return pack('V', 0) . pack('C', 1) . pack('V', 1) . pack('e', $longitude) . pack('e', $latitude);
-}
-
-function dispatchWorkspaceBoot(): SQLiteConnection
-{
-    DispatchWorkspaceRecorder::reset();
-    Carbon::setTestNow(Carbon::parse('2026-11-27 16:00:00'));
-
-    if (!Illuminate\Support\Str::hasMacro('humanize')) {
-        Illuminate\Support\Str::macro('humanize', fn ($value, $uppercase = true) => str_replace('_', ' ', Illuminate\Support\Str::snake((string) $value)));
-    }
-
-    $pdo        = new PDO('sqlite::memory:');
-    $connection = new SQLiteConnection($pdo, ':memory:', '', ['driver' => 'sqlite']);
-    $resolver   = new ConnectionResolver(['default' => $connection, 'mysql' => $connection]);
-    $resolver->setDefaultConnection('mysql');
-    EloquentModel::setConnectionResolver($resolver);
-    if (!EloquentModel::getEventDispatcher()) {
-        EloquentModel::setEventDispatcher(new Illuminate\Events\Dispatcher());
-    }
-    app()->instance('db', new class($connection) {
-        public function __construct(public SQLiteConnection $c)
-        {
+    covManifests_Db::$connection->getSchemaBuilder()->create('orchestration_runs', function ($table) {
+        $table->increments('id');
+        foreach (['uuid', 'public_id', 'company_uuid', 'created_by_uuid', 'mode', 'engine', 'scheduled_date', 'order_ids', 'assignments', 'unassigned', 'unassigned_reasons', 'summary', 'committed_at'] as $column) {
+            $table->string($column)->nullable();
         }
-
-        public function connection($name = null): SQLiteConnection
-        {
-            return $this->c;
-        }
-
-        public function __call($method, $arguments)
-        {
-            return $this->c->{$method}(...$arguments);
-        }
+        $table->timestamps();
+        $table->timestamp('deleted_at')->nullable();
     });
-    Illuminate\Support\Facades\DB::clearResolvedInstance('db');
-    app()->instance('db.schema', $connection->getSchemaBuilder());
-    app()->instance('responsecache', new class {
-        public function __call($method, $arguments)
-        {
-            return null;
-        }
-    });
-    config()->set('activitylog.enabled', false);
-    app()->bind(Illuminate\Contracts\Config\Repository::class, fn () => config());
-    Illuminate\Support\Facades\Cache::swap(new Illuminate\Cache\Repository(new Illuminate\Cache\ArrayStore()));
-    app()->instance(Illuminate\Contracts\Notifications\Dispatcher::class, new class {
-        public function send($notifiables, $notification)
-        {
-            if (DispatchWorkspaceRecorder::$failNotify) {
-                throw new RuntimeException('push failed');
-            }
-            DispatchWorkspaceRecorder::$notified[] = [$notifiables->uuid, $notification];
-        }
 
-        public function sendNow($notifiables, $notification, ?array $channels = null)
-        {
-            $this->send($notifiables, $notification);
-        }
-    });
-    app()->instance('log', new class {
-        public array $warnings = [];
-
-        public function warning($message, array $context = [])
-        {
-            $this->warnings[] = $message;
-        }
-
-        public function __call($method, $arguments)
-        {
-            return null;
-        }
-    });
-    Illuminate\Support\Facades\Log::clearResolvedInstance('log');
-
-    $schema = $connection->getSchemaBuilder();
-    $tables = [
-        'companies'          => ['uuid', 'public_id', 'name', 'options'],
-        'users'              => ['uuid', 'public_id', 'company_uuid', 'name', 'type', 'status', 'email', 'phone'],
-        'drivers'            => ['uuid', 'public_id', 'company_uuid', 'user_uuid', 'vehicle_uuid', 'status', 'online', 'location', 'current_job_uuid', 'meta'],
-        'vehicles'           => ['uuid', 'public_id', 'company_uuid', 'type', 'plate_number', 'seating_capacity', 'vendor_uuid', 'photo_uuid', 'avatar_url', 'name', 'internal_id', 'location', 'online', 'speed', 'heading', 'altitude', 'year', 'make', 'model', 'class', 'color', 'call_sign', 'status', 'specs', 'vin_data', 'telematics', 'meta', 'slug', 'vin', 'trim', 'plate_number_type'],
-        'orders'             => ['uuid', 'public_id', 'company_uuid', 'payload_uuid', 'tracking_number_uuid', 'order_config_uuid', 'driver_assigned_uuid', 'vehicle_assigned_uuid', 'manifest_uuid', 'status', 'type', 'scheduled_at', 'dispatched', 'started', 'adhoc', 'is_route_optimized', 'meta', 'required_skills', 'orchestrator_priority', 'time_window_start', 'time_window_end', 'updated_by_uuid'],
-        'payloads'           => ['uuid', 'public_id', 'company_uuid', 'pickup_uuid', 'dropoff_uuid', 'return_uuid', 'current_waypoint_uuid', 'meta', 'capacity_weight_kg', 'capacity_volume_m3', 'capacity_parcels'],
-        'places'             => ['uuid', 'public_id', 'company_uuid', 'name', 'street1', 'location', 'meta', 'owner_uuid', 'owner_type'],
-        'waypoints'          => ['uuid', 'public_id', 'payload_uuid', 'place_uuid', 'tracking_number_uuid', 'order', 'type'],
-        'entities'           => ['uuid', 'payload_uuid', 'name'],
-        'tracking_numbers'   => ['uuid', 'public_id', 'company_uuid', 'tracking_number', 'owner_uuid', 'status_uuid'],
-        'tracking_statuses'  => ['uuid', 'company_uuid', 'tracking_number_uuid', 'code', 'status'],
-        'manifests'          => ['uuid', 'public_id', 'internal_id', 'company_uuid', 'driver_uuid', 'vehicle_uuid', 'status', 'scheduled_date', 'published_at', 'publish_at', 'started_at', 'completed_at', 'total_distance_m', 'total_duration_s', 'stop_count', 'notes', 'meta'],
-        'manifest_stops'     => ['uuid', 'public_id', 'manifest_uuid', 'order_uuid', 'place_uuid', 'waypoint_uuid', 'status', 'sequence', 'estimated_arrival', 'actual_arrival', 'distance_from_prev_m', 'duration_from_prev_s', 'meta'],
-        'orchestration_runs' => ['uuid', 'public_id', 'company_uuid', 'created_by_uuid', 'mode', 'engine', 'scheduled_date', 'order_ids', 'assignments', 'unassigned', 'unassigned_reasons', 'summary', 'committed_at'],
-        'schedule_items'     => ['uuid', 'public_id', 'company_uuid', 'assignee_uuid', 'assignee_type', 'start_at', 'end_at', 'status'],
-        'fleets'             => ['uuid', 'public_id', 'company_uuid', 'name'],
-        'vendors'            => ['uuid', 'public_id', 'company_uuid', 'name'],
-        'files'              => ['uuid', 'public_id', 'company_uuid', 'type', 'path', 'disk', 'bucket', 'original_filename', 'content_type', 'file_size', 'meta', 'subject_uuid', 'subject_type'],
-        'fleet_vehicles'     => ['uuid', 'fleet_uuid', 'vehicle_uuid'],
-        'fleet_drivers'      => ['uuid', 'fleet_uuid', 'driver_uuid'],
-    ];
-    foreach ($tables as $table => $columns) {
-        $schema->create($table, function ($blueprint) use ($columns) {
-            $blueprint->increments('id');
-            foreach ($columns as $column) {
-                $blueprint->{in_array($column, ['location'], true) ? 'binary' : 'string'}($column)->nullable();
-            }
-            $blueprint->timestamps();
-            $blueprint->timestamp('deleted_at')->nullable();
-        });
-    }
-
-    session(['company' => 'company-1', 'user' => 'user-dispatcher']);
-    $connection->table('companies')->insert(['uuid' => 'company-1', 'name' => 'Acme']);
-
-    // Two drivers with their vans, both near the depot.
-    foreach (['a' => [1.300, 103.800], 'b' => [1.400, 103.900]] as $key => [$lat, $lng]) {
-        $connection->table('users')->insert(['uuid' => "user-{$key}", 'company_uuid' => 'company-1', 'name' => 'Driver ' . strtoupper($key)]);
-        $connection->table('vehicles')->insert(['uuid' => "vehicle-{$key}", 'public_id' => "vehicle_{$key}", 'company_uuid' => 'company-1', 'name' => 'Van ' . strtoupper($key), 'location' => dispatchWorkspaceWkb($lat, $lng)]);
-        $connection->table('drivers')->insert(['uuid' => "driver-{$key}", 'public_id' => "driver_{$key}", 'company_uuid' => 'company-1', 'user_uuid' => "user-{$key}", 'vehicle_uuid' => "vehicle-{$key}", 'location' => dispatchWorkspaceWkb($lat, $lng)]);
-    }
-
-    return $connection;
-}
-
-/**
- * An order with a drop-off at the given point, scheduled for a day.
- */
-function dispatchWorkspaceOrder(SQLiteConnection $connection, string $key, array $point, ?string $scheduledAt, array $attributes = []): void
-{
-    $connection->table('places')->insert(['uuid' => "place-{$key}", 'public_id' => "place_{$key}", 'company_uuid' => 'company-1', 'name' => "Stop {$key}", 'street1' => "{$key} Road", 'location' => dispatchWorkspaceWkb($point[0], $point[1])]);
-    $connection->table('payloads')->insert(['uuid' => "payload-{$key}", 'public_id' => "payload_{$key}", 'company_uuid' => 'company-1', 'dropoff_uuid' => "place-{$key}"]);
-    $connection->table('orders')->insert(array_merge([
-        'uuid'         => "order-{$key}",
-        'public_id'    => "order_{$key}",
-        'company_uuid' => 'company-1',
-        'payload_uuid' => "payload-{$key}",
-        'status'       => 'created',
-        'scheduled_at' => $scheduledAt,
-    ], $attributes));
-}
-
-/**
- * A route for a driver on 28 November with stops for the given orders, in
- * order. `$done` lists orders whose stop is already completed.
- */
-function dispatchWorkspaceManifest(SQLiteConnection $connection, string $key, string $driver, array $orders, string $status = 'published', array $done = []): void
-{
-    $connection->table('manifests')->insert([
-        'uuid'           => "manifest-{$key}",
-        'public_id'      => "manifest_{$key}",
-        'company_uuid'   => 'company-1',
-        'driver_uuid'    => "driver-{$driver}",
-        'vehicle_uuid'   => "vehicle-{$driver}",
-        'status'         => $status,
-        'scheduled_date' => '2026-11-28',
-        'published_at'   => $status === 'draft' ? null : '2026-11-27 12:00:00',
-        'stop_count'     => count($orders),
-    ]);
-    foreach (array_values($orders) as $index => $order) {
-        $connection->table('manifest_stops')->insert([
-            'uuid'          => "stop-{$order}",
-            'public_id'     => "stop_{$order}",
-            'manifest_uuid' => "manifest-{$key}",
-            'order_uuid'    => "order-{$order}",
-            'place_uuid'    => "place-{$order}",
-            'status'        => in_array($order, $done, true) ? 'completed' : 'pending',
-            'sequence'      => $index + 1,
-        ]);
-        $connection->table('orders')->where('uuid', "order-{$order}")->update(['manifest_uuid' => "manifest-{$key}", 'driver_assigned_uuid' => "driver-{$driver}", 'vehicle_assigned_uuid' => "vehicle-{$driver}"]);
-    }
-}
-
-/** `order key => sequence` of a route's live stops. */
-function dispatchWorkspaceStops(SQLiteConnection $connection, string $manifest): array
-{
-    return $connection->table('manifest_stops')
-        ->where('manifest_uuid', Illuminate\Support\Str::isUuid($manifest) ? $manifest : "manifest-{$manifest}")
-        ->whereNull('deleted_at')
-        ->orderBy('sequence')
-        ->get()
-        ->mapWithKeys(fn ($stop) => [str_replace('order-', '', $stop->order_uuid) => (int) $stop->sequence])
-        ->all();
-}
-
-function dispatchWorkspaceOrchestrator(): OrchestrationController
-{
-    $registry = new OrchestrationEngineRegistry();
-    $registry->register(new GreedyOrchestrationEngine());
-
-    return new class($registry) extends OrchestrationController {
-        protected function orchestratorEngineSetting(): string
-        {
-            return 'greedy';
-        }
-    };
-}
-
-afterEach(function () {
-    Carbon::setTestNow();
-    session(['user' => null]);
+    covManifests_Db::driver(['vehicle_uuid' => 'v-1']);
+    covManifests_Db::driver(['uuid' => 'driver-2', 'public_id' => 'driver_two', 'user_uuid' => 'user-2', 'vehicle_uuid' => 'v-2', 'location' => covManifests_Db::wkb(51.60, -0.30)], ['uuid' => 'user-2', 'public_id' => 'user_two', 'name' => 'Sam Second']);
+    covManifests_Db::insert('vehicles', ['uuid' => 'v-1', 'public_id' => 'vehicle_one', 'company_uuid' => 'company-1', 'location' => covManifests_Db::wkb(51.50, -0.12), 'created_at' => covManifests_Db::now()]);
+    covManifests_Db::insert('vehicles', ['uuid' => 'v-2', 'public_id' => 'vehicle_two', 'company_uuid' => 'company-1', 'location' => covManifests_Db::wkb(51.60, -0.30), 'created_at' => covManifests_Db::now()]);
 });
 
-test('a dispatcher plans tomorrow, commits it dated tomorrow and drivers see it only once published', function () {
-    $connection = dispatchWorkspaceBoot();
-    dispatchWorkspaceOrder($connection, '1', [1.310, 103.810], '2026-11-28 09:00:00');
-    dispatchWorkspaceOrder($connection, '2', [1.320, 103.820], '2026-11-28 10:30:00');
-    // Planned for another day, and a canceled order: neither is in tomorrow's run.
-    dispatchWorkspaceOrder($connection, '3', [1.330, 103.830], '2026-11-29 09:00:00');
-    dispatchWorkspaceOrder($connection, '4', [1.340, 103.840], '2026-11-28 09:00:00', ['status' => 'canceled']);
+afterEach(function () {
+    covManifests_Db::reset();
+});
 
-    $controller = dispatchWorkspaceOrchestrator();
+if (!function_exists('dispatchWs_order')) {
+    /** An order with a drop-off (and a pickup when asked), held by nobody unless said. */
+    function dispatchWs_order(string $key, float $lat, float $lng, ?string $scheduledAt, array $attributes = [], bool $pickup = false): Order
+    {
+        covManifests_Db::place('drop-' . $key, $lat, $lng);
+        $payload = ['dropoff_uuid' => 'drop-' . $key];
+        if ($pickup) {
+            covManifests_Db::place('pick-' . $key, $lat - 0.005, $lng);
+            $payload['pickup_uuid'] = 'pick-' . $key;
+        }
+
+        return covManifests_Db::order($key, array_merge([
+            'driver_assigned_uuid' => null,
+            'status'               => 'created',
+            'started'              => 0,
+            'dispatched'           => 0,
+            'scheduled_at'         => $scheduledAt,
+        ], $attributes), $payload);
+    }
+
+    /** A route for a driver on a day, its stops built from the orders the driver holds. */
+    function dispatchWs_route(string $uuid, string $driver, array $orders, string $status = 'published', string $day = '2026-08-05'): Manifest
+    {
+        covManifests_Db::manifest(['uuid' => $uuid, 'public_id' => str_replace('-', '_', $uuid), 'driver_uuid' => $driver, 'vehicle_uuid' => $driver === 'driver-1' ? 'v-1' : 'v-2', 'status' => $status, 'scheduled_date' => $day, 'published_at' => $status === 'draft' ? null : '2026-08-05 06:00:00']);
+        foreach ($orders as $key) {
+            Order::withoutEvents(fn () => Order::where('uuid', $key)->update(['driver_assigned_uuid' => $driver, 'vehicle_assigned_uuid' => $driver === 'driver-1' ? 'v-1' : 'v-2']));
+            ManifestBuilder::make()->placeOrder(Order::where('uuid', $key)->first());
+        }
+
+        return Manifest::where('uuid', $uuid)->first();
+    }
+
+    /** Order keys of a route's stops in sequence (one per stop). */
+    function dispatchWs_stops(string $manifestUuid): array
+    {
+        return ManifestStop::where('manifest_uuid', $manifestUuid)->orderBy('sequence')->get()->map(fn ($stop) => ($stop->order_uuid ?? $stop->kind) . ($stop->role === 'pickup' ? ':pickup' : ''))->all();
+    }
+
+    function dispatchWs_orchestrator(): OrchestrationController
+    {
+        $registry = new OrchestrationEngineRegistry();
+        $registry->register(new GreedyOrchestrationEngine());
+
+        return new class($registry) extends OrchestrationController {
+            protected function orchestratorEngineSetting(): string
+            {
+                return 'greedy';
+            }
+        };
+    }
+
+    function dispatchWs_body($response): array
+    {
+        return [$response->getStatusCode(), $response->getData(true)];
+    }
+
+    function dispatchWs_jobs(string $class): array
+    {
+        return array_values(array_map(fn ($entry) => $entry['arguments'], array_filter(DispatchRecorder::$dispatched, fn ($entry) => $entry['job'] === $class)));
+    }
+}
+
+test('a dispatcher plans tomorrow, commits it as a draft dated tomorrow, and the driver sees it once published', function () {
+    dispatchWs_order('o1', 51.51, -0.12, '2026-08-06 09:00:00');
+    dispatchWs_order('o2', 51.52, -0.12, '2026-08-06 10:30:00');
+    // Another day, and a canceled order: neither is in tomorrow's plan.
+    dispatchWs_order('o3', 51.53, -0.12, '2026-08-07 09:00:00');
+    dispatchWs_order('o4', 51.54, -0.12, '2026-08-06 09:00:00', ['status' => 'canceled']);
+
+    $controller = dispatchWs_orchestrator();
 
     // Without a scope nothing is planned.
-    $unscoped = $controller->run(Request::create('/run', 'POST', ['mode' => 'allocate']));
-    expect($unscoped->getStatusCode())->toBe(422)
-        ->and($unscoped->getData(true)['error'])->toContain('order_ids or a scheduled_date');
+    [$status, $body] = dispatchWs_body($controller->run(Request::create('/run', 'POST', ['mode' => 'allocate'])));
+    expect($status)->toBe(422)->and($body['error'])->toContain('order_ids or a scheduled_date');
 
-    $run = $controller->run(Request::create('/run', 'POST', [
+    [$status, $plan] = dispatchWs_body($controller->run(Request::create('/run', 'POST', [
         'mode'           => 'allocate',
-        'scheduled_date' => '2026-11-28',
-        'vehicle_ids'    => ['vehicle_a'],
+        'scheduled_date' => '2026-08-06',
+        'vehicle_ids'    => ['vehicle_one'],
         'options'        => ['engine' => 'greedy'],
-    ]));
-    $plan = $run->getData(true);
+    ])));
 
-    // One van, greedy single-order allocation: the nearer order is placed and
-    // the other is listed with the reason it was not.
+    // One van, greedy single-order allocation: one order is placed, the other comes back with why.
     $reason = ['reason' => 'no_available_vehicle', 'message' => 'No vehicle was available for this order.'];
-    expect($run->getStatusCode())->toBe(200)
-        ->and(array_column($plan['assignments'], 'order_id'))->toBe(['order_1'])
-        ->and($plan['unassigned'])->toBe(['order_2'])
-        ->and($plan['unassigned_reasons'])->toBe(['order_2' => $reason])
-        ->and($plan['scheduled_date'])->toBe('2026-11-28')
+    expect($status)->toBe(200)
+        ->and(array_column($plan['assignments'], 'order_id'))->toBe(['order_o1'])
+        ->and($plan['unassigned_reasons'])->toBe(['order_o2' => $reason])
+        ->and($plan['scheduled_date'])->toBe('2026-08-06')
         ->and($plan['plan_run_id'])->toStartWith('plan_');
 
-    $stored = $connection->table('orchestration_runs')->first();
-    expect($stored->public_id)->toBe($plan['plan_run_id'])
-        ->and($stored->scheduled_date)->toStartWith('2026-11-28')
-        ->and($stored->mode)->toBe('allocate')
-        ->and($stored->engine)->toBe('greedy')
-        ->and(json_decode($stored->order_ids, true))->toEqualCanonicalizing(['order_1', 'order_2'])
-        ->and(json_decode($stored->unassigned_reasons, true))->toBe(['order_2' => $reason])
-        ->and($stored->created_by_uuid)->toBe('user-dispatcher')
-        ->and($stored->committed_at)->toBeNull();
+    $run = covManifests_Db::$connection->table('orchestration_runs')->first();
+    expect($run->public_id)->toBe($plan['plan_run_id'])
+        ->and($run->engine)->toBe('greedy')
+        ->and(json_decode($run->order_ids, true))->toEqualCanonicalizing(['order_o1', 'order_o2'])
+        ->and(json_decode($run->unassigned_reasons, true))->toBe(['order_o2' => $reason])
+        ->and($run->created_by_uuid)->toBe('user-dispatch');
 
-    // order_statuses narrows the scope; an unplannable status is refused.
-    $dispatchedOnly = $controller->run(Request::create('/run', 'POST', ['mode' => 'allocate', 'scheduled_date' => '2026-11-28', 'order_statuses' => ['dispatched']]));
-    $bogusStatus    = $controller->run(Request::create('/run', 'POST', ['mode' => 'allocate', 'scheduled_date' => '2026-11-28', 'order_statuses' => ['canceled']]));
-    $badDate        = $controller->run(Request::create('/run', 'POST', ['mode' => 'allocate', 'scheduled_date' => '2026-11-31']));
-    expect($dispatchedOnly->getData(true)['message'])->toBe('No orders found for the given criteria.')
-        ->and($bogusStatus->getStatusCode())->toBe(422)
-        ->and($badDate->getStatusCode())->toBe(422);
+    // order_statuses narrows the scope; an unplannable status and a day that does not exist are refused.
+    expect(dispatchWs_body($controller->run(Request::create('/run', 'POST', ['mode' => 'allocate', 'scheduled_date' => '2026-08-06', 'order_statuses' => ['dispatched']])))[1]['message'])->toBe('No orders found for the given criteria.')
+        ->and($controller->run(Request::create('/run', 'POST', ['mode' => 'allocate', 'scheduled_date' => '2026-08-06', 'order_statuses' => ['canceled']]))->getStatusCode())->toBe(422)
+        ->and($controller->run(Request::create('/run', 'POST', ['mode' => 'allocate', 'scheduled_date' => '2026-02-30']))->getStatusCode())->toBe(422);
 
-    $commit = $controller->commit(Request::create('/commit', 'POST', [
+    [$status, $committed] = dispatchWs_body($controller->commit(Request::create('/commit', 'POST', [
         'assignments'    => $plan['assignments'],
-        'scheduled_date' => '2026-11-28',
+        'scheduled_date' => '2026-08-06',
         'plan_run_id'    => $plan['plan_run_id'],
-    ]));
-    $committed = $commit->getData(true);
+    ])));
 
-    $manifest = $connection->table('manifests')->first();
-    expect($commit->getStatusCode())->toBe(200)
-        ->and($committed['scheduled_date'])->toBe('2026-11-28')
+    $manifest = Manifest::where('public_id', $committed['manifests'][0])->first();
+    expect($status)->toBe(200)
+        ->and($committed['scheduled_date'])->toBe('2026-08-06')
         ->and($committed['published'])->toBe([])
-        ->and($manifest->scheduled_date)->toStartWith('2026-11-28')
         ->and($manifest->status)->toBe('draft')
-        ->and($manifest->driver_uuid)->toBe('driver-a')
-        ->and($connection->table('orders')->where('uuid', 'order-1')->value('scheduled_at'))->toStartWith('2026-11-28 09:00')
-        ->and($connection->table('orders')->where('uuid', 'order-1')->value('manifest_uuid'))->toBe($manifest->uuid)
-        ->and($connection->table('orders')->where('uuid', 'order-2')->value('manifest_uuid'))->toBeNull()
-        ->and($connection->table('orchestration_runs')->value('committed_at'))->not->toBeNull()
-        // A draft tells nobody.
-        ->and(DispatchWorkspaceRecorder::$modelEvents)->toBe([]);
+        ->and($manifest->scheduled_date->toDateString())->toBe('2026-08-06')
+        ->and(dispatchWs_stops($manifest->uuid))->toBe(['o1'])
+        ->and(Order::where('uuid', 'o1')->first()->scheduled_at?->format('Y-m-d H:i'))->toBe('2026-08-06 09:00')
+        ->and(covManifests_Db::$connection->table('orchestration_runs')->value('committed_at'))->not->toBeNull();
 
     // The driver app does not see the draft.
     $driverApi = new DriverManifestController();
-    expect($driverApi->forDriver(new Request(), 'driver_a')->collection)->toHaveCount(0)
+    expect($driverApi->forDriver(new Request(), 'driver_one')->collection)->toHaveCount(0)
         ->and($driverApi->show($manifest->public_id)->getStatusCode())->toBe(404);
 
-    // Publishing releases it, once.
-    $publish = (new ManifestController())->publish(new Request(), $manifest->public_id);
-    $again   = (new ManifestController())->publish(new Request(), $manifest->public_id);
+    // Publishing releases it, once, and tells the driver.
+    [$status, $published] = dispatchWs_body((new ManifestController())->publish(new Request(), $manifest->public_id));
+    expect($status)->toBe(200)
+        ->and($published['manifest']['status'])->toBe('published')
+        ->and((new ManifestController())->publish(new Request(), $manifest->public_id)->getStatusCode())->toBe(422)
+        ->and($driverApi->forDriver(new Request(), 'driver_one')->collection)->toHaveCount(1)
+        ->and(covManifests_Db::$notified[0]['notification'])->toBeInstanceOf(ManifestPublished::class)
+        ->and(covManifests_Db::$notified[0]['notifiable']->uuid)->toBe('driver-1')
+        ->and(end(covManifests_Db::events('status'))->after)->toBe(['status' => 'published'])
+        ->and(dispatchWs_jobs(NotifyBulkAssignedDriver::class))->toBe([[['o1'], 'driver-1']]);
 
-    expect($publish->getStatusCode())->toBe(200)
-        ->and($publish->getData(true)['manifest']['status'])->toBe('published')
-        ->and($again->getStatusCode())->toBe(422)
-        ->and($driverApi->forDriver(new Request(), 'driver_a')->collection)->toHaveCount(1)
-        ->and(DispatchWorkspaceRecorder::$notified)->toHaveCount(1)
-        ->and(DispatchWorkspaceRecorder::$notified[0][0])->toBe('driver-a')
-        ->and(DispatchWorkspaceRecorder::$notified[0][1])->toBeInstanceOf(ManifestPublished::class)
-        ->and(DispatchWorkspaceRecorder::manifestChanges())->toBe([['published', $manifest->public_id, ['order_1']]])
-        ->and(collect(DispatchRecorder::$dispatched)->where('job', NotifyBulkAssignedDriver::class)->first()['arguments'][1])->toBe('driver-a');
-
-    // The driver starting the route makes it active.
-    ManifestStop::where('manifest_uuid', $manifest->uuid)->orderBy('sequence')->first()->markArrived();
-    expect($connection->table('manifests')->value('status'))->toBe('active');
+    // The driver working a stop starts the route.
+    ManifestStop::where('manifest_uuid', $manifest->uuid)->first()->markArrived();
+    expect(Manifest::where('uuid', $manifest->uuid)->value('status'))->toBe('in_progress');
 });
 
-test('a commit can publish now or book a publish, and a re-plan takes orders off their old route', function () {
-    $connection = dispatchWorkspaceBoot();
-    dispatchWorkspaceOrder($connection, '1', [1.310, 103.810], null);
-    dispatchWorkspaceOrder($connection, '2', [1.320, 103.820], null);
-    dispatchWorkspaceManifest($connection, 'old', 'b', ['1', '2']);
+test('a commit can publish now or book a publish; dates and times that cannot be read are refused', function () {
+    dispatchWs_order('o1', 51.51, -0.12, null);
+    dispatchWs_order('o2', 51.52, -0.12, null);
+    $controller = dispatchWs_orchestrator();
 
-    $controller = dispatchWorkspaceOrchestrator();
-    $now        = $controller->commit(Request::create('/commit', 'POST', [
-        'assignments'    => [['order_id' => 'order_1', 'vehicle_id' => 'vehicle_a', 'driver_id' => 'driver_a', 'sequence' => 1, 'arrival' => Carbon::parse('2026-11-28 08:15:00')->timestamp]],
-        'scheduled_date' => '2026-11-28',
+    [, $now] = dispatchWs_body($controller->commit(Request::create('/commit', 'POST', [
+        'assignments'    => [['order_id' => 'order_o1', 'vehicle_id' => 'vehicle_one', 'driver_id' => 'driver_one', 'sequence' => 1, 'arrival' => Carbon::parse('2026-08-06 08:15:00')->timestamp]],
+        'scheduled_date' => '2026-08-06',
         'publish'        => true,
-    ]))->getData(true);
-
-    $new = Manifest::where('public_id', $now['manifests'][0])->first();
-    expect($now['published'])->toBe([$new->public_id])
-        ->and($new->status)->toBe('published')
+    ])));
+    expect($now['published'])->toBe($now['manifests'])
+        ->and(Manifest::where('public_id', $now['manifests'][0])->value('status'))->toBe('published')
         // An order with no time takes its planned arrival on the plan's day.
-        ->and($connection->table('orders')->where('uuid', 'order-1')->value('scheduled_at'))->toStartWith('2026-11-28 08:15')
-        // The old route closed up behind it and its driver was told.
-        ->and(dispatchWorkspaceStops($connection, 'old'))->toBe(['2' => 1])
-        ->and($connection->table('manifests')->where('uuid', 'manifest-old')->value('stop_count'))->toBe('1')
-        ->and(dispatchWorkspaceStops($connection, $new->uuid))->toBe(['1' => 1])
-        ->and(DispatchWorkspaceRecorder::manifestChanges()[0])->toBe(['stop_removed', 'manifest_old', ['order_1']]);
+        ->and(Order::where('uuid', 'o1')->first()->scheduled_at?->format('Y-m-d H:i'))->toBe('2026-08-06 08:15');
 
-    $later = $controller->commit(Request::create('/commit', 'POST', [
-        'assignments'    => [['order_id' => 'order_2', 'vehicle_id' => 'vehicle_a', 'driver_id' => 'driver_a', 'sequence' => 1]],
-        'scheduled_date' => '2026-11-28',
-        'publish_at'     => '2026-11-28T05:00:00+00:00',
-    ]))->getData(true);
-
+    [, $later] = dispatchWs_body($controller->commit(Request::create('/commit', 'POST', [
+        'assignments'    => [['order_id' => 'order_o2', 'vehicle_id' => 'vehicle_two', 'driver_id' => 'driver_two', 'sequence' => 1]],
+        'scheduled_date' => '2026-08-07',
+        'publish_at'     => '2026-08-07T05:00:00+00:00',
+    ])));
     $booked = Manifest::where('public_id', $later['manifests'][0])->first();
     expect($later['scheduled'])->toBe([$booked->public_id])
         ->and($booked->status)->toBe('draft')
-        ->and($booked->publish_at->toIso8601String())->toBe('2026-11-28T05:00:00+00:00')
-        ->and($connection->table('orders')->where('uuid', 'order-2')->value('scheduled_at'))->toStartWith('2026-11-28 00:00')
-        ->and(collect(DispatchRecorder::$dispatched)->where('job', PublishScheduledManifest::class)->first()['arguments'])->toBe([$booked->uuid, '2026-11-28T05:00:00+00:00']);
+        ->and($booked->publish_at->toIso8601String())->toBe('2026-08-07T05:00:00+00:00')
+        ->and(Order::where('uuid', 'o2')->first()->scheduled_at?->format('Y-m-d H:i'))->toBe('2026-08-07 00:00')
+        ->and(dispatchWs_jobs(PublishScheduledManifest::class))->toBe([[$booked->uuid, '2026-08-07T05:00:00+00:00']]);
 
-    $badDate = $controller->commit(Request::create('/commit', 'POST', ['assignments' => [['order_id' => 'order_2']], 'scheduled_date' => 'tomorrow']));
-    $badTime = $controller->commit(Request::create('/commit', 'POST', ['assignments' => [['order_id' => 'order_2']], 'publish_at' => 'not a time']));
-    expect($badDate->getStatusCode())->toBe(422)
-        ->and($badTime->getStatusCode())->toBe(422);
+    expect($controller->commit(Request::create('/commit', 'POST', ['assignments' => [['order_id' => 'order_o2']], 'scheduled_date' => 'tomorrow']))->getStatusCode())->toBe(422)
+        ->and($controller->commit(Request::create('/commit', 'POST', ['assignments' => [['order_id' => 'order_o2']], 'publish_at' => 'not a time']))->getStatusCode())->toBe(422);
 });
 
 test('a booked publish runs at its time and a stale booking does nothing', function () {
-    $connection = dispatchWorkspaceBoot();
-    dispatchWorkspaceOrder($connection, '1', [1.310, 103.810], '2026-11-28 09:00:00');
-    dispatchWorkspaceManifest($connection, 'm', 'a', ['1'], 'draft');
-
+    dispatchWs_order('o1', 51.51, -0.12, '2026-08-06 09:00:00');
+    dispatchWs_route('manifest-m', 'driver-1', ['o1'], 'draft', '2026-08-06');
     $controller = new ManifestController();
-    $booked     = $controller->publish(new Request(['publish_at' => '2026-11-28 05:00:00']), 'manifest_m');
-    $job        = new PublishScheduledManifest('manifest-m', Manifest::where('uuid', 'manifest-m')->first()->publish_at->toIso8601String());
 
-    expect($booked->getStatusCode())->toBe(200)
-        ->and($booked->getData(true)['manifest']['status'])->toBe('draft');
+    [$status, $booked] = dispatchWs_body($controller->publish(new Request(['publish_at' => '2026-08-06 05:00:00']), 'manifest_m'));
+    $job               = new PublishScheduledManifest('manifest-m', Manifest::where('uuid', 'manifest-m')->first()->publish_at->toIso8601String());
+    expect($status)->toBe(200)->and($booked['manifest']['status'])->toBe('draft');
 
     // Too early: nothing happens.
     $job->handle(app(ManifestPublisher::class));
-    expect($connection->table('manifests')->value('status'))->toBe('draft');
+    expect(Manifest::where('uuid', 'manifest-m')->value('status'))->toBe('draft');
 
-    // Re-booked for later: the first job is stale.
-    Carbon::setTestNow(Carbon::parse('2026-11-28 05:30:00'));
-    $controller->publish(new Request(['publish_at' => '2026-11-28 06:00:00']), 'manifest_m');
+    // Booked again for later: the first job is stale.
+    Carbon::setTestNow('2026-08-06 05:30:00');
+    $controller->publish(new Request(['publish_at' => '2026-08-06 06:00:00']), 'manifest_m');
     $job->handle(app(ManifestPublisher::class));
-    expect($connection->table('manifests')->value('status'))->toBe('draft');
+    expect(Manifest::where('uuid', 'manifest-m')->value('status'))->toBe('draft');
 
-    // The current booking, once due, publishes.
-    Carbon::setTestNow(Carbon::parse('2026-11-28 06:00:01'));
+    // The current booking, once due, publishes; a manifest that is gone is nothing to do.
+    Carbon::setTestNow('2026-08-06 06:00:01');
     (new PublishScheduledManifest('manifest-m', Manifest::where('uuid', 'manifest-m')->first()->publish_at->toIso8601String()))->handle(app(ManifestPublisher::class));
-    (new PublishScheduledManifest('manifest-gone', '2026-11-28T06:00:00+00:00'))->handle(app(ManifestPublisher::class));
-    expect($connection->table('manifests')->value('status'))->toBe('published')
-        ->and($connection->table('manifests')->value('publish_at'))->toBeNull();
+    (new PublishScheduledManifest('manifest-gone', '2026-08-06T06:00:00+00:00'))->handle(app(ManifestPublisher::class));
+    $manifest = Manifest::where('uuid', 'manifest-m')->first();
+    expect($manifest->status)->toBe('published')
+        ->and($manifest->publish_at)->toBeNull()
+        ->and(end(covManifests_Db::events('status'))->source)->toBe('system');
 
-    $unreadable = $controller->publish(new Request(['publish_at' => 'soon']), 'manifest_m');
-    $notDraft   = $controller->publish(new Request(['publish_at' => '2026-11-29 06:00:00']), 'manifest_m');
-    expect($unreadable->getStatusCode())->toBe(422)
-        ->and($notDraft->getStatusCode())->toBe(422)
-        ->and($notDraft->getData(true)['error'])->toContain('published');
+    expect($controller->publish(new Request(['publish_at' => 'soon']), 'manifest_m')->getStatusCode())->toBe(422)
+        ->and(dispatchWs_body($controller->publish(new Request(['publish_at' => '2026-08-07 06:00:00']), 'manifest_m'))[1]['error'])->toContain('this route is published');
 });
 
-test('publishing a day publishes its drafts and reports what it skipped', function () {
-    $connection = dispatchWorkspaceBoot();
-    dispatchWorkspaceOrder($connection, '1', [1.310, 103.810], '2026-11-28 09:00:00');
-    dispatchWorkspaceOrder($connection, '2', [1.320, 103.820], '2026-11-28 09:00:00');
-    dispatchWorkspaceOrder($connection, '3', [1.330, 103.830], '2026-11-28 09:00:00');
-    dispatchWorkspaceManifest($connection, 'a', 'a', ['1'], 'draft');
-    dispatchWorkspaceManifest($connection, 'b', 'b', ['2'], 'draft');
-    dispatchWorkspaceManifest($connection, 'c', 'b', ['3'], 'active');
+test('publishing a day publishes its drafts and says what it skipped; a push that fails does not undo it', function () {
+    foreach (['o1', 'o2', 'o3'] as $i => $key) {
+        dispatchWs_order($key, 51.51 + $i / 100, -0.12, '2026-08-06 09:00:00');
+    }
+    dispatchWs_route('manifest-a', 'driver-1', ['o1'], 'draft', '2026-08-06');
+    dispatchWs_route('manifest-b', 'driver-2', ['o2'], 'draft', '2026-08-06');
+    dispatchWs_route('manifest-c', 'driver-2', ['o3'], 'active', '2026-08-07');
     // A driverless draft publishes without telling anyone.
-    $connection->table('manifests')->where('uuid', 'manifest-b')->update(['driver_uuid' => null]);
+    covManifests_Db::manifest(['uuid' => 'manifest-x', 'public_id' => 'manifest_x', 'driver_uuid' => null, 'status' => 'draft', 'scheduled_date' => '2026-08-06']);
 
     $controller = new ManifestController();
-    $day        = $controller->publishMany(new Request(['scheduled_date' => '2026-11-28']))->getData(true);
-    $named      = $controller->publishMany(new Request(['ids' => ['manifest_c'], 'publish_at' => '2026-11-27 15:00:00']))->getData(true);
+    expect(dispatchWs_body($controller->publishMany(new Request(['scheduled_date' => '2026-08-06'])))[1])->toBe(['published' => ['manifest_a', 'manifest_b', 'manifest_x'], 'scheduled' => [], 'skipped' => []])
+        ->and(dispatchWs_body($controller->publishMany(new Request(['ids' => ['manifest_c'], 'publish_at' => '2026-08-05 08:00:00'])))[1])->toBe(['published' => [], 'scheduled' => [], 'skipped' => [['id' => 'manifest_c', 'status' => 'active']]])
+        ->and(count(covManifests_Db::$notified))->toBe(2);
 
-    expect($day)->toBe(['published' => ['manifest_a', 'manifest_b'], 'scheduled' => [], 'skipped' => []])
-        ->and($named)->toBe(['published' => [], 'scheduled' => [], 'skipped' => [['id' => 'manifest_c', 'status' => 'active']]])
-        ->and(DispatchWorkspaceRecorder::$notified)->toHaveCount(1);
+    covManifests_Db::manifest(['uuid' => 'manifest-d', 'public_id' => 'manifest_d', 'status' => 'draft', 'scheduled_date' => '2026-08-08']);
+    covManifests_Db::manifest(['uuid' => 'manifest-e', 'public_id' => 'manifest_e', 'status' => 'draft', 'scheduled_date' => '2026-08-09']);
+    covManifests_Db::manifest(['uuid' => 'manifest-f', 'public_id' => 'manifest_f', 'status' => 'draft', 'scheduled_date' => '2026-08-10']);
+    expect(dispatchWs_body($controller->publishMany(new Request(['ids' => ['manifest_d'], 'publish_at' => '2026-08-08 05:00:00'])))[1]['scheduled'])->toBe(['manifest_d'])
+        // A booking for a time already past publishes at once.
+        ->and(dispatchWs_body($controller->publishMany(new Request(['ids' => ['manifest_e'], 'publish_at' => '2026-08-05 08:00:00'])))[1]['published'])->toBe(['manifest_e']);
 
-    dispatchWorkspaceOrder($connection, '4', [1.340, 103.840], '2026-11-29 09:00:00');
-    $connection->table('manifests')->insert(['uuid' => 'manifest-d', 'public_id' => 'manifest_d', 'company_uuid' => 'company-1', 'driver_uuid' => 'driver-a', 'status' => 'draft', 'scheduled_date' => '2026-11-29']);
-    $connection->table('manifests')->insert(['uuid' => 'manifest-f', 'public_id' => 'manifest_f', 'company_uuid' => 'company-1', 'driver_uuid' => 'driver-b', 'status' => 'draft', 'scheduled_date' => '2026-11-29']);
-    $booked = $controller->publishMany(new Request(['ids' => ['manifest_d'], 'publish_at' => '2026-11-29 05:00:00']))->getData(true);
-    // A booking for a time already past publishes at once.
-    $past = $controller->publishMany(new Request(['ids' => ['manifest_f'], 'publish_at' => '2026-11-27 15:00:00']))->getData(true);
-    expect($booked['scheduled'])->toBe(['manifest_d'])
-        ->and($past['published'])->toBe(['manifest_f']);
-
-    // A push or broadcast that fails does not undo the publish.
-    $connection->table('manifests')->insert(['uuid' => 'manifest-e', 'public_id' => 'manifest_e', 'company_uuid' => 'company-1', 'driver_uuid' => 'driver-a', 'status' => 'draft', 'scheduled_date' => '2026-11-30']);
-    DispatchWorkspaceRecorder::$failNotify = true;
-    DispatchWorkspaceRecorder::$failEvents = true;
-    expect($controller->publishMany(new Request(['ids' => ['manifest_e']]))->getData(true)['published'])->toBe(['manifest_e']);
+    covManifests_Db::fakeNotifications(new RuntimeException('push down'));
+    expect(dispatchWs_body($controller->publishMany(new Request(['ids' => ['manifest_f']])))[1]['published'])->toBe(['manifest_f'])
+        ->and(covManifests_Db::$log->messages('warning'))->toContain('Unable to notify driver of published route');
 
     expect($controller->publishMany(new Request())->getStatusCode())->toBe(422)
-        ->and($controller->publishMany(new Request(['scheduled_date' => '28/11/2026']))->getStatusCode())->toBe(422)
+        ->and($controller->publishMany(new Request(['scheduled_date' => '06/08/2026']))->getStatusCode())->toBe(422)
         ->and($controller->publishMany(new Request(['ids' => ['manifest_a'], 'publish_at' => 'later']))->getStatusCode())->toBe(422);
 });
 
-test('reassigning an order moves its stop between routes from every entry point', function () {
-    $connection = dispatchWorkspaceBoot();
-    foreach (['1', '2', '3', '4', '5'] as $key) {
-        dispatchWorkspaceOrder($connection, $key, [1.3 + $key / 100, 103.8 + $key / 100], '2026-11-28 09:00:00');
+test('moving an order to another driver moves its stops between their routes, from every console entry point', function () {
+    foreach (['o1', 'o2', 'o3', 'o4'] as $i => $key) {
+        dispatchWs_order($key, 51.51 + $i / 100, -0.12, '2026-08-05 09:00:00', [], $key === 'o2');
     }
-    dispatchWorkspaceManifest($connection, 'a', 'a', ['1', '2', '3']);
-    dispatchWorkspaceManifest($connection, 'b', 'b', ['4']);
+    dispatchWs_route('manifest-a', 'driver-1', ['o1', 'o2', 'o3']);
+    dispatchWs_route('manifest-b', 'driver-2', ['o4']);
+    expect(dispatchWs_stops('manifest-a'))->toBe(['o1', 'o2:pickup', 'o2', 'o3']);
 
-    // Bulk assign: order 2 goes to driver B's route for the same day.
+    // Bulk assign: o2's pickup and drop-off go to driver two's route for the day.
     $orders = new OrderController();
-    $bulk   = $orders->bulkAssignDriver(Request::create('/x', 'PATCH', ['ids' => ['order-2'], 'driver' => 'driver-b']));
-
-    // Order 1 is already driver A's: assigning it again changes nothing.
-    $orders->bulkAssignDriver(Request::create('/x', 'PATCH', ['ids' => ['order-1'], 'driver' => 'driver-a', 'silent' => true]));
-
-    expect($bulk->getData(true)['count'])->toBe(1)
-        ->and(dispatchWorkspaceStops($connection, 'a'))->toBe(['1' => 1, '3' => 2])
-        ->and(dispatchWorkspaceStops($connection, 'b'))->toBe(['4' => 1, '2' => 2])
-        ->and($connection->table('orders')->where('uuid', 'order-2')->first())->toMatchArray([
-            'driver_assigned_uuid'  => 'driver-b',
-            'vehicle_assigned_uuid' => 'vehicle-b',
-            'manifest_uuid'         => 'manifest-b',
-        ])
-        ->and($connection->table('manifests')->where('uuid', 'manifest-a')->value('stop_count'))->toBe('2')
-        ->and($connection->table('manifests')->where('uuid', 'manifest-b')->value('stop_count'))->toBe('2')
-        ->and(DispatchWorkspaceRecorder::manifestChanges())->toBe([
-            ['stop_removed', 'manifest_a', ['order_2']],
-            ['stop_added', 'manifest_b', ['order_2']],
+    expect($orders->bulkAssignDriver(Request::create('/x', 'PATCH', ['ids' => ['o2'], 'driver' => 'driver-2']))->getData(true)['count'])->toBe(1)
+        ->and(dispatchWs_stops('manifest-a'))->toBe(['o1', 'o3'])
+        ->and(dispatchWs_stops('manifest-b'))->toBe(['o4', 'o2:pickup', 'o2'])
+        ->and(Order::where('uuid', 'o2')->first()->only(['driver_assigned_uuid', 'vehicle_assigned_uuid', 'manifest_uuid']))->toBe(['driver_assigned_uuid' => 'driver-2', 'vehicle_assigned_uuid' => 'v-2', 'manifest_uuid' => 'manifest-b'])
+        ->and(Manifest::where('uuid', 'manifest-a')->value('stop_count'))->toBe(2)
+        ->and(array_map(fn ($event) => [$event->manifest_uuid, $event->type], array_slice(covManifests_Db::events(), -3)))->toBe([
+            ['manifest-a', 'stop_removed'], ['manifest-b', 'stop_added'], ['manifest-b', 'stop_added'],
         ]);
 
-    // Scheduler drag: order 3 to driver B.
-    DispatchWorkspaceRecorder::$events = [];
-    $orders->scheduleOrder(Request::create('/x', 'PATCH', ['order' => 'order-3', 'driver_id' => 'driver_b', 'scheduled_at' => '2026-11-28 13:00:00']));
-    expect(dispatchWorkspaceStops($connection, 'a'))->toBe(['1' => 1])
-        ->and(dispatchWorkspaceStops($connection, 'b'))->toBe(['4' => 1, '2' => 2, '3' => 3]);
+    // Assigning an order to the driver it already has changes nothing.
+    $before = count(covManifests_Db::events());
+    $orders->bulkAssignDriver(Request::create('/x', 'PATCH', ['ids' => ['o1'], 'driver' => 'driver-1', 'silent' => true]));
+    expect(count(covManifests_Db::events()))->toBe($before);
 
-    // Dragged to a day the driver has no route: the order leaves its route.
-    $orders->scheduleOrder(Request::create('/x', 'PATCH', ['order' => 'order-3', 'scheduled_at' => '2026-11-30 13:00:00']));
-    expect(dispatchWorkspaceStops($connection, 'b'))->toBe(['4' => 1, '2' => 2])
-        ->and($connection->table('orders')->where('uuid', 'order-3')->value('manifest_uuid'))->toBeNull()
-        ->and($connection->table('manifest_stops')->where('uuid', 'stop-3')->value('deleted_at'))->not->toBeNull();
+    // The Scheduler: o3 dragged to driver two.
+    $orders->scheduleOrder(Request::create('/x', 'PATCH', ['order' => 'o3', 'driver_id' => 'driver_two', 'scheduled_at' => '2026-08-05 13:00:00']));
+    expect(dispatchWs_stops('manifest-a'))->toBe(['o1'])
+        ->and(dispatchWs_stops('manifest-b'))->toBe(['o4', 'o2:pickup', 'o2', 'o3']);
 
-    // The order form's PUT: the driver was saved, the route follows.
-    $order                       = Order::where('uuid', 'order-4')->first();
-    $order->driver_assigned_uuid = 'driver-a';
+    // Dragged to another day: it goes to the driver's route for that day, made when there is none.
+    $orders->scheduleOrder(Request::create('/x', 'PATCH', ['order' => 'o3', 'scheduled_at' => '2026-08-07 13:00:00']));
+    $later = Manifest::where('driver_uuid', 'driver-2')->whereDate('scheduled_date', '2026-08-07')->first();
+    expect(dispatchWs_stops('manifest-b'))->toBe(['o4', 'o2:pickup', 'o2'])
+        ->and($later->status)->toBe('published')
+        ->and(dispatchWs_stops($later->uuid))->toBe(['o3']);
+
+    // The order form saves the driver itself; the manifest observer moves the stops.
+    $order                       = Order::where('uuid', 'o4')->first();
+    $order->driver_assigned_uuid = 'driver-1';
     $order->save();
-    $orders->onAfterUpdate(new Request(), $order);
-    expect(dispatchWorkspaceStops($connection, 'a'))->toBe(['1' => 1, '4' => 2])
-        ->and(dispatchWorkspaceStops($connection, 'b'))->toBe(['2' => 1])
-        ->and($connection->table('orders')->where('uuid', 'order-4')->value('vehicle_assigned_uuid'))->toBe('vehicle-a');
+    expect(dispatchWs_stops('manifest-a'))->toBe(['o1', 'o4'])
+        ->and(dispatchWs_stops('manifest-b'))->toBe(['o2:pickup', 'o2']);
 
-    // Unassigned from the form: the order leaves every route.
-    $order->driver_assigned_uuid = null;
-    $order->save();
-    $orders->onAfterUpdate(new Request(), $order);
-    expect(dispatchWorkspaceStops($connection, 'a'))->toBe(['1' => 1])
-        ->and($connection->table('orders')->where('uuid', 'order-4')->value('manifest_uuid'))->toBeNull();
-
-    // An unrouted order assigned to a driver with a route that day joins it at the end.
-    $service = app(RouteReassignment::class);
-    $service->reassign(Order::where('uuid', 'order-5')->first(), Driver::where('uuid', 'driver-a')->first());
-    expect(dispatchWorkspaceStops($connection, 'a'))->toBe(['1' => 1, '5' => 2]);
-
-    // Moving within the same route with a position re-sequences it.
-    DispatchWorkspaceRecorder::$events = [];
-    $service->reassign(Order::where('uuid', 'order-5')->first(), Driver::where('uuid', 'driver-a')->first(), ['position' => 1]);
-    expect(dispatchWorkspaceStops($connection, 'a'))->toBe(['5' => 1, '1' => 2])
-        ->and(DispatchWorkspaceRecorder::manifestChanges())->toBe([['resequenced', 'manifest_a', ['order_5']]])
-        ->and($service->followDriverChange(Order::where('uuid', 'order-5')->first()))->toBeNull();
+    // Unassigned: the order leaves every route.
+    app(RouteReassignment::class)->reassign(Order::where('uuid', 'o4')->first(), null);
+    expect(dispatchWs_stops('manifest-a'))->toBe(['o1'])
+        ->and(app(RouteReassignment::class)->routeOf(Order::where('uuid', 'o4')->first()))->toBeNull();
 });
 
-test('a finished stop stays where it was driven and drafts move without telling drivers', function () {
-    $connection = dispatchWorkspaceBoot();
-    foreach (['1', '2', '3'] as $key) {
-        dispatchWorkspaceOrder($connection, $key, [1.3 + $key / 100, 103.8 + $key / 100], '2026-11-28 09:00:00');
+test('a late order goes onto a route under way where it adds least, never ahead of what is done or locked', function () {
+    // Driver one drives north along a line; the first stop is done.
+    foreach (['o1' => 51.51, 'o2' => 51.53, 'o3' => 51.55] as $key => $lat) {
+        dispatchWs_order($key, $lat, -0.12, '2026-08-05 09:00:00');
     }
-    // Two drafts and a published route for driver B on the same day.
-    dispatchWorkspaceManifest($connection, 'a', 'a', ['1', '2'], 'draft');
-    dispatchWorkspaceManifest($connection, 'live', 'b', ['3'], 'published');
-    $connection->table('manifests')->insert(['uuid' => 'manifest-b', 'public_id' => 'manifest_b', 'company_uuid' => 'company-1', 'driver_uuid' => 'driver-b', 'vehicle_uuid' => 'vehicle-b', 'status' => 'draft', 'scheduled_date' => '2026-11-28', 'stop_count' => 0, 'created_at' => '2026-11-27 15:00:00']);
-    $connection->table('manifests')->where('uuid', 'manifest-live')->update(['created_at' => '2026-11-27 10:00:00']);
+    dispatchWs_route('manifest-a', 'driver-1', ['o1', 'o2', 'o3'], 'in_progress');
+    ManifestStop::where('order_uuid', 'o1')->update(['status' => 'completed']);
+    // Driver two is far away.
+    dispatchWs_order('o4', 51.70, -0.40, '2026-08-05 09:00:00');
+    dispatchWs_route('manifest-b', 'driver-2', ['o4']);
+    // The late order sits between o2 and o3; another, held by driver two, is moved over.
+    dispatchWs_order('late', 51.54, -0.12, '2026-08-05 12:00:00');
 
-    $service = app(RouteReassignment::class);
-    // Coming off a draft, the order goes to driver B's draft, not the live route.
-    $service->reassign(Order::where('uuid', 'order-2')->first(), Driver::where('uuid', 'driver-b')->first());
+    $controller     = new ManifestController();
+    [$status, $fit] = dispatchWs_body($controller->bestFit(new Request(['order' => 'order_late'])));
 
-    expect(dispatchWorkspaceStops($connection, 'b'))->toBe(['2' => 1])
-        ->and(dispatchWorkspaceStops($connection, 'live'))->toBe(['3' => 1])
-        ->and(DispatchWorkspaceRecorder::manifestChanges())->toBe([]);
+    expect($status)->toBe(200)
+        ->and($fit['scheduled_date'])->toBe('2026-08-05')
+        ->and(array_column($fit['candidates'], 'driver_id'))->toBe(['driver_one', 'driver_two'])
+        ->and($fit['candidates'][0])->toMatchArray(['manifest_id' => 'manifest_a', 'position' => 1, 'after_stop_id' => ManifestStop::where('order_uuid', 'o2')->value('public_id'), 'status' => 'in_progress', 'vehicle_id' => 'vehicle_one', 'driver_name' => 'Dana Driver'])
+        ->and($fit['candidates'][0]['added_distance_m'])->toBeLessThan($fit['candidates'][1]['added_distance_m']);
 
-    // Order 1's stop is done: it stays on route A; a new stop is made on B.
-    $connection->table('manifest_stops')->where('uuid', 'stop-1')->update(['status' => 'completed']);
-    $service->reassign(Order::where('uuid', 'order-1')->first(), Driver::where('uuid', 'driver-b')->first(), ['manifest' => Manifest::where('uuid', 'manifest-live')->first(), 'position' => 1]);
+    // Without a position the order goes to its best fit, and takes the route's driver and vehicle.
+    [$status, $inserted] = dispatchWs_body($controller->insertOrder(new Request(['order' => 'order_late']), 'manifest_a'));
+    expect($status)->toBe(200)
+        ->and($inserted['position'])->toBe(1)
+        ->and(dispatchWs_stops('manifest-a'))->toBe(['o1', 'o2', 'late', 'o3'])
+        ->and(Order::where('uuid', 'late')->first()->only(['driver_assigned_uuid', 'vehicle_assigned_uuid']))->toBe(['driver_assigned_uuid' => 'driver-1', 'vehicle_assigned_uuid' => 'v-1'])
+        ->and(end(covManifests_Db::events('stop_moved'))->manifest_uuid)->toBe('manifest-a');
 
-    expect(dispatchWorkspaceStops($connection, 'a'))->toBe(['1' => 1])
-        ->and(dispatchWorkspaceStops($connection, 'live'))->toBe(['1' => 1, '3' => 2])
-        ->and($connection->table('manifest_stops')->where('manifest_uuid', 'manifest-live')->where('order_uuid', 'order-1')->value('place_uuid'))->toBe('place-1');
+    // A position ahead of a stop locked at the head of the route lands just after it.
+    ManifestStop::where('order_uuid', 'o2')->update(['locked' => 1]);
+    [, $moved] = dispatchWs_body($controller->insertOrder(new Request(['order' => 'order_o4', 'position' => 0]), 'manifest_a'));
+    expect($moved['position'])->toBe(1)
+        ->and(dispatchWs_stops('manifest-a'))->toBe(['o1', 'o2', 'o4', 'late', 'o3'])
+        ->and(dispatchWs_stops('manifest-b'))->toBe([]);
 
-    // Released by a re-plan from a route it is not on: nothing to do.
-    expect($service->release(Order::where('uuid', 'order-1')->first(), Manifest::where('uuid', 'manifest-live')->first()))->toBeNull()
-        ->and($service->release(Order::where('uuid', 'order-3')->first()))->not->toBeNull()
-        ->and(dispatchWorkspaceStops($connection, 'live'))->toBe(['1' => 1]);
+    // After a named stop.
+    [, $after] = dispatchWs_body($controller->insertOrder(new Request(['order' => 'order_o4', 'after_stop_id' => ManifestStop::where('order_uuid', 'late')->value('public_id')]), 'manifest_a'));
+    expect($after['position'])->toBe(2)
+        ->and(dispatchWs_stops('manifest-a'))->toBe(['o1', 'o2', 'late', 'o4', 'o3']);
 
-    // A broadcast that fails is logged; the move stands.
-    DispatchWorkspaceRecorder::$failEvents = true;
-    $service->reassign(Order::where('uuid', 'order-1')->first(), Driver::where('uuid', 'driver-a')->first(), ['manifest' => null]);
-    expect(dispatchWorkspaceStops($connection, 'live'))->toBe([])
-        ->and($connection->table('orders')->where('uuid', 'order-1')->value('driver_assigned_uuid'))->toBe('driver-a')
-        ->and(app('log')->warnings)->toContain('Unable to broadcast manifest.updated');
-});
+    // Put where it already is: nothing moves and the route keeps its revision.
+    $revision = (int) Manifest::where('uuid', 'manifest-a')->value('revision');
+    expect(dispatchWs_body($controller->insertOrder(new Request(['order' => 'order_o4', 'position' => 2]), 'manifest_a'))[1]['position'])->toBe(2)
+        ->and((int) Manifest::where('uuid', 'manifest-a')->value('revision'))->toBe($revision);
 
-test('a late order is inserted into an active route at its cheapest position', function () {
-    $connection = dispatchWorkspaceBoot();
-    // Driver A drives east along a line; stop 1 is already done.
-    dispatchWorkspaceOrder($connection, '1', [1.300, 103.810], '2026-11-28 09:00:00');
-    dispatchWorkspaceOrder($connection, '2', [1.300, 103.830], '2026-11-28 09:00:00');
-    dispatchWorkspaceOrder($connection, '3', [1.300, 103.850], '2026-11-28 09:00:00');
-    dispatchWorkspaceManifest($connection, 'a', 'a', ['1', '2', '3'], 'active', ['1']);
-    // Driver B is far away.
-    dispatchWorkspaceOrder($connection, '4', [1.450, 103.950], '2026-11-28 09:00:00');
-    dispatchWorkspaceManifest($connection, 'b', 'b', ['4'], 'published');
-    // The late order sits between stops 2 and 3.
-    dispatchWorkspaceOrder($connection, 'late', [1.300, 103.840], '2026-11-28 12:00:00');
+    // After a stop already done: as early as it may go, after the locked stop.
+    expect(dispatchWs_body($controller->insertOrder(new Request(['order' => 'order_o4', 'after_stop_id' => ManifestStop::where('order_uuid', 'o1')->value('public_id')]), 'manifest_a'))[1]['position'])->toBe(1)
+        ->and(dispatchWs_stops('manifest-a'))->toBe(['o1', 'o2', 'o4', 'late', 'o3']);
 
-    $controller = new ManifestController();
-    $fit        = $controller->bestFit(new Request(['order' => 'order_late']))->getData(true);
+    // An order with no coordinates and no time goes at the end, on the route's day; moving it
+    // still works when the routing engine fails to work the legs out again.
+    app()->instance(Fleetbase\FleetOps\Support\Manifests\ManifestSequencer::class, new class extends Fleetbase\FleetOps\Support\Manifests\ManifestSequencer {
+        public function recompute(Manifest $manifest, ?Fleetbase\LaravelMysqlSpatial\Types\Point $from = null): ?array
+        {
+            throw new RuntimeException('engine down');
+        }
+    });
+    covManifests_Db::order('nowhere', ['driver_assigned_uuid' => null, 'status' => 'created', 'scheduled_at' => null], ['dropoff_uuid' => 'p-none']);
+    covManifests_Db::place('p-none', null, null);
+    expect(dispatchWs_body($controller->insertOrder(new Request(['order' => 'order_nowhere']), 'manifest_a'))[1]['position'])->toBe(4)
+        ->and(dispatchWs_body($controller->insertOrder(new Request(['order' => 'order_nowhere', 'position' => 0]), 'manifest_a'))[1]['position'])->toBe(1)
+        ->and(Order::where('uuid', 'nowhere')->first()->scheduled_at?->format('Y-m-d H:i'))->toBe('2026-08-05 00:00');
 
-    expect($fit['scheduled_date'])->toBe('2026-11-28')
-        ->and(array_column($fit['candidates'], 'driver_id'))->toBe(['driver_a', 'driver_b'])
-        ->and($fit['candidates'][0])->toMatchArray(['manifest_id' => 'manifest_a', 'position' => 3, 'status' => 'active', 'vehicle_id' => 'vehicle_a', 'driver_name' => 'Driver A', 'stop_count' => 3])
-        ->and($fit['candidates'][0]['extra_distance_m'])->toBeLessThan($fit['candidates'][1]['extra_distance_m'])
-        ->and($fit['candidates'][0]['extra_km'])->toEqual(round($fit['candidates'][0]['extra_distance_m'] / 1000, 2));
-
-    // Without a position the order goes to its best fit.
-    $inserted = $controller->insertStop(new Request(['order' => 'order_late']), 'manifest_a')->getData(true);
-    expect($inserted['position'])->toBe(3)
-        ->and(dispatchWorkspaceStops($connection, 'a'))->toBe(['1' => 1, '2' => 2, 'late' => 3, '3' => 4])
-        ->and($connection->table('orders')->where('uuid', 'order-late')->value('driver_assigned_uuid'))->toBe('driver-a')
-        ->and(DispatchWorkspaceRecorder::manifestChanges())->toBe([['stop_added', 'manifest_a', ['order_late']]]);
-
-    // A position before the finished stop lands just after it.
-    $moved = $controller->insertStop(new Request(['order' => 'order-4', 'position' => 1]), 'manifest_a')->getData(true);
-    expect($moved['position'])->toBe(2)
-        ->and(dispatchWorkspaceStops($connection, 'a'))->toBe(['1' => 1, '4' => 2, '2' => 3, 'late' => 4, '3' => 5])
-        ->and(dispatchWorkspaceStops($connection, 'b'))->toBe([]);
-
-    $connection->table('orders')->where('uuid', 'order-1')->update(['status' => 'completed']);
-    $connection->table('manifests')->insert(['uuid' => 'manifest-done', 'public_id' => 'manifest_done', 'company_uuid' => 'company-1', 'status' => 'completed', 'scheduled_date' => '2026-11-28']);
-    dispatchWorkspaceOrder($connection, 'nowhere', [0.0, 0.0], null);
-
-    expect($controller->insertStop(new Request(['order' => 'order_late']), 'manifest_done')->getStatusCode())->toBe(422)
-        ->and($controller->insertStop(new Request(['order' => 'order_missing']), 'manifest_a')->getStatusCode())->toBe(422)
-        ->and($controller->insertStop(new Request(), 'manifest_a')->getStatusCode())->toBe(422)
-        ->and($controller->insertStop(new Request(['order' => 'order_1']), 'manifest_a')->getStatusCode())->toBe(422)
-        ->and($controller->insertStop(new Request(['order' => 'order_late', 'position' => 0]), 'manifest_a')->getStatusCode())->toBe(422)
+    covManifests_Db::manifest(['uuid' => 'manifest-done', 'public_id' => 'manifest_done', 'status' => 'completed']);
+    Order::withoutEvents(fn () => Order::where('uuid', 'o1')->update(['status' => 'completed']));
+    expect($controller->insertOrder(new Request(['order' => 'order_late']), 'manifest_done')->getStatusCode())->toBe(422)
+        ->and($controller->insertOrder(new Request(['order' => 'order_missing']), 'manifest_a')->getStatusCode())->toBe(422)
+        ->and($controller->insertOrder(new Request(), 'manifest_a')->getStatusCode())->toBe(422)
+        ->and($controller->insertOrder(new Request(['order' => 'order_o1']), 'manifest_a')->getStatusCode())->toBe(422)
+        ->and($controller->insertOrder(new Request(['order' => 'order_late', 'position' => -1]), 'manifest_a')->getStatusCode())->toBe(422)
+        ->and($controller->insertOrder(new Request(['order' => 'order_late', 'after_stop_id' => 'stop_elsewhere']), 'manifest_a')->getStatusCode())->toBe(422)
         ->and($controller->bestFit(new Request(['order' => 'order_missing']))->getStatusCode())->toBe(422)
         ->and($controller->bestFit(new Request(['order' => 'order_late', 'scheduled_date' => 'Friday']))->getStatusCode())->toBe(422)
         ->and($controller->bestFit(new Request(['order' => 'order_nowhere']))->getStatusCode())->toBe(422)
-        ->and($controller->bestFit(new Request(['order' => 'order_late', 'scheduled_date' => '2026-12-01']))->getData(true)['candidates'])->toBe([]);
+        ->and(dispatchWs_body($controller->bestFit(new Request(['order' => 'order_late', 'scheduled_date' => '2026-09-01'])))[1]['candidates'])->toBe([]);
+});
 
-    // An order with no coordinates is appended when no position is given.
-    $appended = $controller->insertStop(new Request(['order' => 'order_nowhere']), 'manifest_a')->getData(true);
-    expect($appended['position'])->toBe(6);
+test('an order put on one of the driver\'s routes that the builder did not pick is moved onto it', function () {
+    dispatchWs_order('o1', 51.51, -0.12, '2026-08-06 09:00:00');
+    dispatchWs_order('o2', 51.52, -0.12, '2026-08-06 09:00:00');
+    // Driver one has a live route and an unpublished plan for the same day; the builder prefers the live one.
+    dispatchWs_route('manifest-live', 'driver-1', ['o1'], 'published', '2026-08-06');
+    covManifests_Db::manifest(['uuid' => 'manifest-plan', 'public_id' => 'manifest_plan', 'status' => 'draft', 'scheduled_date' => '2026-08-06']);
+
+    $result = app(RouteReassignment::class)->reassign(Order::where('uuid', 'o2')->first(), null, ['manifest' => Manifest::where('uuid', 'manifest-plan')->first()]);
+
+    expect($result['to']?->uuid)->toBe('manifest-plan')
+        ->and(dispatchWs_stops('manifest-plan'))->toBe(['o2'])
+        ->and(dispatchWs_stops('manifest-live'))->toBe(['o1'])
+        ->and(Order::where('uuid', 'o2')->value('manifest_uuid'))->toBe('manifest-plan')
+        // The draft's driver is not told about it through the driver's channels.
+        ->and(Fleetbase\FleetOps\Events\ManifestChanged::channelNamesFor(Manifest::where('uuid', 'manifest-plan')->first()))->toBe(['company.company-1']);
+
+    // Positioning an order that has nothing left to do on the route changes nothing.
+    ManifestStop::where('order_uuid', 'o2')->update(['status' => 'completed']);
+    $revision = (int) Manifest::where('uuid', 'manifest-plan')->value('revision');
+    app(RouteReassignment::class)->position(Order::where('uuid', 'o2')->first(), Manifest::where('uuid', 'manifest-plan')->first(), 0);
+    expect((int) Manifest::where('uuid', 'manifest-plan')->value('revision'))->toBe($revision);
 });

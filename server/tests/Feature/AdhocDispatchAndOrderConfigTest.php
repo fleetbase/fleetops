@@ -232,7 +232,7 @@ function adhocCfgBoot(): SQLiteConnection
     $tables = [
         'companies'           => ['uuid', 'public_id', 'name', 'options'],
         'users'               => ['uuid', 'public_id', 'company_uuid', 'name', 'type', 'status', 'email', 'phone'],
-        'drivers'             => ['uuid', 'public_id', 'company_uuid', 'user_uuid', 'vehicle_uuid', 'status', 'online', 'location', 'current_job_uuid', 'meta', 'rating_average', 'rating_count'],
+        'drivers'             => ['uuid', 'public_id', 'company_uuid', 'user_uuid', 'vehicle_uuid', 'status', 'online', 'location', 'current_job_uuid', 'meta', 'rating_average', 'rating_count', 'break_started_at'],
         'vehicles'            => ['uuid', 'public_id', 'company_uuid', 'type', 'plate_number', 'seating_capacity', 'vendor_uuid', 'photo_uuid', 'avatar_url', 'name', 'internal_id', 'location', 'online', 'speed', 'heading', 'altitude', 'year', 'make', 'model', 'class', 'color', 'call_sign', 'status', 'specs', 'vin_data', 'telematics', 'meta', 'slug', 'vin', 'trim', 'plate_number_type'],
         'orders'              => ['uuid', 'public_id', 'company_uuid', 'adhoc_strategy', 'required_vehicle_type', 'chat_channel_uuid', 'tracking_number_uuid', 'dispatched_at', 'started_at', 'customer_uuid', 'customer_type', 'purchase_rate_uuid', 'transaction_uuid', 'order_config_uuid', 'payload_uuid', 'driver_assigned_uuid', 'status', 'type', 'adhoc', 'adhoc_distance', 'dispatched', 'started', 'meta'],
         'order_configs'       => ['uuid', 'public_id', 'company_uuid', 'name', 'key', 'namespace', 'description', 'flow', 'entities', 'meta', 'policies', 'triggers', 'version', 'core_service', 'status', 'type', 'tags'],
@@ -414,7 +414,8 @@ test('drivers are matched by company and vehicle type, and busy drivers are left
     $configured->setRawAttributes(['company_uuid' => 'company-1', 'order_config_uuid' => 'config-adhoc', 'required_vehicle_type' => 'economy'], true);
 
     expect($match($configured))->toBe(['free', 'via-user', 'finished', 'stale', 'no-show'])
-        ->and(DriverMatching::freeJobStatuses('company-1'))->toBe(['completed', 'canceled', 'no_show'])
+        // A parcel handed back in at the depot (`returned`) ends its order too, unless the flow goes on from it.
+        ->and(DriverMatching::freeJobStatuses('company-1'))->toBe(['completed', 'canceled', 'no_show', 'returned'])
         ->and(DriverMatching::freeJobStatuses('company-2'))->toBe(['completed', 'canceled'])
         ->and(DriverMatching::freeJobStatuses(null))->toBe(['completed', 'canceled']);
 });
@@ -681,9 +682,11 @@ test('which strategy an order uses: its own, its config\'s adhoc policy, its com
         ->and($configName)->toBe('sequential')
         ->and($configWait)->toBe(15)
         ->and(AdhocDispatch::nameFor($fromCompany))->toBe('broadcast')
-        ->and(AdhocDispatch::offerTimeout($fromCompany))->toBe(120)
+        // Offers may last up to ten minutes, and 90 seconds by default: time to hear the alert,
+        // open the app and read where the job goes.
+        ->and(AdhocDispatch::offerTimeout($fromCompany))->toBe(500)
         ->and(AdhocDispatch::nameFor($fallback))->toBe(AdhocDispatch::DEFAULT)
-        ->and(AdhocDispatch::offerTimeout($fallback))->toBe(20)
+        ->and(AdhocDispatch::offerTimeout($fallback))->toBe(90)
         ->and(AdhocDispatch::nameFor($unconfigured))->toBe(AdhocDispatch::DEFAULT)
         ->and(AdhocDispatch::DEFAULT)->toBe('sequential');
 
@@ -1683,9 +1686,13 @@ test('a driver listing nearby orders sees only the adhoc orders they could take'
     // Each order carries Amara's open offer, or none.
     $orders = Order::withoutGlobalScopes()->whereIn('uuid', ['o-held', 'o-open'])->orderBy('id')->get();
     Fleetbase\FleetOps\Support\AdhocDispatch\AdhocOfferListing::attach($orders, 'amara');
+    // The offer also says how many seconds are left by the server's clock.
+    Carbon::setTestNow('2098-12-31 23:59:00');
+    $presented = Fleetbase\FleetOps\Support\AdhocDispatch\AdhocOfferListing::present($orders[0]->adhocOffer);
+    Carbon::setTestNow();
     expect($orders[0]->adhocOffer->uuid)->toBe('f1')
         ->and($orders[1]->adhocOffer)->toBeNull()
-        ->and(Fleetbase\FleetOps\Support\AdhocDispatch\AdhocOfferListing::present($orders[0]->adhocOffer))->toBe(['status' => 'pending', 'expires_at' => '2099-01-01T00:00:00.000000Z'])
+        ->and($presented)->toBe(['status' => 'pending', 'expires_at' => '2099-01-01T00:00:00.000000Z', 'expires_in' => 60])
         ->and(Fleetbase\FleetOps\Support\AdhocDispatch\AdhocOfferListing::present(null))->toBeNull();
 });
 
@@ -1735,7 +1742,8 @@ test('saving an order config drops an unknown strategy from its policies and kee
     $stored     = fn () => json_decode($connection->table('order_configs')->value('policies'), true);
 
     $config->forceFill(['policies' => ['dispatch' => ['adhoc' => ['strategy' => 'lottery', 'offer_timeout' => 900]], 'custom' => ['kept' => true]]])->save();
-    expect($stored())->toBe(['dispatch' => ['adhoc' => ['strategy' => null, 'offer_timeout' => 120]], 'custom' => ['kept' => true]]);
+    // Held to the ten-minute ceiling.
+    expect($stored())->toBe(['dispatch' => ['adhoc' => ['strategy' => null, 'offer_timeout' => 600]], 'custom' => ['kept' => true]]);
 
     $config->forceFill(['policies' => ['dispatch' => ['adhoc' => ['strategy' => 'broadcast', 'offer_timeout' => null]]]])->save();
     expect($stored())->toBe(['dispatch' => ['adhoc' => ['strategy' => 'broadcast', 'offer_timeout' => null]]])

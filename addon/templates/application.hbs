@@ -1,8 +1,20 @@
-<Layout::YieldSidebar>
-    <Layout::FleetOpsSidebar @controller={{this}} @onClickCreateOrder={{transition-to "operations.orders.index.new"}} />
-</Layout::YieldSidebar>
+{{#if this.canvasShell.isCanvas}}
+    {{! Canvas shell: the Fleet-Ops pages are in the dock flyout (registered in extension.js), not a yielded sidebar. }}
+    {{#if this.canvasShell.usesBackdrop}}
+        {{#if this.backdropTarget.element}}
+            {{#in-element this.backdropTarget.element insertBefore=null}}
+                <Map::BackdropLiveMap />
+            {{/in-element}}
+        {{/if}}
+    {{/if}}
+{{else}}
+    <Layout::YieldSidebar>
+        <Layout::FleetOpsSidebar @controller={{this}} @onClickCreateOrder={{transition-to "operations.orders.index.new"}} />
+    </Layout::YieldSidebar>
+{{/if}}
 
-<Layout::Section::Container>
+{{! In the canvas layout the container's empty area passes the pointer through to the backdrop map. }}
+<Layout::Section::Container class={{if this.canvasShell.isCanvas "fb-canvas-passthrough"}}>
     {{outlet}}
     <GlobalSearch />
 </Layout::Section::Container>

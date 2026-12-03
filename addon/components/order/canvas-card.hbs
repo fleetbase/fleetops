@@ -1,0 +1,7 @@
+{{#if @enabled}}
+    <section class="fleetops-canvas-card fleetops-canvas-card-{{or @kind 'default'}}" data-test-fleetops-canvas-card={{or @kind "default"}} aria-label={{@label}} ...attributes>
+        {{yield}}
+    </section>
+{{else}}
+    {{yield}}
+{{/if}}

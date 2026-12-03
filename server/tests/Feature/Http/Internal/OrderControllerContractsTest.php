@@ -402,13 +402,6 @@ class FleetOpsInternalOrderReassignmentFake extends Fleetbase\FleetOps\Support\D
 
         return ['order' => $order, 'from' => null, 'to' => null];
     }
-
-    public function followDriverChange(Order $order): ?array
-    {
-        $this->calls[] = ['follow', $order->uuid];
-
-        return null;
-    }
 }
 
 class FleetOpsInternalOrderLifecycleOrderFake extends Order
@@ -976,25 +969,8 @@ test('internal order controller after-update syncs files waypoints and custom fi
         ->and($order->loadedMissing)->toBe(['payload'])
         ->and($payload->calls)->toContain(['updateWaypoints', [['name' => 'Stop one']]])
         ->and($order->customFieldValues)->toBe(['fragile' => true])
-        // The driver did not change, so the route is left alone.
+        // The order form's driver change moves the route through the manifest observer, not here.
         ->and($controller->reassignment?->calls ?? [])->toBe([]);
-});
-
-test('internal order controller after-update moves a routed order with its new driver', function () {
-    $order = fleetopsInternalOrderLifecycleOrder('order-routed');
-    $order->setRawAttributes(array_merge($order->getAttributes(), ['manifest_uuid' => 'manifest-uuid', 'driver_assigned_uuid' => 'driver-old']), true);
-    $order->driver_assigned_uuid = 'driver-new';
-    $order->syncChanges();
-
-    $unrouted                       = fleetopsInternalOrderLifecycleOrder('order-unrouted');
-    $unrouted->driver_assigned_uuid = 'driver-new';
-    $unrouted->syncChanges();
-
-    $controller = fleetopsInternalOrderLifecycleController([$order]);
-    $controller->onAfterUpdate(new Request(), $order);
-    $controller->onAfterUpdate(new Request(), $unrouted);
-
-    expect($controller->reassignment->calls)->toBe([['follow', $order->uuid]]);
 });
 
 test('internal order controller edits order routes and refreshes current destination', function () {
@@ -1526,6 +1502,10 @@ test('internal order controller statuses merge scoped order statuses and config 
         'loaded',
         'driver_assigned',
         'completed',
+        // A failed delivery's statuses are in every flow (OrderConfig::SYSTEM_ACTIVITY_CODES).
+        'attempt_failed',
+        'returning',
+        'returned',
     ]);
 });
 
@@ -1603,7 +1583,11 @@ test('internal order controller statuses honor config filters and activity flag'
         'dispatched',
         'driver_assigned',
         'completed',
+        'attempt_failed',
+        'returning',
+        'returned',
     ])
+        // Without activities, nor the failed-delivery ones.
         ->and($uuidFilteredWithoutActivities)->toBe(['loaded']);
 });
 

@@ -75,6 +75,16 @@ function driverDeletionCleanupDatabase(): SQLiteConnection
         $table->timestamps();
         $table->softDeletes();
     });
+    // A deleted driver's running duty period is closed (DriverDuty::close).
+    $schema->create('driver_duty_periods', function ($table) {
+        $table->increments('id');
+        $table->string('uuid')->nullable();
+        $table->string('driver_uuid')->nullable();
+        $table->timestamp('started_at')->nullable();
+        $table->timestamp('ended_at')->nullable();
+        $table->timestamps();
+        $table->softDeletes();
+    });
 
     // Model hooks bind to the dispatcher present when a class boots
     EloquentModel::setEventDispatcher(new Dispatcher());

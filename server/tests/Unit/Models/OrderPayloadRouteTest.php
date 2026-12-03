@@ -67,7 +67,8 @@ function fleetopsOrderPayloadRouteBoot(): SQLiteConnection
         'drivers'          => ['uuid', 'public_id', 'company_uuid', 'user_uuid'],
         'users'            => ['uuid', 'public_id', 'company_uuid'],
         'entities'         => ['uuid', 'public_id', 'company_uuid', 'payload_uuid', 'name'],
-        'waypoints'        => ['uuid', 'public_id', 'company_uuid', 'payload_uuid', 'place_uuid'],
+        // `order`: a payload's waypoints are read in route order.
+        'waypoints'        => ['uuid', 'public_id', 'company_uuid', 'payload_uuid', 'place_uuid', 'order'],
         'tracking_numbers' => ['uuid', 'public_id', 'company_uuid', 'tracking_number', 'owner_uuid'],
     ];
     foreach ($tables as $table => $columns) {

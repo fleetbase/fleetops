@@ -1,37 +1,31 @@
-<ContentPanel @title={{t "driver-onboard-settings.driver-onboard-settings"}} @open={{true}} @wrapperClass="bordered-classic">
+<ContentPanel @title={{t "driver-onboard-settings.driver-onboard-settings"}} @open={{true}} @wrapperClass="bordered-classic" @panelBodyClass="p-0i">
     {{#if this.driverOnboardSettingsLoaded}}
-        <InputGroup>
-            <div class="flex items-center">
-                <Toggle
-                    @isToggled={{this.driverOnboardSettings.enableDriverOnboardFromApp}}
-                    @onToggle={{this.enableDriverOnboard}}
-                    @label={{t "driver-onboard-settings.enable-driver-onboard-from-app"}}
-                    @helpText={{t "driver-onboard-settings.enable-driver-onboard-from-app-help-text"}}
-                />
-            </div>
-        </InputGroup>
-        {{#if this.driverOnboardSettings.enableDriverOnboardFromApp}}
-            <InputGroup @name={{t "driver-onboard-settings.select-onboard-method"}} @helpText={{t "driver-onboard-settings.select-onboard-method-help-text"}}>
-                <Select
-                    class="w-full flex-1"
-                    @value={{this.driverOnboardSettings.driverOnboardAppMethod}}
-                    @options={{this.driverOnboardMethods}}
-                    @placeholder={{t "driver-onboard-settings.select-onboard-method"}}
-                    @onSelect={{this.selectDriverOnboardMethod}}
-                />
-            </InputGroup>
-            <InputGroup>
-                <div class="flex items-center">
-                    <Toggle
-                        @isToggled={{this.driverOnboardSettings.driverMustProvideOnboardDocuments}}
-                        @onToggle={{this.enableDriverOnboardDocuments}}
-                        @label={{t "driver-onboard-settings.require-driver-to-upload-onboard-documents"}}
-                        @helpText={{t "driver-onboard-settings.require-driver-to-upload-onboard-documents-help-text"}}
+        <NavigatorAppToggleRow
+            @label={{t "driver-onboard-settings.enable-driver-onboard-from-app"}}
+            @description={{t "driver-onboard-settings.enable-driver-onboard-from-app-help-text"}}
+            @isToggled={{this.driverOnboardSettings.enableDriverOnboardFromApp}}
+            @onToggle={{this.enableDriverOnboard}}
+        >
+            {{#if this.driverOnboardSettings.enableDriverOnboardFromApp}}
+                <InputGroup @name={{t "driver-onboard-settings.select-onboard-method"}} @helpText={{t "driver-onboard-settings.select-onboard-method-help-text"}} @wrapperClass="mb-0">
+                    <Select
+                        class="w-full flex-1"
+                        @value={{this.driverOnboardSettings.driverOnboardAppMethod}}
+                        @options={{this.driverOnboardMethods}}
+                        @placeholder={{t "driver-onboard-settings.select-onboard-method"}}
+                        @onSelect={{this.selectDriverOnboardMethod}}
                     />
-                </div>
-            </InputGroup>
-            {{#if this.driverOnboardSettings.driverMustProvideOnboardDocuments}}
-                <InputGroup>
+                </InputGroup>
+            {{/if}}
+        </NavigatorAppToggleRow>
+        {{#if this.driverOnboardSettings.enableDriverOnboardFromApp}}
+            <NavigatorAppToggleRow
+                @label={{t "driver-onboard-settings.require-driver-to-upload-onboard-documents"}}
+                @description={{t "driver-onboard-settings.require-driver-to-upload-onboard-documents-help-text"}}
+                @isToggled={{this.driverOnboardSettings.driverMustProvideOnboardDocuments}}
+                @onToggle={{this.enableDriverOnboardDocuments}}
+            >
+                {{#if this.driverOnboardSettings.driverMustProvideOnboardDocuments}}
                     <ArrayInput
                         @data={{this.driverOnboardSettings.requiredOnboardDocuments}}
                         @placeholder={{t "driver-onboard-settings.enter-document-name"}}
@@ -40,11 +34,11 @@
                     >
                         <InputLabel @labelText={{t "driver-onboard-settings.required-onboard-documents"}} @helpText={{t "driver-onboard-settings.required-onboard-documents-help-text"}} />
                     </ArrayInput>
-                </InputGroup>
-            {{/if}}
+                {{/if}}
+            </NavigatorAppToggleRow>
         {{/if}}
         {{#if this.showsJoinCode}}
-            <div class="mt-4 p-4 rounded-lg border border-gray-200 dark:border-gray-700">
+            <div class="p-4 border-b border-gray-200 dark:border-gray-700">
                 <p class="text-sm dark:text-gray-200 text-gray-800 mb-1 font-semibold">{{t "driver-onboard-settings.join-title"}}</p>
                 <p class="text-xs dark:text-gray-400 text-gray-600 mb-3">{{t "driver-onboard-settings.join-help"}}</p>
                 <div class="flex flex-col md:flex-row md:items-start gap-6">
@@ -73,7 +67,7 @@
                 </div>
             </div>
         {{/if}}
-        <div class="mt-3 flex items-center mb-4">
+        <div class="flex items-center justify-end px-4 py-3">
             <Button
                 @type="primary"
                 @size="sm"

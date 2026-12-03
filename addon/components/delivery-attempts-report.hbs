@@ -1,0 +1,194 @@
+{{! Block params here must never share a name with an HTML element: a block param called
+    `option` turned every <option> below into an invocation of that object as a component. }}
+<div class="delivery-attempts-report" data-test-delivery-attempts-report ...attributes>
+    <div class="delivery-attempts-report__head">
+        <div class="delivery-attempts-report__title">
+            <span class="delivery-attempts-report__eyebrow">{{t "menu.analytics"}}</span>
+            <h1>{{t "delivery-attempts-report.title"}}</h1>
+        </div>
+        <Button @size="sm" @text={{t "delivery-attempts-report.export-csv"}} @isLoading={{this.exportCsv.isRunning}} @disabled={{not this.hasAttempts}} @onClick={{perform this.exportCsv}} />
+    </div>
+
+    <div class="delivery-attempts-report__filters">
+        <label class="delivery-attempts-report__field">
+            <span>{{t "delivery-attempts-report.from"}}</span>
+            <input type="date" class="form-input form-input-sm" value={{this.from}} {{on "change" this.setFrom}} />
+        </label>
+        <label class="delivery-attempts-report__field">
+            <span>{{t "delivery-attempts-report.to"}}</span>
+            <input type="date" class="form-input form-input-sm" value={{this.to}} {{on "change" this.setTo}} />
+        </label>
+        <div class="delivery-attempts-report__field delivery-attempts-report__field--driver">
+            <span>{{t "delivery-attempts-report.driver"}}</span>
+            <ModelSelect
+                @modelName="driver"
+                @selectedItemComponent={{component "select-option/driver" compact=true}}
+                @selectedModel={{this.driver}}
+                @placeholder={{t "delivery-attempts-report.any-driver"}}
+                @triggerClass="form-select form-input form-input-sm w-full"
+                @infiniteScroll={{false}}
+                @renderInPlace={{true}}
+                @allowClear={{true}}
+                @ariaLabel={{t "delivery-attempts-report.driver"}}
+                @onChange={{this.setDriver}}
+                as |model|
+            >
+                <SelectOption::Driver @option={{model}} />
+            </ModelSelect>
+        </div>
+        <label class="delivery-attempts-report__field">
+            <span>{{t "delivery-attempts-report.reason"}}</span>
+            <select class="form-select form-input form-input-sm" {{on "change" this.setReason}}>
+                <option value="">{{t "delivery-attempts-report.any-reason"}}</option>
+                {{#each this.reasonOptions as |reasonItem|}}
+                    <option value={{reasonItem.value}} selected={{reasonItem.selected}}>{{reasonItem.label}}</option>
+                {{/each}}
+            </select>
+        </label>
+        <label class="delivery-attempts-report__field">
+            <span>{{t "delivery-attempts-report.outcome"}}</span>
+            <select class="form-select form-input form-input-sm" {{on "change" this.setOutcome}}>
+                <option value="">{{t "delivery-attempts-report.any-outcome"}}</option>
+                {{#each this.outcomeOptions as |outcomeItem|}}
+                    <option value={{outcomeItem.value}} selected={{outcomeItem.selected}}>{{outcomeItem.label}}</option>
+                {{/each}}
+            </select>
+        </label>
+        <span class="delivery-attempts-report__count">
+            {{#if (or this.load.isRunning this.loadSummary.isRunning)}}<Spinner class="mr-2" />{{/if}}
+            {{t "delivery-attempts-report.attempts" count=this.total}}
+        </span>
+    </div>
+
+    <div class="delivery-attempts-report__figures">
+        <div class="delivery-attempts-report__figure">
+            <span>{{t "delivery-attempts-report.figure-failed"}}</span>
+            <b>{{this.total}}</b>
+            <span>{{t "delivery-attempts-report.on-orders" count=(or this.summary.orders 0)}}</span>
+        </div>
+        <div class="delivery-attempts-report__figure">
+            <span>{{t "delivery-attempts-report.figure-rate"}}</span>
+            <b>{{this.rateText}}</b>
+            <span>{{or this.previousRateText (t "delivery-attempts-report.rate-help")}}</span>
+        </div>
+        <div class="delivery-attempts-report__figure">
+            <span>{{t "delivery-attempts-report.figure-delivered-later"}}</span>
+            <b>{{this.deliveredLaterText}}</b>
+            <span>{{t "delivery-attempts-report.delivered-later-help"}}</span>
+        </div>
+        <div class="delivery-attempts-report__figure">
+            <span>{{t "delivery-attempts-report.figure-answered"}}</span>
+            <b>{{this.answerText}}</b>
+            <span>{{t "delivery-attempts-report.answered-help" count=(or this.summary.fallback 0)}}</span>
+        </div>
+    </div>
+
+    {{#if this.hasAttempts}}
+        <div class="delivery-attempts-report__breakdowns">
+            <section class="delivery-attempts-report__panel" aria-label={{t "delivery-attempts-report.by-reason"}}>
+                <h4>{{t "delivery-attempts-report.by-reason"}}</h4>
+                <div class="py-2">
+                    {{#each this.byReason as |reasonRow|}}
+                        <div class="delivery-attempts-report__bar">
+                            <span>{{reasonRow.label}}</span>
+                            <i style={{reasonRow.style}}></i>
+                            <span>{{reasonRow.count}}</span>
+                        </div>
+                    {{/each}}
+                </div>
+            </section>
+            <section class="delivery-attempts-report__panel" aria-label={{t "delivery-attempts-report.what-happened"}}>
+                <h4>{{t "delivery-attempts-report.what-happened"}}</h4>
+                <div class="delivery-attempts-report__stack" role="img" aria-label={{this.outcomeAriaLabel}}>
+                    {{#each this.byOutcome as |outcomeRow|}}
+                        <span style={{outcomeRow.style}}></span>
+                    {{/each}}
+                </div>
+                <div class="delivery-attempts-report__legend">
+                    {{#each this.byOutcome as |outcomeRow|}}
+                        <span><i style={{outcomeRow.swatch}}></i>{{outcomeRow.label}} {{outcomeRow.count}}</span>
+                    {{/each}}
+                </div>
+                {{#if this.decidedBy}}
+                    <div class="delivery-attempts-report__decided">{{t "delivery-attempts-report.decided-line" list=this.decidedBy}}</div>
+                {{/if}}
+            </section>
+            <section class="delivery-attempts-report__panel" aria-label={{t "delivery-attempts-report.by-driver"}}>
+                <h4>{{t "delivery-attempts-report.by-driver"}}</h4>
+                <table class="delivery-attempts-report__table">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{t "delivery-attempts-report.driver"}}</th>
+                            <th scope="col" class="text-right">{{t "delivery-attempts-report.attempts-column"}}</th>
+                            <th scope="col" class="text-right">{{t "delivery-attempts-report.rate"}}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{#each this.byDriver as |driverRow|}}
+                            <tr>
+                                <td>{{n-a driverRow.name}}</td>
+                                <td class="text-right">{{driverRow.attempts}}</td>
+                                <td class="text-right {{if driverRow.high 'delivery-attempts-report__high'}}">{{driverRow.rateText}}</td>
+                            </tr>
+                        {{/each}}
+                    </tbody>
+                </table>
+            </section>
+        </div>
+    {{/if}}
+
+    <section class="delivery-attempts-report__panel" aria-label={{t "delivery-attempts-report.attempts-title"}}>
+        <h4>{{t "delivery-attempts-report.attempts-title"}}</h4>
+        {{#if this.rows.length}}
+            <table class="delivery-attempts-report__table">
+                <thead>
+                    <tr>
+                        <th scope="col">{{t "delivery-attempts-report.when"}}</th>
+                        <th scope="col">{{t "delivery-attempts-report.order"}}</th>
+                        <th scope="col">{{t "delivery-attempts-report.waypoint"}}</th>
+                        <th scope="col">{{t "delivery-attempts-report.driver"}}</th>
+                        <th scope="col">{{t "delivery-attempts-report.reason"}}</th>
+                        <th scope="col">{{t "delivery-attempts-report.outcome"}}</th>
+                        <th scope="col">{{t "delivery-attempts-report.decided-by"}}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#each this.rows key="id" as |attempt|}}
+                        <tr class="delivery-attempts-report__row" data-test-delivery-attempt-row={{attempt.id}} {{on "click" (fn this.openOrder attempt)}}>
+                            <td class="whitespace-nowrap">{{format-date-fns attempt.occurred_at "dd MMM HH:mm"}}</td>
+                            <td><a href="javascript:;" class="font-mono">{{or attempt.order_tracking attempt.order}}</a></td>
+                            <td>{{n-a attempt.waypoint_name}} · {{t "delivery-attempts-report.attempt-number" number=attempt.number}}</td>
+                            <td>{{n-a attempt.driver_name}}</td>
+                            <td>{{attempt.reason_label}}</td>
+                            <td>
+                                {{#if attempt.waiting}}
+                                    <Badge @status="warning" @hideStatusDot={{true}} @disableHumanize={{true}}>{{t "delivery-attempts-report.waiting"}}</Badge>
+                                {{else if (eq attempt.status "returned")}}
+                                    {{t "delivery-attempts-report.returned"}}
+                                {{else}}
+                                    {{n-a attempt.outcomeLabel}}
+                                {{/if}}
+                            </td>
+                            <td>
+                                {{#if attempt.decided_by}}
+                                    {{t (concat "delivery-attempts-report.decided." attempt.decided_by)}}
+                                {{else}}
+                                    <span class="delivery-attempts-report__muted">—</span>
+                                {{/if}}
+                            </td>
+                        </tr>
+                    {{/each}}
+                </tbody>
+            </table>
+            <div class="delivery-attempts-report__pager">
+                <span>{{t "delivery-attempts-report.page" page=this.meta.page pages=this.meta.last_page}}</span>
+                <Button @size="xs" @text={{t "delivery-attempts-report.previous"}} @disabled={{not this.hasPrevious}} @onClick={{this.previousPage}} />
+                <Button @size="xs" @text={{t "delivery-attempts-report.next"}} @disabled={{not this.hasNext}} @onClick={{this.nextPage}} />
+            </div>
+        {{else if this.load.isRunning}}
+            <p class="delivery-attempts-report__empty">{{t "delivery-attempts-report.loading"}}</p>
+        {{else}}
+            <p class="delivery-attempts-report__empty">{{t "delivery-attempts-report.none"}}</p>
+        {{/if}}
+    </section>
+</div>

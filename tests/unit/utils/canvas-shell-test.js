@@ -1,0 +1,100 @@
+import { module, test } from 'qunit';
+import {
+    BackdropTarget,
+    DEFAULT_LIVE_MAP_LAYERS,
+    LIVE_MAP_BACKDROP,
+    LIVE_MAP_BACKDROP_ROUTES,
+    hasComponent,
+    isBackdropService,
+    liveMapBackdropTarget,
+    lookupOptional,
+    requestedLayerIds,
+} from '@fleetbase/fleetops-engine/utils/canvas-shell';
+
+module('Unit | Utility | canvas-shell', function () {
+    test('it names the live map backdrop and its routes', function (assert) {
+        assert.strictEqual(LIVE_MAP_BACKDROP, 'fleet-ops:live-map');
+        assert.deepEqual(LIVE_MAP_BACKDROP_ROUTES, ['console.fleet-ops']);
+    });
+
+    test('lookupOptional returns null instead of throwing', function (assert) {
+        assert.strictEqual(lookupOptional(null, 'service:x'), null, 'no owner');
+        assert.strictEqual(lookupOptional({}, 'service:x'), null, 'owner without lookup');
+        assert.strictEqual(lookupOptional({ lookup: () => undefined }, 'service:x'), null, 'unregistered');
+        assert.strictEqual(
+            lookupOptional(
+                {
+                    lookup() {
+                        throw new Error('nope');
+                    },
+                },
+                'service:x'
+            ),
+            null,
+            'a throwing lookup'
+        );
+        const service = {};
+        assert.strictEqual(lookupOptional({ lookup: (name) => (name === 'service:x' ? service : null) }, 'service:x'), service, 'found');
+    });
+
+    test('hasComponent checks the owner for a component factory', function (assert) {
+        assert.false(hasComponent(null, 'sheet'), 'no owner');
+        assert.false(hasComponent({}, 'sheet'), 'owner without factoryFor');
+        assert.true(hasComponent({ factoryFor: (name) => (name === 'component:sheet' ? {} : undefined) }, 'sheet'), 'registered');
+        assert.false(hasComponent({ factoryFor: () => undefined }, 'sheet'), 'missing');
+        assert.false(
+            hasComponent(
+                {
+                    factoryFor() {
+                        throw new Error('nope');
+                    },
+                },
+                'sheet'
+            ),
+            'a throwing factoryFor'
+        );
+    });
+
+    test('isBackdropService needs request and release', function (assert) {
+        assert.false(isBackdropService(null));
+        assert.false(isBackdropService({ request() {} }));
+        assert.true(isBackdropService({ request() {}, release() {} }));
+    });
+
+    test('requestedLayerIds unions every owner and falls back to the defaults', function (assert) {
+        assert.deepEqual(requestedLayerIds(null), DEFAULT_LIVE_MAP_LAYERS, 'no state');
+        assert.deepEqual(requestedLayerIds({ layers: [] }), DEFAULT_LIVE_MAP_LAYERS, 'no requests');
+        assert.deepEqual(requestedLayerIds({ layers: [{ owner: 'a', layers: [] }] }), DEFAULT_LIVE_MAP_LAYERS, 'empty request');
+        assert.deepEqual(
+            requestedLayerIds({
+                layers: [
+                    { owner: 'a', layers: ['drivers', { id: 'orders' }] },
+                    { owner: 'b', layers: [{ type: 'places' }, 'drivers', null, { id: '' }, 42] },
+                    { owner: 'c', layers: 'not-an-array' },
+                    null,
+                ],
+            }),
+            ['drivers', 'orders', 'places']
+        );
+    });
+
+    test('BackdropTarget holds one element and only clears its own', function (assert) {
+        const target = new BackdropTarget();
+        const first = document.createElement('div');
+        const second = document.createElement('div');
+
+        assert.strictEqual(target.element, null);
+        target.set(first);
+        assert.strictEqual(target.element, first);
+        target.clear(second);
+        assert.strictEqual(target.element, first, 'clearing another element keeps the current one');
+        target.clear(first);
+        assert.strictEqual(target.element, null);
+        target.set(second);
+        target.clear();
+        assert.strictEqual(target.element, null, 'clear() with no element always clears');
+        target.set(undefined);
+        assert.strictEqual(target.element, null);
+        assert.ok(liveMapBackdropTarget instanceof BackdropTarget, 'a shared holder is exported');
+    });
+});

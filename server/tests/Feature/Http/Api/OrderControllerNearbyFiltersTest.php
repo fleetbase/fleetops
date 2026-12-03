@@ -151,6 +151,8 @@ function fleetopsOrderNearbyBoot(): SQLiteConnection
         'tracking_numbers'   => ['uuid', 'public_id', 'company_uuid', 'tracking_number', 'owner_uuid', 'owner_type', 'status_uuid', '_key'],
         'tracking_statuses'  => ['uuid', 'public_id', 'company_uuid', 'tracking_number_uuid', 'code', 'status', 'details'],
         'directives'         => ['uuid', 'company_uuid', 'permission_uuid', 'subject_type', 'subject_uuid', 'key', 'rules'],
+        // Listed orders carry their failed delivery attempts.
+        'delivery_attempts'  => ['uuid', 'public_id', 'company_uuid', 'order_uuid', 'place_uuid', 'driver_uuid'],
     ];
     foreach ($tables as $table => $columns) {
         $schema->create($table, function ($blueprint) use ($columns) {

@@ -17,11 +17,12 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * Represents a single physical stop within a Manifest. Each stop links to:
  *   - The parent Manifest
- *   - The Order being fulfilled at this stop
+ *   - The Order being fulfilled at this stop (none for a fuel, break, depot or custom stop)
  *   - The Place (physical address) to visit
  *   - Optionally, the specific Waypoint within the order's Payload
  *
- * The sequence field holds the VROOM-optimised stop order (1-indexed).
+ * The sequence field holds the driving order (1-indexed). An order has one stop per point:
+ * its pickup, each of its waypoints and its drop-off (`kind` order_point, `role` says which).
  */
 class ManifestStop extends Model
 {
@@ -50,8 +51,14 @@ class ManifestStop extends Model
         'order_uuid',
         'place_uuid',
         'waypoint_uuid',
+        'kind',
+        'role',
         'status',
         'sequence',
+        'locked',
+        'added_by',
+        'label',
+        'planned_duration_s',
         'estimated_arrival',
         'actual_arrival',
         'distance_from_prev_m',
@@ -69,7 +76,21 @@ class ManifestStop extends Model
         'sequence'             => 'integer',
         'distance_from_prev_m' => 'integer',
         'duration_from_prev_s' => 'integer',
+        'planned_duration_s'   => 'integer',
+        'locked'               => 'boolean',
     ];
+
+    /** A stop at one of an order's points (pickup, waypoint, drop-off, return). */
+    public const KIND_ORDER_POINT = 'order_point';
+    public const KINDS            = ['order_point', 'fuel', 'break', 'depot', 'custom'];
+
+    public const ADDED_BY_DRIVER       = 'driver';
+    public const ADDED_BY_DISPATCH     = 'dispatch';
+    public const ADDED_BY_ORCHESTRATOR = 'orchestrator';
+    public const ADDED_BY_SYSTEM       = 'system';
+
+    /** Done with: completed or skipped. */
+    public const DONE_STATUSES = ['completed', 'skipped'];
 
     /**
      * Attributes appended to the model's JSON representation.
@@ -126,26 +147,22 @@ class ManifestStop extends Model
         return $this->place?->address ?? $this->order?->payload?->dropoff?->address;
     }
 
-    /**
-     * Stop statuses the driver has finished with. A stop in one of these keeps
-     * its place when a route is re-sequenced or changes hands.
-     */
-    public const DONE_STATUSES = ['completed', 'skipped'];
-
-    public function isDone(): bool
-    {
-        return in_array($this->status, self::DONE_STATUSES, true);
-    }
-
     // ── Business Logic ────────────────────────────────────────────────────────
 
+    /** True for a stop that stands for one of an order's points. */
+    public function isOrderPoint(): bool
+    {
+        return ($this->kind ?? self::KIND_ORDER_POINT) === self::KIND_ORDER_POINT && (bool) $this->order_uuid;
+    }
+
     /**
-     * Mark this stop as arrived and record the actual arrival time.
+     * Mark this stop as arrived and record the actual arrival time. The first arrival
+     * starts the manifest.
      */
     public function markArrived(): self
     {
-        $this->manifest?->activateIfPublished();
-        $this->update(['status' => 'arrived', 'actual_arrival' => now()]);
+        $this->update(['status' => 'arrived', 'actual_arrival' => $this->actual_arrival ?? now()]);
+        $this->manifest?->markStarted();
 
         return $this;
     }
@@ -155,8 +172,8 @@ class ManifestStop extends Model
      */
     public function markCompleted(): self
     {
-        $this->manifest?->activateIfPublished();
         $this->update(['status' => 'completed']);
+        $this->manifest?->markStarted();
         $this->manifest?->checkAndAutoComplete();
 
         return $this;
@@ -167,7 +184,6 @@ class ManifestStop extends Model
      */
     public function markSkipped(): self
     {
-        $this->manifest?->activateIfPublished();
         $this->update(['status' => 'skipped']);
         $this->manifest?->checkAndAutoComplete();
 

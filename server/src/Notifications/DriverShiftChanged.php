@@ -2,91 +2,125 @@
 
 namespace Fleetbase\FleetOps\Notifications;
 
+use Fleetbase\FleetOps\Models\Driver;
+use Fleetbase\FleetOps\Support\DriverAlerts;
+use Fleetbase\FleetOps\Support\DriverShifts;
 use Fleetbase\Models\ScheduleItem;
+use Fleetbase\Push\Concerns\PushesToApps;
+use Fleetbase\Push\Contracts\SendsToPushApps;
+use Fleetbase\Push\PushAppChannel;
+use Fleetbase\Support\PushNotification;
 use Fleetbase\Support\Utils;
+use Illuminate\Broadcasting\Channel;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Carbon;
+use NotificationChannels\Apn\ApnChannel;
+use NotificationChannels\Fcm\FcmChannel;
 
-class DriverShiftChanged extends Notification implements ShouldQueue
+/**
+ * Tells a driver a shift was added to their schedule, moved or cancelled.
+ *
+ * It reaches the Navigator app (push, and live on the driver's channel) unless
+ * the driver switched off "new work" alerts; it is also emailed when the
+ * organization turned on "notify drivers on shift change" in its scheduling
+ * settings.
+ */
+class DriverShiftChanged extends Notification implements ShouldQueue, SendsToPushApps
 {
     use Queueable;
+    use PushesToApps;
 
-    /**
-     * The schedule item that was created or updated.
-     */
-    public ScheduleItem $scheduleItem;
-
-    /**
-     * Whether this is a new shift (created) or an update to an existing one.
-     */
-    public bool $isNew;
-
-    /**
-     * Notification name.
-     */
-    public static string $name = 'Driver Shift Changed';
-
-    /**
-     * Notification description.
-     */
+    public static string $name        = 'Driver Shift Changed';
     public static string $description = 'Notify a driver when their shift schedule is created or updated.';
+    public static string $package     = 'fleet-ops';
 
-    /**
-     * Notification package.
-     */
-    public static string $package = 'fleet-ops';
-
-    /**
-     * The notification title.
-     */
+    public ScheduleItem $scheduleItem;
+    public bool $isNew;
+    public bool $sendMail;
+    public ?string $driverUuid     = null;
+    public ?string $driverPublicId = null;
     public string $title;
-
-    /**
-     * The notification body.
-     */
     public string $message;
+    public array $data = [];
 
-    /**
-     * Create a new notification instance.
-     */
-    public function __construct(ScheduleItem $scheduleItem, bool $isNew = true)
+    public function __construct(ScheduleItem $scheduleItem, bool $isNew = true, ?Driver $driver = null, bool $sendMail = false)
     {
-        $this->scheduleItem = $scheduleItem;
-        $this->isNew        = $isNew;
+        $this->scheduleItem   = $scheduleItem;
+        $this->isNew          = $isNew;
+        $this->sendMail       = $sendMail;
+        $this->driverUuid     = $driver?->uuid;
+        $this->driverPublicId = $driver?->public_id;
 
-        $start = $scheduleItem->start_at ? $scheduleItem->start_at->format('D, M j g:ia') : '—';
-        $end   = $scheduleItem->end_at ? $scheduleItem->end_at->format('g:ia') : '—';
+        $timezone = $driver ? DriverShifts::timezone($driver) : config('app.timezone', 'UTC');
+        $local    = fn ($moment) => $moment ? $moment->copy()->setTimezone($timezone) : null;
+        $start    = $local($scheduleItem->start_at);
+        $end      = $local($scheduleItem->end_at);
+        $hours    = ($start ? $start->format('H:i') : '—') . '–' . ($end ? $end->format('H:i') : '—');
+        $day      = $start ? $start->format('D j M') : '';
+
+        $change   = data_get($scheduleItem->meta, 'dispatch_change');
+        $wasStart = is_array($change) && !empty($change['from_start_at']) ? $local(Carbon::parse($change['from_start_at'])) : null;
+        $wasEnd   = is_array($change) && !empty($change['from_end_at']) ? $local(Carbon::parse($change['from_end_at'])) : null;
 
         if ($isNew) {
-            $this->title   = 'New shift scheduled';
-            $this->message = "A new shift has been added to your schedule: {$start} – {$end}.";
+            $this->title   = 'New shift: ' . $day;
+            $this->message = "You're on {$day}, {$hours}.";
+        } elseif ($scheduleItem->status === 'cancelled') {
+            $this->title   = 'Shift cancelled: ' . $day;
+            $this->message = "Dispatch cancelled your shift on {$day}, {$hours}.";
         } else {
-            $this->title   = 'Your shift has been updated';
-            $this->message = "Your shift has been updated: {$start} – {$end}.";
+            $this->title   = 'Shift changed: ' . $day;
+            $this->message = $wasStart && $wasEnd
+                ? "Now {$hours}, was " . $wasStart->format('H:i') . '–' . $wasEnd->format('H:i') . '.'
+                : "Your shift on {$day} is now {$hours}.";
         }
+
+        $this->data = [
+            'id'       => $scheduleItem->public_id,
+            'type'     => 'driver_shift_changed',
+            'is_new'   => $isNew,
+            'status'   => $scheduleItem->status,
+            'start_at' => $scheduleItem->start_at?->toIso8601String(),
+            'end_at'   => $scheduleItem->end_at?->toIso8601String(),
+        ];
     }
 
-    /**
-     * Get the notification's delivery channels.
-     */
     public function via($notifiable): array
     {
-        return ['mail'];
+        $channels = ['broadcast', FcmChannel::class, ApnChannel::class, PushAppChannel::class];
+        if ($this->sendMail && data_get($notifiable, 'email')) {
+            $channels[] = 'mail';
+        }
+
+        return DriverAlerts::channels($notifiable, 'new_work', $channels);
     }
 
-    /**
-     * Build the mail representation of the notification.
-     */
+    public function broadcastType()
+    {
+        return 'driver.shift_changed';
+    }
+
+    public function broadcastOn()
+    {
+        return array_values(array_filter([
+            $this->driverUuid ? new Channel('driver.' . $this->driverUuid) : null,
+            $this->driverPublicId ? new Channel('driver.' . $this->driverPublicId) : null,
+        ]));
+    }
+
     public function toMail($notifiable): MailMessage
     {
         $message = (new MailMessage())
             ->subject($this->title)
             ->line($this->message);
 
-        if ($this->scheduleItem->notes) {
-            $message->line('Notes: ' . $this->scheduleItem->notes);
+        $notes = data_get($this->scheduleItem->meta, 'notes');
+        if ($notes) {
+            $message->line('Notes: ' . $notes);
         }
 
         $message->action('View Schedule', Utils::consoleUrl('fleet-ops/operations/scheduler'));
@@ -94,17 +128,34 @@ class DriverShiftChanged extends Notification implements ShouldQueue
         return $message;
     }
 
-    /**
-     * Get the array representation of the notification.
-     */
-    public function toArray($notifiable): array
+    public function toArray($notifiable = null): array
     {
         return [
-            'id'             => $this->scheduleItem->public_id,
-            'type'           => 'driver_shift_changed',
-            'is_new'         => $this->isNew,
-            'start_at'       => $this->scheduleItem->start_at,
-            'end_at'         => $this->scheduleItem->end_at,
+            'event' => 'driver.shift_changed',
+            'title' => $this->title,
+            'body'  => $this->message,
+            'data'  => $this->data,
         ];
+    }
+
+    public function toBroadcast($notifiable)
+    {
+        return new BroadcastMessage([
+            'id'          => uniqid('event_'),
+            'api_version' => config('api.version'),
+            'event'       => 'driver.shift_changed',
+            'created_at'  => now()->toDateTimeString(),
+            'data'        => $this->data + ['title' => $this->title, 'body' => $this->message],
+        ]);
+    }
+
+    public function toFcm($notifiable)
+    {
+        return PushNotification::createFcmMessage($this->title, $this->message, $this->data);
+    }
+
+    public function toApn($notifiable)
+    {
+        return PushNotification::createApnMessage($this->title, $this->message, $this->data, 'driver_shift_changed');
     }
 }

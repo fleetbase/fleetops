@@ -56,6 +56,11 @@ export default class ManagementVehiclesIndexDetailsController extends Controller
                 route: 'management.vehicles.index.details.inspections',
                 label: this.intl.t('resource.inspections'),
             },
+            {
+                id: 'documents',
+                route: 'management.vehicles.index.details.documents',
+                label: this.intl.t('vehicle-documents.title'),
+            },
             ...(isArray(registeredTabs) ? registeredTabs : []),
         ];
     }

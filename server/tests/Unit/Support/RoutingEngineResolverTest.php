@@ -128,6 +128,7 @@ beforeEach(function () {
 
 afterEach(function () {
     HostPolicy::resolveHostsUsing(null);
+    RoutingProviderPolicy::resolveVroomInstalledUsing(null);
     config(['fleetops.valhalla.allow_private_hosts' => false, 'fleetops.osrm.allow_private_hosts' => false]);
     config([
         'fleetops.distance_matrix.provider'    => null,
@@ -146,6 +147,37 @@ afterEach(function () {
     Http::clearResolvedInstances();
     app()->forgetInstance(Illuminate\Http\Client\Factory::class);
     session(['company' => null]);
+});
+
+test('optimization defaults to VROOM when its extension is installed and switched on', function () {
+    fleetopsDistanceProviderBoot();
+    config(['fleetops.routing.display_engine' => 'valhalla', 'fleetops.routing.optimization_engine' => null]);
+
+    // Not installed: optimization follows the routing engine
+    RoutingProviderPolicy::resolveVroomInstalledUsing(fn () => false);
+    expect(RoutingProviderPolicy::vroomInstalled())->toBeFalse()
+        ->and(RoutingProviderPolicy::defaultOptimizationEngine())->toBe('valhalla');
+
+    // Installed: VROOM, while the routing engine stays as it was
+    RoutingProviderPolicy::resolveVroomInstalledUsing(fn () => true);
+    expect(RoutingProviderPolicy::defaultOptimizationEngine())->toBe('vroom')
+        ->and(RoutingProviderPolicy::defaultDisplayEngine())->toBe('valhalla');
+
+    // Switched off in the admin panel: back to the routing engine
+    fleetopsDistanceProviderPolicy(['providers' => ['vroom' => false]]);
+    expect(RoutingProviderPolicy::defaultOptimizationEngine())->toBe('valhalla');
+
+    // A named default still wins, from the environment or the admin panel
+    DB::table('settings')->where('key', RoutingProviderPolicy::SETTING_KEY)->delete();
+    config(['fleetops.routing.optimization_engine' => 'osrm']);
+    Cache::flush();
+    expect(RoutingProviderPolicy::defaultOptimizationEngine())->toBe('osrm');
+    fleetopsDistanceProviderPolicy(['defaults' => ['optimization_engine' => 'valhalla']]);
+    expect(RoutingProviderPolicy::defaultOptimizationEngine())->toBe('valhalla');
+});
+
+test('the VROOM extension is detected by its client class', function () {
+    expect(RoutingProviderPolicy::vroomInstalled())->toBe(class_exists('Fleetbase\\Vroom\\Support\\Vroom'));
 });
 
 test('environment values only seed the admin policy, which wins once saved', function () {

@@ -9,6 +9,8 @@
     @headerClass="no-bottom-border"
     @bodyClass="no-scroll"
     @width="530px"
+    @layout={{this.canvasShell.layout}}
+    @sheetWidth="lg"
 >
     <TabNavigation @tabs={{this.tabs}} @contentClass="scrollable" @tablistClass="pl-2">
         {{outlet}}

@@ -4,6 +4,7 @@ namespace Fleetbase\FleetOps\Http\Controllers\Api\v1;
 
 use Fleetbase\FleetOps\Events\TrailerLocationChanged;
 use Fleetbase\FleetOps\Http\Controllers\Api\v1\Concerns\ResolvesFleetOpsApiResources;
+use Fleetbase\FleetOps\Http\Controllers\Api\v1\Concerns\ResolvesOwnDriver;
 use Fleetbase\FleetOps\Http\Controllers\Api\v1\Concerns\ResolvesPublicExpansions;
 use Fleetbase\FleetOps\Http\Requests\CreateTrailerRequest;
 use Fleetbase\FleetOps\Http\Requests\UpdateTrailerRequest;
@@ -28,6 +29,7 @@ use Illuminate\Support\Facades\DB;
 class TrailerController extends Controller
 {
     use ResolvesFleetOpsApiResources;
+    use ResolvesOwnDriver;
     use ResolvesPublicExpansions;
 
     /**
@@ -197,6 +199,11 @@ class TrailerController extends Controller
             return response()->json(['error' => 'Trailer or vehicle resource not found.'], 404);
         }
 
+        // A driver couples trailers to their own vehicle only.
+        if (!static::callerMayUseVehicle($vehicle)) {
+            return response()->json(['error' => 'A driver can attach a trailer only to the vehicle they are assigned to.'], 403);
+        }
+
         $result = DB::transaction(function () use ($trailer, $vehicle, $request) {
             $active = $this->activeConnectionQuery($trailer)->lockForUpdate()->first();
 
@@ -254,6 +261,15 @@ class TrailerController extends Controller
             $trailer = $this->resolveModel(Trailer::class, $id);
         } catch (ModelNotFoundException) {
             return $this->notFound();
+        }
+
+        // A driver uncouples only what is behind their own vehicle.
+        if (static::callerDriver()) {
+            $active = $this->activeConnectionQuery($trailer)->first();
+            $vehicle = $active ? Vehicle::where('uuid', $active->connector_uuid)->first() : null;
+            if ($active && (!$vehicle || !static::callerMayUseVehicle($vehicle))) {
+                return response()->json(['error' => 'A driver can detach a trailer only from the vehicle they are assigned to.'], 403);
+            }
         }
 
         $connection = DB::transaction(function () use ($trailer, $request) {

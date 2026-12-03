@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -12,11 +13,14 @@ use Illuminate\Support\Facades\Schema;
  * `publish_at` (a publish booked for later; a queued job carries it out).
  * Driver-facing endpoints now return only manifests that were published.
  *
- * Existing manifests are left alone. Every manifest committed before this
- * migration is a `draft`, so drivers stop seeing those routes until a
- * dispatcher publishes them. That is deliberate: there is no record of which
- * drafts a dispatcher meant drivers to run, and guessing would put stale
- * routes in front of drivers.
+ * Existing drafts:
+ *   - a route ManifestBuilder made from a driver's own assignments
+ *     (`meta.origin = auto`) was the driver's working route before this
+ *     change, so it becomes `published` (published_at = when it was made);
+ *   - any other draft is an Orchestrator commit and stays a draft, so drivers
+ *     stop seeing it until a dispatcher publishes it. There is no record of
+ *     which of those a dispatcher meant drivers to run, and guessing would put
+ *     stale routes in front of drivers.
  *
  * `orchestration_runs` keeps one row per plan run: its scope, the engine that
  * ran, its assignments and the reason each order was left unplaced.
@@ -32,6 +36,11 @@ return new class extends Migration {
                 $table->timestamp('publish_at')->nullable()->index()->after('published_at');
             }
         });
+
+        DB::table('manifests')
+            ->where('status', 'draft')
+            ->where('meta', 'like', '%"origin":"auto"%')
+            ->update(['status' => 'published', 'published_at' => DB::raw('created_at')]);
 
         if (Schema::hasTable('orchestration_runs')) {
             return;
@@ -59,6 +68,9 @@ return new class extends Migration {
     public function down(): void
     {
         Schema::dropIfExists('orchestration_runs');
+
+        // Statuses an older build does not know go back to what it called them.
+        DB::table('manifests')->where('status', 'published')->update(['status' => 'draft']);
 
         Schema::table('manifests', function (Blueprint $table) {
             foreach (['publish_at', 'published_at'] as $column) {

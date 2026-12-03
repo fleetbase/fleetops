@@ -12,25 +12,31 @@ are checked strictly (`2026-02-30` and `tomorrow` are refused with 422). Times
 ## Manifest lifecycle
 
 ```
-draft ──publish──▶ published ──driver works a stop──▶ active ──last stop done──▶ completed
-  └──────────────── cancelled (any status before completed) ◀──────────────────────┘
+draft ─publish─▶ published ─driver opens it / goes online─▶ active ─works a stop─▶ in_progress ─last stop done─▶ completed
+  └────────────── cancelled (any status before completed) ◀──────────────────────────────────────────────┘
 ```
 
 | Status | Meaning | Driver sees it |
 | --- | --- | --- |
-| `draft` | Committed by the Orchestrator, dispatcher only | No |
-| `published` | Released to the driver; `published_at` set | Yes |
-| `active` | The driver arrived at, completed or skipped a stop | Yes |
+| `draft` | An Orchestrator plan not yet released; dispatcher only | No |
+| `published` | Released to the driver; `published_at` set. Routes `ManifestBuilder` makes from a driver's own assignments start here | Yes |
+| `active` | The driver went online or opened it | Yes |
+| `in_progress` | The driver arrived at, completed or skipped a stop | Yes |
 | `completed` | Every stop completed or skipped | Yes |
 | `cancelled` | Called off | Only if it had been published |
-| `in_progress` | Written by older builds once a route started; read as `active` | Yes |
+
+`active` and `in_progress` are the route-optimisation statuses from `main`
+(`ManifestBuilder::activate`, `Manifest::markStarted`); they now start from
+`published`, and a draft is never activated or started by the driver.
 
 New columns on `manifests`: `published_at`, `publish_at` (a publish booked for
 later). Migration `2026_11_27_000001_add_dispatch_workspace_lifecycle`.
 
-**Existing manifests are left as they are.** Every manifest committed before
-this change is a `draft`, so after deploying, drivers no longer see those
-routes until a dispatcher publishes them. There is no record of which drafts a
+**Existing drafts.** Routes `ManifestBuilder` made from a driver's own
+assignments (`meta.origin = auto`) were the driver's working routes, so the
+migration publishes them (`published_at` = when they were made). Any other
+draft is an Orchestrator commit and stays a draft: drivers no longer see it
+until a dispatcher publishes it. There is no record of which of those a
 dispatcher meant a driver to run, so the migration does not guess.
 
 ### Driver (Navigator) endpoints
@@ -53,9 +59,12 @@ With `ids`, those manifests; otherwise every draft of `scheduled_date`.
 200 `{ published: [ids], scheduled: [ids], skipped: [{ id, status }] }`.
 
 Publishing tells the driver:
+- a `status` history row (draft → published), which sends the route's `manifest.changed` (`ManifestBroadcasts`, from `main`)
 - push `manifest_published` (`{ type, id, scheduled_date }`) — `Notifications\ManifestPublished`
-- broadcast `manifest.updated` with `change: "published"` on `driver.{public_id}`, `driver.{uuid}`, `company.{uuid}`
 - the per-order `order.driver_assigned` notices older Navigator builds load orders from (queued, `NotifyBulkAssignedDriver`)
+
+A draft's `manifest.changed` goes to the company channel only, never to the
+driver's channels.
 
 ## Orchestrator
 
@@ -106,12 +115,16 @@ New request fields:
 | `publish` | `true` publishes the new routes at once. |
 | `publish_at` | Books the publish for that time instead. |
 
-Manifests are created as drafts and the order assignments are saved without
-telling drivers; drivers hear about them on publish. An order already on
-another open route leaves it first (that route closes up and its driver, if
-the route was published, gets `manifest.updated` `stop_removed`).
+One manifest per driver-day (from `main`): a driver who already has an open
+route that day gets the plan on it, its stops replaced for the committed
+orders; otherwise a draft is made. Orders committed onto a draft are saved
+without telling the driver; they hear about them when it is published. An
+order that changes driver leaves its old route through the manifest order
+observer, so a re-plan never leaves an order on two drivers' routes.
 
-New response fields: `scheduled_date`, `published` (ids), `scheduled` (ids).
+New response fields: `scheduled_date`, `published` (ids published by this
+call), `scheduled` (ids booked). A plan that lands on a route the driver
+already sees is live at once and is in neither list.
 
 The current Orchestrator workbench sends `publish: true`, so its routes keep
 reaching drivers as soon as they are committed.
@@ -154,63 +167,72 @@ Created orders carry `meta.imported_via_orchestrator: true` and
 
 ## Reassignment
 
-`Support\Dispatch\RouteReassignment` is the one way an order changes driver.
-It moves the order's unfinished stops off its old route (which re-numbers),
-onto the new driver's open route for the order's day at a position (or the
-end), sets the order's driver, vehicle (the route's, else the driver's) and
-manifest, and saves the order so the observer sends `order.driver_unassigned`
-to the old driver and `order.driver_assigned` to the new one. A route the
-driver can see also broadcasts `manifest.updated` (`stop_removed`,
-`stop_added`, `resequenced`).
+The stops themselves are `main`'s `ManifestBuilder`: an order saved with a new
+driver or a new day has its stops still to do taken off the old route (which
+closes up) and its points (pickup, waypoints, drop-off) put on the new
+driver's route for the order's day, made when there is none. Each change is
+written to the route's history, which sends `manifest.changed`. The order
+observer sends `order.driver_unassigned` to the driver who lost the order and
+`order.driver_assigned` to the one who got it.
 
-Rules: completed and skipped stops stay on the route they were driven on; a
-stop is never placed before a finished stop; with no route for the new
-driver that day the order leaves its route and becomes unrouted; coming off a
-draft the order goes to the new driver's draft, otherwise to the route the
-driver can see.
+`Support\Dispatch\RouteReassignment` is the console's way in. On top of the
+builder it:
+- moves the order's vehicle with it (the route's, else the new driver's);
+- with `date`, moves the order and its stops to the driver's route for that day;
+- with `manifest`, puts the stops on that route even when it is not the
+  driver's first open route of the day, and with `position` at an index among
+  the stops still to do, never ahead of stops locked at the head;
+- points `orders.manifest_uuid` at the route the stops are on (the builder
+  only sets it when it was empty).
 
-Entry points that now go through it:
+Finished stops stay on the route they were driven on.
 
 | Entry point | Behaviour |
 | --- | --- |
-| `PUT orders/{id}` (order detail) | After the save, a routed order follows its new driver (`followDriverChange`). |
-| `PATCH orders/bulk-assign-driver` | Each order is reassigned (silently; the bulk job still sends the new driver's notices). Orders already with that driver are skipped. |
-| `PATCH orders/schedule` (Scheduler drag) | A new driver, or a new day for a routed order, reassigns; a time change on the same day stays a quiet save. |
-| `orchestrator/commit` (plan overrides) | Orders leave their previous route before joining the new one. |
+| `PUT orders/{id}` (order detail) | The manifest order observer from `main` moves the stops on save. |
+| `PATCH orders/bulk-assign-driver` | Each order goes through the service (silently; the bulk job still sends the new driver's notices). This path used to write the column directly, so routes did not follow. Orders already with that driver are skipped. |
+| `PATCH orders/schedule` (Scheduler drag) | A new driver, or a new day for a routed order, goes through the service; a time change on the same day stays a quiet save. |
+| `orchestrator/commit` (plan overrides) | Main's commit replaces the orders' stops on the day's route; the observer takes them off another driver's. |
 
-The public `v1` order update does not follow routes yet.
+The public `v1` order update follows routes through the same observer.
 
 ## Insert into a route
 
-`POST manifests/{id}/stops` — body `{ order: public id or uuid, position?: 1-based }`.
-Inserts the order as a stop, re-numbering the route. Without `position` the
-order goes where it adds the least distance (append when it has no
-coordinates). A position before a finished stop moves to just after it. The
-order leaves any route it was on. 200 `{ manifest, order, position }`; 422 for
-a completed or cancelled route, a completed or canceled order, or a bad
-position.
+`POST manifests/{id}/orders` — body `{ order: public id or uuid, position?: int >= 0, after_stop_id?: stop public id }`.
+Puts the order on the route: it takes the route's driver, vehicle and day,
+leaves any other route, and its stops still to do go to `position`.
+Positions count the stops still to do (0 = next), the same way `main`'s
+`POST manifests/{id}/stops` places a stop of no order (that path stays
+`main`'s). A position ahead of the stops locked at the head of the route moves
+to just after them. Without `position` or `after_stop_id` the order goes to
+its best fit (below), or the end when it has no coordinates.
+200 `{ manifest, order, position }`; 422 for a completed or cancelled route, a
+completed or canceled order, a bad position or an `after_stop_id` not on the
+route.
 
 `GET manifests/best-fit?order={id}&scheduled_date=` — the cheapest insertion
 on each driver's open route that day (default: the order's scheduled day, then
-today), cheapest first, one entry per driver:
+today), one entry per driver, on-time routes first, then by drive time added:
 
 ```json
 { "order": "order_…", "scheduled_date": "2026-11-28", "candidates": [
   { "manifest_id": "manifest_…", "driver_id": "driver_…", "driver_name": "…", "vehicle_id": "vehicle_…",
-    "status": "active", "position": 3, "extra_distance_m": 1250, "extra_duration_s": 140,
-    "extra_km": 1.25, "extra_minutes": 2.3, "stop_count": 12 }
+    "status": "in_progress", "position": 3, "after_stop_id": "mstop_…",
+    "added_duration_s": 140, "added_distance_m": 1250, "added_late_s": 0,
+    "extra_km": 1.25, "extra_minutes": 2.3, "measured": "road", "stop_count": 12 }
 ] }
 ```
 
-The detour is measured from the driver's last position (else the last
-finished stop) with the same straight-line estimate the built-in sequencer
-uses, so it ranks routes rather than promising an ETA. 422 when the order has
-no drop-off coordinates.
+Each route is priced by `main`'s `ManifestStops::fit` on the organisation's
+road matrix (`measured: straight_line` when it has none), with locks and
+time windows respected. The order is priced at its drop-off. `position` can
+be sent straight to `manifests/{id}/orders`. 422 when the order has no
+drop-off coordinates.
 
 ## Permissions
 
 | Endpoint | Permission |
 | --- | --- |
 | `manifests/{id}/publish`, `manifests/publish` | `fleet-ops dispatch order` |
-| `manifests/{id}/stops` | `fleet-ops assign-driver-for order` |
+| `manifests/{id}/orders` | `fleet-ops assign-driver-for order` |
 | `manifests/best-fit` | `fleet-ops list order` |

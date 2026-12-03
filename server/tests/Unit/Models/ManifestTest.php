@@ -129,7 +129,7 @@ test('manifest scopes apply company driver vehicle and active status filters', f
         ->and($visibleQuery->getBindings())->toBe(['published', 'active', 'in_progress', 'completed', 'cancelled']);
 });
 
-test('a draft is published once and a published route becomes active when the driver starts it', function () {
+test('a draft is published once, then becomes active when the driver opens it and in progress when they work a stop', function () {
     fleetopsManifestUseInMemoryConnection();
     Carbon::setTestNow(Carbon::parse('2026-11-27 18:00:00'));
 
@@ -148,10 +148,19 @@ test('a draft is published once and a published route becomes active when the dr
         ->and($manifest->markPublished())->toBeFalse()
         ->and($manifest->updates)->toHaveCount(1);
 
-    expect($manifest->activateIfPublished())->toBe($manifest)
-        ->and($manifest->updates[1]['status'])->toBe('active')
-        ->and($manifest->activateIfPublished())->toBe($manifest)
-        ->and($manifest->updates)->toHaveCount(2);
+    expect($manifest->activate())->toBe($manifest)
+        ->and($manifest->updates[1])->toBe(['status' => 'active'])
+        ->and($manifest->activate())->toBe($manifest)
+        ->and($manifest->updates)->toHaveCount(2)
+        ->and($manifest->markStarted())->toBe($manifest)
+        ->and($manifest->updates[2]['status'])->toBe('in_progress');
+
+    // A draft is not the driver's yet: opening it or working a stop leaves it a draft.
+    $draft = new FleetOpsManifestModelProbe();
+    $draft->setRawAttributes(['uuid' => 'draft-uuid', 'status' => 'draft'], true);
+    $draft->activate();
+    $draft->markStarted();
+    expect($draft->updates)->toBe([]);
 
     $calledOff = new Manifest();
     $calledOff->setRawAttributes(['status' => 'cancelled', 'published_at' => '2026-11-27 06:00:00'], true);
@@ -173,7 +182,7 @@ test('manifest lifecycle helpers update state and auto-complete only when no pen
     $manifest->setRawAttributes(['uuid' => 'manifest-uuid', 'status' => 'active'], true);
 
     expect($manifest->start())->toBe($manifest)
-        ->and($manifest->updates[0]['status'])->toBe('active')
+        ->and($manifest->updates[0]['status'])->toBe('in_progress')
         ->and($manifest->updates[0]['started_at']->toDateTimeString())->toBe('2026-08-05 13:45:00');
 
     expect($manifest->cancel())->toBe($manifest)

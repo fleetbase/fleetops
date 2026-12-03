@@ -4,80 +4,88 @@ namespace Fleetbase\FleetOps\Listeners;
 
 use Fleetbase\FleetOps\Models\Driver;
 use Fleetbase\FleetOps\Notifications\DriverShiftChanged;
-use Fleetbase\Models\Schedule;
 use Fleetbase\Models\ScheduleItem;
 use Fleetbase\Models\Setting;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Listener: NotifyDriverOnShiftChange.
  *
- * Fires after a ScheduleItem is created or updated. Checks the company-level
- * `notify_drivers_on_shift_change` scheduling setting and, if enabled, sends
- * a DriverShiftChanged mail notification to the driver who owns the schedule.
+ * Tells the driver a shift of theirs was created, moved or cancelled. Fires on
+ * the core ScheduleItemCreated / ScheduleItemUpdated events, and from
+ * Observers\ScheduleItemShiftObserver for shifts the console saves directly
+ * (which raise no event). The same change is told once whichever path it came by.
+ *
+ * The driver hears it in the Navigator app (push and socket); the email goes
+ * out only when the organization turned on `notify_drivers_on_shift_change` in
+ * its scheduling settings.
  */
 class NotifyDriverOnShiftChange implements ShouldQueue
 {
     use InteractsWithQueue;
 
     /**
-     * Handle the event.
-     *
      * @param object $event Either ScheduleItemCreated or ScheduleItemUpdated
      */
     public function handle($event): void
     {
-        /** @var ScheduleItem $scheduleItem */
         $scheduleItem = $event->scheduleItem ?? null;
         if (!$scheduleItem instanceof ScheduleItem) {
             return;
         }
 
-        // Load the parent schedule to find the subject (driver)
-        /** @var Schedule|null $schedule */
-        $schedule = $this->getSchedule($scheduleItem);
-        if (!$schedule) {
+        static::deliver($scheduleItem, $event instanceof \Fleetbase\Events\ScheduleItemCreated);
+    }
+
+    public static function deliver(ScheduleItem $scheduleItem, bool $isNew): void
+    {
+        $driver = static::driverOf($scheduleItem);
+        if (!$driver) {
             return;
         }
 
-        // Only proceed if the subject is a Driver
-        $subject = $schedule->subject;
-        if (!$subject instanceof Driver) {
+        // A shift that is already over is history, not news.
+        if ($scheduleItem->end_at && $scheduleItem->end_at->isPast()) {
             return;
         }
 
-        // Check the company-level scheduling setting
-        $settings     = $this->getSchedulingSettings($schedule->company_uuid);
-        $shouldNotify = (bool) data_get($settings, 'notify_drivers_on_shift_change', false);
-        if (!$shouldNotify) {
+        // The observer and the event can both report one save.
+        $stamp = $scheduleItem->updated_at ? $scheduleItem->updated_at->getTimestamp() : 0;
+        if (!Cache::add('fleetops:shift-changed:' . $scheduleItem->uuid . ':' . $stamp . ':' . ($isNew ? 'new' : 'changed'), 1, 120)) {
             return;
         }
 
-        // Determine if this is a new shift or an update
-        $isNew = $this->isCreatedEvent($event);
+        $settings = static::schedulingSettings($scheduleItem->company_uuid ?? $driver->company_uuid);
+        $sendMail = (bool) data_get($settings, 'notify_drivers_on_shift_change', false);
 
-        // Send the notification to the driver
-        $this->notifyDriver($subject, new DriverShiftChanged($scheduleItem, $isNew));
+        $driver->notify(new DriverShiftChanged($scheduleItem, $isNew, $driver, $sendMail));
     }
 
-    protected function getSchedule(ScheduleItem $scheduleItem): ?Schedule
+    /** The driver the shift is assigned to, else the driver whose schedule it is on. */
+    public static function driverOf(ScheduleItem $scheduleItem): ?Driver
     {
-        return $scheduleItem->schedule()->with('subject')->first();
+        if ($scheduleItem->assignee_uuid) {
+            $driver = Driver::where('uuid', $scheduleItem->assignee_uuid)->first();
+            if ($driver) {
+                return $driver;
+            }
+        }
+
+        $schedule = $scheduleItem->schedule()->with('subject')->first();
+
+        return $schedule && $schedule->subject instanceof Driver ? $schedule->subject : null;
     }
 
-    protected function getSchedulingSettings(?string $companyUuid): array
+    protected static function schedulingSettings(?string $companyUuid): array
     {
-        return Setting::lookupForCompany($companyUuid, 'fleet-ops.scheduling-settings', []);
-    }
+        try {
+            $settings = Setting::lookupForCompany($companyUuid, 'fleet-ops.scheduling-settings', []);
+        } catch (\Throwable $e) {
+            return [];
+        }
 
-    protected function isCreatedEvent(object $event): bool
-    {
-        return $event instanceof \Fleetbase\Events\ScheduleItemCreated;
-    }
-
-    protected function notifyDriver(Driver $driver, DriverShiftChanged $notification): void
-    {
-        $driver->notify($notification);
+        return is_array($settings) ? $settings : [];
     }
 }

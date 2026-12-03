@@ -22,6 +22,10 @@ class EventServiceProvider extends ServiceProvider
         \Fleetbase\FleetOps\Events\OrderCompleted::class      => [\Fleetbase\Listeners\SendResourceLifecycleWebhook::class, \Fleetbase\FleetOps\Listeners\NotifyOrderEvent::class, \Fleetbase\FleetOps\Listeners\HandleDeliveryCompletion::class],
         \Fleetbase\FleetOps\Events\OrderFailed::class         => [\Fleetbase\Listeners\SendResourceLifecycleWebhook::class, \Fleetbase\FleetOps\Listeners\NotifyOrderEvent::class],
         \Fleetbase\FleetOps\Events\OrderReady::class          => [\Fleetbase\FleetOps\Listeners\HandleOrderReady::class],
+        // Failed deliveries: the attempt (and dispatch's "order failed" notification), and the parcel going back.
+        \Fleetbase\FleetOps\Events\OrderDeliveryAttemptFailed::class => [\Fleetbase\Listeners\SendResourceLifecycleWebhook::class, \Fleetbase\FleetOps\Listeners\NotifyOrderEvent::class],
+        \Fleetbase\FleetOps\Events\OrderReturning::class             => [\Fleetbase\Listeners\SendResourceLifecycleWebhook::class],
+        \Fleetbase\FleetOps\Events\OrderReturned::class              => [\Fleetbase\Listeners\SendResourceLifecycleWebhook::class],
 
         /*
          * Stop Events
@@ -63,5 +67,10 @@ class EventServiceProvider extends ServiceProvider
          */
         \Fleetbase\Events\ScheduleItemCreated::class => [\Fleetbase\FleetOps\Listeners\NotifyDriverOnShiftChange::class],
         \Fleetbase\Events\ScheduleItemUpdated::class => [\Fleetbase\FleetOps\Listeners\NotifyDriverOnShiftChange::class],
+
+        /*
+         * Issues: a note on an issue reaches the driver who reported it.
+         */
+        \Fleetbase\Events\CommentCreated::class => [\Fleetbase\FleetOps\Listeners\NotifyDriverOfIssueComment::class],
     ];
 }

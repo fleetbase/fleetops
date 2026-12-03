@@ -98,6 +98,19 @@ class FleetOpsNavigatorControllerProbe extends NavigatorController
     {
         return $this->settings;
     }
+
+    /** The instance's platform token is a system setting; none is configured unless a test says so. */
+    public ?string $platformTokenForTest = null;
+
+    protected function platformToken(): ?string
+    {
+        return $this->platformTokenForTest;
+    }
+
+    protected function platformConfigured(): bool
+    {
+        return $this->platformTokenForTest !== null;
+    }
 }
 
 function fleetopsNavigatorUser(?Company $company = null): User
@@ -165,11 +178,25 @@ test('navigator controller builds android and ios app link redirects', function 
         ->and($ios['redirect'])->toStartWith('flbnavigator://configure?')
         ->and($ios['redirect'])->toContain('socketcluster_host=socket.test')
         ->and($ios['redirect'])->toContain('socketcluster_port=7001')
-        ->and($ios['redirect'])->toContain('socketcluster_secure=1')
+        // Spelled out, as the app reads it.
+        ->and($ios['redirect'])->toContain('socketcluster_secure=true')
         ->and($controller->credentialLookups)->toBe([
             ['navigator', 'user-uuid', 'company-uuid'],
             ['navigator', 'user-uuid', 'company-uuid'],
         ]);
+});
+
+test('navigator controller links the app with the platform token when the instance has one, and makes no key', function () {
+    $controller                       = new FleetOpsNavigatorControllerProbe();
+    $controller->platformTokenForTest = 'flb_platform_token';
+
+    $ios = $controller->linkApp(Request::create('/navigator/link-app', 'GET', fleetopsNavigatorSignedQuery(), [], [], [
+        'HTTP_USER_AGENT' => 'Mozilla/5.0 iPhone',
+    ]))->getData(true);
+
+    // The platform token opens only the sign-in routes; no organization's key is handed out.
+    expect($ios['redirect'])->toContain('key=flb_platform_token')
+        ->and($controller->credentialLookups)->toBe([]);
 });
 
 test('navigator controller returns missing organization error when no admin company is available', function () {
@@ -204,6 +231,7 @@ test('navigator controller refuses unsigned, tampered and expired app links befo
 
 test('navigator controller exposes link url settings and current organization token lookup branches', function () {
     $controller                = new FleetOpsNavigatorControllerProbe();
+    $controller->adminUser     = fleetopsNavigatorUser(fleetopsNavigatorCompany());
     $controller->apiCredential = fleetopsNavigatorCredential('flb_test_key');
     $controller->organization  = fleetopsNavigatorCompany();
     $controller->settings      = ['enabled' => true, 'invite_code_required' => false];
@@ -227,6 +255,10 @@ test('navigator controller exposes link url settings and current organization to
     expect($linkUrl['linkUrl'])->toStartWith('http://localhost/int/v1/fleet-ops/navigator/link-app?')
         ->and($linkQuery['signature'])->toBe(NavigatorController::linkSignature((int) $linkQuery['expires']))
         ->and((int) $linkQuery['expires'])->toBeGreaterThan(time())
+        // The link the page shows as a QR code, and what it connects to.
+        ->and($linkUrl['deepLink'])->toStartWith('flbnavigator://configure?key=flb_test_key')
+        ->and($linkUrl['usesPlatformToken'])->toBeFalse()
+        ->and($linkUrl['platformConfigured'])->toBeFalse()
         ->and($settings)->toBe(['enabled' => true, 'invite_code_required' => false])
         ->and($organization)->toBeInstanceOf(Organization::class)
         ->and($controller->credentialLookups)->toContain(

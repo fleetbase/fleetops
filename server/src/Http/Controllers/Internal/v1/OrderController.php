@@ -35,6 +35,7 @@ use Fleetbase\FleetOps\Models\ServiceQuote;
 use Fleetbase\FleetOps\Models\TrackingStatus;
 use Fleetbase\FleetOps\Models\Waypoint;
 use Fleetbase\FleetOps\Notifications\OrderPing;
+use Fleetbase\FleetOps\Support\AdhocDispatch\AdhocDispatch;
 use Fleetbase\FleetOps\Support\Dispatch\RouteReassignment;
 use Fleetbase\FleetOps\Support\OrderEdit;
 use Fleetbase\FleetOps\Support\ResolvesOrderServiceStops;
@@ -98,12 +99,6 @@ class OrderController extends FleetOpsController
      */
     public function onAfterUpdate($request, $order)
     {
-        // The order form changes the driver with a plain save; the order's
-        // route follows it to the new driver's route (or off every route).
-        if ($order instanceof Order && $order->wasChanged('driver_assigned_uuid') && $order->manifest_uuid) {
-            $this->routeReassignment()->followDriverChange($order);
-        }
-
         $uploads = $request->inputArray('order.files');
         if ($uploads) {
             $order->attachFiles($uploads);
@@ -970,6 +965,10 @@ class OrderController extends FleetOpsController
 
         $proof       = $request->input('proof');
         $bypassProof = $request->boolean('bypass_proof');
+        // The console cannot file an inspection for the driver; an operator either sends the one
+        // the driver filed or bypasses it, as with proof.
+        $inspection       = $request->input('inspection');
+        $bypassInspection = $request->boolean('bypass_inspection');
         $activity    = $request->inputArray('activity');
         $activity    = new Activity($activity, $order->getConfigFlow());
 
@@ -977,7 +976,8 @@ class OrderController extends FleetOpsController
         // finished order, so a terminal status alone doesn't refuse it here.
         $orderConfig = $order->config();
         if ($orderConfig) {
-            [$activity, $refusal] = $orderConfig->authorizeTransition($order, $activity, $proof, $bypassProof, true);
+            // An operator is not held by a step's work order: the console raises and closes work orders itself.
+            [$activity, $refusal] = $orderConfig->authorizeTransition($order, $activity, $proof, $bypassProof, true, $inspection, $bypassInspection, $request->boolean('bypass_work_order', true));
             if ($refusal) {
                 return response()->error($refusal, 422);
             }
@@ -1097,10 +1097,19 @@ class OrderController extends FleetOpsController
 
         // If activity is to complete order add proof of delivery properties if required
         // This is a temporary fix until activity is updated to handle POD on it's own
-        $activities = $activities->map(function ($activity) use ($order) {
+        $activities = $activities->map(function ($activity) use ($order, $orderConfig) {
             if ($activity->completesOrder() && $order->pod_required) {
                 $activity->set('require_pod', true);
                 $activity->set('pod_method', $order->pod_method);
+            }
+
+            // A step that needs an inspection says so, and names the form, so the console can
+            // ask an operator to wait for the driver's inspection or bypass it.
+            $inspectionActivity = $orderConfig->inspectionActivityFor($activity);
+            if ($inspectionActivity) {
+                $activity->set('require_inspection', true);
+                $activity->set('inspection_form', $inspectionActivity->inspectionFormId());
+                $activity->withInspectionForm($order->company_uuid);
             }
 
             // resolved status and details
@@ -1625,6 +1634,61 @@ class OrderController extends FleetOpsController
     }
 
     /**
+     * Offer an adhoc order to nearby drivers again, after nobody took it (every driver declined
+     * or let the offer run out, leaving it "no driver found"). The earlier round is set aside and
+     * the order's own strategy and ping radius offer it afresh.
+     *
+     * Responds with `offered`, how many drivers now hold an open offer.
+     *
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function offerAgain(string $id)
+    {
+        if (!Auth::can('fleet-ops dispatch order')) {
+            return response()->error('Unauthorized.', 403);
+        }
+
+        $order = $this->findOrderById($id, ['company', 'payload']);
+        if (!$order) {
+            return response()->error('Order resource not found.', 404);
+        }
+
+        if (!$order->adhoc) {
+            return response()->error('Only an order offered to nearby drivers can be offered again.', 422);
+        }
+
+        if ($order->driver_assigned_uuid) {
+            return response()->error('This order already has a driver.', 422);
+        }
+
+        if (!$order->dispatched) {
+            return response()->error('Dispatch the order first to offer it to drivers.', 422);
+        }
+
+        if (!AdhocDispatch::canReoffer($order)) {
+            return response()->error('This order has already started or ended.', 422);
+        }
+
+        try {
+            $offered = $this->reofferOrder($order);
+        } catch (\Throwable $e) {
+            return response()->error('Unable to offer the order again.', 500);
+        }
+
+        return response()->json([
+            'status'   => 'ok',
+            'offered'  => $offered,
+            'strategy' => AdhocDispatch::nameFor($order),
+            'message'  => $offered ? 'Order offered to ' . $offered . ' ' . Str::plural('driver', $offered) . '.' : 'No available driver is online within range of the pickup.',
+        ]);
+    }
+
+    protected function reofferOrder(Order $order): int
+    {
+        return AdhocDispatch::reoffer($order);
+    }
+
+    /**
      * Return distinct order statuses (and optionally activity codes) for a company,
      * filtered by order_config_uuid or order_config_key if provided.
      */
@@ -1709,6 +1773,11 @@ class OrderController extends FleetOpsController
         // ---------------------------------------
         // Merge & return
         // ---------------------------------------
+        // A failed delivery's statuses are in every flow (OrderConfig::SYSTEM_ACTIVITY_CODES).
+        if ($includeActivities) {
+            $activityCodes = $activityCodes->merge(OrderConfig::SYSTEM_ACTIVITY_CODES);
+        }
+
         $result = $orderStatuses
             ->merge($activityCodes)
             ->unique()

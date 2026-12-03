@@ -39,6 +39,19 @@ class OrderObserver
     }
 
     /**
+     * Handle the Order "saving" event.
+     *
+     * Records when the order was given to the driver it has: stamped whenever the
+     * assigned driver changes, on create as on update, and cleared when it has none.
+     */
+    public function saving(Order $order): void
+    {
+        if ($order->isDirty('driver_assigned_uuid')) {
+            $order->driver_assigned_at = $order->driver_assigned_uuid ? now() : null;
+        }
+    }
+
+    /**
      * Handle the Order "updating" event.
      *
      * This event is fired before the order is persisted to the database.
@@ -78,10 +91,40 @@ class OrderObserver
         // Public tracking channels follow status, assignment and ETA changes.
         app(TrackingPublisher::class)->orderChanged($order);
 
+        // The customer gets the live tracking link when the order starts, if the organization
+        // asked for it. Queued and sent once per order; it never holds up or fails the start.
+        if ($order->wasChanged('started') && $order->started) {
+            try {
+                if (\Fleetbase\FleetOps\Support\NavigatorSettings::autoSendsTrackingLink($order->company_uuid)) {
+                    \Fleetbase\FleetOps\Jobs\SendTrackingLinkOnStart::dispatch((string) $order->uuid);
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Could not queue the live tracking link', ['order' => $order->public_id, 'error' => $e->getMessage()]);
+            }
+        }
+
         if ($order->wasChanged('status')) {
             // A completed order is priced again from what actually happened, when its config's
             // pricing policy asks for it. This comes first, so triggers see the final price.
             OrderRepricing::settle($order);
+
+            // A finished job keeps what it paid its driver, worked out now by their pay plan.
+            if (in_array($order->status, \Fleetbase\FleetOps\Support\DriverPayCalculator::FINISHED, true)) {
+                try {
+                    \Fleetbase\FleetOps\Support\DriverPayCalculator::record($order);
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('Could not record driver pay', ['order' => $order->public_id, 'error' => $e->getMessage()]);
+                }
+            }
+
+            // A completed, failed or canceled order's chat moves under "Finished orders" in the driver app.
+            if (in_array($order->status, ['completed', 'failed', 'canceled'], true)) {
+                try {
+                    \Fleetbase\FleetOps\Support\OrderChat::markFinished($order);
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('Could not mark the order chat finished', ['order' => $order->public_id, 'error' => $e->getMessage()]);
+                }
+            }
 
             $this->runStatusTriggers($order);
         }
