@@ -1,5 +1,5 @@
 <Modal
-    class="flb--default-modal vehicle-papers-modal {{@options.modalClass}}"
+    class="flb--default-modal vehicle-papers-modal {{or @options.modalClass 'modal-xl'}}"
     @modalIsOpened={{@modalIsOpened}}
     @modalId={{@modalId}}
     @zIndex={{or @options._zIndex 1060}}
@@ -28,15 +28,17 @@
         </div>
     </modal.header>
     <modal.body>
-        {{#if @options.renewNote}}
-            <div class="vehicle-papers-alert vehicle-papers-alert--warning mb-3">
-                <FaIcon @icon="circle-info" class="vehicle-papers-alert__icon" />
-                <span>{{@options.renewNote}}</span>
+        <div class="modal-body-container vehicle-papers-modal__body">
+            {{#if @options.renewNote}}
+                <div class="vehicle-papers-alert vehicle-papers-alert--warning mb-3">
+                    <FaIcon @icon="circle-info" class="vehicle-papers-alert__icon" />
+                    <span>{{@options.renewNote}}</span>
+                </div>
+            {{/if}}
+            <div class="vehicle-papers-modal__grid" data-test-vehicle-paper-form>
+                <VehiclePapers::PaperFile @form={{this.form}} @label={{t "vehicle-papers.form.the-paper"}} />
+                <VehiclePapers::PaperFields @form={{this.form}} @needed={{@options.needed}} />
             </div>
-        {{/if}}
-        <div class="vehicle-papers-modal__grid" data-test-vehicle-paper-form>
-            <VehiclePapers::PaperFile @form={{this.form}} @label={{t "vehicle-papers.form.the-paper"}} />
-            <VehiclePapers::PaperFields @form={{this.form}} @needed={{@options.needed}} />
         </div>
     </modal.body>
     <modal.footer>

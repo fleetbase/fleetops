@@ -34,7 +34,7 @@
     {{#if this.form.hasNumber}}
         <div class="vehicle-papers-field">
             <label for="{{this.uid}}-number">{{this.numberLabel}}</label>
-            <input id="{{this.uid}}-number" type="text" class="form-input w-full font-mono" value={{this.form.number}} {{on "input" (fn this.set "number")}} />
+            <input id="{{this.uid}}-number" type="text" class="form-input w-full font-mono" value={{this.form.number}} placeholder={{t "vehicle-papers.form.number-placeholder"}} {{on "input" (fn this.set "number")}} />
             {{#if this.previousNumber}}
                 <span class="vehicle-papers-help">{{t "vehicle-papers.form.was"}} <span class="font-mono whitespace-nowrap">{{this.previousNumber}}</span>.</span>
             {{else if this.form.numberLabel}}
@@ -55,7 +55,7 @@
     </div>
     <div class="vehicle-papers-field">
         <label for="{{this.uid}}-holder">{{t "vehicle-papers.form.holder"}}</label>
-        <input id="{{this.uid}}-holder" type="text" class="form-input w-full" value={{this.form.holder}} {{on "input" (fn this.set "holder")}} />
+        <input id="{{this.uid}}-holder" type="text" class="form-input w-full" value={{this.form.holder}} placeholder={{t "vehicle-papers.form.holder-placeholder"}} {{on "input" (fn this.set "holder")}} />
     </div>
     <div class="vehicle-papers-field">
         <label for="{{this.uid}}-issued">{{if (eq this.form.mode "renew") (t "vehicle-papers.form.starts-on") (t "vehicle-papers.form.issued-on")}}</label>

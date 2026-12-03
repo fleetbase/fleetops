@@ -2623,6 +2623,8 @@ vehicle-papers:
         number-help: Called "{label}" for this kind.
         was: Was
         holder: Holder
+        holder-placeholder: Who it is issued to
+        number-placeholder: As printed on the paper
         issued-on: Issued on
         starts-on: Starts on
         amber-help: '{days, plural, one {Turns amber # day before.} other {Turns amber # days before.}}'

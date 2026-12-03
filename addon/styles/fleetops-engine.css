@@ -16967,10 +16967,14 @@ body[data-theme='dark'] .driver-pay-alert--danger {
     font-size: 12px;
 }
 
+.flb--modal.flb--default-modal.vehicle-papers-modal > .flb--modal-dialog > .flb--modal-content > .flb--modal-body > .vehicle-papers-modal__body {
+    padding: 16px 20px 20px;
+}
+
 .vehicle-papers-modal__grid {
     display: grid;
-    grid-template-columns: minmax(0, 240px) minmax(0, 1fr);
-    gap: 20px;
+    grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+    gap: 24px;
     align-items: start;
 }
 
