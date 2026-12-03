@@ -41,6 +41,32 @@ class DriverDocuments
         'application/pdf' => 'pdf',
     ];
 
+    /**
+     * Other spellings phones use for the accepted types: iOS's photo picker calls a JPEG `image/jpg`.
+     */
+    public const CONTENT_TYPE_ALIASES = [
+        'image/jpg'   => 'image/jpeg',
+        'image/pjpeg' => 'image/jpeg',
+        'image/heif'  => 'image/heic',
+        'image/x-png' => 'image/png',
+    ];
+
+    /**
+     * The file's content type in the accepted spelling. A type that is missing, generic or unknown is
+     * read from the file itself, so a real photo is never refused for what the phone called it.
+     */
+    public static function contentTypeOf(?string $contentType, string $bytes): string
+    {
+        $normalise = fn (string $type): string => static::CONTENT_TYPE_ALIASES[$type] ?? $type;
+
+        $contentType = $normalise(strtolower(trim((string) $contentType)));
+        if (isset(static::CONTENT_TYPES[$contentType])) {
+            return $contentType;
+        }
+
+        return $normalise(strtolower((string) (new \finfo(FILEINFO_MIME_TYPE))->buffer($bytes)));
+    }
+
     public static function key(string $name): string
     {
         return Str::slug($name) ?: md5($name);
@@ -167,14 +193,14 @@ class DriverDocuments
             $contentType = $contentType ?: $matches['type'];
             $base64      = $matches['data'];
         }
-        $contentType = strtolower(trim((string) $contentType)) ?: 'image/jpeg';
-        if (!isset(static::CONTENT_TYPES[$contentType])) {
-            throw new \InvalidArgumentException('Send a photo or a PDF.');
-        }
-
         $bytes = base64_decode($base64, true);
         if ($bytes === false || $bytes === '') {
             throw new \InvalidArgumentException('The file did not arrive in one piece. Try again.');
+        }
+
+        $contentType = static::contentTypeOf($contentType, $bytes);
+        if (!isset(static::CONTENT_TYPES[$contentType])) {
+            throw new \InvalidArgumentException('Send a photo or a PDF.');
         }
         if (strlen($bytes) > static::MAX_BYTES) {
             throw new \InvalidArgumentException('That file is too large. Keep it under 12 MB.');

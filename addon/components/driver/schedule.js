@@ -38,6 +38,8 @@ export default class DriverScheduleComponent extends Component {
     @tracked upcomingShifts = [];
     @tracked exceptions = [];
     @tracked hosStatus = null;
+    /** The weekly hours the driver can work, and a change they asked for in the Navigator app. */
+    @tracked availability = null;
     /** Anchor date for the 7-day calendar view — start of the displayed week */
     @tracked calendarAnchor = startOfDay(new Date());
 
@@ -45,6 +47,63 @@ export default class DriverScheduleComponent extends Component {
         super(...arguments);
         this.loadDriverSchedule.perform();
         this.loadHOSStatus.perform();
+        this.loadAvailability.perform();
+    }
+
+    /** The hours the driver says they can work each weekday: approved, and any waiting for an answer. */
+    @task *loadAvailability() {
+        try {
+            this.availability = yield this.fetch.get(`drivers/${this.args.resource.id}/availability-request`);
+        } catch {
+            this.availability = null;
+        }
+    }
+
+    get weekdayLabels() {
+        return ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((day) => this.intl.t(`scheduler.weekday-${day}`));
+    }
+
+    get availabilityRows() {
+        const label = (day) => {
+            if (!day || day.available === null || day.available === undefined) return '—';
+            return day.available ? `${day.from}–${day.to}` : this.intl.t('scheduler.driver-hours-off');
+        };
+        const approved = this.availability?.weekly ?? [];
+        const requested = this.availability?.request?.days ?? [];
+        return this.weekdayLabels.map((name, index) => ({ name, approved: label(approved[index]), requested: requested.length ? label(requested[index]) : null }));
+    }
+
+    get availabilityRequestPending() {
+        return this.availability?.request?.status === 'pending';
+    }
+
+    @action async approveAvailability() {
+        try {
+            this.availability = await this.fetch.post(`drivers/${this.args.resource.id}/availability-request/approve`);
+            this.notifications.success(this.intl.t('scheduler.driver-hours-approved'));
+        } catch (error) {
+            this.notifications.serverError(error);
+        }
+    }
+
+    @action declineAvailability() {
+        this.modalsManager.confirm({
+            title: this.intl.t('scheduler.driver-hours-decline-title'),
+            body: this.intl.t('scheduler.driver-hours-decline-body'),
+            acceptButtonText: this.intl.t('scheduler.driver-hours-decline'),
+            acceptButtonScheme: 'danger',
+            confirm: async (modal) => {
+                modal.startLoading();
+                try {
+                    this.availability = await this.fetch.post(`drivers/${this.args.resource.id}/availability-request/decline`);
+                    this.notifications.success(this.intl.t('scheduler.driver-hours-declined'));
+                    modal.done();
+                } catch (error) {
+                    this.notifications.serverError(error);
+                    modal.stopLoading();
+                }
+            },
+        });
     }
 
     // ── Date window helpers ───────────────────────────────────────────────────

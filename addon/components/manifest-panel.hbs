@@ -1,0 +1,384 @@
+<div class="manifest-panel routes-controls flex flex-col h-full min-h-0" {{did-update this.didChangeManifest @manifestId}} {{did-update this.didLiveTick @liveTick}} ...attributes>
+    <div class="routes-row px-3.5 py-3 border-b border-gray-200 dark:border-gray-700">
+        <span class="text-sm font-bold truncate text-gray-900 dark:text-gray-100">{{or this.manifest.driver.name (t "manifest-panel.title")}}</span>
+        {{#if this.manifest.status}}
+            <Badge @status={{this.manifest.status}} @hideStatusDot={{true}} />
+        {{/if}}
+        <span class="flex-1"></span>
+        {{#if this.load.isRunning}}
+            <Spinner class="mr-1" />
+        {{/if}}
+        <Button @size="xs" @icon="xmark" @helpText={{t "manifest-panel.close"}} @onClick={{this.close}} />
+    </div>
+
+    {{#if this.error}}
+        {{! s233 state 8 }}
+        <div class="px-3.5 py-3 flex flex-col items-start gap-2">
+            <div class="text-sm text-red-500 dark:text-red-300">{{t "manifest-panel.load-failed"}}</div>
+            <Button @size="xs" @text={{t "manifest-panel.try-again"}} @isLoading={{this.load.isRunning}} @onClick={{perform this.load}} />
+        </div>
+    {{/if}}
+
+    {{#if this.manifest}}
+        <div class="px-3.5 pt-2.5 flex flex-col gap-2.5">
+            <div class="text-xs text-gray-500 dark:text-gray-400 flex flex-wrap gap-x-2.5 gap-y-1">
+                {{#if this.manifest.vehicle}}
+                    <span>{{or this.manifest.vehicle.name this.manifest.vehicle.plate_number}}</span>
+                {{/if}}
+                <span>{{t "routes-board.done-of" done=this.manifest.done total=this.manifest.total}}</span>
+                {{#if this.manifest.finish_at}}
+                    <span>{{t "routes-board.finish" time=(format-date-fns this.manifest.finish_at "HH:mm")}}</span>
+                {{/if}}
+                {{#if this.manifest.total_distance_m}}
+                    <span>{{this.distanceOf this.manifest.total_distance_m}}</span>
+                {{/if}}
+                <span class="font-mono">{{this.manifest.id}}</span>
+                <span>{{t "manifest-panel.revision" revision=this.manifest.revision}}</span>
+            </div>
+
+            <nav class="flex gap-0.5 border-b border-gray-200 dark:border-gray-700" aria-label={{t "manifest-panel.title"}}>
+                {{#each this.tabs as |tab|}}
+                    <a
+                        href="javascript:;"
+                        class="px-3 py-2 text-sm flex items-center gap-1.5 border-b-2 -mb-px
+                            {{if (eq this.tab tab) 'border-blue-500 font-bold text-gray-900 dark:text-white' 'border-transparent text-gray-500 dark:text-gray-400'}}"
+                        aria-current={{if (eq this.tab tab) "page"}}
+                        {{on "click" (fn this.setTab tab)}}
+                    >
+                        {{t (concat "manifest-panel.tabs." tab)}}
+                        {{#if (and (eq tab "proposals") this.proposalCount)}}
+                            <Badge @status="warning" @hideStatusDot={{true}}>{{this.proposalCount}}</Badge>
+                        {{/if}}
+                    </a>
+                {{/each}}
+            </nav>
+
+            {{#if (and (eq this.tab "waypoints") (not this.closed))}}
+                <div class="routes-row flex-wrap">
+                    <Button @size="xs" @text={{t "manifest-panel.reoptimise"}} @onClick={{perform this.optimise}} @isLoading={{this.optimise.isRunning}} />
+                    <Button @size="xs" @icon="plus" @text={{t "manifest-panel.add.button"}} @disabled={{or this.optimise.isRunning this.addingStop}} @onClick={{this.openAddStop}} />
+                    {{#if this.proposalCount}}
+                        <Button @size="xs" @type="warning" @text={{t "routes-board.pending" count=this.proposalCount}} @onClick={{fn this.setTab "proposals"}} />
+                    {{/if}}
+                </div>
+            {{/if}}
+        </div>
+
+        <div class="flex-1 min-h-0 overflow-y-auto px-2.5 py-2 flex flex-col gap-0.5">
+            {{! ── Waypoints ─────────────────────────────────────────────────── }}
+            {{#if (eq this.tab "waypoints")}}
+                {{#if this.optimise.isRunning}}
+                    {{! s233 state 6 }}
+                    <div class="mb-2 rounded-md border border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-950 p-3 flex flex-col gap-2 text-sm">
+                        <span class="font-bold text-gray-900 dark:text-gray-100">{{if this.usesVroom (t "manifest-panel.optimise.waiting-vroom") (t "manifest-panel.optimise.waiting")}}</span>
+                        <span class="text-xs text-gray-500 dark:text-gray-400">{{t "manifest-panel.optimise.waiting-detail" open=this.openStops.length locked=this.lockedCount}}</span>
+                        <span class="block h-3 rounded bg-blue-100 dark:bg-gray-800 w-4/5"></span>
+                        <span class="block h-3 rounded bg-blue-100 dark:bg-gray-800 w-3/5"></span>
+                        <span class="block h-3 rounded bg-blue-100 dark:bg-gray-800 w-[70%]"></span>
+                    </div>
+                {{/if}}
+
+                {{#if this.optimisation}}
+                    {{! s233 state 7 }}
+                    <div class="mb-2 rounded-md border border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-950 p-3 flex flex-col gap-2 text-sm">
+                        {{#if this.optimisation.unchanged}}
+                            <span class="text-gray-900 dark:text-gray-100">{{t "manifest-panel.optimise.unchanged"}}</span>
+                            <div><Button @size="xs" @text={{t "manifest-panel.optimise.ok"}} @onClick={{this.dismissOptimisation}} /></div>
+                        {{else}}
+                            <span class="font-bold text-gray-900 dark:text-gray-100">{{t "manifest-panel.optimise.title" moved=this.optimisation.moved}}</span>
+                            <table class="w-full text-xs">
+                                <thead>
+                                    <tr class="text-gray-500 dark:text-gray-400">
+                                        <th class="text-left font-medium py-0.5"></th>
+                                        <th scope="col" class="text-right font-medium py-0.5">{{t "manifest-panel.optimise.now"}}</th>
+                                        <th scope="col" class="text-right font-medium py-0.5">{{t "manifest-panel.optimise.after"}}</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="text-gray-800 dark:text-gray-200">
+                                    <tr>
+                                        <td class="py-0.5">{{t "manifest-panel.optimise.distance"}}</td>
+                                        <td class="text-right py-0.5">{{this.distanceOf this.optimisation.before.distance_m}}</td>
+                                        <td class="text-right py-0.5 font-bold">{{this.distanceOf this.optimisation.after.distance_m}}</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-0.5">{{t "manifest-panel.optimise.time"}}</td>
+                                        <td class="text-right py-0.5">{{this.durationOf this.optimisation.before.duration_s}}</td>
+                                        <td class="text-right py-0.5 font-bold">{{this.durationOf this.optimisation.after.duration_s}}</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-0.5">{{t "manifest-panel.optimise.finish"}}</td>
+                                        <td class="text-right py-0.5">{{if this.optimisation.before.finish_at (format-date-fns this.optimisation.before.finish_at "HH:mm") "—"}}</td>
+                                        <td class="text-right py-0.5 font-bold">{{if this.optimisation.after.finish_at (format-date-fns this.optimisation.after.finish_at "HH:mm") "—"}}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            {{#if this.optimisationMoves.length}}
+                                <ol class="list-decimal pl-4 text-xs text-gray-800 dark:text-gray-200 flex flex-col gap-0.5">
+                                    {{#each this.optimisationMoves as |row|}}
+                                        <li>{{row.name}}: {{row.from_sequence}} → {{row.to_sequence}}{{#if (eq row.window_ok false)}} · <span class="text-red-500 dark:text-red-300">{{t "manifest-panel.optimise.late"}}</span>{{/if}}</li>
+                                    {{/each}}
+                                </ol>
+                            {{/if}}
+                            {{#if this.optimisation.violations.length}}
+                                <span class="text-xs text-red-500 dark:text-red-300">{{t "manifest-panel.optimise.violations" count=this.optimisation.violations.length}}</span>
+                            {{/if}}
+                            <span class="text-xs text-gray-500 dark:text-gray-400">
+                                {{t "manifest-panel.optimise.engine" engine=this.optimisation.engine}}{{#if this.optimisation.fallback_reason}} · {{this.optimisation.fallback_reason}}{{/if}}
+                            </span>
+                            <div class="routes-row">
+                                <Button @size="xs" @type="primary" @text={{t "manifest-panel.optimise.apply"}} @onClick={{perform this.applyOptimisation}} @isLoading={{this.applyOptimisation.isRunning}} />
+                                <Button @size="xs" @text={{t "manifest-panel.optimise.keep"}} @onClick={{this.dismissOptimisation}} />
+                            </div>
+                        {{/if}}
+                    </div>
+                {{/if}}
+
+                {{#if this.addingStop}}
+                    <form class="mb-2 rounded-md border border-gray-200 dark:border-gray-700 p-3 flex flex-col gap-2.5" aria-label={{t "manifest-panel.add.button"}} {{on "submit" this.submitAddStop}}>
+                        <div>
+                            <InputLabel @labelText={{t "manifest-panel.add.kind"}} />
+                            <select class="form-select form-input w-full" aria-label={{t "manifest-panel.add.kind"}} {{on "change" (fn this.setNewStop "kind")}}>
+                                {{#each this.kinds as |kind|}}
+                                    <option value={{kind}} selected={{eq kind this.newStop.kind}}>{{t (concat "manifest-panel.kind." kind)}}</option>
+                                {{/each}}
+                            </select>
+                        </div>
+                        <div>
+                            <InputLabel @labelText={{t "manifest-panel.add.place"}} />
+                            <ModelSelect
+                                @modelName="place"
+                                @selectedItemComponent={{component "select-option/place" compact=true}}
+                                @selectedModel={{this.newStop.place}}
+                                @placeholder={{t "manifest-panel.add.place-placeholder"}}
+                                @searchPlaceholder={{t "manifest-panel.add.place-placeholder"}}
+                                @triggerClass="form-select form-input w-full"
+                                @infiniteScroll={{false}}
+                                @customSearchEndpoint="places/search"
+                                @renderInPlace={{true}}
+                                @onChange={{fn this.setNewStop "place"}}
+                                as |place|
+                            >
+                                <SelectOption::Place @option={{place}} />
+                            </ModelSelect>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <InputLabel @labelText={{t "manifest-panel.add.label"}} />
+                                <input
+                                    type="text"
+                                    class="form-input w-full"
+                                    placeholder={{t "manifest-panel.add.label-placeholder"}}
+                                    aria-label={{t "manifest-panel.add.label"}}
+                                    value={{this.newStop.label}}
+                                    {{on "input" (fn this.setNewStop "label")}}
+                                />
+                            </div>
+                            <div>
+                                <InputLabel @labelText={{t "manifest-panel.add.minutes"}} />
+                                <input
+                                    type="number"
+                                    min="0"
+                                    step="1"
+                                    class="form-input w-full"
+                                    placeholder={{t "manifest-panel.add.minutes-placeholder"}}
+                                    aria-label={{t "manifest-panel.add.minutes"}}
+                                    value={{this.newStop.minutes}}
+                                    {{on "input" (fn this.setNewStop "minutes")}}
+                                />
+                            </div>
+                        </div>
+                        <div>
+                            <InputLabel @labelText={{t "manifest-panel.add.where"}} />
+                            <select class="form-select form-input w-full" aria-label={{t "manifest-panel.add.where"}} {{on "change" (fn this.setNewStop "after")}}>
+                                <option value="" selected={{eq this.newStop.after ""}}>{{t "manifest-panel.add.best"}}</option>
+                                {{#each this.afterOptions as |afterItem|}}
+                                    <option value={{afterItem.id}} selected={{eq afterItem.id this.newStop.after}}>{{t "manifest-panel.add.after" name=afterItem.label}}</option>
+                                {{/each}}
+                            </select>
+                        </div>
+                        <div class="routes-row justify-end">
+                            <Button @size="xs" @text={{t "manifest-panel.cancel"}} @disabled={{this.addStop.isRunning}} @onClick={{this.cancelAddStop}} />
+                            <Button @size="xs" @type="primary" @icon="plus" @text={{t "manifest-panel.add.submit"}} @onClick={{perform this.addStop}} @isLoading={{this.addStop.isRunning}} />
+                        </div>
+                    </form>
+                {{/if}}
+
+                {{#if this.arrivedMove}}
+                    {{! s233 state 5 }}
+                    <div class="mb-2 rounded-md border border-yellow-500 bg-yellow-50 dark:bg-yellow-950 p-3 flex flex-col gap-2 text-sm">
+                        <span class="text-gray-900 dark:text-gray-100">{{t "manifest-panel.arrived-move" name=this.arrivedMove.name}}</span>
+                        <div class="routes-row">
+                            <Button @size="xs" @type="warning" @text={{t "manifest-panel.move-anyway"}} @onClick={{this.confirmArrivedMove}} />
+                            <Button @size="xs" @text={{t "manifest-panel.cancel"}} @onClick={{this.cancelArrivedMove}} />
+                        </div>
+                    </div>
+                {{/if}}
+
+                {{#each this.doneStops as |stop|}}
+                    <div class="flex items-start gap-2 p-2 rounded-md opacity-50">
+                        <span class="w-3.5 flex-shrink-0"></span>
+                        <span class="w-[22px] h-[22px] rounded-full bg-gray-500 text-white text-[11px] font-extrabold flex items-center justify-center flex-shrink-0">{{stop.sequence}}</span>
+                        <span class="flex-1 min-w-0 flex flex-col gap-0.5">
+                            <span class="text-sm font-semibold truncate line-through text-gray-900 dark:text-gray-100">{{stop.name}}</span>
+                            <span class="text-xs text-gray-500 dark:text-gray-400">{{this.roleOf stop}} · {{t (concat "manifest-panel.status." stop.status)}}</span>
+                        </span>
+                    </div>
+                {{/each}}
+
+                <DragSortList class="overflow-visible {{if this.optimise.isRunning 'opacity-60'}}" @items={{this.openStops}} @dragEndAction={{this.reorder}} as |stop|>
+                    <div
+                        class="flex items-start gap-2 p-2 rounded-md border
+                            {{if
+                                (eq stop.status 'arrived')
+                                'border-indigo-500 bg-indigo-50 dark:bg-indigo-950'
+                                (if (this.wasMoved stop) 'border-amber-500 outline outline-2 outline-amber-500' 'border-transparent hover:bg-gray-50 dark:hover:bg-gray-800')
+                            }}"
+                    >
+                        <span class="w-3.5 pt-0.5 flex-shrink-0 cursor-move text-gray-400" title={{t "manifest-panel.drag"}}><FaIcon @icon="grip-lines" @prefix="fas" /></span>
+                        <span
+                            class="w-[22px] h-[22px] rounded-full
+                                {{if (eq stop.status 'arrived') 'bg-indigo-500' (if (this.wasMoved stop) 'bg-amber-500' 'bg-blue-500')}}
+                                text-white text-[11px] font-extrabold flex items-center justify-center flex-shrink-0"
+                        >{{stop.sequence}}</span>
+                        <span class="flex-1 min-w-0 flex flex-col gap-0.5">
+                            <span class="text-sm font-semibold truncate text-gray-900 dark:text-gray-100">{{stop.name}}</span>
+                            <span class="text-xs text-gray-500 dark:text-gray-400 flex flex-wrap gap-x-2">
+                                <span>{{this.roleOf stop}}</span>
+                                {{#if stop.order}}<span class="font-mono">{{or stop.order.tracking_number stop.order.id}}</span>{{/if}}
+                                {{#if (eq stop.status "arrived")}}<span class="text-indigo-500 dark:text-indigo-300">{{t "manifest-panel.status.arrived"}}</span>{{/if}}
+                                {{#if (eq stop.added_by "driver")}}<span>{{t "manifest-panel.added-by-driver"}}</span>{{/if}}
+                                {{#if (and stop.eta (not-eq stop.status "arrived"))}}<span>{{t "manifest-panel.eta" time=(format-date-fns stop.eta "HH:mm")}}</span>{{/if}}
+                                {{#if stop.window_end}}
+                                    <span>{{t "manifest-panel.window" from=(if stop.window_start (format-date-fns stop.window_start "HH:mm") "…") to=(format-date-fns stop.window_end "HH:mm")}}</span>
+                                {{/if}}
+                            </span>
+                        </span>
+                        {{#if (this.wasMoved stop)}}
+                            <Badge @status="success" @hideStatusDot={{true}}>{{this.movedLabel}}</Badge>
+                        {{/if}}
+                        {{#if stop.locked}}
+                            <Badge @status={{if (eq stop.locked_by "driver") "violet" "warning"}} @hideStatusDot={{true}}>{{if
+                                    (eq stop.locked_by "driver")
+                                    (t "manifest-panel.pinned-by-driver")
+                                    (t "manifest-panel.locked")
+                                }}</Badge>
+                        {{/if}}
+                        {{#unless this.closed}}
+                            <Button
+                                @size="xs"
+                                @icon={{if stop.locked "lock" "lock-open"}}
+                                @helpText={{if stop.locked (t "manifest-panel.unlock") (t "manifest-panel.lock")}}
+                                @onClick={{perform this.toggleLock stop}}
+                            />
+                            {{#if stop.removable}}
+                                <Button @size="xs" @type="danger" @icon="xmark" @helpText={{t "manifest-panel.remove"}} @onClick={{perform this.removeStop stop}} />
+                            {{/if}}
+                        {{/unless}}
+                    </div>
+                    {{#if (and this.arrivedMove (eq stop.id this.arrivedMove.id))}}
+                        <div class="flex items-center gap-2 p-1.5 mt-0.5 rounded-md border border-dashed border-gray-400 dark:border-gray-600 opacity-50 text-sm text-gray-900 dark:text-gray-100">
+                            <span class="w-3.5 flex-shrink-0"></span>
+                            <span class="w-5 h-5 rounded-full bg-blue-500 text-white text-[11px] font-extrabold flex items-center justify-center flex-shrink-0">?</span>
+                            {{#if this.arrivedMove.after}}
+                                {{t "manifest-panel.arrived-ghost" name=this.arrivedMove.name after=this.arrivedMove.after}}
+                            {{else}}
+                                {{t "manifest-panel.arrived-ghost-first" name=this.arrivedMove.name}}
+                            {{/if}}
+                        </div>
+                    {{/if}}
+                </DragSortList>
+
+                {{#unless this.stops.length}}
+                    <div class="text-sm text-gray-500 dark:text-gray-400 py-6 text-center">{{t "manifest-panel.no-waypoints"}}</div>
+                {{/unless}}
+            {{/if}}
+
+            {{! ── Proposals (s233 states 2 and 3) ──────────────────────────── }}
+            {{#if (eq this.tab "proposals")}}
+                <div class="flex flex-col gap-2.5 px-1 py-1">
+                    {{#if this.settings.driver_changes_need_approval}}
+                        <span class="text-xs text-gray-500 dark:text-gray-400">{{t "manifest-panel.proposals.held"}}</span>
+                    {{/if}}
+                    {{#each this.proposals as |proposal|}}
+                        <div class="rounded-md border border-gray-200 dark:border-gray-700 px-3 py-2.5 flex flex-col gap-2 text-sm">
+                            <span class="font-bold text-gray-900 dark:text-gray-100">{{proposal.summary}}</span>
+                            <span class="text-xs text-gray-500 dark:text-gray-400">{{this.proposedAt proposal}}</span>
+
+                            {{#if (or (eq proposal.change "sequence") (eq proposal.change "pin"))}}
+                                {{#if proposal.detail.stale}}
+                                    <span class="text-xs text-amber-600 dark:text-amber-400">{{t "manifest-panel.proposals.stale"}}</span>
+                                {{/if}}
+                                <div class="grid grid-cols-2 gap-3 text-xs">
+                                    <div>
+                                        <div class="text-gray-500 dark:text-gray-400 mb-1">{{t "manifest-panel.proposals.now"}}</div>
+                                        <ol class="list-decimal pl-4 text-gray-800 dark:text-gray-200">{{#each proposal.detail.before as |row|}}<li>{{row.name}}</li>{{/each}}</ol>
+                                    </div>
+                                    <div>
+                                        <div class="text-gray-500 dark:text-gray-400 mb-1">{{t "manifest-panel.proposals.proposed"}}</div>
+                                        <ol class="list-decimal pl-4 text-gray-800 dark:text-gray-200">
+                                            {{#each proposal.detail.after as |row|}}<li class={{if (eq row.id proposal.detail.pinned) "font-semibold"}}>{{row.name}}</li>{{/each}}
+                                        </ol>
+                                    </div>
+                                </div>
+                            {{else if (eq proposal.change "stop_added")}}
+                                <span class="text-xs text-gray-800 dark:text-gray-200">{{t (concat "manifest-panel.kind." (or proposal.detail.kind "custom"))}}{{#if proposal.detail.label}} · {{proposal.detail.label}}{{/if}}</span>
+                                {{#if proposal.detail.place}}<span class="text-xs text-gray-500 dark:text-gray-400">{{proposal.detail.place.address}}</span>{{/if}}
+                            {{else if (eq proposal.change "order_waypoint")}}
+                                <span class="font-mono text-xs text-gray-800 dark:text-gray-200">{{or proposal.detail.order.tracking_number proposal.detail.order.id}}</span>
+                                {{#if proposal.detail.place}}<span class="text-xs text-gray-500 dark:text-gray-400">{{proposal.detail.place.address}}</span>{{/if}}
+                                {{#if proposal.detail.note}}<span class="text-xs italic text-gray-800 dark:text-gray-200">“{{proposal.detail.note}}”</span>{{/if}}
+                            {{/if}}
+
+                            {{#if (eq this.declining proposal.id)}}
+                                <label for="manifest-decline-{{proposal.id}}" class="text-xs font-semibold text-gray-800 dark:text-gray-200">{{t "manifest-panel.proposals.reason"}}</label>
+                                <textarea id="manifest-decline-{{proposal.id}}" class="form-input w-full resize-none" rows="2" {{on "input" this.setDeclineReason}}>{{this.declineReason}}</textarea>
+                                <div class="routes-row">
+                                    <Button @size="xs" @type="danger" @text={{t "manifest-panel.proposals.decline"}} @onClick={{perform this.decline proposal}} @isLoading={{this.decline.isRunning}} />
+                                    <Button @size="xs" @text={{t "manifest-panel.cancel"}} @onClick={{this.cancelDecline}} />
+                                </div>
+                            {{else}}
+                                <div class="routes-row">
+                                    <Button @size="xs" @type="primary" @text={{t "manifest-panel.proposals.approve"}} @onClick={{perform this.approve proposal}} @isLoading={{this.approve.isRunning}} />
+                                    <Button @size="xs" @text={{t "manifest-panel.proposals.decline"}} @onClick={{fn this.startDecline proposal}} />
+                                </div>
+                            {{/if}}
+                        </div>
+                    {{else}}
+                        <div class="text-sm text-gray-500 dark:text-gray-400 py-6 text-center">{{t "manifest-panel.proposals.none"}}</div>
+                    {{/each}}
+                </div>
+            {{/if}}
+
+            {{! ── History ───────────────────────────────────────────────────── }}
+            {{#if (eq this.tab "history")}}
+                <div class="divide-y divide-gray-200 dark:divide-gray-700 px-1">
+                    {{#each this.events as |event|}}
+                        <div class="py-2 flex items-start gap-3">
+                            <div class="flex-1 min-w-0">
+                                <div class="text-sm text-gray-900 dark:text-gray-100 {{if event.reverted 'line-through opacity-60'}}">{{event.summary}}</div>
+                                <div class="text-xs text-gray-500 dark:text-gray-400 flex flex-wrap gap-x-2">
+                                    <span>{{format-date-fns event.created_at "dd MMM HH:mm"}}</span>
+                                    <span>{{t (concat "manifest-panel.by." event.by)}}</span>
+                                    {{#if event.revision}}<span>{{t "manifest-panel.revision" revision=event.revision}}</span>{{/if}}
+                                    {{#if event.distance_delta_m}}<span>{{this.distanceOf event.distance_delta_m}}</span>{{/if}}
+                                    {{#if event.duration_delta_s}}<span>{{this.durationOf event.duration_delta_s}}</span>{{/if}}
+                                    {{#if event.reason}}<span>“{{event.reason}}”</span>{{/if}}
+                                </div>
+                            </div>
+                            {{#if (and event.revertable (eq event.by "driver"))}}
+                                <Button @size="xs" @icon="rotate-left" @text={{t "manifest-panel.history.revert"}} @onClick={{perform this.revert event}} @isLoading={{this.revert.isRunning}} />
+                            {{/if}}
+                        </div>
+                    {{else}}
+                        {{#unless this.loadEvents.isRunning}}
+                            <div class="text-sm text-gray-500 dark:text-gray-400 py-6 text-center">{{t "manifest-panel.history.none"}}</div>
+                        {{/unless}}
+                    {{/each}}
+                </div>
+                {{#if this.hasMoreEvents}}
+                    <div class="mt-3 px-1"><Button @size="xs" @text={{t "manifest-panel.history.more"}} @onClick={{this.loadMoreEvents}} @isLoading={{this.loadEvents.isRunning}} /></div>
+                {{/if}}
+            {{/if}}
+        </div>
+    {{/if}}
+</div>

@@ -115,6 +115,11 @@ export default {
                     component: new ExtensionComponent('@fleetbase/fleetops-engine', 'admin/navigator-app'),
                 }),
                 new MenuItem({
+                    title: 'Navigator App Updates',
+                    icon: 'mobile-screen-button',
+                    component: new ExtensionComponent('@fleetbase/fleetops-engine', 'admin/navigator-app-updates'),
+                }),
+                new MenuItem({
                     title: 'Telematics',
                     icon: 'satellite-dish',
                     component: new ExtensionComponent('@fleetbase/fleetops-engine', 'admin/telematics-settings'),

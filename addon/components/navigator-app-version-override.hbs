@@ -1,0 +1,117 @@
+{{! The organisation's own Navigator app versions per platform: what drivers are told about a newer app, and when they must install it. }}
+<ContentPanel @title={{t "navigator-app-version-override.title"}} @open={{true}} @wrapperClass="bordered-classic" @panelBodyClass="p-0i" data-test-navigator-app-version-override>
+    {{#if this.loaded}}
+        <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-700 space-y-1.5">
+            <p class="text-sm font-semibold text-gray-900 dark:text-white">{{t "navigator-app-version-override.intro"}}</p>
+            <p class="text-xs leading-5 text-gray-600 dark:text-gray-300">{{t "navigator-app-version-override.when"}}</p>
+            <p class="text-xs leading-5 text-gray-500 dark:text-gray-400">{{t "navigator-app-version-override.empty-hint"}}</p>
+        </div>
+
+        {{#each this.basicFields as |fieldRow|}}
+            <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-700" data-test-version-field={{fieldRow.field}}>
+                <div class="text-sm font-semibold text-gray-900 dark:text-white">{{fieldRow.label}}</div>
+                <p class="mt-0.5 text-xs leading-5 text-gray-500 dark:text-gray-400 break-words">{{fieldRow.help}}</p>
+                <div class="mt-2 grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {{#each fieldRow.platforms as |platform|}}
+                        <div class="min-w-0">
+                            <label for="{{fieldRow.id}}-{{platform.key}}" class="block text-xs font-semibold text-gray-700 dark:text-gray-200 mb-1">{{platform.title}}</label>
+                            <input
+                                id="{{fieldRow.id}}-{{platform.key}}"
+                                type={{fieldRow.type}}
+                                class="form-input w-full {{if fieldRow.mono 'font-mono'}}"
+                                value={{platform.value}}
+                                placeholder={{platform.example}}
+                                {{on "input" (fn this.setField platform.key fieldRow.field)}}
+                            />
+                            {{#if platform.instanceDefault}}
+                                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400 truncate">{{t "navigator-app-version-override.instance-default"}}
+                                    <span class="font-mono">{{platform.instanceDefault}}</span></p>
+                            {{/if}}
+                        </div>
+                    {{/each}}
+                </div>
+            </div>
+        {{/each}}
+
+        <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-700" data-test-version-field="release_notes">
+            <div class="text-sm font-semibold text-gray-900 dark:text-white">{{t "navigator-app-version-override.release-notes"}}</div>
+            <p class="mt-0.5 text-xs leading-5 text-gray-500 dark:text-gray-400">{{t "navigator-app-version-override.release-notes-help-text"}}</p>
+            <div class="mt-2 space-y-2">
+                {{#each this.noteRows as |row|}}
+                    <input
+                        type="text"
+                        maxlength="120"
+                        class="form-input w-full"
+                        aria-label={{t "navigator-app-version-override.release-notes"}}
+                        value={{row.value}}
+                        placeholder={{row.placeholder}}
+                        {{on "input" (fn this.setNote row.index)}}
+                    />
+                {{/each}}
+            </div>
+            {{#if this.instanceNotes}}
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{t "navigator-app-version-override.instance-default"}} {{this.instanceNotes}}</p>
+            {{/if}}
+        </div>
+
+        {{! Advanced: blocking old versions at once, and an app handed out outside the stores. }}
+        <div class="border-b border-gray-200 dark:border-gray-700">
+            <button
+                type="button"
+                class="w-full flex items-center justify-between px-4 py-3 text-left"
+                aria-expanded={{if this.showAdvanced "true" "false"}}
+                {{on "click" this.toggleAdvanced}}
+                data-test-version-advanced
+            >
+                <span class="min-w-0">
+                    <span class="block text-sm font-semibold text-gray-900 dark:text-white">{{t "navigator-app-version-override.advanced"}}</span>
+                    <span class="block mt-0.5 text-xs text-gray-500 dark:text-gray-400">{{t "navigator-app-version-override.advanced-help"}}</span>
+                </span>
+                <FaIcon @icon={{if this.showAdvanced "chevron-up" "chevron-down"}} @size="sm" class="ml-3 flex-shrink-0 text-gray-500 dark:text-gray-400" />
+            </button>
+        </div>
+        {{#if this.showAdvanced}}
+            {{#each this.advancedFields as |fieldRow|}}
+                <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-700" data-test-version-field={{fieldRow.field}}>
+                    <div class="text-sm font-semibold text-gray-900 dark:text-white">{{fieldRow.label}}</div>
+                    <p class="mt-0.5 text-xs leading-5 text-gray-500 dark:text-gray-400 break-words">{{fieldRow.help}}</p>
+                    <div class="mt-2 grid grid-cols-1 md:grid-cols-2 gap-3">
+                        {{#each fieldRow.platforms as |platform|}}
+                            <div class="min-w-0">
+                                <label for="{{fieldRow.id}}-{{platform.key}}" class="block text-xs font-semibold text-gray-700 dark:text-gray-200 mb-1">{{platform.title}}</label>
+                                <input
+                                    id="{{fieldRow.id}}-{{platform.key}}"
+                                    type={{fieldRow.type}}
+                                    class="form-input w-full {{if fieldRow.mono 'font-mono'}}"
+                                    value={{platform.value}}
+                                    placeholder={{platform.example}}
+                                    {{on "input" (fn this.setField platform.key fieldRow.field)}}
+                                />
+                                {{#if platform.instanceDefault}}
+                                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400 truncate">{{t "navigator-app-version-override.instance-default"}}
+                                        <span class="font-mono">{{platform.instanceDefault}}</span></p>
+                                {{/if}}
+                            </div>
+                        {{/each}}
+                    </div>
+                </div>
+            {{/each}}
+        {{/if}}
+
+        <div class="flex items-center justify-end px-4 py-3">
+            <Button
+                @type="primary"
+                @size="sm"
+                @icon="save"
+                @text={{t "common.save-changes"}}
+                @onClick={{perform this.save}}
+                @isLoading={{this.save.isRunning}}
+                @permission="fleet-ops update navigator-settings"
+            />
+        </div>
+    {{else}}
+        <div class="flex items-center justify-center py-8">
+            <Spinner />
+        </div>
+    {{/if}}
+</ContentPanel>

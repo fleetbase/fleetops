@@ -41,11 +41,14 @@ class ManifestStopRole
         if ($stop->waypoint_uuid) {
             $waypoint = $waypoints->firstWhere('uuid', $stop->waypoint_uuid);
         }
-        if (!$waypoint && $place) {
+        if (!$waypoint && $place && (!$stop->role || $stop->role === static::WAYPOINT)) {
             $waypoint = $waypoints->firstWhere('place_uuid', $place);
         }
 
-        if ($payload && $place) {
+        // A stop built one per point says which point it is.
+        if ($stop->role) {
+            $role = $stop->role;
+        } elseif ($payload && $place) {
             if ($payload->pickup_uuid && $payload->pickup_uuid === $place) {
                 $role = static::PICKUP;
             } elseif ($payload->dropoff_uuid && $payload->dropoff_uuid === $place) {
@@ -99,7 +102,31 @@ class ManifestStopRole
             'notes'             => $role === static::WAYPOINT ? $waypoint?->notes : null,
             'pod_required'      => $role === static::WAYPOINT && $waypoint ? (bool) $waypoint->pod_required : null,
             'pod_method'        => $role === static::WAYPOINT ? $waypoint?->pod_method : null,
+            // Who to ask for at this waypoint, when dispatch named someone on the waypoint itself.
+            'customer'          => $role === static::WAYPOINT ? static::customerOf($waypoint) : null,
         ];
+    }
+
+    /** The waypoint's own customer (a contact or a vendor): a name and a phone, nothing else. */
+    protected static function customerOf(?Waypoint $waypoint): ?array
+    {
+        if (!$waypoint || !$waypoint->customer_uuid || !$waypoint->customer_type) {
+            return null;
+        }
+        try {
+            $customer = $waypoint->customer;
+        } catch (\Throwable) {
+            return null;
+        }
+        if (!$customer) {
+            return null;
+        }
+        $contact = array_filter([
+            'name'  => data_get($customer, 'name'),
+            'phone' => data_get($customer, 'phone'),
+        ], fn ($value) => is_string($value) && trim($value) !== '');
+
+        return $contact ?: null;
     }
 
     protected static function waypointsOf(string $payloadUuid)

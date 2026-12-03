@@ -242,6 +242,8 @@ class FleetOpsPublicNavigatorControllerProbe extends PublicNavigatorController
 
         $company = new Company();
         $company->setRawAttributes(['uuid' => 'company-uuid', 'public_id' => $companyId], true);
+        // No logo uploaded: the summary falls back to the placeholder image.
+        $company->setRelation('logo', null);
 
         return $company;
     }
@@ -416,9 +418,22 @@ test('public navigator controller returns configured or default driver onboardin
     $controller->settings = null;
     $defaults             = $controller->getDriverOnboardSettings('company_public');
 
-    expect($configured->getData(true))->toBe(['driverOnboardSettings' => ['require_photo' => true]])
-        ->and($defaults->getData(true))->toBe(['driverOnboardSettings' => []])
-        ->and($controller->lookups)->toBe([
+    // The stored settings (never the join code), and the same in the form the driver app reads.
+    $controller->settings = ['enableDriverOnboardFromApp' => true, 'driverOnboardAppMethod' => 'button', 'joinCode' => 'ABCD2345'];
+    $selfSignUp           = $controller->getDriverOnboardSettings('company_public')->getData(true);
+
+    expect($configured->getData(true)['driverOnboardSettings'])->toBe(['require_photo' => true])
+        ->and($configured->getData(true)['onboarding'])->toMatchArray(['enabled' => false, 'method' => null, 'self_sign_up' => false])
+        ->and($defaults->getData(true)['driverOnboardSettings'])->toBe([])
+        ->and($selfSignUp['driverOnboardSettings'])->toBe(['enableDriverOnboardFromApp' => true, 'driverOnboardAppMethod' => 'button'])
+        ->and($selfSignUp['onboarding'])->toMatchArray([
+            'organization' => ['id' => 'company_public', 'name' => null, 'logo_url' => 'https://flb-assets.s3.ap-southeast-1.amazonaws.com/static/image-file-icon.png'],
+            'enabled'      => true,
+            'method'       => 'button',
+            'self_sign_up' => true,
+            'invite_only'  => false,
+        ])
+        ->and(array_slice($controller->lookups, 0, 4))->toBe([
             'company_public',
             'company-uuid',
             'company_public',

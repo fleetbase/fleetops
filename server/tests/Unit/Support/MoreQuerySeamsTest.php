@@ -202,7 +202,7 @@ test('driving simulation seams build and chain waypoint jobs', function () {
         ->toThrow(Error::class);
 });
 
-test('shift change listener resolves the schedule and notifies the driver', function () {
+test('shift change listener resolves the driver a shift is for', function () {
     $connection = fleetopsMoreSeamBoot();
     $connection->getSchemaBuilder()->create('schedules', function ($blueprint) {
         $blueprint->increments('id');
@@ -214,35 +214,43 @@ test('shift change listener resolves the schedule and notifies the driver', func
     });
     $connection->getSchemaBuilder()->create('schedule_items', function ($blueprint) {
         $blueprint->increments('id');
-        foreach (['uuid', 'public_id', 'company_uuid', 'schedule_uuid', 'name'] as $column) {
+        foreach (['uuid', 'public_id', 'company_uuid', 'schedule_uuid', 'assignee_uuid', 'name'] as $column) {
             $blueprint->string($column)->nullable();
         }
         $blueprint->timestamps();
         $blueprint->timestamp('deleted_at')->nullable();
     });
-    $connection->table('schedules')->insert(['uuid' => 'schedule-seam-1', 'company_uuid' => 'company-seam-2', 'name' => 'Morning Shift']);
+    // A driver counts only while their user exists (DriverScope).
+    $connection->table('users')->insert([
+        ['uuid' => 'user-shift-1', 'company_uuid' => 'company-seam-2'],
+        ['uuid' => 'user-shift-2', 'company_uuid' => 'company-seam-2'],
+    ]);
+    $connection->table('drivers')->insert([
+        ['uuid' => 'driver-shift-1', 'public_id' => 'driver_shiftone', 'company_uuid' => 'company-seam-2', 'user_uuid' => 'user-shift-1'],
+        ['uuid' => 'driver-shift-2', 'public_id' => 'driver_shifttwo', 'company_uuid' => 'company-seam-2', 'user_uuid' => 'user-shift-2'],
+    ]);
+    $connection->table('schedules')->insert(['uuid' => 'schedule-seam-1', 'company_uuid' => 'company-seam-2', 'name' => 'Morning Shift', 'subject_type' => Fleetbase\FleetOps\Models\Driver::class, 'subject_uuid' => 'driver-shift-2']);
+    $connection->table('schedules')->insert(['uuid' => 'schedule-seam-2', 'company_uuid' => 'company-seam-2', 'name' => 'Team rota', 'subject_type' => Fleetbase\Models\Company::class, 'subject_uuid' => 'company-seam-2']);
 
-    $class    = Fleetbase\FleetOps\Listeners\NotifyDriverOnShiftChange::class;
-    $listener = (new ReflectionClass($class))->newInstanceWithoutConstructor();
+    $class = Fleetbase\FleetOps\Listeners\NotifyDriverOnShiftChange::class;
 
-    $scheduleItem = new Fleetbase\Models\ScheduleItem();
-    $scheduleItem->setRawAttributes(['uuid' => 'schedule-item-seam-1', 'schedule_uuid' => 'schedule-seam-1'], true);
+    // The shift's assignee comes first; without one, the driver whose schedule it is on.
+    $assigned = new Fleetbase\Models\ScheduleItem();
+    $assigned->setRawAttributes(['uuid' => 'schedule-item-seam-1', 'schedule_uuid' => 'schedule-seam-1', 'assignee_uuid' => 'driver-shift-1'], true);
+    $onSchedule = new Fleetbase\Models\ScheduleItem();
+    $onSchedule->setRawAttributes(['uuid' => 'schedule-item-seam-3', 'schedule_uuid' => 'schedule-seam-1'], true);
 
-    expect(fleetopsMoreSeamInvoke($listener, $class, 'getSchedule', [$scheduleItem])?->uuid)->toBe('schedule-seam-1');
+    expect($class::driverOf($assigned)?->uuid)->toBe('driver-shift-1')
+        ->and($class::driverOf($onSchedule)?->uuid)->toBe('driver-shift-2');
 
-    // Items whose schedule has gone away resolve to nothing
+    // A schedule that is not a driver's, or one that has gone away, has no driver to tell.
+    $notDriver = new Fleetbase\Models\ScheduleItem();
+    $notDriver->setRawAttributes(['uuid' => 'schedule-item-seam-4', 'schedule_uuid' => 'schedule-seam-2'], true);
     $orphan = new Fleetbase\Models\ScheduleItem();
     $orphan->setRawAttributes(['uuid' => 'schedule-item-seam-2', 'schedule_uuid' => 'schedule-missing'], true);
-    expect(fleetopsMoreSeamInvoke($listener, $class, 'getSchedule', [$orphan]))->toBeNull();
 
-    // Delivery goes through the driver's own notification routing, which has
-    // no channel configured here — the send is attempted regardless.
-    $driver = new Fleetbase\FleetOps\Models\Driver();
-    $driver->setRawAttributes(['uuid' => 'driver-shift-1', 'public_id' => 'driver_shiftone'], true);
-
-    $notification = new Fleetbase\FleetOps\Notifications\DriverShiftChanged($scheduleItem, true);
-    expect(fn () => fleetopsMoreSeamInvoke($listener, $class, 'notifyDriver', [$driver, $notification]))
-        ->toThrow(Exception::class);
+    expect($class::driverOf($notDriver))->toBeNull()
+        ->and($class::driverOf($orphan))->toBeNull();
 });
 
 test('fuel provider registry registers a descriptor per configured provider', function () {
@@ -389,16 +397,16 @@ test('shift change listener reads company scheduling settings', function () {
     $listener = (new ReflectionClass($class))->newInstanceWithoutConstructor();
 
     // With nothing stored the lookup falls back to the empty default
-    expect(fleetopsMoreSeamInvoke($listener, $class, 'getSchedulingSettings', ['company-seam-2']))->toBe([]);
+    expect(fleetopsMoreSeamInvoke($listener, $class, 'schedulingSettings', ['company-seam-2']))->toBe([]);
 
     // Queued listeners have no company session, so the schedule's company is used
     $connection->table('settings')->insert(['key' => 'company.company-seam-3.fleet-ops.scheduling-settings', 'value' => json_encode(['notify_drivers_on_shift_change' => true])]);
     session(['company' => null]);
-    $settings = fleetopsMoreSeamInvoke($listener, $class, 'getSchedulingSettings', ['company-seam-3']);
+    $settings = fleetopsMoreSeamInvoke($listener, $class, 'schedulingSettings', ['company-seam-3']);
     session(['company' => 'company-seam-2']);
 
     expect($settings)->toBe(['notify_drivers_on_shift_change' => true])
-        ->and(fleetopsMoreSeamInvoke($listener, $class, 'getSchedulingSettings', [null]))->toBe([]);
+        ->and(fleetopsMoreSeamInvoke($listener, $class, 'schedulingSettings', [null]))->toBe([]);
 });
 
 test('order insights capability builds its own company-scoped order query', function () {

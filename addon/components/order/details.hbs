@@ -11,6 +11,7 @@
                     isLoading=@isLoading
                 )
                 Activity=(component "order/details/activity" resource=@resource onChange=this.handleActivityChanged isLoadingActivity=@isLoadingActivity isLoading=@isLoading)
+                DeliveryAttempts=(component "order/details/delivery-attempts" resource=@resource onChange=this.handleActivityChanged isLoading=@isLoading)
                 Detail=(component "order/details/detail" resource=@resource onChange=@onDetailsChanged isLoading=@isLoading)
                 RegistryYieldAfterDetails=(component
                     "registry-yield"
@@ -85,6 +86,8 @@
         <Order::Details::CustomFields @resource={{@resource}} @onChange={{@onCustomFieldsChanged}} @isLoading={{@isLoading}} />
         <Order::Details::PurchaseRate @resource={{@resource}} @isLoading={{@isLoading}} />
         <Order::Details::Tracking @resource={{@resource}} @isLoading={{@isLoading}} />
+        {{! Failed deliveries: why, the evidence, the outcome, and dispatch's answer. Absent when there are none. }}
+        <Order::Details::DeliveryAttempts @resource={{@resource}} @onChange={{this.handleActivityChanged}} @isLoading={{@isLoading}} />
         <Order::Details::Proof @resource={{@resource}} @reloadToken={{this.effectiveProofReloadToken}} @isLoading={{@isLoading}} />
         <Order::Details::Notes @resource={{@resource}} @onChange={{@onNotesChanged}} @isLoading={{@isLoading}} />
         <Order::Details::IntegratedVendorDetails @resource={{@resource}} @isLoading={{@isLoading}} />

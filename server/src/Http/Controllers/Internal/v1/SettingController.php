@@ -68,6 +68,9 @@ class SettingController extends Controller
             'validateTrackingPageSlug'                => 'update tracking-page-settings',
             'getAdminTrackingPageSettings'            => 'admin',
             'saveAdminTrackingPageSettings'           => 'admin',
+            'getAdminNavigatorAppVersion'             => 'admin',
+            'saveAdminNavigatorAppVersion'            => 'admin',
+            'saveNavigatorAppVersion'                 => 'update navigator-settings',
         ]);
     }
 
@@ -160,7 +163,8 @@ class SettingController extends Controller
         unset($driverOnboardSettings['driverMustProvideOnboardDoucments']);
 
         // The join code is the server's: it survives a save and is never taken from the form.
-        $stored = \Fleetbase\FleetOps\Support\DriverOnboarding::settings($driverOnboardSettings['companyId']);
+        $stored = $this->settingValue('fleet-ops.driver-onboard-settings.' . $driverOnboardSettings['companyId']);
+        $stored = is_array($stored) ? $stored : [];
         unset($driverOnboardSettings['joinCode']);
         if (!empty($stored['joinCode'])) {
             $driverOnboardSettings['joinCode'] = $stored['joinCode'];
@@ -169,11 +173,13 @@ class SettingController extends Controller
         $this->configureSetting('fleet-ops.driver-onboard-settings.' . $driverOnboardSettings['companyId'], $driverOnboardSettings);
 
         // Self sign-up needs a code for new drivers to name the organization with.
+        // Read back after, since that may have just written the code.
         if (\Fleetbase\FleetOps\Support\DriverOnboarding::allowsSelfSignUp($driverOnboardSettings)) {
             \Fleetbase\FleetOps\Support\DriverOnboarding::ensureJoinCode($driverOnboardSettings['companyId']);
+            $driverOnboardSettings = \Fleetbase\FleetOps\Support\DriverOnboarding::settings($driverOnboardSettings['companyId']);
         }
 
-        return response()->json(['driverOnboardSettings' => \Fleetbase\FleetOps\Support\DriverOnboarding::settings($driverOnboardSettings['companyId'])]);
+        return response()->json(['driverOnboardSettings' => $driverOnboardSettings]);
     }
 
     /**
@@ -1506,6 +1512,54 @@ class SettingController extends Controller
         $this->configureSetting(TrackingPageConfig::ADMIN_SETTING_KEY, $config);
 
         return response()->json($config);
+    }
+
+    /**
+     * The instance's Navigator app versions (system admin): the oldest still accepted per
+     * platform, the newest, from when the update is required, where to get it, and what's new.
+     *
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function getAdminNavigatorAppVersion()
+    {
+        return response()->json(['navigatorAppVersion' => \Fleetbase\FleetOps\Support\NavigatorAppVersion::instance()]);
+    }
+
+    /**
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function saveAdminNavigatorAppVersion(Request $request)
+    {
+        $saved = \Fleetbase\FleetOps\Support\NavigatorAppVersion::saveInstance($request->input('navigatorAppVersion', []));
+
+        return response()->json(['navigatorAppVersion' => $saved]);
+    }
+
+    /**
+     * The organization's own Navigator app versions: any field filled in here replaces the
+     * instance's for its drivers. The instance's values come along to show what applies.
+     *
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function getNavigatorAppVersion()
+    {
+        return response()->json([
+            'navigatorAppVersion' => \Fleetbase\FleetOps\Support\NavigatorAppVersion::forCompany(session('company')),
+            'instance'            => \Fleetbase\FleetOps\Support\NavigatorAppVersion::instance(),
+        ]);
+    }
+
+    /**
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function saveNavigatorAppVersion(Request $request)
+    {
+        $saved = \Fleetbase\FleetOps\Support\NavigatorAppVersion::saveForCompany(session('company'), $request->input('navigatorAppVersion', []));
+
+        return response()->json([
+            'navigatorAppVersion' => $saved,
+            'instance'            => \Fleetbase\FleetOps\Support\NavigatorAppVersion::instance(),
+        ]);
     }
 
     protected function trackingPageConfig(): array

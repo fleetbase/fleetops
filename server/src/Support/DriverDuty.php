@@ -55,12 +55,39 @@ class DriverDuty
                     'driver_uuid'  => $driver->uuid,
                     'started_at'   => $driver->online_since ?? $at,
                 ]);
+                // Going online makes today's route ready (route optimisation, phase 0).
+                \Fleetbase\FleetOps\Support\Manifests\ManifestBuilder::make()->activateToday($driver);
             }
 
             return;
         }
 
         $open->update(['ended_at' => $at]);
+        // A break does not outlast the duty it was taken in.
+        DriverBreaks::closeOpen($driver, $at);
+    }
+
+    /**
+     * Start the record for a driver who is found online with none: one who went
+     * online before this was being recorded, or whose record could not be
+     * written at the time. Their time online counts from now, which is the
+     * earliest moment anything can vouch for.
+     */
+    public static function reconcile(Driver $driver): void
+    {
+        if (!$driver->uuid || !$driver->online) {
+            return;
+        }
+
+        try {
+            if (!$driver->online_since) {
+                static::stamp($driver);
+                $driver->saveQuietly();
+            }
+            static::sync($driver);
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     /** Close whatever is open, for a driver who is going away. */

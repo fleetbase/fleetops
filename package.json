@@ -46,7 +46,7 @@
         "@babel/core": "^7.23.2",
         "@fleetbase/ember-core": "^0.3.26",
         "@fleetbase/ember-ui": "^0.4.6",
-        "@fleetbase/fleetops-data": "^0.2.3",
+        "@fleetbase/fleetops-data": "^0.2.5",
         "@fleetbase/leaflet-routing-machine": "^3.2.17",
         "@fortawesome/ember-fontawesome": "^2.0.0",
         "@fortawesome/fontawesome-svg-core": "6.4.0",

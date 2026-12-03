@@ -84,6 +84,8 @@ function fleetopsQwrBoot(): SQLiteConnection
         'service_area_uuid', 'zone_uuid', 'vendor_uuid', 'driver_uuid', 'vehicle_uuid', 'device_uuid',
         'code', 'details', 'report', 'key', 'namespace', 'border', 'location', 'expired_at',
         'permission_uuid', 'subject_type', 'subject_uuid', 'rules',
+        // A payload's waypoints are read in route order.
+        'order',
     ];
 
     $schema = $connection->getSchemaBuilder();

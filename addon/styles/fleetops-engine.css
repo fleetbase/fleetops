@@ -15524,3 +15524,2390 @@ body[data-theme='light'] .oc-ov-card--end .oc-ov-tag {
     flex: 1 1 auto;
     min-height: 0;
 }
+
+/* ── Failed delivery order statuses ──
+   `attempt_failed` (a delivery attempt failed, the order goes on or waits for dispatch) and
+   `returning` (the parcel is going back to the depot); `returned` is styled in ember-ui. */
+.status-badge.attempt-failed-status-badge > span {
+    background-color: #991b1b;
+    border-color: #b91c1c;
+    color: #fee2e2;
+}
+
+.status-badge.attempt-failed-status-badge > span svg {
+    color: #fca5a5;
+}
+
+.status-badge.returning-status-badge > span {
+    background-color: #c2410c;
+    border-color: #c2410c;
+    color: #ffedd5;
+}
+
+.status-badge.returning-status-badge > span svg {
+    color: #fdba74;
+}
+
+/* Analytics › Delivery attempts (delivery-attempts-report) */
+.delivery-attempts-report {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 20px 24px;
+    color: #111827;
+}
+
+.delivery-attempts-report__head {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+}
+
+.delivery-attempts-report__title {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex-grow: 1;
+}
+
+.delivery-attempts-report__eyebrow {
+    font-size: 11px;
+    line-height: 16px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #6b7280;
+}
+
+.delivery-attempts-report__title h1 {
+    margin: 0;
+    font-size: 22px;
+    line-height: 28px;
+    font-weight: 700;
+}
+
+.delivery-attempts-report__filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 6px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+}
+
+.delivery-attempts-report__field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.delivery-attempts-report__field input,
+.delivery-attempts-report__field select {
+    width: 140px;
+}
+
+.delivery-attempts-report__field input[type='date'] {
+    width: 140px;
+}
+
+.delivery-attempts-report__field--driver {
+    width: 180px;
+}
+
+.delivery-attempts-report__count {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 30px;
+}
+
+.delivery-attempts-report__figures {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.delivery-attempts-report__figure {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px;
+    border-radius: 6px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+}
+
+.delivery-attempts-report__figure b {
+    font-size: 22px;
+    line-height: 28px;
+    font-weight: 800;
+}
+
+.delivery-attempts-report__figure span {
+    font-size: 12px;
+    color: #6b7280;
+}
+
+.delivery-attempts-report__breakdowns {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+}
+
+.delivery-attempts-report__panel {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.delivery-attempts-report__panel > h4 {
+    margin: 0;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.delivery-attempts-report__bar {
+    display: grid;
+    grid-template-columns: 130px minmax(0, 1fr) 36px;
+    gap: 10px;
+    align-items: center;
+    padding: 5px 14px;
+    font-size: 12px;
+}
+
+.delivery-attempts-report__bar i {
+    display: block;
+    height: 12px;
+    border-radius: 0 3px 3px 0;
+    background: #60a5fa;
+}
+
+.delivery-attempts-report__bar span:last-child {
+    text-align: right;
+    font-weight: 700;
+}
+
+.delivery-attempts-report__stack {
+    display: flex;
+    height: 16px;
+    margin: 12px 14px 8px;
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.delivery-attempts-report__stack > span {
+    display: block;
+    height: 16px;
+    border-right: 2px solid #fff;
+}
+
+.delivery-attempts-report__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    padding: 0 14px 12px;
+    font-size: 12px;
+    color: #374151;
+}
+
+.delivery-attempts-report__legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.delivery-attempts-report__legend i {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+}
+
+.delivery-attempts-report__decided,
+.delivery-attempts-report__muted {
+    color: #6b7280;
+}
+
+.delivery-attempts-report__decided {
+    padding: 0 14px 12px;
+    font-size: 12px;
+}
+
+.delivery-attempts-report__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.delivery-attempts-report__table th {
+    padding: 8px 12px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #6b7280;
+    background: #f9fafb;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.delivery-attempts-report__table th.text-right,
+.delivery-attempts-report__table td.text-right {
+    text-align: right;
+}
+
+.delivery-attempts-report__table td {
+    padding: 9px 12px;
+    border-bottom: 1px solid #f3f4f6;
+    vertical-align: middle;
+}
+
+.delivery-attempts-report__row {
+    cursor: pointer;
+}
+
+.delivery-attempts-report__row:hover td {
+    background: #f9fafb;
+}
+
+.delivery-attempts-report__high {
+    color: #dc2626;
+}
+
+.delivery-attempts-report__pager {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+}
+
+.delivery-attempts-report__pager > span {
+    flex-grow: 1;
+    font-size: 12px;
+    color: #6b7280;
+}
+
+.delivery-attempts-report__empty {
+    margin: 0;
+    padding: 16px 14px;
+    font-size: 13px;
+    color: #6b7280;
+}
+
+body[data-theme='dark'] .delivery-attempts-report {
+    color: #f3f4f6;
+}
+
+body[data-theme='dark'] .delivery-attempts-report__eyebrow,
+body[data-theme='dark'] .delivery-attempts-report__figure span,
+body[data-theme='dark'] .delivery-attempts-report__decided,
+body[data-theme='dark'] .delivery-attempts-report__muted,
+body[data-theme='dark'] .delivery-attempts-report__pager > span,
+body[data-theme='dark'] .delivery-attempts-report__empty,
+body[data-theme='dark'] .delivery-attempts-report__table th {
+    color: #9ca3af;
+}
+
+body[data-theme='dark'] .delivery-attempts-report__filters,
+body[data-theme='dark'] .delivery-attempts-report__figure,
+body[data-theme='dark'] .delivery-attempts-report__panel {
+    background: #1f2937;
+    border-color: #374151;
+}
+
+body[data-theme='dark'] .delivery-attempts-report__panel > h4 {
+    border-color: #374151;
+}
+
+body[data-theme='dark'] .delivery-attempts-report__table th {
+    background: #111827;
+    border-color: #374151;
+}
+
+body[data-theme='dark'] .delivery-attempts-report__table td {
+    border-color: #2b3645;
+    color: #e5e7eb;
+}
+
+body[data-theme='dark'] .delivery-attempts-report__row:hover td {
+    background: #263142;
+}
+
+body[data-theme='dark'] .delivery-attempts-report__stack > span {
+    border-color: #1f2937;
+}
+
+body[data-theme='dark'] .delivery-attempts-report__legend {
+    color: #d1d5db;
+}
+
+body[data-theme='dark'] .delivery-attempts-report__high {
+    color: #fca5a5;
+}
+
+@media (width <= 1024px) {
+    .delivery-attempts-report__figures {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .delivery-attempts-report__breakdowns {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Operations › Routes (routes-board, manifest-panel): the class is doubled to outrank .btn.btn-xs and .form-input-sm. Inputs and buttons that sit side by side share one height (2rem), gap and margins. */
+.routes-row {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+}
+
+.routes-controls.routes-controls .btn-wrapper {
+    margin: 0;
+    flex-shrink: 0;
+}
+
+.routes-controls.routes-controls .btn,
+.routes-controls.routes-controls input.form-input,
+.routes-controls.routes-controls select.form-select,
+.routes-controls.routes-controls .ember-power-select-trigger {
+    height: 2rem;
+    min-height: 2rem;
+    margin: 0;
+    box-sizing: border-box;
+}
+
+.routes-controls.routes-controls .btn {
+    padding-top: 0;
+    padding-bottom: 0;
+    align-items: center;
+}
+
+.routes-controls.routes-controls input.form-input,
+.routes-controls.routes-controls select.form-select,
+.routes-controls.routes-controls .ember-power-select-trigger {
+    padding-top: 0;
+    padding-bottom: 0;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+}
+
+.routes-controls.routes-controls .ember-power-select-trigger {
+    display: flex;
+    align-items: center;
+}
+
+.routes-controls.routes-controls .ember-power-select-trigger .ember-power-select-selected-item,
+.routes-controls.routes-controls .ember-power-select-trigger .ember-power-select-placeholder {
+    margin-left: 0;
+    line-height: 1.25rem;
+}
+
+.routes-board-stop-marker {
+    background: transparent;
+    border: 0;
+}
+
+/* Driver pay: Settings › Driver pay (plans, editor, preview) and the Pay tab on a driver. */
+.driver-pay-plans-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    min-height: 100%;
+}
+
+.driver-pay-page {
+    min-width: 0;
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.driver-pay-page__head {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+}
+
+.driver-pay-page__title {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex-grow: 1;
+    min-width: 0;
+}
+
+.driver-pay-page__title h1 {
+    margin: 0;
+    font-size: 22px;
+    line-height: 28px;
+    font-weight: 700;
+    color: #111827;
+}
+
+.driver-pay-eyebrow {
+    font-size: 11px;
+    line-height: 16px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #6b7280;
+}
+
+.driver-pay-panel {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.driver-pay-panel__head {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #111827;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.driver-pay-panel__body {
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.driver-pay-payouts {
+    flex-flow: row wrap;
+    align-items: flex-end;
+    gap: 24px;
+}
+
+.driver-pay-alert {
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    line-height: 18px;
+    border: 1px solid transparent;
+}
+
+.driver-pay-alert--info {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+    color: #1e3a8a;
+}
+
+.driver-pay-alert--warning {
+    background: #fffbeb;
+    border-color: #fde68a;
+    color: #78350f;
+}
+
+.driver-pay-alert--danger {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #7f1d1d;
+}
+
+.driver-pay-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    line-height: 18px;
+    padding: 6px 0;
+    border-top: 1px dashed #e5e7eb;
+}
+
+.driver-pay-line:first-child {
+    border-top: 0;
+}
+
+.driver-pay-line--muted {
+    color: #6b7280;
+}
+
+.driver-pay-line--total {
+    border-top: 1px solid #d1d5db;
+    padding-top: 8px;
+}
+
+.driver-pay-seg {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-self: flex-start;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.driver-pay-seg button {
+    height: 30px;
+    padding: 0 12px;
+    border: 0;
+    border-left: 1px solid #d1d5db;
+    background: #fff;
+    color: #374151;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.driver-pay-seg button:first-child {
+    border-left: 0;
+}
+
+.driver-pay-seg button[aria-pressed='true'] {
+    background: #1e3a8a;
+    color: #fff;
+}
+
+.driver-pay-input {
+    display: flex;
+    align-items: stretch;
+    border-radius: 0.375rem;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+}
+
+.driver-pay-input__field {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+    text-align: right;
+}
+
+.driver-pay-input__field--before {
+    border-top-right-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+}
+
+.driver-pay-input__field--after {
+    border-top-left-radius: 0 !important;
+    border-bottom-left-radius: 0 !important;
+}
+
+/* The same box as MoneyInput's currency prefix (ember-ui money-input.hbs). */
+.driver-pay-input__addon {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    padding: 0 0.75rem;
+    border: 1px solid #d1d5db;
+    background: #f9fafb;
+    color: #6b7280;
+    font-size: 0.875rem;
+    white-space: nowrap;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+}
+
+.driver-pay-input__addon--prefix {
+    border-right: 0;
+    border-radius: 0.375rem 0 0 0.375rem;
+}
+
+.driver-pay-input__addon--suffix {
+    border-left: 0;
+    border-radius: 0 0.375rem 0.375rem 0;
+}
+
+body[data-theme='dark'] .driver-pay-input__addon {
+    border-color: #111827;
+    background: #1f2937;
+    color: #e5e7eb;
+}
+
+/* A row of labelled fields that wraps onto new lines instead of running past the panel. */
+.driver-pay-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    gap: 12px 20px;
+    align-items: end;
+    max-width: 100%;
+}
+
+.driver-pay-fields > * {
+    min-width: 0;
+}
+
+.driver-pay-fields .driver-pay-input,
+.driver-pay-fields .ui-money-input {
+    width: 100%;
+}
+
+.driver-pay-fields .input-group {
+    margin-bottom: 0;
+}
+
+.driver-pay-fields__wide {
+    grid-column: span 2;
+}
+
+@media (width <= 640px) {
+    .driver-pay-fields__wide {
+        grid-column: auto;
+    }
+}
+
+.driver-pay-bonus-form {
+    border-top: 1px solid #e5e7eb;
+}
+
+body[data-theme='dark'] .driver-pay-bonus-form {
+    border-color: #374151;
+}
+
+.driver-pay-editor-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 16px;
+    align-items: start;
+}
+
+.driver-pay-editor-grid--single {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.driver-pay-sticky {
+    position: sticky;
+    top: 16px;
+}
+
+.driver-pay-day {
+    height: 28px;
+    min-width: 40px;
+    padding: 0 8px;
+    border-radius: 14px;
+    border: 1px solid #d1d5db;
+    background: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    color: #374151;
+}
+
+.driver-pay-day--on {
+    background: #1e3a8a;
+    border-color: #1e3a8a;
+    color: #fff;
+}
+
+.driver-pay-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.driver-pay-table th {
+    text-align: left;
+    padding: 8px 12px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #6b7280;
+    background: #f9fafb;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.driver-pay-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid #f3f4f6;
+    color: #111827;
+    vertical-align: middle;
+}
+
+.driver-pay-table__row {
+    cursor: pointer;
+}
+
+.driver-pay-table__row:hover td {
+    background: #f9fafb;
+}
+
+.driver-pay-table__row.is-selected td {
+    background: #eff6ff;
+}
+
+.driver-pay-drawer {
+    height: 100%;
+    overflow-y: auto;
+    background: #fff;
+    border-left: 1px solid #e5e7eb;
+    display: flex;
+    flex-direction: column;
+}
+
+.driver-pay-drawer__head {
+    margin: 0;
+    padding: 14px 16px;
+    border-bottom: 1px solid #e5e7eb;
+    font-size: 15px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #111827;
+}
+
+.driver-pay-drawer__sec {
+    padding: 12px 16px;
+    border-bottom: 1px solid #e5e7eb;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 13px;
+    color: #111827;
+}
+
+.driver-pay-drawer__actions {
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.driver-pay-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 13px;
+    background: #f3f4f6;
+    border: 1px solid #e5e7eb;
+    font-size: 12px;
+    font-weight: 600;
+    color: #111827;
+}
+
+.driver-pay-details__grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: flex-start;
+}
+
+.driver-pay-details__side {
+    flex: 1 1 300px;
+    max-width: 380px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.driver-pay-details__main {
+    flex: 999 1 420px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.driver-pay-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px;
+}
+
+.driver-pay-kpi {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    font-size: 12px;
+    color: #6b7280;
+}
+
+.driver-pay-kpi b {
+    font-size: 18px;
+    line-height: 24px;
+    color: #111827;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (width <= 1100px) {
+    .driver-pay-editor-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .driver-pay-sticky {
+        position: static;
+    }
+
+    .driver-pay-details__side {
+        max-width: none;
+    }
+}
+
+body[data-theme='dark'] .driver-pay-page__title h1,
+body[data-theme='dark'] .driver-pay-panel__head,
+body[data-theme='dark'] .driver-pay-drawer__head,
+body[data-theme='dark'] .driver-pay-drawer__sec,
+body[data-theme='dark'] .driver-pay-table td,
+body[data-theme='dark'] .driver-pay-chip,
+body[data-theme='dark'] .driver-pay-kpi b {
+    color: #f3f4f6;
+}
+
+body[data-theme='dark'] .driver-pay-eyebrow,
+body[data-theme='dark'] .driver-pay-line--muted,
+body[data-theme='dark'] .driver-pay-table th,
+body[data-theme='dark'] .driver-pay-kpi {
+    color: #9ca3af;
+}
+
+body[data-theme='dark'] .driver-pay-panel,
+body[data-theme='dark'] .driver-pay-drawer,
+body[data-theme='dark'] .driver-pay-kpi {
+    background: #1f2937;
+    border-color: #374151;
+}
+
+body[data-theme='dark'] .driver-pay-panel__head,
+body[data-theme='dark'] .driver-pay-drawer__head,
+body[data-theme='dark'] .driver-pay-drawer__sec,
+body[data-theme='dark'] .driver-pay-table th {
+    border-color: #374151;
+}
+
+body[data-theme='dark'] .driver-pay-table th {
+    background: #111827;
+}
+
+body[data-theme='dark'] .driver-pay-table td {
+    border-color: #2b3645;
+}
+
+body[data-theme='dark'] .driver-pay-table__row:hover td {
+    background: #111827;
+}
+
+body[data-theme='dark'] .driver-pay-table__row.is-selected td {
+    background: #172554;
+}
+
+body[data-theme='dark'] .driver-pay-line {
+    border-color: #374151;
+}
+
+body[data-theme='dark'] .driver-pay-line--total {
+    border-color: #4b5563;
+}
+
+body[data-theme='dark'] .driver-pay-chip {
+    background: #111827;
+    border-color: #374151;
+}
+
+body[data-theme='dark'] .driver-pay-seg,
+body[data-theme='dark'] .driver-pay-seg button,
+body[data-theme='dark'] .driver-pay-day {
+    border-color: #4b5563;
+}
+
+body[data-theme='dark'] .driver-pay-seg button,
+body[data-theme='dark'] .driver-pay-day {
+    background: #111827;
+    color: #d1d5db;
+}
+
+body[data-theme='dark'] .driver-pay-seg button[aria-pressed='true'],
+body[data-theme='dark'] .driver-pay-day--on {
+    background: #1e3a8a;
+    border-color: #1e3a8a;
+    color: #fff;
+}
+
+body[data-theme='dark'] .driver-pay-alert--info {
+    background: #172554;
+    border-color: #1e3a8a;
+    color: #bfdbfe;
+}
+
+body[data-theme='dark'] .driver-pay-alert--warning {
+    background: #2a2208;
+    border-color: #78350f;
+    color: #fcd34d;
+}
+
+body[data-theme='dark'] .driver-pay-alert--danger {
+    background: #2a1114;
+    border-color: #7f1d1d;
+    color: #fecaca;
+}
+
+/* Vehicle papers: Settings › Vehicle papers, a vehicle's Papers tab, Maintenance › Papers. */
+.vehicle-papers-layout {
+    min-height: 100%;
+}
+
+.vehicle-papers-page {
+    min-width: 0;
+    max-width: 1180px;
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.vehicle-papers-page__head {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+}
+
+.vehicle-papers-page__title {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex-grow: 1;
+    min-width: 0;
+}
+
+.vehicle-papers-page__title h1 {
+    margin: 0;
+    font-size: 22px;
+    line-height: 28px;
+    font-weight: 700;
+    color: #111827;
+}
+
+.vehicle-papers-eyebrow,
+.vehicle-papers-label {
+    font-size: 11px;
+    line-height: 16px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #6b7280;
+}
+
+.vehicle-papers-label {
+    font-size: 12px;
+    letter-spacing: 0;
+    text-transform: none;
+    font-weight: 600;
+    color: #374151;
+}
+
+.vehicle-papers-muted {
+    color: #6b7280;
+}
+
+.vehicle-papers-mono {
+    font-family: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    white-space: nowrap;
+}
+
+.vehicle-papers-link {
+    color: #2563eb;
+    text-decoration: underline;
+}
+
+.vehicle-papers-panel {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    overflow: hidden;
+    font-size: 13px;
+    color: #111827;
+}
+
+.vehicle-papers-panel__head {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #111827;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.vehicle-papers-line {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-bottom: 1px solid #f3f4f6;
+}
+
+.vehicle-papers-line:last-child {
+    border-bottom: 0;
+}
+
+.vehicle-papers-line--wrap {
+    flex-wrap: wrap;
+}
+
+.vehicle-papers-line--end {
+    justify-content: flex-end;
+}
+
+.vehicle-papers-line--column {
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.vehicle-papers-empty {
+    margin: 0;
+    padding: 16px 14px;
+    color: #6b7280;
+}
+
+.vehicle-papers-tag,
+.vehicle-papers-needed {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 8px;
+    border-radius: 4px;
+    background: #e5e7eb;
+    color: #374151;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.vehicle-papers-needed {
+    height: 18px;
+    padding: 0 5px;
+    background: transparent;
+    border: 1px solid #9ca3af;
+    color: #4b5563;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.vehicle-papers-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    line-height: 18px;
+    border: 1px solid transparent;
+}
+
+.vehicle-papers-alert__icon {
+    margin-top: 2px;
+    flex-shrink: 0;
+}
+
+.vehicle-papers-alert--info {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+    color: #1e3a8a;
+}
+
+.vehicle-papers-alert--warning {
+    background: #fffbeb;
+    border-color: #fde68a;
+    color: #78350f;
+}
+
+.vehicle-papers-alert--danger {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #7f1d1d;
+}
+
+/* Status: colour, glyph and word together. */
+.vehicle-papers-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 20px;
+    padding: 0 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    border: 1px solid transparent;
+}
+
+.vehicle-papers-status--valid {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.vehicle-papers-status--expiring {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.vehicle-papers-status--expired {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.vehicle-papers-status--no_expiry,
+.vehicle-papers-status--replaced {
+    background: #e5e7eb;
+    color: #374151;
+}
+
+.vehicle-papers-status--missing {
+    background: transparent;
+    border: 1px dashed #ef4444;
+    color: #b91c1c;
+}
+
+.vehicle-papers-status--not_needed {
+    padding: 0;
+    background: transparent;
+    color: #6b7280;
+    font-weight: 500;
+}
+
+/* Tables: the kinds, and the fleet against its kinds. */
+.vehicle-papers-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.vehicle-papers-table th {
+    text-align: left;
+    padding: 8px 12px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #6b7280;
+    background: #f9fafb;
+    border-bottom: 1px solid #e5e7eb;
+    white-space: nowrap;
+}
+
+.vehicle-papers-table td {
+    padding: 9px 12px;
+    border-bottom: 1px solid #f3f4f6;
+    color: #111827;
+    vertical-align: middle;
+}
+
+.vehicle-papers-table tbody tr.is-selected td,
+.vehicle-papers-table td.is-selected {
+    background: #eff6ff;
+}
+
+.vehicle-papers-table td.is-selected {
+    box-shadow: inset 0 0 0 2px #3b82f6;
+}
+
+.vehicle-papers-matrix.is-loading {
+    opacity: 0.6;
+}
+
+.vehicle-papers-matrix tbody th.vehicle-papers-matrix__vehicle {
+    padding: 9px 12px;
+    background: transparent;
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 13px;
+    font-weight: 400;
+    color: #111827;
+    border-bottom: 1px solid #f3f4f6;
+}
+
+.vehicle-papers-cell {
+    display: inline-flex;
+    padding: 2px;
+    margin: -2px;
+    border-radius: 6px;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+}
+
+.vehicle-papers-cell:hover,
+.vehicle-papers-cell:focus-visible {
+    box-shadow: 0 0 0 2px #93c5fd;
+    outline: none;
+}
+
+.vehicle-papers-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+}
+
+.vehicle-papers-kpi {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px;
+    text-align: left;
+    border-radius: 6px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    font-size: 12px;
+    color: #6b7280;
+}
+
+.vehicle-papers-kpi.is-on {
+    border-color: #3b82f6;
+    background: #eff6ff;
+}
+
+.vehicle-papers-kpi__value {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 22px;
+    line-height: 28px;
+    font-weight: 800;
+    color: #111827;
+}
+
+.vehicle-papers-kpi__value--expired svg {
+    color: #dc2626;
+}
+
+.vehicle-papers-kpi__value--missing svg {
+    color: #ef4444;
+}
+
+.vehicle-papers-kpi__value--expiring svg {
+    color: #d97706;
+}
+
+.vehicle-papers-kpi__value--valid svg {
+    color: #059669;
+}
+
+.vehicle-papers-filters {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.vehicle-papers-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 15px;
+    border: 1px solid #d1d5db;
+    background: #fff;
+    color: #374151;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.vehicle-papers-filter.is-on {
+    background: #111827;
+    border-color: #111827;
+    color: #fff;
+}
+
+.vehicle-papers-search {
+    width: 240px;
+    max-width: 100%;
+}
+
+.vehicle-papers-pager {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-top: 1px solid #e5e7eb;
+}
+
+/* First run. */
+.vehicle-papers-first-run {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 760px;
+}
+
+.vehicle-papers-first-run__intro h2 {
+    margin: 0 0 4px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #111827;
+}
+
+.vehicle-papers-starter-name {
+    width: 240px;
+    flex-shrink: 0;
+}
+
+/* Telling dispatch. */
+.vehicle-papers-notify {
+    max-width: 760px;
+}
+
+.vehicle-papers-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #111827;
+}
+
+.vehicle-papers-check--top {
+    align-items: flex-start;
+}
+
+.vehicle-papers-check--top > input {
+    margin-top: 2px;
+}
+
+.vehicle-papers-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 12px;
+    background: #f3f4f6;
+    border: 1px solid #e5e7eb;
+    font-size: 12px;
+    font-weight: 600;
+    color: #111827;
+    white-space: nowrap;
+}
+
+.vehicle-papers-chip--on {
+    background: #dbeafe;
+    border-color: #bfdbfe;
+    color: #1e3a8a;
+}
+
+.vehicle-papers-chip__remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 8px;
+    background: transparent;
+    border: 0;
+    color: inherit;
+    cursor: pointer;
+}
+
+.vehicle-papers-recipient-pick {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+    max-width: 520px;
+}
+
+/* Drawers: a kind of paper, renewing in place. */
+.vehicle-papers-drawer {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    background: #fff;
+    color: #111827;
+    font-size: 13px;
+}
+
+.vehicle-papers-drawer__head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px;
+    border-bottom: 1px solid #e5e7eb;
+    font-size: 15px;
+}
+
+.vehicle-papers-drawer__head .vehicle-papers-muted {
+    font-size: 12px;
+}
+
+.vehicle-papers-drawer__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.vehicle-papers-drawer__foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    border-top: 1px solid #e5e7eb;
+}
+
+.vehicle-papers-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.vehicle-papers-field > label,
+.vehicle-papers-field > legend {
+    font-size: 12px;
+    font-weight: 600;
+    color: #374151;
+    padding: 0;
+    margin-bottom: 5px;
+}
+
+.vehicle-papers-field > label {
+    margin-bottom: 0;
+}
+
+.vehicle-papers-help {
+    font-size: 12px;
+    color: #6b7280;
+}
+
+.vehicle-papers-help--danger {
+    color: #b91c1c;
+}
+
+.vehicle-papers-type-pick {
+    width: auto;
+    height: 26px;
+    padding-top: 0;
+    padding-bottom: 0;
+    font-size: 12px;
+}
+
+.vehicle-papers-danger-link {
+    color: #dc2626 !important;
+}
+
+/* Adding a paper: the file beside what it says. */
+.vehicle-papers-modal__head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    font-size: 15px;
+}
+
+.vehicle-papers-modal__head .vehicle-papers-muted {
+    font-size: 12px;
+}
+
+.flb--modal.flb--default-modal.vehicle-papers-modal > .flb--modal-dialog > .flb--modal-content > .flb--modal-body > .vehicle-papers-modal__body {
+    padding: 16px 20px 20px;
+}
+
+.vehicle-papers-modal__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+}
+
+.vehicle-papers-modal__foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    font-size: 13px;
+}
+
+.vehicle-papers-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 16px;
+    font-size: 13px;
+    color: #111827;
+}
+
+.vehicle-papers-fields--compact {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.vehicle-papers-fields__wide {
+    grid-column: 1 / -1;
+}
+
+.vehicle-papers-file {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.vehicle-papers-file__preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 280px;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    background: #f9fafb;
+    overflow: hidden;
+}
+
+.vehicle-papers-file__preview img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+.vehicle-papers-file__preview iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: #fff;
+}
+
+.vehicle-papers-file__glyph {
+    color: #9ca3af;
+}
+
+.vehicle-papers-file__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+}
+
+.vehicle-papers-file__name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+.vehicle-papers-drop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 160px;
+    padding: 20px;
+    text-align: center;
+    border: 2px dashed #d1d5db;
+    border-radius: 8px;
+    color: #6b7280;
+    font-size: 12px;
+}
+
+.vehicle-papers-drop b {
+    font-size: 13px;
+    color: #111827;
+}
+
+/* The vehicle's Papers tab. */
+.vehicle-papers-tab {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    font-size: 13px;
+    color: #111827;
+}
+
+.vehicle-papers-tab__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.vehicle-papers-slot {
+    border-bottom: 1px solid #f3f4f6;
+}
+
+.vehicle-papers-slot:last-child {
+    border-bottom: 0;
+}
+
+.vehicle-papers-slot--missing {
+    background: #fef2f2;
+}
+
+.vehicle-papers-slot__main {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+}
+
+.vehicle-papers-slot__text {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.vehicle-papers-slot__name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.vehicle-papers-slot__line {
+    color: #4b5563;
+}
+
+.vehicle-papers-slot__status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.vehicle-papers-slot__actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.vehicle-papers-slot__next {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 14px 12px 60px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: #eff6ff;
+    color: #1e3a8a;
+    font-size: 12px;
+}
+
+/* A small sheet of paper; dashed and empty when the paper is missing. */
+.vehicle-papers-glyph {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex-shrink: 0;
+    width: 34px;
+    height: 42px;
+    padding: 9px 6px;
+    border-radius: 3px;
+    background: #f9fafb;
+    border: 1px solid #d1d5db;
+}
+
+.vehicle-papers-glyph i {
+    display: block;
+    height: 2px;
+    border-radius: 1px;
+    background: #9ca3af;
+}
+
+.vehicle-papers-glyph i:first-child {
+    width: 60%;
+    background: #10b981;
+}
+
+.vehicle-papers-glyph--expiring i:first-child {
+    background: #f59e0b;
+}
+
+.vehicle-papers-glyph--expired i:first-child {
+    background: #ef4444;
+}
+
+.vehicle-papers-glyph--no_expiry i:first-child {
+    background: #3b82f6;
+}
+
+.vehicle-papers-glyph--none {
+    background: transparent;
+    border: 1px dashed #9ca3af;
+}
+
+.vehicle-papers-history {
+    margin: 0 14px 12px 60px;
+    padding-top: 8px;
+    border-top: 1px dashed #e5e7eb;
+}
+
+.vehicle-papers-panel > .vehicle-papers-history {
+    margin: 0;
+    padding: 10px 14px;
+    border-top: 0;
+}
+
+.vehicle-papers-history__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: #4b5563;
+    cursor: pointer;
+}
+
+.vehicle-papers-history__list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.vehicle-papers-history__item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 12px;
+}
+
+@media (width <= 900px) {
+    .vehicle-papers-modal__grid,
+    .vehicle-papers-fields {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .vehicle-papers-slot__main {
+        flex-wrap: wrap;
+    }
+}
+
+/* Dark theme. */
+body[data-theme='dark'] .vehicle-papers-page__title h1,
+body[data-theme='dark'] .vehicle-papers-first-run__intro h2,
+body[data-theme='dark'] .vehicle-papers-panel,
+body[data-theme='dark'] .vehicle-papers-panel__head,
+body[data-theme='dark'] .vehicle-papers-table td,
+body[data-theme='dark'] .vehicle-papers-matrix tbody th.vehicle-papers-matrix__vehicle,
+body[data-theme='dark'] .vehicle-papers-kpi__value,
+body[data-theme='dark'] .vehicle-papers-check,
+body[data-theme='dark'] .vehicle-papers-drawer,
+body[data-theme='dark'] .vehicle-papers-fields,
+body[data-theme='dark'] .vehicle-papers-drop b,
+body[data-theme='dark'] .vehicle-papers-tab,
+body[data-theme='dark'] .vehicle-papers-chip {
+    color: #f3f4f6;
+}
+
+body[data-theme='dark'] .vehicle-papers-eyebrow,
+body[data-theme='dark'] .vehicle-papers-muted,
+body[data-theme='dark'] .vehicle-papers-help,
+body[data-theme='dark'] .vehicle-papers-empty,
+body[data-theme='dark'] .vehicle-papers-table th,
+body[data-theme='dark'] .vehicle-papers-kpi,
+body[data-theme='dark'] .vehicle-papers-drop,
+body[data-theme='dark'] .vehicle-papers-slot__line,
+body[data-theme='dark'] .vehicle-papers-history__toggle,
+body[data-theme='dark'] .vehicle-papers-status--not_needed {
+    color: #9ca3af;
+}
+
+body[data-theme='dark'] .vehicle-papers-label,
+body[data-theme='dark'] .vehicle-papers-field > label,
+body[data-theme='dark'] .vehicle-papers-field > legend {
+    color: #e5e7eb;
+}
+
+body[data-theme='dark'] .vehicle-papers-link {
+    color: #93c5fd;
+}
+
+body[data-theme='dark'] .vehicle-papers-panel,
+body[data-theme='dark'] .vehicle-papers-kpi {
+    background: #1f2937;
+    border-color: #374151;
+}
+
+body[data-theme='dark'] .vehicle-papers-drawer {
+    background: #111827;
+}
+
+body[data-theme='dark'] .vehicle-papers-panel__head,
+body[data-theme='dark'] .vehicle-papers-table th,
+body[data-theme='dark'] .vehicle-papers-drawer__head,
+body[data-theme='dark'] .vehicle-papers-drawer__foot,
+body[data-theme='dark'] .vehicle-papers-pager {
+    border-color: #374151;
+}
+
+body[data-theme='dark'] .vehicle-papers-line,
+body[data-theme='dark'] .vehicle-papers-table td,
+body[data-theme='dark'] .vehicle-papers-matrix tbody th.vehicle-papers-matrix__vehicle,
+body[data-theme='dark'] .vehicle-papers-slot,
+body[data-theme='dark'] .vehicle-papers-history {
+    border-color: #2b3645;
+}
+
+body[data-theme='dark'] .vehicle-papers-table th {
+    background: #111827;
+}
+
+body[data-theme='dark'] .vehicle-papers-table tbody tr.is-selected td,
+body[data-theme='dark'] .vehicle-papers-table td.is-selected,
+body[data-theme='dark'] .vehicle-papers-kpi.is-on {
+    background: #172033;
+}
+
+body[data-theme='dark'] .vehicle-papers-kpi.is-on {
+    border-color: #3b82f6;
+}
+
+body[data-theme='dark'] .vehicle-papers-tag {
+    background: #374151;
+    color: #e5e7eb;
+}
+
+body[data-theme='dark'] .vehicle-papers-needed {
+    border-color: #6b7280;
+    color: #d1d5db;
+}
+
+body[data-theme='dark'] .vehicle-papers-status--valid {
+    background: #064e3b;
+    color: #a7f3d0;
+}
+
+body[data-theme='dark'] .vehicle-papers-status--expiring {
+    background: #713f12;
+    color: #fde68a;
+}
+
+body[data-theme='dark'] .vehicle-papers-status--expired {
+    background: #7f1d1d;
+    color: #fecaca;
+}
+
+body[data-theme='dark'] .vehicle-papers-status--no_expiry,
+body[data-theme='dark'] .vehicle-papers-status--replaced {
+    background: #374151;
+    color: #e5e7eb;
+}
+
+body[data-theme='dark'] .vehicle-papers-status--missing {
+    border-color: #f87171;
+    color: #fecaca;
+}
+
+body[data-theme='dark'] .vehicle-papers-filter {
+    background: #111827;
+    border-color: #4b5563;
+    color: #d1d5db;
+}
+
+body[data-theme='dark'] .vehicle-papers-filter.is-on {
+    background: #f9fafb;
+    border-color: #f9fafb;
+    color: #111827;
+}
+
+body[data-theme='dark'] .vehicle-papers-chip {
+    background: #111827;
+    border-color: #374151;
+}
+
+body[data-theme='dark'] .vehicle-papers-chip--on {
+    background: #1e3a8a;
+    border-color: #1e3a8a;
+    color: #bfdbfe;
+}
+
+body[data-theme='dark'] .vehicle-papers-alert--info,
+body[data-theme='dark'] .vehicle-papers-slot__next {
+    background: #172554;
+    border-color: #1e3a8a;
+    color: #bfdbfe;
+}
+
+body[data-theme='dark'] .vehicle-papers-alert--warning {
+    background: #2a2208;
+    border-color: #78350f;
+    color: #fcd34d;
+}
+
+body[data-theme='dark'] .vehicle-papers-alert--danger {
+    background: #2a1114;
+    border-color: #7f1d1d;
+    color: #fecaca;
+}
+
+body[data-theme='dark'] .vehicle-papers-slot--missing {
+    background: #1f1416;
+}
+
+body[data-theme='dark'] .vehicle-papers-glyph {
+    background: #f3f4f6;
+    border-color: #f3f4f6;
+}
+
+body[data-theme='dark'] .vehicle-papers-glyph--none {
+    background: transparent;
+    border-color: #6b7280;
+}
+
+body[data-theme='dark'] .vehicle-papers-file__preview {
+    background: #0b1120;
+    border-color: #374151;
+}
+
+body[data-theme='dark'] .vehicle-papers-drop {
+    border-color: #4b5563;
+}
+
+body[data-theme='dark'] .vehicle-papers-help--danger {
+    color: #fca5a5;
+}
+
+body[data-theme='dark'] .vehicle-papers-danger-link {
+    color: #fca5a5 !important;
+}
+
+/* Driver panel: Documents and Devices, one line per thing with one action.
+   Badges, buttons, statuses and versions never wrap or shrink; only the name
+   and the grey line under it shorten, with an ellipsis. */
+.driver-panel-section .next-content-panel-header-left,
+.driver-panel-section .next-content-panel-title-container {
+    min-width: 0;
+}
+
+.driver-panel-summary {
+    min-width: 0;
+    margin-left: 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+    color: #6b7280;
+}
+
+.driver-panel-list {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #111827;
+}
+
+.driver-panel-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 10px 14px;
+    border-top: 1px solid #f3f4f6;
+}
+
+.driver-panel-row:first-child {
+    border-top: 0;
+}
+
+.driver-panel-row__text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.driver-panel-row__name,
+.driver-panel-row__line {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.driver-panel-row__name {
+    font-size: 13px;
+    font-weight: 700;
+    color: #111827;
+}
+
+.driver-panel-row__line {
+    font-size: 12px;
+    color: #6b7280;
+}
+
+.driver-panel-row__actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.driver-panel-row__actions > *,
+.driver-panel-row__actions .btn,
+.driver-panel-row__actions .btn-wrapper {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+/* A paper: lines on a page; dashed and empty when it was never sent. */
+.driver-panel-paper {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    flex-shrink: 0;
+    width: 26px;
+    height: 32px;
+    padding: 6px 4px;
+    border-radius: 3px;
+    background: #f9fafb;
+    border: 1px solid #d1d5db;
+}
+
+.driver-panel-paper i {
+    display: block;
+    height: 2px;
+    border-radius: 1px;
+    background: #9ca3af;
+}
+
+.driver-panel-paper i:first-child {
+    width: 70%;
+    background: #2563eb;
+}
+
+.driver-panel-paper i:last-child {
+    width: 80%;
+}
+
+.driver-panel-paper--none {
+    background: transparent;
+    border: 1.5px dashed #9ca3af;
+}
+
+.driver-panel-phone {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    background: #f3f4f6;
+    border: 1px solid #e5e7eb;
+    color: #4b5563;
+}
+
+.driver-panel-badge,
+.driver-panel-badge .status-badge-inner-wrap {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.driver-panel-badge--missing .status-badge-inner-wrap {
+    background: transparent !important;
+    border: 1px dashed #ef4444;
+    color: #b91c1c !important;
+}
+
+.driver-panel-mono,
+.driver-panel-version {
+    font-family: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    white-space: nowrap;
+}
+
+.driver-panel-version {
+    flex-shrink: 0;
+    font-size: 11px;
+    color: #6b7280;
+}
+
+.driver-panel-dev {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+    height: 18px;
+    padding: 0 6px;
+    border-radius: 4px;
+    background: #fef3c7;
+    color: #92400e;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+}
+
+.driver-panel-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: #111827;
+    white-space: nowrap;
+}
+
+.driver-panel-dot {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 4px;
+    background: #9ca3af;
+}
+
+.driver-panel-dot--signed-in {
+    background: #10b981;
+}
+
+.driver-panel-dot--invalid {
+    background: #ef4444;
+}
+
+.driver-panel-spacer {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.driver-panel-empty,
+.driver-panel-muted {
+    color: #6b7280;
+}
+
+.driver-panel-empty {
+    font-size: 12px;
+}
+
+/* The review and notify windows. */
+.driver-panel-modal__head,
+.driver-panel-modal__foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+}
+
+.driver-panel-modal__title {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 15px;
+}
+
+.driver-panel-modal__title > b,
+.driver-panel-modal__title > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.driver-panel-modal__title > span {
+    font-size: 12px;
+}
+
+.flb--modal.flb--default-modal.driver-panel-modal > .flb--modal-dialog > .flb--modal-content > .flb--modal-body > .driver-panel-modal__body {
+    padding: 16px 20px 20px;
+}
+
+.driver-panel-review {
+    display: grid;
+    grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+    font-size: 13px;
+    color: #111827;
+}
+
+.driver-panel-preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 360px;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    background: #f9fafb;
+    overflow: hidden;
+}
+
+.driver-panel-preview img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+.driver-panel-preview iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: #fff;
+}
+
+.driver-panel-preview__card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+    padding: 16px;
+    text-align: center;
+}
+
+.driver-panel-preview__card .driver-panel-mono {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+.driver-panel-facts {
+    display: grid;
+    grid-template-columns: 90px minmax(0, 1fr);
+    gap: 10px 8px;
+    margin: 0;
+    align-items: center;
+}
+
+.driver-panel-facts dt {
+    color: #6b7280;
+    font-weight: 400;
+}
+
+.driver-panel-facts dd {
+    margin: 0;
+    min-width: 0;
+}
+
+.driver-panel-facts dd .driver-panel-badge {
+    display: inline-flex;
+}
+
+.driver-panel-facts__file {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.driver-panel-reason,
+.driver-panel-field,
+.driver-panel-notify {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+}
+
+.driver-panel-notify {
+    gap: 12px;
+}
+
+.driver-panel-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #374151;
+}
+
+@media (width <= 700px) {
+    .driver-panel-review {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .driver-panel-preview {
+        height: 260px;
+    }
+}
+
+body[data-theme='dark'] .driver-panel-summary,
+body[data-theme='dark'] .driver-panel-row__line,
+body[data-theme='dark'] .driver-panel-version,
+body[data-theme='dark'] .driver-panel-empty,
+body[data-theme='dark'] .driver-panel-muted,
+body[data-theme='dark'] .driver-panel-facts dt {
+    color: #9ca3af;
+}
+
+body[data-theme='dark'] .driver-panel-list {
+    background: #1f2937;
+    border-color: #374151;
+    color: #f3f4f6;
+}
+
+body[data-theme='dark'] .driver-panel-row {
+    border-top-color: #2b3645;
+}
+
+body[data-theme='dark'] .driver-panel-row__name,
+body[data-theme='dark'] .driver-panel-state,
+body[data-theme='dark'] .driver-panel-review {
+    color: #f3f4f6;
+}
+
+body[data-theme='dark'] .driver-panel-label {
+    color: #d1d5db;
+}
+
+body[data-theme='dark'] .driver-panel-paper {
+    background: #e5e7eb;
+    border-color: #e5e7eb;
+}
+
+body[data-theme='dark'] .driver-panel-paper--none {
+    background: transparent;
+    border-color: #6b7280;
+}
+
+body[data-theme='dark'] .driver-panel-phone {
+    background: #111827;
+    border-color: #374151;
+    color: #d1d5db;
+}
+
+body[data-theme='dark'] .driver-panel-badge--missing .status-badge-inner-wrap {
+    border-color: #f87171;
+    color: #fca5a5 !important;
+}
+
+body[data-theme='dark'] .driver-panel-dev {
+    background: #78350f;
+    color: #fde68a;
+}
+
+body[data-theme='dark'] .driver-panel-dot {
+    background: #6b7280;
+}
+
+body[data-theme='dark'] .driver-panel-dot--signed-in {
+    background: #34d399;
+}
+
+body[data-theme='dark'] .driver-panel-dot--invalid {
+    background: #f87171;
+}
+
+body[data-theme='dark'] .driver-panel-preview {
+    background: #0b1120;
+    border-color: #374151;
+}

@@ -1,0 +1,234 @@
+{{! Block params here must never share a name with an HTML element (no `option`, `select`, `table`). }}
+<div class="driver-pay-details p-4" data-test-driver-pay-details ...attributes>
+    {{#if this.loadFailed}}
+        <div class="driver-pay-alert driver-pay-alert--danger flex items-center gap-3">
+            <span class="flex-1">{{t "driver-pay.driver-load-failed"}}</span>
+            <Button @type="primary" @size="xs" @text={{t "driver-pay.try-again"}} @onClick={{perform this.load}} @isLoading={{this.load.isRunning}} />
+        </div>
+    {{else if (not this.data)}}
+        <div class="flex items-center justify-center py-10"><Spinner /></div>
+    {{else}}
+        <div class="driver-pay-details__grid">
+            <div class="driver-pay-details__side">
+                <section class="driver-pay-panel" aria-label={{this.title}}>
+                    <h4 class="driver-pay-panel__head">
+                        <span>{{this.title}}</span>
+                        {{#if this.update.isRunning}}<Spinner class="ml-2" />{{/if}}
+                    </h4>
+                    <div class="driver-pay-panel__body text-sm">
+                        <label class="flex flex-col gap-1.5 text-gray-800 dark:text-gray-100">
+                            <span>{{t "driver-pay.pay-plan"}}</span>
+                            <select class="form-select w-full" disabled={{this.update.isRunning}} {{on "change" this.choosePlan}}>
+                                {{#each this.planOptions as |planItem|}}
+                                    <option value={{planItem.value}} selected={{planItem.selected}}>{{planItem.label}}</option>
+                                {{/each}}
+                            </select>
+                        </label>
+                        <span class="text-xs text-gray-500 dark:text-gray-400">{{this.planSummary}}</span>
+
+                        {{#unless this.isSalaried}}
+                            <div class="border-t border-gray-200 dark:border-gray-700 pt-2.5 flex flex-col gap-2">
+                                <span class="driver-pay-eyebrow">{{this.justForTitle}}</span>
+                                {{#each this.overrideRows as |overrideRow|}}
+                                    <div class="driver-pay-line">
+                                        <span>{{overrideRow.label}}</span>
+                                        <span class="flex items-center gap-2">
+                                            <span><b>{{overrideRow.value}}</b> <span class="text-gray-500 dark:text-gray-400">{{t "driver-pay.instead-of" value=overrideRow.instead}}</span></span>
+                                            <Button @type="link" @size="xs" @text={{t "driver-pay.remove"}} @onClick={{fn this.removeOverride overrideRow.path}} @permission="fleet-ops update driver" />
+                                        </span>
+                                    </div>
+                                {{else}}
+                                    <span class="text-xs text-gray-500 dark:text-gray-400">{{t "driver-pay.no-override"}}</span>
+                                {{/each}}
+                                {{#if this.overrideSince}}
+                                    <div class="driver-pay-line">
+                                        <span>{{t "driver-pay.since"}}</span>
+                                        <span>{{this.overrideSince}}</span>
+                                    </div>
+                                {{/if}}
+
+                                {{#if this.overrideDraft}}
+                                    <div class="flex flex-col gap-2 rounded-md border border-gray-200 dark:border-gray-700 p-3">
+                                        <label class="flex flex-col gap-1">
+                                            <span class="text-xs">{{t "driver-pay.override-what"}}</span>
+                                            <select class="form-select w-full" {{on "change" this.setOverrideField}}>
+                                                {{#each this.overrideFieldOptions as |fieldItem|}}
+                                                    <option value={{fieldItem.path}} selected={{fieldItem.selected}}>{{fieldItem.label}}</option>
+                                                {{/each}}
+                                            </select>
+                                        </label>
+                                        <label class="flex flex-col gap-1">
+                                            <span class="text-xs">{{t "driver-pay.override-value"}}</span>
+                                            {{#if this.overrideDraftIsPercent}}
+                                                <DriverPayInput
+                                                    @value={{this.overrideDraft.value}}
+                                                    @suffix="%"
+                                                    @min="0"
+                                                    @max="100"
+                                                    @step="0.5"
+                                                    @placeholder="30"
+                                                    @label={{t "driver-pay.override-value"}}
+                                                    @onInput={{this.setOverridePercent}}
+                                                    @wrapperClass="w-32"
+                                                />
+                                            {{else}}
+                                                {{#each (array this.overrideDraft.path)}}
+                                                    <DriverPayMoney @currency={{this.currency}} @value={{this.overrideDraft.value}} @onChange={{this.setOverrideMoney}} @placeholder="0.00" @label={{t "driver-pay.override-value"}}/>
+                                                {{/each}}
+                                            {{/if}}
+                                        </label>
+                                        <span class="flex gap-2">
+                                            <Button @type="primary" @size="xs" @text={{t "driver-pay.save"}} @onClick={{this.saveOverride}} @isLoading={{this.update.isRunning}} />
+                                            <Button @size="xs" @text={{t "driver-pay.cancel"}} @onClick={{this.cancelOverride}} />
+                                        </span>
+                                    </div>
+                                {{else}}
+                                    <span>
+                                        <Button @size="xs" @text={{this.changeForText}} @onClick={{this.startOverride}} @permission="fleet-ops update driver" />
+                                    </span>
+                                {{/if}}
+                            </div>
+                        {{/unless}}
+                    </div>
+                </section>
+
+                {{#if this.nextPayout}}
+                    <section class="driver-pay-panel" aria-label={{t "driver-pay.next-payout"}}>
+                        <h4 class="driver-pay-panel__head">{{t "driver-pay.next-payout"}}</h4>
+                        <div class="driver-pay-panel__body text-sm">
+                            <div class="driver-pay-line">
+                                <span>{{this.nextPayout.date}}</span>
+                                <b class="tabular-nums">{{this.nextPayout.amount}}</b>
+                            </div>
+                            <span class="text-xs text-gray-500 dark:text-gray-400">{{t "driver-pay.cash-note"}}</span>
+                        </div>
+                    </section>
+                {{/if}}
+            </div>
+
+            <div class="driver-pay-details__main">
+                {{#if this.kpis}}
+                    <div class="driver-pay-kpis">
+                        <div class="driver-pay-kpi">
+                            <span>{{t "driver-pay.this-week"}}</span>
+                            <b>{{this.kpis.total}}</b>
+                            <span>{{this.kpis.jobs}}</span>
+                        </div>
+                        <div class="driver-pay-kpi">
+                            <span>{{t "driver-pay.per-job"}}</span>
+                            <b>{{this.kpis.average}}</b>
+                            <span>{{t "driver-pay.average"}}</span>
+                        </div>
+                        <div class="driver-pay-kpi">
+                            <span>{{t "driver-pay.tips"}}</span>
+                            <b>{{this.kpis.tips}}</b>
+                            <span>{{this.kpis.tipped}}</span>
+                        </div>
+                        <div class="driver-pay-kpi">
+                            <span>{{t "driver-pay.weekly-target"}}</span>
+                            <b>{{this.kpis.target}}</b>
+                            <span>{{this.kpis.targetNote}}</span>
+                        </div>
+                    </div>
+                {{/if}}
+
+                <section class="driver-pay-panel" aria-label={{t "driver-pay.jobs-this-week"}}>
+                    <h4 class="driver-pay-panel__head">
+                        <span>{{t "driver-pay.jobs-this-week"}}</span>
+                        <span class="flex-1"></span>
+                        <Button @size="xs" @icon="file-export" @text={{t "driver-pay.export"}} @onClick={{this.exportJobs}} @disabled={{not this.jobs.length}} />
+                    </h4>
+                    <table class="driver-pay-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">{{t "driver-pay.col-finished"}}</th>
+                                <th scope="col">{{t "driver-pay.col-order"}}</th>
+                                <th scope="col">{{t "driver-pay.col-worked-out"}}</th>
+                                <th scope="col" class="text-right">{{t "driver-pay.col-pay"}}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {{#each this.jobs as |row|}}
+                                <tr class="driver-pay-table__row {{if row.isOpen 'is-open'}}" tabindex="0" {{on "click" (fn this.toggleJob row.id)}}>
+                                    <td class="whitespace-nowrap">{{row.finished}}</td>
+                                    <td class="font-mono text-xs">{{row.tracking}}</td>
+                                    <td>
+                                        {{#if row.failed}}
+                                            <Badge @status="danger" @hideStatusDot={{true}} @disableHumanize={{true}} @text={{t "driver-pay.couldnt-deliver"}} />
+                                        {{/if}}
+                                        {{#if row.isOpen}}
+                                            {{#each row.lines as |line|}}
+                                                <div class="driver-pay-line">
+                                                    <span>{{line.label}}</span>
+                                                    <span class="tabular-nums">{{line.amountText}}</span>
+                                                </div>
+                                            {{/each}}
+                                        {{else}}
+                                            <span class="text-gray-500 dark:text-gray-400">{{row.brief}}</span>
+                                        {{/if}}
+                                        {{#if row.adjusted}}
+                                            <div class="mt-1">
+                                                <Badge @status="warning" @hideStatusDot={{true}} @disableHumanize={{true}} @text={{t "driver-pay.adjusted"}} />
+                                                <span class="text-gray-500 dark:text-gray-400">{{row.adjusted}}</span>
+                                            </div>
+                                        {{/if}}
+                                    </td>
+                                    <td class="text-right whitespace-nowrap">
+                                        <b class="tabular-nums">{{row.total}}</b>
+                                        <div>
+                                            <Button @type="link" @size="xs" @text={{t "driver-pay.adjust"}} @onClick={{fn this.startAdjust row.id}} @permission="fleet-ops update driver" />
+                                        </div>
+                                    </td>
+                                </tr>
+                                {{#if row.isAdjusting}}
+                                    <tr>
+                                        <td colspan="4">
+                                            <div class="driver-pay-fields text-sm">
+                                                <label class="flex flex-col gap-1">
+                                                    <span class="text-xs">{{t "driver-pay.adjust-direction"}}</span>
+                                                    <select class="form-select w-full" {{on "change" (fn this.setAdjust "direction")}}>
+                                                        <option value="add" selected={{eq this.adjusting.direction "add"}}>{{t "driver-pay.adjust-add"}}</option>
+                                                        <option value="remove" selected={{eq this.adjusting.direction "remove"}}>{{t "driver-pay.adjust-remove"}}</option>
+                                                    </select>
+                                                </label>
+                                                <label class="flex flex-col gap-1">
+                                                    <span class="text-xs">{{t "driver-pay.adjust-amount"}}</span>
+                                                    <DriverPayMoney @currency={{this.currency}} @value={{0}} @onChange={{fn this.setAdjust "amount"}} @placeholder="5.00" @label={{t "driver-pay.adjust-amount"}} />
+                                                </label>
+                                                <label class="flex flex-col gap-1 driver-pay-fields__wide">
+                                                    <span class="text-xs">{{t "driver-pay.adjust-reason"}}</span>
+                                                    <input
+                                                        type="text"
+                                                        class="form-input w-full"
+                                                        value={{this.adjusting.reason}}
+                                                        placeholder={{t "driver-pay.adjust-reason-placeholder"}}
+                                                        {{on "input" (fn this.setAdjust "reason")}}
+                                                    />
+                                                </label>
+                                                <span class="flex gap-2">
+                                                    <Button
+                                                        @type="primary"
+                                                        @size="sm"
+                                                        @text={{t "driver-pay.save"}}
+                                                        @onClick={{perform this.saveAdjust}}
+                                                        @isLoading={{this.saveAdjust.isRunning}}
+                                                        @disabled={{not this.canSaveAdjust}}
+                                                    />
+                                                    <Button @size="sm" @text={{t "driver-pay.cancel"}} @onClick={{this.cancelAdjust}} />
+                                                </span>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {{/if}}
+                            {{else}}
+                                <tr>
+                                    <td colspan="4" class="text-gray-500 dark:text-gray-400">{{t "driver-pay.no-jobs"}}</td>
+                                </tr>
+                            {{/each}}
+                        </tbody>
+                    </table>
+                </section>
+            </div>
+        </div>
+    {{/if}}
+</div>

@@ -62,7 +62,8 @@ test('configs without meta.lifecycle keep the default dispatch semantics', funct
         ->and($config->getInitialStatusCode())->toBe('created')
         ->and($config->allowsDispatch())->toBeTrue()
         ->and($config->hasStrictTransitions())->toBeFalse()
-        ->and($config->getTerminalActivityCodes())->toBe(['completed', 'canceled'])
+        // A parcel returned to the depot ends the order too, as the flow does not go on from it.
+        ->and($config->getTerminalActivityCodes())->toBe(['completed', 'canceled', 'returned'])
         ->and($config->getCanceledActivity()->code)->toBe('canceled')
         ->and($config->getInitialActivity()->code)->toBe('created');
 });
@@ -101,8 +102,8 @@ test('transitions follow only the configured graph', function () {
 });
 
 test('a configuration-only change (added activity) is honoured without code changes', function () {
-    $config = customLifecycleConfig();
-    $flow   = json_decode($config->getAttributes()['flow'], true);
+    $config                         = customLifecycleConfig();
+    $flow                           = json_decode($config->getAttributes()['flow'], true);
     $flow['active']['activities'][] = 'inspection';
     $flow['inspection']             = lifecycleActivity('inspection', ['returned']);
     $config->setRawAttributes(['flow' => json_encode($flow), 'meta' => $config->getAttributes()['meta']]);

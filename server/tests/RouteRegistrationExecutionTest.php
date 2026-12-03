@@ -307,11 +307,17 @@ test('fleetops opens only the driver sign-in routes to the platform token', func
     sort($opened);
 
     // The platform token ships inside apps. Adding a route here opens it to anyone.
+    // Besides signing in: reading an organization's onboarding choices and a new
+    // driver signing up with its join code, each checked against the organization.
     expect($opened)->toBe([
+        'GET v1/onboard/driver-onboard-settings/{companyId}',
+        'GET v1/onboard/join/{code}',
         'POST v1/drivers/forgot-password',
         'POST v1/drivers/login',
         'POST v1/drivers/login-with-sms',
         'POST v1/drivers/reset-password',
         'POST v1/drivers/verify-code',
+        'POST v1/onboard/driver',
+        'POST v1/onboard/request-code',
     ]);
 });

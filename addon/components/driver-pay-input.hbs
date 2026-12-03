@@ -1,0 +1,21 @@
+{{! A number input with a prefix or suffix (%, min, jobs), styled exactly like MoneyInput's currency prefix so grouped inputs on the pay pages match. }}
+<div class="driver-pay-input {{@wrapperClass}}">
+    {{#if @prefix}}
+        <span class="driver-pay-input__addon driver-pay-input__addon--prefix">{{@prefix}}</span>
+    {{/if}}
+    <input
+        type={{or @type "number"}}
+        class="form-input driver-pay-input__field {{if @prefix 'driver-pay-input__field--after'}} {{if @suffix 'driver-pay-input__field--before'}}"
+        value={{@value}}
+        min={{@min}}
+        max={{@max}}
+        step={{@step}}
+        placeholder={{@placeholder}}
+        aria-label={{@label}}
+        {{on "input" this.changed}}
+        ...attributes
+    />
+    {{#if @suffix}}
+        <span class="driver-pay-input__addon driver-pay-input__addon--suffix">{{@suffix}}</span>
+    {{/if}}
+</div>

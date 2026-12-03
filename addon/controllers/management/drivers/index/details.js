@@ -24,6 +24,10 @@ export default class ManagementDriverIndexDetailsController extends Controller {
                 label: this.intl.t('common.schedule'),
             },
             {
+                route: 'management.drivers.index.details.pay',
+                label: this.intl.t('driver-pay.tab'),
+            },
+            {
                 route: 'management.drivers.index.details.activity',
                 label: this.intl.t('common.activity'),
             },

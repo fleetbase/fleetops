@@ -151,7 +151,8 @@ function fleetopsVehicleContractBoot(): SQLiteConnection
         $blueprint->timestamp('deleted_at')->nullable();
     });
 
-    foreach (['vendors', 'categories', 'warranties', 'files', 'drivers', 'users', 'directives', 'orders', 'custom_field_values', 'custom_fields', 'places', 'contacts', 'vendor_personnels', 'integrated_vendors'] as $table) {
+    // companies: a driver with no currency or country answers its organisation's.
+    foreach (['companies', 'vendors', 'categories', 'warranties', 'files', 'drivers', 'users', 'directives', 'orders', 'custom_field_values', 'custom_fields', 'places', 'contacts', 'vendor_personnels', 'integrated_vendors'] as $table) {
         $schema->create($table, function ($blueprint) {
             $blueprint->increments('id');
             foreach ([

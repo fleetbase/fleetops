@@ -1224,7 +1224,7 @@ class CustomerController extends Controller
         }
 
         return response()->json([
-            'driver'  => ['name' => $driver->name, 'photo_url' => $driver->photo_url, 'location' => $driver->location, 'rating' => $driver->rating_average !== null ? (float) $driver->rating_average : null],
+            'driver'  => ['name' => $driver->name, 'photo_url' => $driver->photo_url, 'location' => $driver->location, 'rating' => isset($driver->rating_average) ? (float) $driver->rating_average : null],
             'vehicle' => $vehicle ? [
                 'make'         => $vehicle->make,
                 'model'        => $vehicle->model,
