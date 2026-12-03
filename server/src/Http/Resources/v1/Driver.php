@@ -69,7 +69,7 @@ class Driver extends FleetbaseResource
             'altitude'                      => (int) data_get($this, 'altitude', 0),
             'speed'                         => (int) data_get($this, 'speed', 0),
             'country'                       => data_get($this, 'country'),
-            'currency'                      => $this->currencyCode(),
+            'currency'                      => data_get($this, 'currency', Utils::getCurrenyFromCountryCode($this->country)),
             'city'                          => data_get($this, 'city', Utils::getCapitalCityFromCountryCode($this->country)),
             'online'                        => data_get($this, 'online', false),
             // When the driver went on duty; null while off duty.
@@ -151,7 +151,7 @@ class Driver extends FleetbaseResource
             'altitude'               => (int) data_get($this, 'altitude', 0),
             'speed'                  => (int) data_get($this, 'speed', 0),
             'country'                => data_get($this, 'country'),
-            'currency'               => $this->currencyCode(),
+            'currency'               => data_get($this, 'currency', Utils::getCurrenyFromCountryCode($this->country)),
             'city'                   => data_get($this, 'city', Utils::getCapitalCityFromCountryCode($this->country)),
             'online'                 => data_get($this, 'online', false),
             'online_since'           => $this->online_since,
@@ -167,14 +167,5 @@ class Driver extends FleetbaseResource
             'updated_at'             => $this->updated_at,
             'created_at'             => $this->created_at,
         ];
-    }
-
-    /**
-     * The driver's own currency, else the organisation's, else their country's. The organisation's
-     * comes before the country so a driver abroad logs costs in the money the organisation keeps.
-     */
-    protected function currencyCode(): ?string
-    {
-        return data_get($this, 'currency') ?: (data_get($this, 'company.currency') ?: Utils::getCurrenyFromCountryCode($this->country));
     }
 }
