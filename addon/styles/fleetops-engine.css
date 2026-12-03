@@ -15867,10 +15867,6 @@ body[data-theme='dark'] .delivery-attempts-report__high {
     min-height: 100%;
 }
 
-.driver-pay-plans-layout--drawer {
-    grid-template-columns: minmax(0, 1fr) 400px;
-}
-
 .driver-pay-page {
     min-width: 0;
     padding: 20px 24px;
@@ -16187,10 +16183,8 @@ body[data-theme='dark'] .driver-pay-bonus-form {
 }
 
 .driver-pay-drawer {
-    align-self: stretch;
-    min-height: 100%;
-    position: sticky;
-    top: 0;
+    height: 100%;
+    overflow-y: auto;
     background: #fff;
     border-left: 1px solid #e5e7eb;
     display: flex;
@@ -16290,7 +16284,6 @@ body[data-theme='dark'] .driver-pay-bonus-form {
 }
 
 @media (width <= 1100px) {
-    .driver-pay-plans-layout--drawer,
     .driver-pay-editor-grid {
         grid-template-columns: minmax(0, 1fr);
     }
