@@ -69,7 +69,7 @@ class Driver extends FleetbaseResource
             'altitude'                      => (int) data_get($this, 'altitude', 0),
             'speed'                         => (int) data_get($this, 'speed', 0),
             'country'                       => data_get($this, 'country'),
-            'currency'                      => data_get($this, 'currency', Utils::getCurrenyFromCountryCode($this->country)),
+            'currency'                      => $this->currencyCode(),
             'city'                          => data_get($this, 'city', Utils::getCapitalCityFromCountryCode($this->country)),
             'online'                        => data_get($this, 'online', false),
             // When the driver went on duty; null while off duty.
@@ -151,7 +151,7 @@ class Driver extends FleetbaseResource
             'altitude'               => (int) data_get($this, 'altitude', 0),
             'speed'                  => (int) data_get($this, 'speed', 0),
             'country'                => data_get($this, 'country'),
-            'currency'               => data_get($this, 'currency', Utils::getCurrenyFromCountryCode($this->country)),
+            'currency'               => $this->currencyCode(),
             'city'                   => data_get($this, 'city', Utils::getCapitalCityFromCountryCode($this->country)),
             'online'                 => data_get($this, 'online', false),
             'online_since'           => $this->online_since,
@@ -167,5 +167,13 @@ class Driver extends FleetbaseResource
             'updated_at'             => $this->updated_at,
             'created_at'             => $this->created_at,
         ];
+    }
+
+    /**
+     * The driver's own currency, else their country's, else the organisation's.
+     */
+    protected function currencyCode(): ?string
+    {
+        return data_get($this, 'currency') ?: (($this->country ? Utils::getCurrenyFromCountryCode($this->country) : null) ?: data_get($this, 'company.currency'));
     }
 }

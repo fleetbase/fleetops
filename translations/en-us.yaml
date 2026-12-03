@@ -822,6 +822,9 @@ driver:
         driver-license: Drivers License
         license-expiry: License Expiry
         no-vehicle-assigned: No Vehicle Assigned
+        currency: Currency
+        currency-placeholder: Same as the driver's country
+        currency-help: The currency the driver's app starts fuel reports in. Left empty, it is the currency of the driver's country, else the organisation's.
     actions:
         unassign-orders: Unassign Orders
         unassign-vehicle: Unassign Vehicle
