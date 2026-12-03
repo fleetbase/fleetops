@@ -20,6 +20,7 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
     @service intl;
     @service abilities;
     @service fetch;
+    @service vehiclePapers;
 
     @tracked routePrefix = 'console.fleet-ops.';
     @tracked universeMenuItems = [];
@@ -34,6 +35,7 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
     constructor() {
         super(...arguments);
         this.createMenuItemsFromUniverseRegistry();
+        this.vehiclePapers.refreshCount();
     }
 
     get createOrderAction() {
@@ -123,6 +125,7 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
                 'create order',
                 'live map',
             ]),
+            this.createItem('menu.routes', 'route', 'operations.routes', 'fleet-ops list route', 'fleet-ops see route', ['routes', 'manifests', 'driver routes', 'approvals', 'reorder']),
             this.createItem('menu.orchestrator', 'circle-nodes', 'operations.orchestrator', 'fleet-ops list order', 'fleet-ops see order', ['optimize', 'allocate', 'dispatch']),
             this.createItem('menu.scheduler', 'calendar-day', 'operations.scheduler', 'fleet-ops list order', 'fleet-ops see order', ['schedule', 'calendar']),
             this.createItem('menu.order-config', 'diagram-project', 'operations.order-config', 'fleet-ops list order-config', 'fleet-ops see order-config', [
@@ -173,11 +176,31 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
                 'defects',
             ]),
             this.createItem('menu.schedules', 'calendar-alt', 'maintenance.schedules', 'fleet-ops list maintenance-schedule', 'fleet-ops see maintenance-schedule'),
+            this.papersItem,
             this.createItem('menu.work-orders', 'clipboard-list', 'maintenance.work-orders', 'fleet-ops list work-order', 'fleet-ops see work-order'),
             this.createItem('menu.maintenances', 'history', 'maintenance.maintenances', 'fleet-ops list maintenance', 'fleet-ops see maintenance'),
             this.createItem('menu.equipment', 'trailer', 'maintenance.equipment', 'fleet-ops list equipment', 'fleet-ops see equipment'),
             this.createItem('menu.parts', 'cog', 'maintenance.parts', 'fleet-ops list part', 'fleet-ops see part'),
         ]);
+    }
+
+    /** Maintenance › Papers, with the count of ended and missing papers once there are any. */
+    get papersItem() {
+        const item = this.createItem('vehicle-papers.menu-fleet', 'file-shield', 'maintenance.papers', 'fleet-ops view vehicle', 'fleet-ops see vehicle', [
+            'papers',
+            'vehicle papers',
+            'insurance',
+            'ended papers',
+            'missing papers',
+        ]);
+        const count = this.vehiclePapers.count;
+
+        if (count > 0) {
+            item.badge = String(count);
+            item.tooltip = this.intl.t('vehicle-papers.menu-count', { count });
+        }
+
+        return item;
     }
 
     get connectivityItems() {
@@ -196,6 +219,12 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
         return this.withRegistryItems('analytics', [
             this.createHubItem('Dashboard', 'chart-line', 'analytics.index', 'fleet-ops view analytics', 'fleet-ops see analytics', ['dashboard', 'fleetops dashboard', 'metrics']),
             this.createItem('menu.reports', 'file-import', 'analytics.reports', 'iam list report', 'iam see report'),
+            {
+                ...this.createItem('menu.delivery-attempts', 'house-circle-exclamation', 'analytics.delivery-attempts', 'fleet-ops view analytics', 'fleet-ops see analytics', [
+                    'failed deliveries',
+                ]),
+                badge: this.intl.t('delivery-attempts-report.new'),
+            },
         ]);
     }
 
@@ -203,6 +232,24 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
         return this.withRegistryItems('settings', [
             this.createHubItem('Settings Hub', 'sliders', 'settings.index', null, null, ['settings hub', 'configuration dashboard', 'setup focus']),
             this.createItem('menu.navigator-app', 'location-arrow', 'settings.navigator-app', 'fleet-ops view navigator-settings', 'fleet-ops see navigator-settings'),
+            {
+                ...this.createItem('driver-pay.menu', 'money-bill-wave', 'settings.driver-pay', 'fleet-ops view navigator-settings', 'fleet-ops see navigator-settings', [
+                    'driver pay',
+                    'pay plans',
+                    'earnings',
+                ]),
+                badge: this.intl.t('driver-pay.new'),
+            },
+            {
+                ...this.createItem('vehicle-papers.menu-settings', 'file-shield', 'settings.vehicle-papers', 'fleet-ops view vehicle', 'fleet-ops see vehicle', [
+                    'vehicle papers',
+                    'vehicle documents',
+                    'insurance',
+                    'registration',
+                    'kinds of paper',
+                ]),
+                badge: this.intl.t('vehicle-papers.new'),
+            },
             this.createItem('menu.customer-apps', 'mobile-screen-button', 'settings.customer-apps', 'fleet-ops view customer-app-settings', 'fleet-ops see customer-app-settings'),
             this.createItem('menu.map', 'map', 'settings.map', 'fleet-ops view map-settings', 'fleet-ops see map-settings'),
             this.createItem('menu.payments', 'cash-register', 'settings.payments', 'fleet-ops view payments', 'fleet-ops see payments'),
@@ -384,6 +431,7 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
             'operations.orders': 0,
             'operations.orchestrator': 1,
             'operations.scheduler': 2,
+            'operations.routes': 0.5,
             'operations.order-config': 3,
             'operations.service-rates': 4,
             'management.index': 0,
@@ -399,6 +447,7 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
             'management.issues': 10,
             'maintenance.index': 0,
             'maintenance.schedules': 1,
+            'maintenance.papers': 1.5,
             'maintenance.work-orders': 2,
             'maintenance.maintenances': 3,
             'maintenance.equipment': 4,
@@ -410,8 +459,11 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
             'connectivity.events': 4,
             'analytics.index': 0,
             'analytics.reports': 1,
+            'analytics.delivery-attempts': 2,
             'settings.index': 0,
             'settings.navigator-app': 1,
+            'settings.driver-pay': 1,
+            'settings.vehicle-papers': 1,
             'settings.customer-apps': 1,
             'settings.map': 2,
             'settings.payments': 3,

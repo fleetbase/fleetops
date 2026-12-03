@@ -84,7 +84,7 @@ class OrderFailed extends Notification implements ShouldQueue, SendsToPushApps
         $this->waypoint    = $waypoint;
         $this->title       = 'Order ' . $this->getTrackingNumber() . ' delivery has has failed';
         $this->message     = 'Order ' . $this->getTrackingNumber() . ' delivery has failed.';
-        $this->data        = ['id' => $this->order->public_id, 'type' => 'order_canceled'];
+        $this->data        = ['id' => $this->order->public_id, 'type' => 'order_failed'];
     }
 
     /**
@@ -94,7 +94,7 @@ class OrderFailed extends Notification implements ShouldQueue, SendsToPushApps
      */
     public function via($notifiable)
     {
-        return ['broadcast', 'mail', FcmChannel::class, ApnChannel::class, PushAppChannel::class];
+        return \Fleetbase\FleetOps\Support\DriverAlerts::withInbox($notifiable, ['broadcast', 'mail', FcmChannel::class, ApnChannel::class, PushAppChannel::class]);
     }
 
     /**

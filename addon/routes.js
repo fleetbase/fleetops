@@ -73,6 +73,7 @@ export default buildRoutes(function () {
                     this.route('positions');
                     this.route('activity');
                     this.route('schedule');
+                    this.route('pay');
                     this.route('virtual', { path: '/:slug' });
                 });
                 this.route('edit', { path: '/edit/:public_id' });
@@ -91,6 +92,7 @@ export default buildRoutes(function () {
                     this.route('work-orders');
                     this.route('maintenance-history');
                     this.route('inspections');
+                    this.route('documents');
                     this.route('virtual', { path: '/:slug' });
                 });
                 this.route('edit', { path: '/edit/:public_id' });
@@ -262,6 +264,8 @@ export default buildRoutes(function () {
             });
         });
 
+        this.route('papers');
+
         this.route('maintenances', function () {
             this.route('index', { path: '/' }, function () {
                 this.route('new');
@@ -303,6 +307,7 @@ export default buildRoutes(function () {
         });
     });
     this.route('analytics', function () {
+        this.route('delivery-attempts');
         this.route('reports', function () {
             this.route('index', { path: '/' }, function () {
                 this.route('new');
@@ -316,6 +321,8 @@ export default buildRoutes(function () {
     });
     this.route('settings', function () {
         this.route('navigator-app');
+        this.route('driver-pay');
+        this.route('vehicle-papers');
         this.route('customer-apps');
         this.route('notifications');
         this.route('push-apps');

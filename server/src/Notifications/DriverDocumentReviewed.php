@@ -51,7 +51,7 @@ class DriverDocumentReviewed extends Notification implements ShouldQueue, SendsT
 
     public function via($notifiable)
     {
-        return ['broadcast', FcmChannel::class, ApnChannel::class, PushAppChannel::class];
+        return \Fleetbase\FleetOps\Support\DriverAlerts::withInbox($notifiable, ['broadcast', FcmChannel::class, ApnChannel::class, PushAppChannel::class]);
     }
 
     public function broadcastType()

@@ -234,6 +234,15 @@ class FleetOpsApiDriverFake extends Driver
     public bool $flushedForTest                    = false;
     public ?FleetOpsApiDriverUserFake $userForTest = null;
 
+    /** The controller sets attributes and saves quietly; record what changed instead of writing. */
+    public function saveQuietly(array $options = []): bool
+    {
+        $this->quietUpdates[] = $this->getDirty();
+        $this->syncOriginal();
+
+        return true;
+    }
+
     public function updateQuietly(array $attributes = [], array $options = []): bool
     {
         $this->quietUpdates[] = $attributes;
@@ -573,9 +582,9 @@ test('api driver controller toggles driver and vehicle online state', function (
     $vehicle = new FleetOpsApiDriverVehicleFake();
     $vehicle->setRawAttributes(['uuid' => 'vehicle-uuid', 'online' => !$expected], true);
 
+    // No uuid: duty periods (DriverDuty::sync) need the database and are covered by their own tests.
     $driver = new FleetOpsApiDriverFake();
     $driver->setRawAttributes([
-        'uuid'      => 'driver-uuid',
         'public_id' => 'driver_public',
         'online'    => $initial,
     ], true);
@@ -588,7 +597,7 @@ test('api driver controller toggles driver and vehicle online state', function (
     $response = $controller->toggleOnline('driver_public', $request);
 
     expect($response)->toBe(['resource' => 'driver', 'driver' => $driver])
-        ->and($driver->quietUpdates)->toContain(['online' => $expected])
+        ->and($driver->quietUpdates[0]['online'] ?? null)->toBe($expected)
         ->and($vehicle->quietUpdates)->toContain(['online' => $expected])
         ->and($driver->loaded)->toContain('vehicle');
 })->with([

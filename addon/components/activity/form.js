@@ -7,7 +7,7 @@ import { inject as service } from '@ember/service';
 
 /**
  * A step of an order config's flow, in its side panel: Details (status, code, details, whether it
- * completes the order and needs proof of delivery), What happens here (the triggers that run when
+ * completes the order, needs proof of delivery or needs an inspection filed), What happens here (the triggers that run when
  * an order reaches it) and Conditions (logic that must pass to reach it).
  *
  * The panel passes options on its overlay: `readonlyDetails` for system configs and steps that
@@ -16,12 +16,15 @@ import { inject as service } from '@ember/service';
 export default class ActivityFormComponent extends Component {
     @service abilities;
     @service intl;
+    @service store;
 
     @tracked tab;
 
     constructor() {
         super(...arguments);
         this.tab = this.args.overlay?.initialTab ?? 'details';
+        this.loadInspectionForm.perform();
+        this.loadWorkOrderAssignee.perform();
     }
 
     get canUpdate() {
@@ -63,6 +66,129 @@ export default class ActivityFormComponent extends Component {
      * @memberof ActivityFormComponent
      */
     @tracked podOptions = ['scan', 'signature', 'photo'];
+
+    /**
+     * The inspection form the step requires, as a record for the picker. The flow stores only the
+     * form's public id (and its name, for reading the flow without a lookup), so the record is
+     * found once when the panel opens on a step that already names one.
+     *
+     * @memberof ActivityFormComponent
+     */
+    @tracked inspectionForm = null;
+
+    @task *loadInspectionForm() {
+        const id = this.args.resource?.get?.('inspection_form') ?? this.args.resource?.inspection_form;
+        if (!id) {
+            return;
+        }
+
+        try {
+            this.inspectionForm = yield this.store.findRecord('inspection-form', id);
+        } catch {
+            // A form that was deleted or archived since leaves the picker empty; the stored id
+            // stays until someone chooses another form.
+            this.inspectionForm = null;
+        }
+    }
+
+    /**
+     * Sets the inspection form the driver must file to reach this step. The public id is what the
+     * server and the app resolve; the name rides along for display.
+     *
+     * @param {Object|null} form
+     * @memberof ActivityFormComponent
+     */
+    @action setInspectionForm(form) {
+        this.inspectionForm = form ?? null;
+        this.args.resource.set('inspection_form', form ? (form.public_id ?? form.id) : null);
+        this.args.resource.set('inspection_form_name', form?.name ?? null);
+    }
+
+    /**
+     * A step that raises a work order (Navigator). On a step of its own the driver raises it (or
+     * skips it with a reason); on a step that also needs an inspection, only a failed check asks,
+     * with the answers chosen here. The rule decides whether the step completes once the work order
+     * is raised, or only once it is fixed. Stored on the activity as `raise_work_order`,
+     * `work_order_rule`, `work_order_priority`, `work_order_target`, `work_order_assignee` (a
+     * vendor's public id, with its name) and `work_order_answers`.
+     *
+     * @memberof ActivityFormComponent
+     */
+    @tracked workOrderAssignee = null;
+
+    get workOrderRule() {
+        return this.args.resource?.get?.('work_order_rule') ?? 'raised';
+    }
+
+    get workOrderPriority() {
+        return this.args.resource?.get?.('work_order_priority') ?? 'medium';
+    }
+
+    get workOrderTarget() {
+        return this.args.resource?.get?.('work_order_target') ?? 'vehicle';
+    }
+
+    get workOrderRules() {
+        return ['raised', 'fixed'].map((value) => ({ value, label: this.intl.t(`order-config-manager.step.work-order-rule-${value}`) }));
+    }
+
+    get workOrderPriorities() {
+        return ['low', 'medium', 'high', 'critical'].map((value) => ({ value, label: this.intl.t(`order-config-manager.step.work-order-priority-${value}`) }));
+    }
+
+    get workOrderTargets() {
+        return ['vehicle', 'trailer', 'equipment'].map((value) => ({ value, label: this.intl.t(`order-config-manager.step.work-order-target-${value}`) }));
+    }
+
+    get workOrderAnswers() {
+        const stored = this.args.resource?.get?.('work_order_answers');
+        const chosen = Array.isArray(stored) ? stored : ['carry_on', 'stop', 'fixed_on_site'];
+        return ['carry_on', 'stop', 'fixed_on_site'].map((value) => ({
+            value,
+            selected: chosen.includes(value),
+            label: this.intl.t(`order-config-manager.step.work-order-answer-${value}`),
+        }));
+    }
+
+    @task *loadWorkOrderAssignee() {
+        const id = this.args.resource?.get?.('work_order_assignee');
+        if (!id) {
+            return;
+        }
+
+        try {
+            this.workOrderAssignee = yield this.store.findRecord('vendor', id);
+        } catch {
+            this.workOrderAssignee = null;
+        }
+    }
+
+    @action toggleWorkOrder(value) {
+        this.args.resource.set('raise_work_order', value);
+        if (value && !this.args.resource.get('work_order_rule')) {
+            this.args.resource.set('work_order_rule', 'raised');
+            this.args.resource.set('work_order_priority', 'medium');
+            this.args.resource.set('work_order_target', 'vehicle');
+            this.args.resource.set('work_order_answers', ['carry_on', 'stop', 'fixed_on_site']);
+        }
+    }
+
+    @action setWorkOrderOption(key, event) {
+        this.args.resource.set(key, event.target.value);
+    }
+
+    @action setWorkOrderAssignee(vendor) {
+        this.workOrderAssignee = vendor ?? null;
+        this.args.resource.set('work_order_assignee', vendor ? (vendor.public_id ?? vendor.id) : null);
+        this.args.resource.set('work_order_assignee_name', vendor?.name ?? null);
+    }
+
+    @action toggleWorkOrderAnswer(answer, selected) {
+        const current = this.workOrderAnswers.filter((item) => item.selected).map((item) => item.value);
+        const next = selected ? [...new Set([...current, answer])] : current.filter((value) => value !== answer);
+        // At least one answer stays: a failed check must have a way out.
+        this.args.resource.set('work_order_answers', next.length ? next : current);
+    }
 
     /**
      * Task to save the activity. It triggers an optional onSave callback

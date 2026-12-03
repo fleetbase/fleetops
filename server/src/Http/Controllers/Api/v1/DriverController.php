@@ -21,6 +21,7 @@ use Fleetbase\FleetOps\Jobs\SimulateDrivingRoute;
 use Fleetbase\FleetOps\Models\Driver;
 use Fleetbase\FleetOps\Models\Order;
 use Fleetbase\FleetOps\Models\Vehicle;
+use Fleetbase\FleetOps\Support\DriverToken;
 use Fleetbase\FleetOps\Models\Vendor;
 use Fleetbase\FleetOps\Support\ApiCacheThrottle;
 use Fleetbase\FleetOps\Support\DriverDaySummary;
@@ -198,6 +199,26 @@ class DriverController extends Controller
             $input = $this->driverInputFromRequest($request);
         } catch (PublicRelationNotFoundException $exception) {
             return $this->jsonResponse(['error' => $exception->getMessage()], 404);
+        }
+
+        /*
+         * A driver choosing their vehicle can only take one nobody else is
+         * driving. Dispatch (an API key or the console) may still reassign.
+         */
+        if (!empty($input['vehicle_uuid']) && DriverToken::isPersonToken()) {
+            $holder = Driver::where('company_uuid', $driver->company_uuid)
+                ->where('vehicle_uuid', $input['vehicle_uuid'])
+                ->where('uuid', '!=', $driver->uuid)
+                ->with('user')
+                ->first();
+            if ($holder) {
+                $name = $holder->name ?? $holder->user?->name;
+
+                return $this->jsonResponse([
+                    'error' => $name ? "This vehicle is assigned to {$name}. Ask dispatch to move it to you." : 'This vehicle is assigned to another driver. Ask dispatch to move it to you.',
+                    'code'  => 'vehicle_assigned_to_another_driver',
+                ], 409);
+            }
         }
 
         /*
@@ -523,6 +544,9 @@ class DriverController extends Controller
             ], 422);
         }
 
+        // A driver already online when recording began has no start on record; begin one now.
+        DriverDuty::reconcile($driver);
+
         return $this->jsonResponse(DriverDaySummary::for($driver, filled($date) ? $date : null, filled($timezone) ? $timezone : null), 200);
     }
 
@@ -586,9 +610,52 @@ class DriverController extends Controller
         );
         PushAppDevices::link($device, $pushApp, $request);
 
+        // What the device is and which build is on it, refreshed each time the app
+        // registers, so the console can tell a driver's phones apart and a push is
+        // sent through the service the token belongs to.
+        try {
+            $details = ['status' => 'active', 'last_seen_at' => now(), 'signed_out_at' => null];
+            foreach (['name', 'model', 'manufacturer', 'os_version', 'app_version', 'app_build', 'locale', 'timezone', 'environment', 'app_identifier'] as $field) {
+                if ($request->filled($field)) {
+                    $details[$field] = Str::limit(trim((string) $request->input($field)), 180, '');
+                }
+            }
+            if (!$device->company_uuid) {
+                $details['company_uuid'] = $driver->company_uuid;
+            }
+            $device->forceFill(array_intersect_key($details, array_flip(\Illuminate\Support\Facades\Schema::getColumnListing($device->getTable()))))->save();
+        } catch (\Throwable $e) {
+            if (function_exists('report')) {
+                report($e);
+            }
+        }
+
         return $this->jsonResponse([
             'device' => $device->public_id,
         ], 200);
+    }
+
+    /**
+     * POST /v1/drivers/{id}/unregister-device — the driver signed out on this device.
+     *
+     * The device stays on record, marked signed out, and is no longer pushed to.
+     */
+    public function unregisterDevice(string $id, Request $request)
+    {
+        try {
+            $driver = $this->findDriver($id);
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $exception) {
+            return $this->jsonResponse(['error' => 'Driver resource not found.'], 404);
+        }
+
+        $token = $request->input('token');
+        if (!$token) {
+            return $this->apiError('Token is required to unregister a device.');
+        }
+
+        UserDevice::where('user_uuid', $driver->user_uuid)->where('token', $token)->update(['status' => 'signed_out', 'signed_out_at' => now()]);
+
+        return $this->jsonResponse(['status' => 'ok'], 200);
     }
 
     /**
@@ -1482,7 +1549,7 @@ class DriverController extends Controller
          * driver who changes their password mid-shift is not signed out of the
          * device in their hand.
          */
-        $user->tokens()->delete();
+        \Fleetbase\FleetOps\Support\DriverSessions::revoke($user, \Fleetbase\FleetOps\Support\DriverSessions::PASSWORD_CHANGED);
         $token = $user->createToken($request->input('device_name', 'navigator'));
 
         return response()->json([
@@ -1555,7 +1622,7 @@ class DriverController extends Controller
         $user->save();
 
         // The code was used up when it verified (findResetCode); every session ends.
-        $user->tokens()->delete();
+        \Fleetbase\FleetOps\Support\DriverSessions::revoke($user, \Fleetbase\FleetOps\Support\DriverSessions::PASSWORD_CHANGED);
 
         return response()->json(['status' => 'ok']);
     }

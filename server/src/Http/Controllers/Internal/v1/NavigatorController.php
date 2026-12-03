@@ -127,7 +127,7 @@ class NavigatorController extends Controller
             // False means the link still carries an organization's API key: rotating the
             // platform token once (Admin > Platform API token) switches it over.
             'usesPlatformToken'  => $this->linkUsesPlatformToken(),
-            'platformConfigured' => PlatformApi::isConfigured(),
+            'platformConfigured' => $this->platformConfigured(),
         ]);
     }
 
@@ -300,6 +300,12 @@ class NavigatorController extends Controller
     protected function platformToken(): ?string
     {
         return method_exists(PlatformApi::class, 'token') ? PlatformApi::token() : null;
+    }
+
+    /** Whether the instance has a platform token at all (readable or not), under a core that has them. */
+    protected function platformConfigured(): bool
+    {
+        return method_exists(PlatformApi::class, 'isConfigured') && PlatformApi::isConfigured();
     }
 
     protected function linkUsesPlatformToken(): bool

@@ -1,0 +1,201 @@
+<Overlay @isOpen={{true}} @position="right" @width="26rem" @fullHeight={{true}} @overlayClass="vehicle-papers-overlay" data-test-kind-drawer>
+    <section class="vehicle-papers-drawer" aria-label={{this.title}}>
+        <div class="vehicle-papers-drawer__head">
+            <b class="flex-1 min-w-0">{{this.title}}</b>
+            <Button @size="xs" @icon="xmark" @onClick={{this.close}} @wrapperClass="shrink-0" aria-label={{t "vehicle-papers.close"}} />
+        </div>
+        <div class="vehicle-papers-drawer__body">
+            <div class="vehicle-papers-field">
+                <label for="vehicle-papers-kind-name">{{t "vehicle-papers.settings.field-name"}}</label>
+                <input
+                    id="vehicle-papers-kind-name"
+                    type="text"
+                    class="form-input w-full"
+                    maxlength="80"
+                    value={{this.draft.name}}
+                    disabled={{not this.canEdit}}
+                    {{on "input" (fn this.setText "name")}}
+                />
+                {{#if this.nameTaken}}
+                    <span class="vehicle-papers-help vehicle-papers-help--danger">{{t "vehicle-papers.kind.name-taken"}}</span>
+                {{else}}
+                    <span class="vehicle-papers-help">{{t "vehicle-papers.kind.name-help"}}</span>
+                {{/if}}
+            </div>
+            <div class="vehicle-papers-field">
+                <label for="vehicle-papers-kind-number">{{t "vehicle-papers.kind.number-label"}}</label>
+                <input
+                    id="vehicle-papers-kind-number"
+                    type="text"
+                    class="form-input w-full"
+                    value={{this.draft.number_label}}
+                    disabled={{not this.canEdit}}
+                    {{on "input" (fn this.setText "number_label")}}
+                />
+                <span class="vehicle-papers-help">{{t "vehicle-papers.kind.number-help"}}</span>
+            </div>
+            <fieldset class="vehicle-papers-field">
+                <legend>{{t "vehicle-papers.kind.ends-question"}}</legend>
+                <label class="vehicle-papers-check">
+                    <input type="radio" class="form-radio" name="vehicle-papers-kind-ends" checked={{this.draft.ends}} disabled={{not this.canEdit}} {{on "change" (fn this.setEnds true)}} />
+                    <span>{{t "vehicle-papers.kind.ends-yes"}}</span>
+                </label>
+                <label class="vehicle-papers-check">
+                    <input
+                        type="radio"
+                        class="form-radio"
+                        name="vehicle-papers-kind-ends"
+                        checked={{not this.draft.ends}}
+                        disabled={{not this.canEdit}}
+                        {{on "change" (fn this.setEnds false)}}
+                    />
+                    <span>{{t "vehicle-papers.kind.ends-no"}}</span>
+                </label>
+            </fieldset>
+            {{#if this.draft.ends}}
+                <div class="vehicle-papers-field">
+                    <label for="vehicle-papers-kind-days">{{t "vehicle-papers.kind.amber-label"}}</label>
+                    <span class="flex items-center gap-2">
+                        <input
+                            id="vehicle-papers-kind-days"
+                            type="number"
+                            min="1"
+                            max="365"
+                            class="form-input w-20 tabular-nums"
+                            value={{this.draft.warn_days}}
+                            disabled={{not this.canEdit}}
+                            {{on "input" (fn this.setText "warn_days")}}
+                        />
+                        <span>{{t "vehicle-papers.kind.amber-suffix"}}</span>
+                    </span>
+                    {{#if this.warnDaysValid}}
+                        <span class="vehicle-papers-help">{{t "vehicle-papers.kind.amber-help"}}</span>
+                    {{else}}
+                        <span class="vehicle-papers-help vehicle-papers-help--danger">{{t "vehicle-papers.kind.amber-invalid"}}</span>
+                    {{/if}}
+                </div>
+            {{/if}}
+            <fieldset class="vehicle-papers-field">
+                <legend>{{t "vehicle-papers.kind.needed-question"}}</legend>
+                <label class="vehicle-papers-check">
+                    <input
+                        type="radio"
+                        class="form-radio"
+                        name="vehicle-papers-kind-needed"
+                        checked={{eq this.draft.needed_by "all"}}
+                        disabled={{not this.canEdit}}
+                        {{on "change" (fn this.setNeededBy "all")}}
+                    />
+                    <span>{{t "vehicle-papers.kind.needed-all"}}</span>
+                </label>
+                <div class="vehicle-papers-check vehicle-papers-check--top">
+                    <input
+                        id="vehicle-papers-kind-needed-types"
+                        type="radio"
+                        class="form-radio"
+                        name="vehicle-papers-kind-needed"
+                        checked={{eq this.draft.needed_by "types"}}
+                        disabled={{not this.canEdit}}
+                        {{on "change" (fn this.setNeededBy "types")}}
+                    />
+                    <span class="flex flex-col gap-1.5 min-w-0">
+                        <label for="vehicle-papers-kind-needed-types">{{t "vehicle-papers.kind.needed-types"}}</label>
+                        <span class="flex items-center gap-1.5 flex-wrap">
+                            {{#each this.draft.vehicle_types as |vehicleType|}}
+                                <span class="vehicle-papers-chip vehicle-papers-chip--on">
+                                    <span>{{vehicleType}}</span>
+                                    {{#if this.canEdit}}
+                                        <button
+                                            type="button"
+                                            class="vehicle-papers-chip__remove"
+                                            aria-label={{t "vehicle-papers.kind.remove-type" type=vehicleType}}
+                                            {{on "click" (fn this.removeType vehicleType)}}
+                                        >
+                                            <FaIcon @icon="xmark" @size="xs" />
+                                        </button>
+                                    {{/if}}
+                                </span>
+                            {{/each}}
+                            {{#if this.typesOffered.length}}
+                                <select
+                                    class="form-select vehicle-papers-type-pick"
+                                    aria-label={{t "vehicle-papers.kind.add-type"}}
+                                    disabled={{not this.canEdit}}
+                                    {{on "change" this.addType}}
+                                >
+                                    <option value="">{{t "vehicle-papers.kind.add-type"}}</option>
+                                    {{#each this.typesOffered as |vehicleType|}}
+                                        <option value={{vehicleType}}>{{vehicleType}}</option>
+                                    {{/each}}
+                                </select>
+                            {{else if (not (get @vehicleTypes "length"))}}
+                                <span class="vehicle-papers-help">{{t "vehicle-papers.kind.no-types"}}</span>
+                            {{/if}}
+                        </span>
+                    </span>
+                </div>
+                <label class="vehicle-papers-check">
+                    <input
+                        type="radio"
+                        class="form-radio"
+                        name="vehicle-papers-kind-needed"
+                        checked={{eq this.draft.needed_by "none"}}
+                        disabled={{not this.canEdit}}
+                        {{on "change" (fn this.setNeededBy "none")}}
+                    />
+                    <span>{{t "vehicle-papers.kind.needed-none"}}</span>
+                </label>
+                {{#if this.effect}}
+                    <div class="vehicle-papers-alert vehicle-papers-alert--{{this.effect.tone}}">
+                        <FaIcon @icon={{if (eq this.effect.tone "warning") "circle-exclamation" "circle-info"}} class="vehicle-papers-alert__icon" />
+                        <span>{{this.effect.text}}</span>
+                    </div>
+                {{/if}}
+            </fieldset>
+            <fieldset class="vehicle-papers-field">
+                <legend>{{t "vehicle-papers.kind.driver-question"}}</legend>
+                <label class="vehicle-papers-check">
+                    <input type="checkbox" class="form-checkbox" checked={{this.draft.driver_carries}} disabled={{not this.canEdit}} {{on "change" this.setDriverCarries}} />
+                    <span>{{t "vehicle-papers.kind.driver-carries"}}</span>
+                </label>
+                {{#if this.officeOnlyNote}}
+                    <span class="vehicle-papers-help">{{t "vehicle-papers.kind.office-only-help"}}</span>
+                {{/if}}
+            </fieldset>
+            {{#if this.renamed}}
+                <div class="vehicle-papers-alert vehicle-papers-alert--info">
+                    <FaIcon @icon="circle-info" class="vehicle-papers-alert__icon" />
+                    <span>{{t "vehicle-papers.kind.renamed"}}</span>
+                </div>
+            {{/if}}
+        </div>
+        <div class="vehicle-papers-drawer__foot">
+            {{#unless @isNew}}
+                <Button
+                    @type="link"
+                    @size="sm"
+                    @text={{t "vehicle-papers.kind.delete"}}
+                    @onClick={{this.remove}}
+                    @permission="fleet-ops update vehicle"
+                    @wrapperClass="shrink-0"
+                    class="whitespace-nowrap vehicle-papers-danger-link"
+                    data-test-delete-kind
+                />
+            {{/unless}}
+            <span class="flex-1"></span>
+            <Button @size="sm" @text={{t "common.cancel"}} @onClick={{this.close}} @wrapperClass="shrink-0" class="whitespace-nowrap" />
+            <Button
+                @type="primary"
+                @size="sm"
+                @text={{t "vehicle-papers.kind.save"}}
+                @onClick={{this.save}}
+                @isLoading={{@isSaving}}
+                @disabled={{not this.canSave}}
+                @permission="fleet-ops update vehicle"
+                @wrapperClass="shrink-0"
+                class="whitespace-nowrap"
+                data-test-save-kind
+            />
+        </div>
+    </section>
+</Overlay>

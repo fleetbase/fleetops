@@ -126,7 +126,13 @@ class IssueController extends FleetOpsController
                     'icon'             => 'comment',
                     'tone'             => 'blue',
                     'meta'             => [
-                        'comment_id' => $comment->public_id ?? $comment->uuid,
+                        'comment_id'        => $comment->public_id ?? $comment->uuid,
+                        // For the driver app's timeline (Api\v1\IssueController): the note in
+                        // full, whether it is internal, its public id, and who wrote it.
+                        'comment_public_id' => $comment->public_id,
+                        'content'           => trim(strip_tags($comment->content ?? '')),
+                        'visibility'        => $comment->isInternal() ? 'internal' : null,
+                        'actor_uuid'        => $comment->author_uuid,
                     ],
                 ];
             });
@@ -147,9 +153,11 @@ class IssueController extends FleetOpsController
                     'icon'             => 'file-arrow-up',
                     'tone'             => 'purple',
                     'meta'             => [
-                        'file_id'   => $file->public_id ?? $file->uuid,
-                        'file_name' => $file->original_filename,
-                        'file_url'  => $file->url,
+                        'file_id'           => $file->public_id ?? $file->uuid,
+                        'file_name'         => $file->original_filename,
+                        'file_url'          => $file->url,
+                        'file_content_type' => $file->content_type,
+                        'actor_uuid'        => $file->uploader_uuid,
                     ],
                 ];
             });
@@ -265,7 +273,8 @@ class IssueController extends FleetOpsController
             'icon'             => 'circle-plus',
             'tone'             => 'green',
             'meta'             => [
-                'issue_id' => $issue->public_id,
+                'issue_id'   => $issue->public_id,
+                'actor_uuid' => $issue->reported_by_uuid,
             ],
         ];
     }
@@ -288,7 +297,8 @@ class IssueController extends FleetOpsController
             [$type, $label, $icon, $tone] = ['issue_closed', 'Issue closed', 'circle-check', 'green'];
         }
 
-        if ($field === 'status' && $to === 're_opened') {
+        // Statuses are stored slugged (`re-opened`); the console's values use underscores.
+        if ($field === 'status' && is_string($to) && str_replace('-', '_', $to) === 're_opened') {
             [$type, $label, $icon, $tone] = ['issue_reopened', 'Issue re-opened', 'rotate-left', 'orange'];
         }
 
@@ -303,10 +313,11 @@ class IssueController extends FleetOpsController
             'icon'             => $icon,
             'tone'             => $tone,
             'meta'             => [
-                'field'    => $field,
-                'from'     => $from,
-                'to'       => $to,
-                'issue_id' => $issue->public_id,
+                'field'      => $field,
+                'from'       => $from,
+                'to'         => $to,
+                'issue_id'   => $issue->public_id,
+                'actor_uuid' => $activity->causer_id,
             ],
         ];
     }
@@ -324,7 +335,8 @@ class IssueController extends FleetOpsController
             'icon'             => 'pen',
             'tone'             => 'slate',
             'meta'             => [
-                'issue_id' => $issue->public_id,
+                'issue_id'   => $issue->public_id,
+                'actor_uuid' => $activity->causer_id,
             ],
         ];
     }

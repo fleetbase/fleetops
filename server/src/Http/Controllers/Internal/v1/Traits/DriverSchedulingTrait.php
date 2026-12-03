@@ -208,6 +208,50 @@ trait DriverSchedulingTrait
         return response()->json(['data' => $shift]);
     }
 
+    /**
+     * The weekly hours a driver asked for in the Navigator app and is waiting on,
+     * with the hours dispatch last approved.
+     *
+     * GET /int/v1/drivers/{id}/availability-request
+     */
+    public function availabilityRequest(string $id, Request $request): JsonResponse
+    {
+        $driver = $this->resolveDriver($id);
+
+        return response()->json(\Fleetbase\FleetOps\Support\DriverShifts::availability($driver, \Fleetbase\FleetOps\Support\DriverShifts::timezone($driver, $request->input('timezone'))));
+    }
+
+    /**
+     * Approve or decline the weekly hours a driver asked for.
+     *
+     * POST /int/v1/drivers/{id}/availability-request/approve
+     * POST /int/v1/drivers/{id}/availability-request/decline  { reason? }
+     */
+    public function approveAvailabilityRequest(string $id, Request $request): JsonResponse
+    {
+        return $this->reviewAvailabilityRequest($id, $request, true);
+    }
+
+    public function declineAvailabilityRequest(string $id, Request $request): JsonResponse
+    {
+        return $this->reviewAvailabilityRequest($id, $request, false);
+    }
+
+    protected function reviewAvailabilityRequest(string $id, Request $request, bool $approve): JsonResponse
+    {
+        $driver = $this->resolveDriver($id);
+        if (session('company') && $driver->company_uuid !== session('company')) {
+            return response()->json(['errors' => ['Driver not found.']], 404);
+        }
+
+        $reason = $request->input('reason');
+        if (!\Fleetbase\FleetOps\Support\DriverShifts::reviewWeekly($driver, $approve, session('user') ?: auth()->id(), is_string($reason) ? trim($reason) : null)) {
+            return response()->json(['errors' => ['This driver has no hours waiting for an answer.']], 404);
+        }
+
+        return response()->json(\Fleetbase\FleetOps\Support\DriverShifts::availability($driver, \Fleetbase\FleetOps\Support\DriverShifts::timezone($driver)));
+    }
+
     protected function scheduleItemsForDriver(Driver $driver)
     {
         return $driver->scheduleItems();

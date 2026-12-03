@@ -73,6 +73,40 @@
         </div>
     </ContentPanel>
 
+    {{! ── Hours the driver can work (sent from the Navigator app) ─────────── }}
+    <ContentPanel @title={{t "scheduler.driver-hours"}} @open={{true}} @isLoading={{this.loadAvailability.isRunning}} @wrapperClass="bordered-top">
+        <div class="text-xs dark:text-gray-100">
+            {{#if this.availability.request}}
+                <div class="mb-2 text-gray-600 dark:text-gray-300">
+                    {{#if this.availabilityRequestPending}}
+                        {{t "scheduler.driver-hours-requested"}}
+                    {{else}}
+                        {{t "scheduler.driver-hours-was-declined"}}
+                    {{/if}}
+                </div>
+            {{/if}}
+            <table class="w-full">
+                <tbody>
+                    {{#each this.availabilityRows as |row|}}
+                        <tr>
+                            <td class="py-1 pr-3 font-medium">{{row.name}}</td>
+                            <td class="py-1 pr-3 text-gray-600 dark:text-gray-300">{{row.approved}}</td>
+                            {{#if row.requested}}
+                                <td class="py-1 {{if this.availabilityRequestPending 'text-yellow-700 dark:text-yellow-300' 'text-red-600 dark:text-red-300'}}">→ {{row.requested}}</td>
+                            {{/if}}
+                        </tr>
+                    {{/each}}
+                </tbody>
+            </table>
+            {{#if this.availabilityRequestPending}}
+                <div class="mt-3 flex items-center space-x-2">
+                    <Button @type="primary" @size="xs" @icon="check" @text={{t "scheduler.driver-hours-approve"}} @onClick={{this.approveAvailability}} />
+                    <Button @type="danger" @size="xs" @icon="xmark" @text={{t "scheduler.driver-hours-decline"}} @onClick={{this.declineAvailability}} />
+                </div>
+            {{/if}}
+        </div>
+    </ContentPanel>
+
     {{! ── Time Off & Exceptions Panel ─────────────────────────────────────── }}
     <ContentPanel
         @title={{t "scheduler.time-off-exceptions"}}
