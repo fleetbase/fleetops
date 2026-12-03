@@ -15505,6 +15505,13 @@ body[data-theme='light'] .oc-ov-card--end .oc-ov-tag {
     left: 50%;
     z-index: 20;
     transform: translateX(-50%);
+    transition: left 160ms ease-out;
+}
+
+/* With a record sheet open on the right (the order sheet is `lg`, 640px), the switch
+   centres over the map that is still uncovered instead of floating over the sheet. */
+.fb-canvas-content:has(.fb-sheet.is-right.is-top) .fleetops-canvas-view-switch {
+    left: calc((100% - 640px) / 2);
 }
 
 /* Table and board views: a floating card on the canvas. */
