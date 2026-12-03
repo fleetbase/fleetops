@@ -59,5 +59,24 @@ module.exports = {
             },
             extends: ['plugin:n/recommended'],
         },
+        // The console's extensions generator copies addon/extension.js verbatim into the host
+        // app, where engine modules do not exist yet. A relative or engine import there breaks
+        // console boot ("Failed to create an instance of 'service:universe/extension-manager'").
+        {
+            files: ['./addon/extension.js'],
+            rules: {
+                'no-restricted-imports': [
+                    'error',
+                    {
+                        patterns: [
+                            {
+                                group: ['./*', '../*', '@fleetbase/fleetops-engine', '@fleetbase/fleetops-engine/*'],
+                                message: 'extension.js is copied into the host app: import only host-available modules such as @fleetbase/ember-core/*.',
+                            },
+                        ],
+                    },
+                ],
+            },
+        },
     ],
 };
