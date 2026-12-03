@@ -4,6 +4,8 @@ namespace Fleetbase\FleetOps\Models;
 
 use Fleetbase\Casts\Json;
 use Fleetbase\FleetOps\Casts\Point;
+use Fleetbase\FleetOps\Models\Relations\MorphManyEveryName;
+use Fleetbase\FleetOps\Models\Relations\MorphOneEveryName;
 use Fleetbase\FleetOps\Scopes\DriverScope;
 use Fleetbase\FleetOps\Support\Utils;
 use Fleetbase\FleetOps\Support\Utils as FleetOpsUtils;
@@ -372,8 +374,7 @@ class Driver extends Model
      */
     public function schedules(): MorphMany
     {
-        // Explicit FK columns required — Fleetbase uses *_uuid not *_id
-        return $this->morphMany(Schedule::class, 'subject', 'subject_type', 'subject_uuid');
+        return $this->morphManyEveryName(Schedule::class, 'subject_type', 'subject_uuid');
     }
 
     /**
@@ -382,8 +383,7 @@ class Driver extends Model
      */
     public function scheduleItems(): MorphMany
     {
-        // Explicit FK columns required — Fleetbase uses *_uuid not *_id
-        return $this->morphMany(ScheduleItem::class, 'assignee', 'assignee_type', 'assignee_uuid');
+        return $this->morphManyEveryName(ScheduleItem::class, 'assignee_type', 'assignee_uuid');
     }
 
     /**
@@ -397,7 +397,7 @@ class Driver extends Model
      */
     public function currentShift(): MorphOne
     {
-        return $this->morphOne(ScheduleItem::class, 'assignee', 'assignee_type', 'assignee_uuid')
+        return $this->morphOneEveryName(ScheduleItem::class, 'assignee_type', 'assignee_uuid')
             ->whereIn('status', static::LIVE_SHIFT_STATUSES)
             ->where('start_at', '<=', now())
             ->where('end_at', '>=', now())
@@ -425,8 +425,29 @@ class Driver extends Model
      */
     public function availabilities(): MorphMany
     {
-        // Explicit FK columns required — Fleetbase uses *_uuid not *_id
-        return $this->morphMany(ScheduleAvailability::class, 'subject', 'subject_type', 'subject_uuid');
+        return $this->morphManyEveryName(ScheduleAvailability::class, 'subject_type', 'subject_uuid');
+    }
+
+    /**
+     * A morph-many over *_uuid columns that finds the rows stored under any of the
+     * driver's names: the platform stores schedules under the class, while a driver
+     * writes under its first alias ("Fleetbase\Models\Driver").
+     */
+    protected function morphManyEveryName(string $related, string $type, string $id): MorphManyEveryName
+    {
+        $instance = $this->newRelatedInstance($related);
+
+        return new MorphManyEveryName($instance->newQuery(), $this, $instance->qualifyColumn($type), $instance->qualifyColumn($id), $this->getKeyName());
+    }
+
+    /**
+     * The morph-one counterpart of morphManyEveryName().
+     */
+    protected function morphOneEveryName(string $related, string $type, string $id): MorphOneEveryName
+    {
+        $instance = $this->newRelatedInstance($related);
+
+        return new MorphOneEveryName($instance->newQuery(), $this, $instance->qualifyColumn($type), $instance->qualifyColumn($id), $this->getKeyName());
     }
 
     /**
