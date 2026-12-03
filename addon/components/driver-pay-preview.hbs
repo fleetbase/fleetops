@@ -1,0 +1,57 @@
+<aside class="driver-pay-panel driver-pay-preview" aria-label={{t "driver-pay.preview"}} {{did-update this.ruleChanged @rule}} ...attributes>
+    <h4 class="driver-pay-panel__head">
+        <span>{{t "driver-pay.preview"}}</span>
+        {{#if this.load.isRunning}}<Spinner class="ml-2" />{{/if}}
+        <span class="flex-1"></span>
+        <Button @type="link" @size="xs" @text={{t "driver-pay.try-another-order"}} @onClick={{this.toggleChooser}} />
+    </h4>
+    <div class="driver-pay-panel__body">
+        {{#if this.choosingOrder}}
+            <form class="flex items-center gap-2" {{on "submit" this.tryOrder}}>
+                <input
+                    type="text"
+                    class="form-input form-input-sm flex-1 font-mono"
+                    value={{this.orderInput}}
+                    placeholder={{t "driver-pay.order-placeholder"}}
+                    aria-label={{t "driver-pay.try-another-order"}}
+                    {{on "input" this.setOrderInput}}
+                />
+                <Button @type="primary" @size="sm" @text={{t "driver-pay.try"}} @onClick={{this.tryOrder}} />
+            </form>
+        {{/if}}
+
+        {{#if this.failed}}
+            <div class="driver-pay-alert driver-pay-alert--danger">{{t "driver-pay.preview-failed"}}</div>
+        {{else if this.hasNothing}}
+            <p class="text-sm text-gray-500 dark:text-gray-400">{{t "driver-pay.preview-no-orders"}}</p>
+        {{else if this.result}}
+            {{#if this.order}}
+                <div class="flex flex-col gap-0.5">
+                    <span class="font-mono text-xs text-gray-500 dark:text-gray-400">{{or this.order.tracking_number this.order.id}}</span>
+                    <span class="text-sm text-gray-800 dark:text-gray-100">{{this.orderFacts}}</span>
+                </div>
+            {{/if}}
+            {{#if this.hasNoFee}}
+                <div class="driver-pay-alert driver-pay-alert--warning">{{this.noFeeText}}</div>
+            {{/if}}
+            {{#if this.otherCurrency}}
+                <div class="driver-pay-alert driver-pay-alert--warning">{{t "driver-pay.preview-other-currency" order=this.otherCurrency pay=this.currency}}</div>
+            {{/if}}
+            <div>
+                {{#each this.lines as |line|}}
+                    <div class="driver-pay-line {{if line.isLimit 'driver-pay-line--muted'}}">
+                        <span>{{line.label}}</span>
+                        <span class="tabular-nums">{{line.amountText}}</span>
+                    </div>
+                {{/each}}
+                <div class="driver-pay-line driver-pay-line--total">
+                    <b>{{t "driver-pay.this-job-pays"}}</b>
+                    <b class="tabular-nums text-lg">{{this.totalText}}</b>
+                </div>
+            </div>
+            <span class="text-xs leading-5 text-gray-500 dark:text-gray-400">{{t "driver-pay.preview-footer"}}</span>
+        {{else}}
+            <div class="flex items-center justify-center py-6"><Spinner /></div>
+        {{/if}}
+    </div>
+</aside>

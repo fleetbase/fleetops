@@ -165,11 +165,8 @@ class Equipment extends Model
     {
         parent::boot();
 
-        Relation::morphMap([
-            'fleet-ops:vehicle' => Vehicle::class,
-            'fleet-ops:driver'  => Driver::class,
-            'fleet-ops:trailer' => Trailer::class,
-        ]);
+        // The same list the provider registers at boot, so loading this model can't change the name a type is written under.
+        Relation::morphMap(\Fleetbase\FleetOps\Providers\FleetOpsServiceProvider::morphAliases());
     }
 
     /**

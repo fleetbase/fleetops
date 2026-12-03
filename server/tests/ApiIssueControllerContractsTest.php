@@ -16,6 +16,9 @@ class FleetOpsApiIssueControllerProbe extends IssueController
     public mixed $queryResults  = null;
     public bool $driverNotFound = false;
     public bool $issueNotFound  = false;
+    // What the public resource was given: relations loaded, latest updates read.
+    public array $publicRelationsLoaded = [];
+    public array $latestUpdatesFor      = [];
 
     protected function findDriverRecord(?string $id): Driver
     {
@@ -54,6 +57,20 @@ class FleetOpsApiIssueControllerProbe extends IssueController
         $this->queryResults = $this->queryResults ?? [['uuid' => 'issue-uuid']];
 
         return $this->queryResults;
+    }
+
+    /** Loading the photos and order is Eloquent's; there is no database here. */
+    protected function withPublicRelations(Issue $issue): Issue
+    {
+        $this->publicRelationsLoaded[] = $issue;
+
+        return $issue;
+    }
+
+    /** Reading the newest note on each issue is a query; recorded instead. */
+    protected function withLatestUpdates($issues): void
+    {
+        $this->latestUpdatesFor[] = collect($issues)->count();
     }
 
     protected function issueResource(Issue $issue)

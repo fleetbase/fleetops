@@ -1,0 +1,121 @@
+{{! One place on the vehicle's Papers tab: a needed kind (with or without its paper) or another paper. @row comes from Vehicle::Details::Documents#presentRow. }}
+<div class="vehicle-papers-slot {{if @row.isMissing 'vehicle-papers-slot--missing'}}" data-test-paper-slot={{@row.name}}>
+    <div class="vehicle-papers-slot__main">
+        <span class="vehicle-papers-glyph {{if @row.isMissing 'vehicle-papers-glyph--none'}} vehicle-papers-glyph--{{@row.status}}" aria-hidden="true">
+            {{#unless @row.isMissing}}<i></i><i></i><i></i><i></i>{{/unless}}
+        </span>
+        <span class="vehicle-papers-slot__text">
+            <b class="vehicle-papers-slot__name">
+                <span>{{@row.name}}</span>
+                {{#if @row.needed}}
+                    <span class="vehicle-papers-needed">{{t "vehicle-papers.needed"}}</span>
+                {{/if}}
+            </b>
+            {{#if @row.isMissing}}
+                <span class="vehicle-papers-slot__line">{{@row.missingText}}</span>
+            {{else}}
+                <span class="vehicle-papers-slot__line">
+                    {{#if @row.title}}<span>{{@row.title}}</span> · {{/if}}
+                    {{#if @row.paper.issuer}}<span>{{@row.paper.issuer}}</span>{{/if}}
+                    {{#if @row.paper.number}}
+                        {{#if @row.paper.issuer}} · {{/if}}
+                        <span>{{@row.numberLabel}}</span>
+                        <span class="vehicle-papers-mono">{{@row.paper.number}}</span>
+                    {{/if}}
+                    {{#if @row.officeOnly}}
+                        ·
+                        <span class="inline-flex items-center gap-1 whitespace-nowrap"><FaIcon @icon="eye-slash" @size="xs" />{{t "vehicle-papers.office-only"}}</span>
+                    {{/if}}
+                </span>
+            {{/if}}
+            <span class="vehicle-papers-slot__status">
+                <VehiclePapers::StatusBadge @status={{@row.status}} />
+                {{#if @row.dateText}}
+                    <span class="vehicle-papers-muted">{{@row.dateText}}</span>
+                {{/if}}
+            </span>
+        </span>
+        <span class="vehicle-papers-slot__actions">
+            {{#if @row.isMissing}}
+                <Button
+                    @type={{if @row.primaryAdd "primary" "default"}}
+                    @size="xs"
+                    @text={{t "vehicle-papers.add"}}
+                    @onClick={{fn @onAdd @row}}
+                    @permission="fleet-ops update vehicle"
+                    @wrapperClass="shrink-0"
+                    class="whitespace-nowrap"
+                    data-test-paper-add
+                />
+            {{else}}
+                {{#if @row.showRenewButton}}
+                    <Button
+                        @type={{if @row.primaryRenew "primary" "default"}}
+                        @size="xs"
+                        @text={{t "vehicle-papers.renew"}}
+                        @onClick={{fn @onRenew @row}}
+                        @permission="fleet-ops update vehicle"
+                        @wrapperClass="shrink-0"
+                        class="whitespace-nowrap"
+                        data-test-paper-renew
+                    />
+                {{/if}}
+                <Button
+                    @size="xs"
+                    @text={{t "vehicle-documents.view"}}
+                    @onClick={{fn @onView @row.paper}}
+                    @disabled={{not @row.paper.file.url}}
+                    @wrapperClass="shrink-0"
+                    class="whitespace-nowrap"
+                />
+                {{#if @canEdit}}
+                    <DropdownButton
+                        @icon="ellipsis"
+                        @size="xs"
+                        @iconPrefix="fas"
+                        @renderInPlace={{true}}
+                        @horizontalPosition="right"
+                        @wrapperClass="shrink-0"
+                        @helpText={{t "vehicle-papers.more"}}
+                        as |dd|
+                    >
+                        <div class="next-dd-menu mt-1 mx-0">
+                            <div class="px-1">
+                                <button type="button" class="next-dd-item w-full" {{on "click" (dropdown-fn dd (fn @onCorrect @row))}}>{{t "vehicle-papers.correct"}}</button>
+                                {{#if @row.canRenew}}
+                                    <button type="button" class="next-dd-item w-full" {{on "click" (dropdown-fn dd (fn @onRenew @row))}}>{{t "vehicle-papers.renew"}}</button>
+                                {{/if}}
+                                <button type="button" class="next-dd-item w-full text-red-600 dark:text-red-400" {{on "click" (dropdown-fn dd (fn @onRemove @row))}}>{{t
+                                        "vehicle-papers.delete"
+                                    }}</button>
+                            </div>
+                        </div>
+                    </DropdownButton>
+                {{/if}}
+            {{/if}}
+        </span>
+    </div>
+    {{#if @row.next}}
+        <div class="vehicle-papers-slot__next">
+            <FaIcon @icon="clock-rotate-left" @size="xs" />
+            <span class="min-w-0">
+                {{@row.nextText}}
+                {{#if @row.next.number}}
+                    ·
+                    <span class="vehicle-papers-mono">{{@row.next.number}}</span>
+                {{/if}}
+            </span>
+            <Button
+                @size="xs"
+                @text={{t "vehicle-documents.view"}}
+                @onClick={{fn @onView @row.next}}
+                @disabled={{not @row.next.file.url}}
+                @wrapperClass="shrink-0"
+                class="whitespace-nowrap"
+            />
+        </div>
+    {{/if}}
+    {{#if @row.history.length}}
+        <VehiclePapers::EarlierPapers @items={{@row.history}} @isOpen={{@row.historyOpen}} @onToggle={{fn @onToggleHistory @row.key}} @onView={{@onView}} />
+    {{/if}}
+</div>

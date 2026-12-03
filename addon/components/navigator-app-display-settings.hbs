@@ -1,0 +1,313 @@
+{{! The organisation's options for its drivers' Navigator app, in groups. One settings object and one save behind every group. }}
+{{#if this.loaded}}
+    <p class="text-sm text-gray-600 dark:text-gray-300">{{t "navigator-app-display-settings.page-intro"}}</p>
+
+    {{! Orders and issues }}
+    <ContentPanel @title={{t "navigator-app-display-settings.group-orders"}} @open={{true}} @wrapperClass="bordered-classic" @panelBodyClass="p-0i" data-test-navigator-settings-group="orders">
+        <p class="px-4 py-2.5 text-xs text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">{{t "navigator-app-display-settings.group-orders-help"}}</p>
+        <NavigatorAppToggleRow
+            @label={{t "navigator-app-display-settings.show-service-rate"}}
+            @description={{t "navigator-app-display-settings.show-service-rate-help-text"}}
+            @isToggled={{this.settings.showServiceRateToDrivers}}
+            @onToggle={{this.toggleServiceRate}}
+        />
+        <NavigatorAppToggleRow
+            @label={{t "navigator-app-display-settings.allow-driver-dispatch"}}
+            @description={{t "navigator-app-display-settings.allow-driver-dispatch-help-text"}}
+            @isToggled={{this.settings.allowDriverDispatch}}
+            @onToggle={{this.toggleDriverDispatch}}
+        />
+        <NavigatorAppToggleRow
+            @label={{t "navigator-app-display-settings.auto-send-tracking-link"}}
+            @description={{t "navigator-app-display-settings.auto-send-tracking-link-help-text"}}
+            @isToggled={{this.settings.autoSendTrackingLink}}
+            @onToggle={{this.toggleAutoSendTrackingLink}}
+        />
+        <NavigatorAppToggleRow
+            @label={{t "navigator-app-display-settings.allow-driver-close-issues"}}
+            @description={{t "navigator-app-display-settings.allow-driver-close-issues-help-text"}}
+            @isToggled={{this.settings.allowDriverCloseIssues}}
+            @onToggle={{this.toggleDriverCloseIssues}}
+        />
+        <NavigatorAppToggleRow
+            @label={{t "navigator-app-display-settings.allow-driver-reopen-issues"}}
+            @description={{t "navigator-app-display-settings.allow-driver-reopen-issues-help-text"}}
+            @isToggled={{this.settings.allowDriverReopenIssues}}
+            @onToggle={{this.toggleDriverReopenIssues}}
+        />
+        <div class="flex items-center justify-end px-4 py-3">
+            <Button @type="primary" @size="sm" @icon="save" @text={{t "common.save-changes"}} @onClick={{perform this.save}} @isLoading={{this.save.isRunning}} @permission="fleet-ops update navigator-settings" />
+        </div>
+    </ContentPanel>
+
+    {{! Route: whether drivers may change today's route themselves, and whether dispatch approves it first. }}
+    <ContentPanel @title={{t "navigator-app-display-settings.group-route"}} @open={{true}} @wrapperClass="bordered-classic" @panelBodyClass="p-0i" data-test-navigator-settings-group="route">
+        <p class="px-4 py-2.5 text-xs text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">{{t "navigator-app-display-settings.group-route-help"}}</p>
+        <NavigatorAppToggleRow
+            @label={{t "navigator-app-display-settings.allow-driver-optimise"}}
+            @description={{t "navigator-app-display-settings.allow-driver-optimise-help-text"}}
+            @isToggled={{this.settings.allowDriverOptimise}}
+            @onToggle={{this.toggleDriverOptimise}}
+        />
+        <NavigatorAppToggleRow
+            @label={{t "navigator-app-display-settings.allow-driver-reorder"}}
+            @description={{t "navigator-app-display-settings.allow-driver-reorder-help-text"}}
+            @isToggled={{this.settings.allowDriverReorder}}
+            @onToggle={{this.toggleDriverReorder}}
+        />
+        <NavigatorAppToggleRow
+            @label={{t "navigator-app-display-settings.allow-driver-add-stops"}}
+            @description={{t "navigator-app-display-settings.allow-driver-add-stops-help-text"}}
+            @isToggled={{this.settings.allowDriverAddStops}}
+            @onToggle={{this.toggleDriverAddStops}}
+        />
+        <NavigatorAppToggleRow
+            @label={{t "navigator-app-display-settings.driver-route-changes-need-approval"}}
+            @description={{t "navigator-app-display-settings.driver-route-changes-need-approval-help-text"}}
+            @isToggled={{this.settings.driverRouteChangesNeedApproval}}
+            @onToggle={{this.toggleDriverRouteChangesNeedApproval}}
+        />
+        <div class="flex items-center justify-end px-4 py-3">
+            <Button @type="primary" @size="sm" @icon="save" @text={{t "common.save-changes"}} @onClick={{perform this.save}} @isLoading={{this.save.isRunning}} @permission="fleet-ops update navigator-settings" />
+        </div>
+    </ContentPanel>
+
+    {{! Drivers who run their own work: adding waypoints to their orders, and creating new orders. }}
+    <ContentPanel
+        @title={{t "navigator-app-display-settings.own-work-title"}}
+        @open={{true}}
+        @wrapperClass="bordered-classic"
+        @panelBodyClass="p-0i"
+        @titleStatusRight="info"
+        @titleStatusRightText={{t "navigator-app-display-settings.own-work-new"}}
+        @hideRightTitleStatusDot={{true}}
+        @disableTitleStatusRightHumanize={{true}}
+        data-test-own-work-settings
+    >
+        <p class="px-4 py-2.5 text-xs text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">{{t "navigator-app-display-settings.own-work-help"}}</p>
+        <NavigatorAppToggleRow
+            @label={{t "navigator-app-display-settings.allow-driver-add-order-waypoints"}}
+            @description={{t "navigator-app-display-settings.allow-driver-add-order-waypoints-help-text"}}
+            @isToggled={{this.settings.allowDriverAddOrderWaypoints}}
+            @onToggle={{this.toggleDriverAddOrderWaypoints}}
+        >
+            {{#if this.settings.allowDriverAddOrderWaypoints}}
+                <div
+                    class="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-3 space-y-2 text-sm text-gray-800 dark:text-gray-100"
+                    role="radiogroup"
+                    aria-label={{t "navigator-app-display-settings.order-waypoints-when"}}
+                >
+                    <div class="text-xs font-semibold text-gray-900 dark:text-white">{{t "navigator-app-display-settings.order-waypoints-when"}}</div>
+                    <label class="flex items-center">
+                        <input
+                            type="radio"
+                            class="form-radio"
+                            name="driverOrderWaypointsNeedApproval"
+                            checked={{not this.settings.driverOrderWaypointsNeedApproval}}
+                            {{on "change" (fn this.setOrderWaypointsNeedApproval false)}}
+                        />
+                        <span class="ml-2">{{t "navigator-app-display-settings.order-waypoints-at-once"}}</span>
+                    </label>
+                    <label class="flex items-center">
+                        <input
+                            type="radio"
+                            class="form-radio"
+                            name="driverOrderWaypointsNeedApproval"
+                            checked={{this.settings.driverOrderWaypointsNeedApproval}}
+                            {{on "change" (fn this.setOrderWaypointsNeedApproval true)}}
+                        />
+                        <span class="ml-2">{{t "navigator-app-display-settings.order-waypoints-approve"}}
+                            <span class="text-gray-500 dark:text-gray-400">{{t "navigator-app-display-settings.todays-behaviour"}}</span></span>
+                    </label>
+                </div>
+            {{/if}}
+        </NavigatorAppToggleRow>
+        <NavigatorAppToggleRow
+            @label={{t "navigator-app-display-settings.allow-driver-create-orders"}}
+            @description={{t "navigator-app-display-settings.allow-driver-create-orders-help-text"}}
+            @isToggled={{this.settings.allowDriverCreateOrders}}
+            @onToggle={{this.toggleDriverCreateOrders}}
+        >
+            {{#if this.settings.allowDriverCreateOrders}}
+                <div class="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-3 space-y-3 text-sm text-gray-800 dark:text-gray-100" data-test-create-order-options>
+                    <div>
+                        <div class="text-xs font-semibold text-gray-900 dark:text-white">{{t "navigator-app-display-settings.order-types"}}</div>
+                        <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{{t "navigator-app-display-settings.order-types-help"}}</p>
+                        <div class="mt-2 flex flex-wrap gap-1.5">
+                            {{#each this.orderTypeChips as |chip|}}
+                                <button
+                                    type="button"
+                                    class="px-3 py-1 rounded-full border text-xs font-semibold
+                                        {{if chip.on 'bg-blue-600 border-blue-600 text-white' 'border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200'}}"
+                                    aria-pressed={{if chip.on "true" "false"}}
+                                    {{on "click" (fn this.toggleOrderType chip.id)}}
+                                >{{chip.name}}</button>
+                            {{else}}
+                                <span class="text-xs text-gray-500 dark:text-gray-400">{{t "navigator-app-display-settings.order-types-none"}}</span>
+                            {{/each}}
+                        </div>
+                    </div>
+
+                    <div class="space-y-2" role="radiogroup" aria-label={{t "navigator-app-display-settings.pickup-from"}}>
+                        <div class="text-xs font-semibold text-gray-900 dark:text-white">{{t "navigator-app-display-settings.pickup-from"}}</div>
+                        <label class="flex items-center">
+                            <input
+                                type="radio"
+                                class="form-radio"
+                                name="driverCreateOrderPickupFrom"
+                                checked={{eq this.settings.driverCreateOrderPickupFrom "driver"}}
+                                {{on "change" (fn this.setPickupFrom "driver")}}
+                            />
+                            <span class="ml-2">{{t "navigator-app-display-settings.pickup-from-driver"}}</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input
+                                type="radio"
+                                class="form-radio"
+                                name="driverCreateOrderPickupFrom"
+                                checked={{eq this.settings.driverCreateOrderPickupFrom "depot"}}
+                                {{on "change" (fn this.setPickupFrom "depot")}}
+                            />
+                            <span class="ml-2">{{t "navigator-app-display-settings.pickup-from-depot"}}</span>
+                        </label>
+                    </div>
+
+                    {{! Cash on delivery: whether a driver's new order may take cash, and the most per order (minor units of the organisation's currency, 0 = no limit). }}
+                    <div class="space-y-2" data-test-create-order-cod>
+                        <label class="flex items-center">
+                            <input type="checkbox" class="form-checkbox" checked={{this.settings.driverCreateOrderAllowCod}} {{on "change" this.toggleAllowCod}} />
+                            <span class="ml-2">{{t "navigator-app-display-settings.cod-allow"}}</span>
+                        </label>
+                        {{#if this.settings.driverCreateOrderAllowCod}}
+                            <div class="ml-6 max-w-xs">
+                                <div class="text-xs font-semibold text-gray-900 dark:text-white mb-1">{{t "navigator-app-display-settings.cod-limit"}}</div>
+                                <DriverPayMoney @currency={{this.currency}} @value={{this.settings.driverCreateOrderCodLimit}} @onChange={{this.setCodLimit}} @placeholder="500.00" @label={{t "navigator-app-display-settings.cod-limit"}} />
+                                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{t "navigator-app-display-settings.cod-limit-help" currency=this.currency}}</p>
+                            </div>
+                        {{/if}}
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="flex items-center">
+                            <input type="checkbox" class="form-checkbox" checked={{this.settings.driverCreateOrderSendTrackingLink}} {{on "change" this.toggleSendTrackingLink}} />
+                            <span class="ml-2">{{t "navigator-app-display-settings.text-tracking-link"}}</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="checkbox" class="form-checkbox" checked={{this.settings.driverCreatedOrdersNeedReview}} {{on "change" this.toggleNeedsReview}} />
+                            <span class="ml-2">{{t "navigator-app-display-settings.dispatch-reviews"}}</span>
+                        </label>
+                    </div>
+                </div>
+            {{/if}}
+        </NavigatorAppToggleRow>
+        <div class="flex items-center justify-end px-4 py-3">
+            <Button @type="primary" @size="sm" @icon="save" @text={{t "common.save-changes"}} @onClick={{perform this.save}} @isLoading={{this.save.isRunning}} @permission="fleet-ops update navigator-settings" />
+        </div>
+    </ContentPanel>
+
+    {{! What each own-work option does in the app, off and on. }}
+    <ContentPanel @title={{t "navigator-app-display-settings.what-the-app-does"}} @open={{true}} @wrapperClass="bordered-classic" @panelBodyClass="p-0i" data-test-navigator-settings-group="what-the-app-does">
+        <p class="px-4 py-2.5 text-xs text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">{{t "navigator-app-display-settings.what-the-app-does-help"}}</p>
+        <table class="w-full text-xs">
+            <thead>
+                <tr class="text-left text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+                    <th class="px-4 py-2 font-semibold">{{t "navigator-app-display-settings.col-option"}}</th>
+                    <th class="px-4 py-2 font-semibold">{{t "navigator-app-display-settings.col-off"}}</th>
+                    <th class="px-4 py-2 font-semibold">{{t "navigator-app-display-settings.col-on"}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#each this.whatTheAppDoes as |row|}}
+                    <tr class="border-t border-gray-200 dark:border-gray-700 align-top">
+                        <td class="px-4 py-2 font-semibold text-gray-900 dark:text-white">{{row.option}}</td>
+                        <td class="px-4 py-2 text-gray-500 dark:text-gray-400">{{row.off}}</td>
+                        <td class="px-4 py-2 text-gray-800 dark:text-gray-100">{{row.on}}</td>
+                    </tr>
+                {{/each}}
+            </tbody>
+        </table>
+    </ContentPanel>
+
+    {{! Failed deliveries: what a driver who cannot deliver is asked for, and who decides what happens to the parcel. }}
+    <ContentPanel @title={{t "navigator-app-display-settings.group-failed"}} @open={{true}} @wrapperClass="bordered-classic" @panelBodyClass="p-0i" data-test-navigator-settings-group="failed-deliveries">
+        <p class="px-4 py-2.5 text-xs text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">{{t "navigator-app-display-settings.group-failed-help"}}</p>
+        <NavigatorAppToggleRow
+            @label={{t "navigator-app-display-settings.failed-delivery-dispatch-decides"}}
+            @description={{t "navigator-app-display-settings.failed-delivery-dispatch-decides-help-text"}}
+            @isToggled={{this.settings.failedDeliveryDispatchDecides}}
+            @onToggle={{this.toggleFailedDeliveryDispatchDecides}}
+        >
+            {{#if this.settings.failedDeliveryDispatchDecides}}
+                <div class="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-3">
+                    <label for="failedDeliveryDecideMinutes" class="block text-xs font-semibold text-gray-900 dark:text-white">{{t "navigator-app-display-settings.failed-delivery-decide-minutes"}}</label>
+                    <input
+                        id="failedDeliveryDecideMinutes"
+                        type="number"
+                        min="1"
+                        max="60"
+                        step="1"
+                        class="form-input mt-1 w-32"
+                        placeholder="5"
+                        value={{this.settings.failedDeliveryDecideMinutes}}
+                        {{on "change" this.setFailedDeliveryDecideMinutes}}
+                    />
+                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{t "navigator-app-display-settings.failed-delivery-decide-minutes-help-text"}}</p>
+                </div>
+            {{/if}}
+        </NavigatorAppToggleRow>
+        <NavigatorAppToggleRow
+            @label={{t "navigator-app-display-settings.failed-delivery-call-first"}}
+            @description={{t "navigator-app-display-settings.failed-delivery-call-first-help-text"}}
+            @isToggled={{this.settings.failedDeliveryCallFirst}}
+            @onToggle={{this.toggleFailedDeliveryCallFirst}}
+        />
+        <NavigatorAppToggleRow
+            @label={{t "navigator-app-display-settings.failed-delivery-allow-neighbour"}}
+            @description={{t "navigator-app-display-settings.failed-delivery-allow-neighbour-help-text"}}
+            @isToggled={{this.settings.failedDeliveryAllowNeighbour}}
+            @onToggle={{this.toggleFailedDeliveryAllowNeighbour}}
+        />
+        <NavigatorAppToggleRow
+            @label={{t "navigator-app-display-settings.failed-delivery-allow-safe-place"}}
+            @description={{t "navigator-app-display-settings.failed-delivery-allow-safe-place-help-text"}}
+            @isToggled={{this.settings.failedDeliveryAllowSafePlace}}
+            @onToggle={{this.toggleFailedDeliveryAllowSafePlace}}
+        />
+        <div class="flex items-center justify-end px-4 py-3">
+            <Button @type="primary" @size="sm" @icon="save" @text={{t "common.save-changes"}} @onClick={{perform this.save}} @isLoading={{this.save.isRunning}} @permission="fleet-ops update navigator-settings" />
+        </div>
+    </ContentPanel>
+
+    {{! Shifts and hours }}
+    <ContentPanel @title={{t "navigator-app-display-settings.group-hours"}} @open={{true}} @wrapperClass="bordered-classic" @panelBodyClass="p-0i" data-test-navigator-settings-group="hours">
+        <p class="px-4 py-2.5 text-xs text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">{{t "navigator-app-display-settings.group-hours-help"}}</p>
+        <NavigatorAppToggleRow
+            @label={{t "navigator-app-display-settings.driver-shifts"}}
+            @description={{t "navigator-app-display-settings.driver-shifts-help-text"}}
+            @isToggled={{this.settings.driverShifts}}
+            @onToggle={{this.toggleDriverShifts}}
+        />
+        <NavigatorAppToggleRow
+            @label={{t "navigator-app-display-settings.driver-breaks"}}
+            @description={{t "navigator-app-display-settings.driver-breaks-help-text"}}
+            @isToggled={{this.settings.driverBreaks}}
+            @onToggle={{this.toggleDriverBreaks}}
+        />
+        <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-700">
+            <label for="hoursOfServiceRules" class="block text-sm font-semibold text-gray-900 dark:text-white">{{t "navigator-app-display-settings.hours-rules"}}</label>
+            <p class="mt-0.5 text-xs leading-5 text-gray-500 dark:text-gray-400">{{t "navigator-app-display-settings.hours-rules-help-text"}}</p>
+            <select id="hoursOfServiceRules" class="form-select form-input w-full mt-2" {{on "change" this.setHoursRules}}>
+                {{#each this.hoursRuleOptions as |ruleItem|}}
+                    <option value={{ruleItem.value}} selected={{eq ruleItem.value this.settings.hoursOfServiceRules}}>{{ruleItem.label}}</option>
+                {{/each}}
+            </select>
+        </div>
+        <div class="flex items-center justify-end px-4 py-3">
+            <Button @type="primary" @size="sm" @icon="save" @text={{t "common.save-changes"}} @onClick={{perform this.save}} @isLoading={{this.save.isRunning}} @permission="fleet-ops update navigator-settings" />
+        </div>
+    </ContentPanel>
+{{else}}
+    <div class="flex items-center justify-center py-8">
+        <Spinner />
+    </div>
+{{/if}}

@@ -7,6 +7,7 @@ use Fleetbase\FleetOps\Events\GeofenceExited;
 use Fleetbase\FleetOps\Events\VehicleLocationChanged;
 use Fleetbase\FleetOps\Exceptions\PublicRelationNotFoundException;
 use Fleetbase\FleetOps\Http\Controllers\Api\v1\Concerns\ResolvesFleetOpsApiResources;
+use Fleetbase\FleetOps\Http\Controllers\Api\v1\Concerns\ResolvesOwnDriver;
 use Fleetbase\FleetOps\Http\Controllers\Api\v1\Concerns\ResolvesPublicExpansions;
 use Fleetbase\FleetOps\Http\Requests\CreateVehicleRequest;
 use Fleetbase\FleetOps\Http\Requests\UpdateVehicleRequest;
@@ -32,7 +33,15 @@ use Illuminate\Support\Facades\DB;
 class VehicleController extends Controller
 {
     use ResolvesFleetOpsApiResources;
+    use ResolvesOwnDriver;
     use ResolvesPublicExpansions;
+
+    /**
+     * What a driver signed in with their own token may change on the vehicle
+     * they are assigned to: the odometer reading, from the vehicle screen or a
+     * fill-up. Everything else on the record is the organization's to keep.
+     */
+    protected const DRIVER_WRITABLE = ['odometer'];
 
     /**
      * Relationships eager loaded so the public resource can report each
@@ -130,6 +139,17 @@ class VehicleController extends Controller
                 ],
                 404
             );
+        }
+
+        // A driver's own token reaches only their own vehicle, and only its odometer.
+        if (static::callerDriver()) {
+            if (!static::callerMayUseVehicle($vehicle)) {
+                return $this->jsonResponse(['error' => 'A driver can update only the vehicle they are assigned to.'], 403);
+            }
+            $beyond = array_diff(array_keys($request->except(['with', 'expand'])), static::DRIVER_WRITABLE);
+            if ($beyond) {
+                return $this->jsonResponse(['error' => 'A driver can record the odometer of their vehicle; anything else is for the organization to change.'], 403);
+            }
         }
 
         // get request input

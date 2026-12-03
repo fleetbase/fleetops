@@ -30,6 +30,8 @@ class DriverMatching
         $query = Driver::query()
             ->withoutGlobalScopes()
             ->where(['status' => 'available', 'online' => 1])
+            // A driver on a break stays online, but offers wait until they are back (Support\DriverBreaks).
+            ->whereNull('break_started_at')
             ->whereNull('deleted_at');
 
         if (!$testing) {
@@ -46,6 +48,23 @@ class DriverMatching
     }
 
     /**
+     * Filters other extensions add, each `fn (Builder $query, Order $order): void`.
+     *
+     * @var array<string, callable>
+     */
+    protected static array $filters = [];
+
+    /**
+     * Add a filter every driver search for an order goes through, under a name (adding the
+     * same name again replaces it). Ledger uses it to keep cash-on-delivery orders from
+     * drivers holding more cash than the organisation allows.
+     */
+    public static function addFilter(string $name, callable $filter): void
+    {
+        static::$filters[$name] = $filter;
+    }
+
+    /**
      * Apply every filter for the order.
      */
     public static function forOrder(Builder $query, Order $order): Builder
@@ -54,6 +73,15 @@ class DriverMatching
 
         if ($order->currentConfig()?->policy('dispatch.matching.exclude_busy_drivers')) {
             static::notBusy($query, $order->company_uuid);
+        }
+
+        foreach (static::$filters as $filter) {
+            try {
+                $filter($query, $order);
+            } catch (\Throwable $e) {
+                // Another extension's filter never stops an order being offered.
+                report($e);
+            }
         }
 
         return static::forVehicleClass($query, static::vehicleClass($order));

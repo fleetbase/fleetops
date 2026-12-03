@@ -1,0 +1,62 @@
+<Modal
+    class="flb--default-modal vehicle-papers-modal {{or @options.modalClass 'modal-xl'}}"
+    @modalIsOpened={{@modalIsOpened}}
+    @modalId={{@modalId}}
+    @zIndex={{or @options._zIndex 1060}}
+    @onClose={{this.decline}}
+    @onSubmit={{@onConfirm}}
+    @options={{@options}}
+    @size="xl"
+    as |modal|
+>
+    <modal.header @onClose={{modal.close}} @closeButton={{false}}>
+        <div class="vehicle-papers-modal__head">
+            <span class="flex flex-col min-w-0 flex-1">
+                <b>{{@options.title}}</b>
+                <span class="vehicle-papers-muted">
+                    {{#each @options.vehicleLine as |part|}}
+                        {{#if part.mono}}
+                            <span class="font-mono whitespace-nowrap">{{part.text}}</span>
+                        {{else}}
+                            <span>{{part.text}}</span>
+                        {{/if}}
+                        {{#unless part.last}} · {{/unless}}
+                    {{/each}}
+                </span>
+            </span>
+            <Button @size="xs" @icon="xmark" @onClick={{modal.close}} @wrapperClass="shrink-0" aria-label={{t "vehicle-papers.close"}} />
+        </div>
+    </modal.header>
+    <modal.body>
+        <div class="modal-body-container vehicle-papers-modal__body">
+            {{#if @options.renewNote}}
+                <div class="vehicle-papers-alert vehicle-papers-alert--warning mb-3">
+                    <FaIcon @icon="circle-info" class="vehicle-papers-alert__icon" />
+                    <span>{{@options.renewNote}}</span>
+                </div>
+            {{/if}}
+            <div class="vehicle-papers-modal__grid" data-test-vehicle-paper-form>
+                <VehiclePapers::PaperFile @form={{this.form}} @label={{t "vehicle-papers.form.the-paper"}} />
+                <VehiclePapers::PaperFields @form={{this.form}} @needed={{@options.needed}} />
+            </div>
+        </div>
+    </modal.body>
+    <modal.footer>
+        <div class="vehicle-papers-modal__foot">
+            <span class="vehicle-papers-muted flex-1 min-w-0">{{@options.footNote}}</span>
+            <Button @size="sm" @text={{t "common.cancel"}} @onClick={{modal.close}} @disabled={{@options.isLoading}} @wrapperClass="shrink-0" class="whitespace-nowrap" />
+            <Button
+                @type="primary"
+                @size="sm"
+                @text={{@options.acceptButtonText}}
+                @onClick={{modal.submit}}
+                @isLoading={{@options.isLoading}}
+                @disabled={{not this.form.canSave}}
+                @permission="fleet-ops update vehicle"
+                @wrapperClass="shrink-0"
+                class="whitespace-nowrap"
+                data-test-save-paper
+            />
+        </div>
+    </modal.footer>
+</Modal>

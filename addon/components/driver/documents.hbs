@@ -1,0 +1,80 @@
+{{#if this.documents.length}}
+    <ContentPanel @title={{t "driver-documents.title"}} @open={{true}} @wrapperClass="bordered-top driver-panel-section">
+        <:title>
+            {{#if this.summaryLine}}
+                <span class="driver-panel-summary" title={{this.summaryLine}}>{{this.summaryLine}}</span>
+            {{/if}}
+        </:title>
+        <:default>
+            {{#if this.summary.held}}
+                <InfoBlock @type="warning" @icon="triangle-exclamation" @text={{t "driver-documents.held"}} class="mb-3" />
+            {{/if}}
+            <div class="driver-panel-list" data-test-driver-documents>
+                {{#each this.rows as |document|}}
+                    <div class="driver-panel-row" data-test-driver-document={{document.key}}>
+                        <span class="driver-panel-paper {{if document.isMissing 'driver-panel-paper--none'}}" aria-hidden="true">
+                            {{#unless document.isMissing}}<i></i><i></i><i></i>{{/unless}}
+                        </span>
+                        <span class="driver-panel-row__text">
+                            <b class="driver-panel-row__name" title={{document.name}}>{{document.name}}</b>
+                            <span class="driver-panel-row__line" title={{document.tooltip}}>{{document.line}}</span>
+                        </span>
+                        <span class="driver-panel-row__actions">
+                            <Badge
+                                @status={{document.statusColor}}
+                                @icon={{document.statusIcon}}
+                                @wrapperClass="driver-panel-badge {{if document.isMissing 'driver-panel-badge--missing'}}"
+                            >{{document.statusLabel}}</Badge>
+                            {{#if document.isWaiting}}
+                                <Button
+                                    @type="primary"
+                                    @size="xs"
+                                    @text={{t "driver-documents.review"}}
+                                    @onClick={{fn this.openReview document}}
+                                    @wrapperClass="shrink-0"
+                                    class="whitespace-nowrap"
+                                    data-test-document-review
+                                />
+                            {{else if document.hasFile}}
+                                <Button @size="xs" @icon="eye" @text={{t "driver-documents.view"}} @onClick={{fn this.view document}} @wrapperClass="shrink-0" class="whitespace-nowrap" />
+                            {{/if}}
+                            {{#if document.hasMenu}}
+                                <DropdownButton
+                                    @icon="ellipsis"
+                                    @size="xs"
+                                    @iconPrefix="fas"
+                                    @renderInPlace={{true}}
+                                    @horizontalPosition="right"
+                                    @wrapperClass="shrink-0"
+                                    @helpText={{t "driver-documents.more"}}
+                                    @permission="fleet-ops update driver"
+                                    as |dd|
+                                >
+                                    <div class="next-dd-menu mt-1 mx-0">
+                                        <div class="px-1">
+                                            {{#if document.canApprove}}
+                                                <button type="button" class="next-dd-item w-full whitespace-nowrap" {{on "click" (dropdown-fn dd (fn this.approve document))}}>
+                                                    <FaIcon @icon="check" @size="xs" class="mr-2" />{{t "driver-documents.approve"}}
+                                                </button>
+                                            {{/if}}
+                                            {{#if document.canReject}}
+                                                <button type="button" class="next-dd-item w-full whitespace-nowrap" {{on "click" (dropdown-fn dd (fn this.sendBack document))}}>
+                                                    <FaIcon @icon="rotate-left" @size="xs" class="mr-2" />{{t "driver-documents.reject"}}
+                                                </button>
+                                            {{/if}}
+                                            {{#if document.menuView}}
+                                                <button type="button" class="next-dd-item w-full whitespace-nowrap" {{on "click" (dropdown-fn dd (fn this.view document))}}>
+                                                    <FaIcon @icon="eye" @size="xs" class="mr-2" />{{t "driver-documents.view"}}
+                                                </button>
+                                            {{/if}}
+                                        </div>
+                                    </div>
+                                </DropdownButton>
+                            {{/if}}
+                        </span>
+                    </div>
+                {{/each}}
+            </div>
+        </:default>
+    </ContentPanel>
+{{/if}}

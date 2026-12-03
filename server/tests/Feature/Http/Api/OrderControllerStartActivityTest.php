@@ -692,6 +692,31 @@ function fleetopsOrderStartRide(SQLiteConnection $connection, array $order = [])
     ]);
 }
 
+/**
+ * Run a call as Driver One's own token (the Navigator app). Only a person's token signs a
+ * driver in: an organization's API key also carries a session user (its creator), who is
+ * no driver, so the user alone no longer makes a call the driver's own.
+ */
+function fleetopsOrderStartAsDriverOne(callable $call)
+{
+    $previous = app()->bound('request') ? app('request') : null;
+    $request  = Request::create('/x', 'POST');
+    $request->attributes->set('fleetops.person_token', true); // DriverToken::PERSON_ATTRIBUTE
+    app()->instance('request', $request);
+    session(['user' => 'user-1']);
+
+    try {
+        return $call();
+    } finally {
+        session(['user' => null]);
+        if ($previous) {
+            app()->instance('request', $previous);
+        } else {
+            app()->forgetInstance('request');
+        }
+    }
+}
+
 function fleetopsOrderStartOffer(SQLiteConnection $connection, string $driverUuid, string $expiresAt = '2099-01-01 00:00:00'): void
 {
     $connection->table('order_offers')->insert(['uuid' => 'offer-' . $driverUuid, 'company_uuid' => 'company-1', 'order_uuid' => 'order-1', 'driver_uuid' => $driverUuid, 'status' => 'pending', 'expires_at' => $expiresAt]);
@@ -708,9 +733,7 @@ test('accepting an adhoc ride refuses unknown, foreign, offline and impersonated
         ->and($accept('driver_sleepy')->getStatusCode())->toBe(422);
 
     // Signed in as Driver One, nobody accepts for someone else.
-    session(['user' => 'user-1']);
-    $impersonated = $accept('driver_two');
-    session(['user' => null]);
+    $impersonated = fleetopsOrderStartAsDriverOne(fn () => $accept('driver_two'));
 
     expect($impersonated->getStatusCode())->toBe(403)
         ->and($connection->table('orders')->value('driver_assigned_uuid'))->toBeNull();
@@ -782,9 +805,7 @@ test('a driver declines the ride offered to them, signed in or named', function 
     $rival   = $controller->declineOrder('order_start', Request::create('/x', 'POST', ['driver' => 'driver_rival']));
     $named   = $controller->declineOrder('order_start', Request::create('/x', 'POST', ['driver' => 'driver_two']));
 
-    session(['user' => 'user-1']);
-    $declined = $controller->declineOrder('order_start', Request::create('/x', 'POST', ['driver' => 'driver_two']));
-    session(['user' => null]);
+    $declined = fleetopsOrderStartAsDriverOne(fn () => $controller->declineOrder('order_start', Request::create('/x', 'POST', ['driver' => 'driver_two'])));
 
     expect($missing->getStatusCode())->toBe(404)
         ->and($nobody->getStatusCode())->toBe(404)

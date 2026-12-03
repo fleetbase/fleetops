@@ -1,0 +1,78 @@
+{{#if this.loaded}}
+    <ContentPanel @title={{t "driver-devices.title"}} @open={{true}} @wrapperClass="bordered-top driver-panel-section">
+        <:title>
+            {{#if this.summaryLine}}
+                <span class="driver-panel-summary" title={{this.summaryLine}}>{{this.summaryLine}}</span>
+            {{/if}}
+        </:title>
+        <:actions>
+            {{#if this.canPushAny}}
+                <Button
+                    @size="xs"
+                    @icon="bell"
+                    @text={{this.notifyAllText}}
+                    @onClick={{fn this.compose null}}
+                    @permission="fleet-ops update driver"
+                    @wrapperClass="shrink-0"
+                    class="whitespace-nowrap"
+                    data-test-notify-all
+                />
+            {{/if}}
+        </:actions>
+        <:default>
+            {{#if this.devices.length}}
+                <div class="driver-panel-list" data-test-driver-devices>
+                    {{#each this.rows as |device|}}
+                        <div class="driver-panel-row" data-test-driver-device={{device.id}}>
+                            <span class="driver-panel-phone" aria-hidden="true"><FaIcon @icon="mobile-screen-button" @size="sm" /></span>
+                            <span class="driver-panel-row__text">
+                                <b class="driver-panel-row__name" title={{device.heading}}>{{device.heading}}</b>
+                                {{#if device.line}}
+                                    <span class="driver-panel-row__line" title={{device.line}}>{{device.line}}</span>
+                                {{/if}}
+                            </span>
+                            <span class="driver-panel-row__actions">
+                                {{#if device.version}}
+                                    <span class="driver-panel-version" title={{t "driver-devices.version-help"}}>{{device.version}}</span>
+                                {{/if}}
+                                {{#if device.isDevelopment}}
+                                    <span class="driver-panel-dev" title={{t "driver-devices.development-build"}}><FaIcon @icon="wrench" @size="xs" />{{t "driver-devices.dev"}}</span>
+                                {{/if}}
+                                <span class="driver-panel-state" title={{or device.statusHelp device.statusLabel}}>
+                                    <span class="driver-panel-dot driver-panel-dot--{{device.status}}"></span>{{device.statusLabel}}
+                                </span>
+                                {{#if device.can_push}}
+                                    <Button
+                                        @size="xs"
+                                        @icon="bell"
+                                        @text={{t "driver-devices.notify"}}
+                                        @onClick={{fn this.compose device}}
+                                        @permission="fleet-ops update driver"
+                                        @wrapperClass="shrink-0"
+                                        class="whitespace-nowrap"
+                                        data-test-notify-device
+                                    />
+                                {{else if this.canPushAny}}
+                                    {{! Keeps the status in line with the rows that have Notify. }}
+                                    <span class="driver-panel-spacer" aria-hidden="true">
+                                        <Button
+                                            @size="xs"
+                                            @icon="bell"
+                                            @text={{t "driver-devices.notify"}}
+                                            @disabled={{true}}
+                                            @wrapperClass="shrink-0"
+                                            class="whitespace-nowrap"
+                                            tabindex="-1"
+                                        />
+                                    </span>
+                                {{/if}}
+                            </span>
+                        </div>
+                    {{/each}}
+                </div>
+            {{else}}
+                <div class="driver-panel-empty">{{t "driver-devices.none"}}</div>
+            {{/if}}
+        </:default>
+    </ContentPanel>
+{{/if}}

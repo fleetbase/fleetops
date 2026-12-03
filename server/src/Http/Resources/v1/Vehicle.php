@@ -47,7 +47,8 @@ class Vehicle extends FleetbaseResource
             'name'                   => $this->name,
             'display_name'           => $this->when(Http::isInternalRequest(), $this->display_name),
             'description'            => $this->description,
-            'driver_name'            => $this->when(Http::isInternalRequest(), $this->driver_name),
+            // Who holds the vehicle now, by name: the driver app's vehicle list says "In use by …".
+            'driver_name'            => $this->driver_name,
             'vendor_name'            => $this->when(Http::isInternalRequest(), $this->vendor_name),
             'assigned_orders_count'  => $this->when(Http::isInternalRequest(), fn () => $this->assignedOrdersCount()),
             'current_order_reference'=> $this->when(Http::isInternalRequest(), fn () => $this->currentOrderReference()),

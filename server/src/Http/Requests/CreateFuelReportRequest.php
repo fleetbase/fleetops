@@ -37,6 +37,19 @@ class CreateFuelReportRequest extends FleetbaseRequest
             'metric_unit'     => ['nullable'],
             'location'        => ['nullable'],
             'amount'          => ['nullable'],
+            'station'         => ['nullable', 'string', 'max:191'],
+            'fuel_type'       => ['nullable', 'string', 'max:64'],
+            'note'            => ['nullable', 'string', 'max:2000'],
+            // The vehicle filled up, when it is not the driver's assigned one (or they have none).
+            'vehicle'         => ['nullable', 'string'],
+            // When the fill-up happened, as the receipt says: the report itself may be sent later.
+            'filled_at'       => ['nullable', 'date'],
+            // What the app's own checks noticed ("odometer_behind", "over_tank", "price_off").
+            'flags'           => ['nullable', 'array'],
+            'flags.*'         => ['string', 'max:64'],
+            // The receipt photo, in base64, sent with the report so it can wait for signal with it.
+            'photos'          => ['nullable', 'array', 'max:2'],
+            'photos.*'        => ['string'],
         ];
     }
 }

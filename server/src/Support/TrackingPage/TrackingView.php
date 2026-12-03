@@ -38,7 +38,7 @@ class TrackingView
     /**
      * Status codes that show as a problem with the delivery.
      */
-    public const ISSUE_CODES = ['failed', 'attempt_failed', 'delivery_failed', 'returned', 'return_to_sender'];
+    public const ISSUE_CODES = ['failed', 'attempt_failed', 'delivery_failed', 'returning', 'returned', 'return_to_sender'];
 
     public const STOP_PRECISION = 5;
 

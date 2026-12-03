@@ -621,7 +621,8 @@ test('provider manager normalizes and deduplicates provider order', function () 
         'fallbacks' => ['google_routes', 'OSRM', 'calculated', 'OSRM'],
     ]));
 
-    expect($order)->toBe(['google_routes', 'osrm', 'calculated']);
+    // Every other road engine the install has follows what the caller asked for.
+    expect($order)->toBe(['google_routes', 'osrm', 'calculated', 'valhalla']);
 });
 
 test('third party providers can be registered through the tracking provider contract', function () {

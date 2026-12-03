@@ -19,6 +19,9 @@ return [
         'order.driver_assigned',
         'order.completed',
         'order.canceled',
+        'order.delivery_attempt_failed',
+        'order.returning',
+        'order.returned',
 
         // payload events
         'payload.created',

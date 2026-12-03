@@ -301,8 +301,10 @@ class OrderConfig extends Model
     public function activities(): Collection
     {
         $activities = collect();
-        foreach ($this->flow as $activity) {
-            $activities->push(new Activity($activity, $this->flow));
+        // A config saved without a flow (or one not loaded yet) has no activities.
+        $flow = $this->flow ?? [];
+        foreach ($flow as $activity) {
+            $activities->push(new Activity($activity, $flow));
         }
 
         return $activities;
@@ -340,10 +342,78 @@ class OrderConfig extends Model
         }
 
         if ($context instanceof Waypoint) {
-            return $this->activities()->firstWhere('code', strtolower($context->status_code));
+            return $this->resolveActivityByCode(strtolower((string) $context->status_code), $context);
         }
 
-        return $this->activities()->firstWhere('code', $context->status);
+        return $this->resolveActivityByCode((string) $context->status, $context);
+    }
+
+    /**
+     * Statuses a failed delivery moves an order through in every flow. An organisation's own
+     * activity with the same code is used instead when its flow has one.
+     */
+    public const SYSTEM_ACTIVITY_CODES = ['attempt_failed', 'returning', 'returned'];
+
+    /**
+     * The flow's activity for a status code, or, for a failed delivery's system status the flow does
+     * not define (`attempt_failed`, `returning`, `returned`), the activity that stands for it: while
+     * an attempt waits, the step the order (or waypoint) was at before it, so the driver can still
+     * go on from there; while the parcel goes back, `returning`, followed by `returned`.
+     */
+    public function resolveActivityByCode(string $code, Order|Waypoint|null $context = null): ?Activity
+    {
+        $activity = $this->activities()->firstWhere('code', $code);
+        if ($activity || !in_array($code, static::SYSTEM_ACTIVITY_CODES, true)) {
+            return $activity;
+        }
+
+        if ($code === 'attempt_failed') {
+            $resume = \Fleetbase\FleetOps\Support\DeliveryAttempts::resumeCode($context ?? $this->orderContext);
+
+            return $resume ? ($this->activities()->firstWhere('code', $resume) ?? ($resume === 'started' ? $this->getStartedActivity() : null)) : null;
+        }
+
+        return $this->systemActivity($code);
+    }
+
+    /** A failed delivery's system activity, with the flow it continues in (`returning` → `returned`). */
+    public function systemActivity(string $code): ?Activity
+    {
+        $definitions = [
+            'attempt_failed' => ['key' => 'delivery_attempt_failed', 'code' => 'attempt_failed', 'status' => 'Delivery attempt failed', 'details' => 'The driver could not deliver', 'complete' => false, 'activities' => [], 'events' => [], 'system' => true],
+            'returning'      => ['key' => 'order_returning', 'code' => 'returning', 'status' => 'Returning to depot', 'details' => 'The parcel is going back to the depot', 'complete' => false, 'activities' => ['returned'], 'events' => [], 'system' => true],
+            'returned'       => ['key' => 'order_returned', 'code' => 'returned', 'status' => 'Returned to depot', 'details' => 'The parcel was handed in at the depot', 'complete' => false, 'activities' => [], 'events' => [], 'system' => true],
+        ];
+        if (!isset($definitions[$code])) {
+            return null;
+        }
+
+        $flow = is_array($this->flow) ? $this->flow : [];
+        foreach ($definitions as $systemCode => $definition) {
+            if (!isset($flow[$systemCode]) && !$this->activities()->firstWhere('code', $systemCode)) {
+                $flow[$systemCode] = $definition;
+            }
+        }
+
+        return new Activity($flow[$code] ?? $definitions[$code], $flow);
+    }
+
+    /** The activity for a failed delivery attempt: the organisation's own, else the system one. */
+    public function getAttemptFailedActivity(): Activity
+    {
+        return $this->getActivityByCode('attempt_failed') ?? $this->getActivityByCode('delivery_failed') ?? $this->systemActivity('attempt_failed');
+    }
+
+    /** The parcel of a failed delivery is going back to the depot. */
+    public function getReturningActivity(): Activity
+    {
+        return $this->getActivityByCode('returning') ?? $this->systemActivity('returning');
+    }
+
+    /** The parcel of a failed delivery was handed in at the depot. */
+    public function getReturnedActivity(): Activity
+    {
+        return $this->getActivityByCode('returned') ?? $this->systemActivity('returned');
     }
 
     /**
@@ -507,12 +577,15 @@ class OrderConfig extends Model
      */
     public function getTerminalActivityCodes(): array
     {
+        // A parcel handed back in at the depot ends the order, unless the flow goes on from `returned`.
+        $returned = $this->getActivityByCode('returned')?->children()->isNotEmpty() ? [] : ['returned'];
+
         if (!$this->hasConfiguredLifecycle()) {
-            return ['completed', 'canceled'];
+            return ['completed', 'canceled', ...$returned];
         }
 
         $terminal = data_get($this->lifecycle(), 'terminal', []);
-        $terminal = is_array($terminal) ? $terminal : [];
+        $terminal = is_array($terminal) ? [...$terminal, ...$returned] : $returned;
         foreach (['completed', 'canceled'] as $semantic) {
             $code = data_get($this->lifecycle(), $semantic);
             if ($code) {
@@ -559,12 +632,17 @@ class OrderConfig extends Model
      * - a finished order takes no more activities, unless `$fromTerminal` (operator corrections)
      * - strict transitions only allow a configured child of the current activity
      * - a config whose lifecycle turns dispatch off refuses `dispatched`
+     * - an activity that needs an inspection (`require_inspection`, with the form in
+     *   `inspection_form`) needs `$inspection`, a submitted inspection of that form filed for the
+     *   order that did not find the vehicle unsafe, unless `$bypassInspection`
      * - an activity that needs proof of delivery (`require_pod`, or completing an order that
      *   requires proof) needs proof, unless `$bypassProof`
+     * - an activity that raises a work order (`raise_work_order`) needs it answered, under its
+     *   `work_order_rule`, unless `$bypassWorkOrder` (see WorkOrderSteps)
      *
      * @return array{0: Activity, 1: ?string}
      */
-    public function authorizeTransition(Order $order, Activity $activity, mixed $proof = null, bool $bypassProof = false, bool $fromTerminal = false): array
+    public function authorizeTransition(Order $order, Activity $activity, mixed $proof = null, bool $bypassProof = false, bool $fromTerminal = false, mixed $inspection = null, bool $bypassInspection = false, bool $bypassWorkOrder = false): array
     {
         if (!$fromTerminal && $this->isTerminalActivityCode($order->status)) {
             return [$activity, 'This order has already finished.'];
@@ -584,12 +662,99 @@ class OrderConfig extends Model
             return [$activity, 'Orders of this type are not dispatched.'];
         }
 
+        // The inspection comes before proof, as the app asks for them: a step held by an unsafe
+        // vehicle should say so, not ask for a photo first.
+        $inspectionRefusal = $this->inspectionRefusal($order, $activity, $inspection, $bypassInspection);
+        if ($inspectionRefusal) {
+            return [$activity, $inspectionRefusal];
+        }
+
+        // A step that raises a work order: raised (or, under the "fixed" rule, fixed), skipped with a
+        // reason or fixed on site. One that raises it on a failed check needs it only when the check
+        // sent with the step found problems. See WorkOrderSteps.
+        $workOrderRefusal = \Fleetbase\FleetOps\Support\WorkOrderSteps::refusal($order, $activity, $inspection, $bypassWorkOrder, $this);
+        if ($workOrderRefusal) {
+            return [$activity, $workOrderRefusal];
+        }
+
         $requiresProof = $activity->get('require_pod') || ($activity->completesOrder() && $order->pod_required);
         if ($requiresProof && !$proof && !$bypassProof) {
             return [$activity, 'Proof of delivery is required for this activity or must be explicitly bypassed.'];
         }
 
         return [$activity, null];
+    }
+
+    /**
+     * The activity's inspection requirement, as the config declares it.
+     *
+     * Without strict transitions the activity is the one the client sent, which may have lost
+     * `require_inspection` on the way (a client that sends only the code, or an older app). The
+     * config's own activity of the same code is asked first, so leaving the flag off, or naming
+     * another form, does not get a step past its inspection.
+     */
+    public function inspectionActivityFor(Activity $activity): ?Activity
+    {
+        $code       = $activity->get('code');
+        $configured = $code ? $this->getActivityByCode($code) : null;
+        if ($configured && $configured->requiresInspection()) {
+            return $configured;
+        }
+
+        return $activity->requiresInspection() ? $activity : null;
+    }
+
+    /**
+     * Why a step that needs an inspection is refused, or null when it may go ahead.
+     *
+     * `$inspection` is the id (public id or uuid) of the submission the driver filed for it. It must
+     * belong to the order's company, be of the form the step names, be submitted rather than a
+     * draft and be for this order. One that found the vehicle unsafe holds the order at the step,
+     * and dispatch is told. `$bypassInspection` lets an operator move the order on from the
+     * console without one, as `bypass_proof` does for proof.
+     */
+    protected function inspectionRefusal(Order $order, Activity $activity, mixed $inspection, bool $bypassInspection): ?string
+    {
+        $required = $this->inspectionActivityFor($activity);
+        if (!$required || $bypassInspection) {
+            return null;
+        }
+
+        $id = is_array($inspection) ? (data_get($inspection, 'id') ?? data_get($inspection, 'uuid')) : $inspection;
+        if (!is_string($id) || trim($id) === '') {
+            return 'An inspection is required for this activity or must be explicitly bypassed.';
+        }
+
+        $submission = InspectionSubmission::query()
+            ->where('company_uuid', $order->company_uuid)
+            ->where(fn ($query) => $query->where('public_id', $id)->orWhere('uuid', $id))
+            ->first();
+        if (!$submission) {
+            return 'The inspection for this activity was not found.';
+        }
+
+        // A step whose form has since been deleted takes any inspection filed for the order: the
+        // driver cannot file a form that no longer exists, and dispatch can still read what was.
+        $form = $required->inspectionForm($order->company_uuid);
+        if ($form && $submission->inspection_form_uuid !== $form->uuid) {
+            return sprintf('This activity needs the %s inspection; the one sent was filed on a different form.', $form->name ?? 'configured');
+        }
+
+        if (in_array($submission->status, ['draft', null, ''], true) || !$submission->submitted_at) {
+            return 'The inspection for this activity has not been submitted yet.';
+        }
+
+        if (!$submission->isForOrder($order)) {
+            return 'The inspection sent was not filed for this order.';
+        }
+
+        if ($submission->foundUnsafe()) {
+            $submission->notifyDispatchIfUnsafe($order, $required->get('code'));
+
+            return 'The inspection found the vehicle unsafe, so this activity cannot go ahead; dispatch has been told.';
+        }
+
+        return null;
     }
 
     /**

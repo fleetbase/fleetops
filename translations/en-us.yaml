@@ -73,6 +73,9 @@ menu:
     service-rates: Service Rates
     scheduler: Scheduler
     order-config: Order Config
+    cash: Cash
+    delivery-attempts: Delivery attempts
+    routes: Routes
     resources: Resources
     drivers: Drivers
     vehicles: Vehicles
@@ -766,6 +769,9 @@ activity:
                     failed: Triggers when an order fails due to an error or exception.
                     canceled: Triggers when an order is canceled by a user, driver, or system process.
                     completed: Triggers when an order is completed by a driver, or system process.
+                    delivery_attempt_failed: Triggers when a driver could not deliver an order and recorded a failed delivery attempt.
+                    returning: Triggers when the parcel of a failed delivery is going back to the depot.
+                    returned: Triggers when the parcel of a failed delivery was handed in at the depot.
 
 contact:
     fields:
@@ -816,6 +822,9 @@ driver:
         driver-license: Drivers License
         license-expiry: License Expiry
         no-vehicle-assigned: No Vehicle Assigned
+        currency: Currency
+        currency-placeholder: Same as the driver's country
+        currency-help: The currency the driver's app starts fuel reports in. Left empty, it is the currency of the driver's country, else the organisation's.
     actions:
         unassign-orders: Unassign Orders
         unassign-vehicle: Unassign Vehicle
@@ -1056,6 +1065,40 @@ issue:
         type: Issue Type
 
 order:
+    delivery-attempts:
+        title: Failed delivery
+        attempt: Attempt {number} failed
+        waiting: Waiting for dispatch
+        reschedule-asked: Another day asked for
+        returned: Back at the depot
+        calls: Calls from the app
+        no-calls: No calls
+        where: Where the driver was
+        no-position: No position
+        distance: '{metres} m from the stop'
+        outcome: What happens to the parcel
+        undecided: Not decided yet
+        decided-by:
+            driver: chosen by the driver
+            dispatch: decided by dispatch
+            fallback: no answer in time, tried later
+        neighbour: 'With {name} at No. {house}'
+        depot: 'Back to {depot}'
+        rescheduled: 'Delivery moved to {date}'
+        overridden: 'Changed from "{from}" by {name}'
+        photo: Photo of the attempt
+        safe-place-photo: Photo of the safe place
+        signature: "Neighbour's signature"
+        instruction: '{name} said:'
+        answer: Tell the driver what to do
+        override: Change it
+        answer-prompt: What should the driver do with the parcel?
+        override-prompt: Change what happens to the parcel
+        date: Day to deliver it
+        message-placeholder: A note for the driver (optional)
+        send: Send to the driver
+        sent: The driver has been told.
+        refresh: Refresh
     placeholders:
         filter-internal-id: Type or scan internal IDs
     card:
@@ -1200,6 +1243,10 @@ order:
         dispatch-title: Are you sure you want to dispatch this order?
         dispatch-body: Once this order is dispatched the assigned driver will be notified.
         dispatch-success: Order {orderId} has been dispatched.
+        offer-again-title: Offer this order to nearby drivers again?
+        offer-again-body: Drivers near the pickup who are online will be offered this order again, including any who declined it or let the offer run out.
+        offer-again-success: '{count, plural, one {Order {orderId} was offered to # driver.} other {Order {orderId} was offered to # drivers.}}'
+        offer-again-none: No available driver is online within range of the pickup, so order {orderId} was offered to nobody. Try again when a driver is online, or assign one.
         order-bulk-search: Input comma delimited order ID's or tracking numbers to perform a bulk search
     actions:
         create-new-customer: Create New Customer
@@ -1212,8 +1259,10 @@ order:
         view-activity-as-timeline: View as Timeline
         view-activity-as-list: View as List
         cancel-order: Cancel Order
+        dispatch: Dispatch
         dispatch-order: Dispatch Order
         dispatch-orders: Dispatch Orders
+        offer-again: Offer Again
         assign-driver-to-orders: Assign Driver to Orders
         edit-order-details: Edit Order Details
         edit-order-route: Edit Order Route
@@ -1677,6 +1726,37 @@ order-config-manager:
         completes-order-help: Reaching this step marks the order complete.
         requires-pod: Requires proof of delivery
         requires-pod-help: 'The driver must capture proof, such as a photo or signature, to reach this step.'
+        requires-inspection: Requires an inspection
+        requires-inspection-help: 'The driver must file the chosen inspection form for the order to reach this step. An inspection that finds the vehicle unsafe holds the order here and tells dispatch.'
+        inspection-form: Inspection form
+        inspection-form-placeholder: Select a published inspection form
+        inspection-form-missing: Choose the inspection form the driver must file, or the step cannot be reached from the app.
+        raises-work-order: Raises a work order
+        raises-work-order-help: 'The driver raises a work order here, filled in from the check before it, or skips it with a reason that goes to dispatch with the order.'
+        raises-work-order-help-check: 'When this step''s inspection finds problems, the driver is asked what happens now: raise a work order and carry on, raise it and stop (the waypoint goes to Can''t deliver as unsafe), or say it was fixed on site.'
+        work-order-rule: The step completes once the work order is
+        work-order-rule-help: 'Fixed holds the waypoint until the work order is closed; the driver can leave and come back, or report it as not delivered.'
+        work-order-rule-raised: Raised
+        work-order-rule-fixed: Fixed
+        work-order-priority: Default priority
+        work-order-priority-help: The driver can change it.
+        work-order-priority-low: Low (can wait)
+        work-order-priority-medium: Medium (this week)
+        work-order-priority-high: High
+        work-order-priority-critical: Critical (urgent)
+        work-order-target: Raised against
+        work-order-target-help: The asset the work order is for.
+        work-order-target-vehicle: The driver's vehicle
+        work-order-target-trailer: The trailer on the driver's vehicle
+        work-order-target-equipment: Equipment (named by the driver's app)
+        work-order-assignee: Assign to
+        work-order-assignee-help: The vendor new work orders from this step go to. Leave empty to assign them later.
+        work-order-assignee-placeholder: Select a vendor
+        work-order-answers: When the check fails, the driver can
+        work-order-answers-help: At least one answer stays on.
+        work-order-answer-carry_on: Raise a work order and carry on
+        work-order-answer-stop: Raise a work order and stop here
+        work-order-answer-fixed_on_site: Say it was fixed on site
         developer-events: Developer events
         developer-events-help: 'Webhook events sent when an order reaches this step, for integrations. For notifications and other actions, use What happens here.'
         conditions-lead: 'Conditions decide whether an order can move to {step}, not what happens when it does.'
@@ -2130,6 +2210,7 @@ navigator-app-review-settings:
     'off': 'Off'
     phone-label: Reviewer phone number
     phone-help: A test number that is never texted. The code decides which organization it signs in to.
+    organization: 'Reviewers sign in as a test driver in {organization}. Switch organization to give them another one.'
     code-label: Sign-in code
     code-new: Copy this code now. It is only shown once.
     code-hidden: Code created {date}. It is only shown once, so create a new one if you've lost it.
@@ -2169,6 +2250,464 @@ customer-app-review-settings:
     turned-on: App Review access is on.
     turned-off: App Review access is off.
     regenerated: New code created.
+navigator-app-link:
+    title: Link the Navigator app
+    unavailable: The Navigator link is not available to your account. Ask a system administrator.
+    organization-key-warning: This link still carries an organization API key. A system administrator can rotate the Platform API token once (Admin, Platform API token) so the link carries the safer platform token instead.
+    qr-alt: QR code that links the Navigator app to this server
+    download: Download
+    print: Print
+    print-title: Connect the driver app
+    print-hint: Open Navigator, tap "Scan its QR code" and point your phone at this code.
+    how-title: How a driver connects
+    how-1: Install the Navigator app and open it.
+    how-2: On the first screen, tap "Scan its QR code" and scan this code. The phone's own camera works too.
+    how-3: Confirm the server, then sign in with their phone number.
+    link: Link to send
+    link-help: Opening this on a phone opens the Navigator app and connects it. It stops working 30 minutes after it is shown here; refresh for a new one.
+    app-link: App link
+    app-link-help: The same details the QR code holds, for pasting into the app under "Enter by hand". It does not expire.
+    app-link-copy: Click to copy the app link
+    server: Server
+    live-updates: Live updates
+    refresh: Refresh
+    share-title: Send the link to drivers
+    share-help: Each driver gets the link by email, or by text message when they have no email. The link they receive works for 7 days.
+    share-drivers: Drivers
+    share-placeholder: Search for a driver to add
+    remove-driver: Remove {name}
+    send-selected: Send to selected drivers
+    send-all: Send to all drivers
+    sent: "{count, plural, one {Link sent to # driver.} other {Link sent to # drivers.}}"
+    not-sent: "{count, plural, one {# driver could not be sent the link.} other {# drivers could not be sent the link.}}"
+    failed-title: Not sent
+navigator-app-display-settings:
+    title: What drivers see
+    show-service-rate: Show the service rate on orders
+    show-service-rate-help-text: When on, a driver sees what an order is charged at, with the rate's lines and total, on the order's Details tab. Turn it off to keep prices from drivers.
+    allow-driver-dispatch: Let drivers dispatch orders from the app
+    allow-driver-dispatch-help-text: When off, an order is dispatched from the console only. Until then the driver sees it as waiting for dispatch and cannot start it. Turn it on to let a driver dispatch an order assigned to them from the app.
+    allow-driver-close-issues: Let drivers close their resolved issues
+    allow-driver-close-issues-help-text: When off, dispatch closes resolved issues and the driver is told so. Turn it on to let a driver close an issue they reported once it is resolved.
+    allow-driver-reopen-issues: Let drivers reopen their issues
+    allow-driver-reopen-issues-help-text: When on, a driver can reopen an issue they reported that was resolved or closed, with a note saying what is still wrong. Turn it off to have drivers report it again instead.
+    auto-send-tracking-link: Send customers the live tracking link when the order starts
+    auto-send-tracking-link-help-text: When on, the customer gets a text (or an email when there is no phone number) with a link to follow the delivery live as soon as the driver starts the order. Sent once per order. Drivers can always share the link themselves.
+    driver-shifts: Show drivers their shifts
+    driver-shifts-help-text: When on, a driver sees the shifts you plan in the scheduler, today's on Home and the week under My shifts, and can send you the hours they can work and time away for you to approve or decline.
+    driver-breaks: Let drivers take breaks from the app
+    driver-breaks-help-text: When on, a driver can start a break. They stay online and keep sharing their location, the console shows them on a break, and no new offers are sent to them until it ends.
+    hours-rules: Drivers' hours rules
+    hours-rules-help-text: The limits the app counts each driver's driving and time on duty against, with warnings before a break is due. The count comes from the driver's phone and is a guide, not a tachograph record.
+    hours-rules-eu: GB and EU (4 h 30 driving before a 45 min break, 9 h a day, 56 h a week)
+    hours-rules-us_fmcsa: US FMCSA (8 h driving before a 30 min break, 11 h a day, 14 h on duty, 70 h in 8 days)
+    hours-rules-off: None (no hours shown to drivers)
+    allow-driver-optimise: Drivers can optimise their route
+    allow-driver-optimise-help-text: When on, a driver with three or more waypoints left today can ask for a better order. The app shows the proposal (road distance and time before and after, which waypoints move, any time window it misses) and the driver chooses to use it or keep their own. Waypoints already done, the one the driver is at, locked waypoints and pickup before drop-off are never changed.
+    allow-driver-reorder: Drivers can reorder waypoints
+    allow-driver-reorder-help-text: When on, a driver can drag today's waypoints into a new order and pin one as "Do this one next". The waypoint the driver is at and waypoints dispatch locked stay where they are, and an order's pickup always comes before its drop-off.
+    driver-route-changes-need-approval: Dispatch approves drivers' route changes
+    driver-route-changes-need-approval-help-text: When on, a new order a driver chooses for their route is saved as a proposal for dispatch instead of changing the route at once. The route stays as it is until dispatch accepts it.
+    allow-driver-add-stops: Drivers can add their own waypoints (fuel, break, depot, other)
+    allow-driver-add-stops-help-text: When on, a driver can add a waypoint of their own to today's route (fuel, a break, the depot, another place). It is placed where it adds least time, and the driver can take it off again. Customers' orders are not changed.
+    allow-driver-add-order-waypoints: Drivers can add waypoints to an existing order
+    allow-driver-add-order-waypoints-help-text: Pickups or drop-offs on orders assigned to them, with items and notes.
+    failed-delivery-dispatch-decides: Dispatch decides failed deliveries
+    failed-delivery-dispatch-decides-help-text: When on, a driver who cannot deliver gives the reason and proof, then waits for dispatch to say what happens to the parcel (the order's Failed delivery panel). When off, the driver chooses from the outcomes allowed.
+    failed-delivery-decide-minutes: Minutes dispatch has to answer
+    failed-delivery-decide-minutes-help-text: With no answer in this time, the waypoint moves to the end of the driver's route by itself and the driver drives on. Dispatch can still change it.
+    failed-delivery-call-first: Drivers call the customer before leaving
+    failed-delivery-call-first-help-text: When on, a driver must call the customer from the app at least once before saying a parcel could not be delivered (not when the place is unsafe).
+    failed-delivery-allow-neighbour: Parcels may be left with a neighbour
+    failed-delivery-allow-neighbour-help-text: The driver records the neighbour's name and house number and gets a signature. Never offered for cash on delivery, refused or damaged parcels.
+    failed-delivery-allow-safe-place: Parcels may be left in a safe place
+    failed-delivery-allow-safe-place-help-text: The driver takes a photo of where they left it. Never offered for cash on delivery, refused or damaged parcels.
+    saved: Settings saved.
+    own-work-title: Drivers who run their own work
+    own-work-new: NEW
+    order-waypoints-when: When a driver adds a waypoint
+    order-waypoints-at-once: It applies at once; dispatch is told
+    order-waypoints-approve: Dispatch approves each one first
+    todays-behaviour: (today's behaviour)
+    allow-driver-create-orders: Drivers can create new orders
+    allow-driver-create-orders-help-text: Orders a driver creates are assigned to them and join their route.
+    order-types: Order types drivers can use
+    order-types-none: This organisation has no order types yet.
+    pickup-from: Pickup starts at
+    pickup-from-driver: Where the driver is
+    pickup-from-depot: The organisation's depot
+    cod-up-to: Cash on delivery, up to
+    per-order: per order
+    text-tracking-link: Text the customer a tracking link
+    dispatch-reviews: Dispatch reviews new orders before they're sent to the customer
+    what-the-app-does: What the app does
+    col-option: Option
+    col-off: Off
+    col-on: On
+    does-add-waypoints: Add waypoints to an order
+    does-add-waypoints-off: No "Add a waypoint" on the order, no order rows in Route's add menu.
+    does-add-waypoints-on: The order screen and Route's add menu offer it.
+    does-at-once: … applies at once
+    does-at-once-off: '"Ask dispatch to add it": dashed on Route until answered.'
+    does-at-once-on: '"Add to the order": on the route at once, Undo until arrival.'
+    does-create-orders: Create new orders
+    does-create-orders-off: No + on Jobs, no Home tile, no "A new order" in the menu.
+    does-create-orders-on: All three entry points, and the new order forms.
+    does-order-types: Order types
+    does-order-types-off: —
+    does-order-types-on: Only the ticked types show as chips; the first is the default.
+    does-cod: Cash on delivery
+    does-cod-off: The switch is hidden.
+    does-cod-on: Switch and amount, checked against the limit.
+    does-offline: Offline
+    does-offline-off: —
+    does-offline-on: Both work offline and send with signal; approval waits for signal.
+    page-intro: What drivers can do in the Navigator app. Changes reach drivers the next time the app checks in.
+    group-orders: Orders and issues
+    group-orders-help: What drivers see on the orders assigned to them, and what they can do with orders and the issues they report.
+    group-route: Route
+    group-route-help: How drivers can change today's route themselves, and whether dispatch approves it first.
+    own-work-help: Let drivers add waypoints to their orders and create new orders from the app.
+    order-types-help: Pick the order types drivers can create. The first one you pick is the app's default.
+    cod-allow: Drivers can take cash on delivery
+    cod-limit: Most cash per order
+    cod-limit-help: The most a driver can collect on one order they create, in {currency}. Enter 0 for no limit.
+    what-the-app-does-help: What drivers see in the app with each of the options above off and on.
+    group-failed: When a delivery fails
+    group-failed-help: What a driver who cannot deliver is asked for, and who decides what happens to the parcel.
+    group-hours: Shifts and hours
+    group-hours-help: Shifts, breaks, and the driving-hours rules the app counts against.
+navigator-app-version-override:
+    title: App updates for your drivers
+    help-text: Leave a field empty to use the instance's setting, shown greyed out. A version below the minimum must update from the required date; below the latest is offered the update.
+    intro: Tell your drivers when a newer Navigator app is out, and when they must install it. Set it per platform, iOS and Android.
+    when: Use it after you publish a new version of your app, or to stop drivers working on a version that is too old. Most organisations only fill in the latest version and the store link.
+    empty-hint: Every field is optional. An empty field keeps the instance's setting, shown under it as the instance default.
+    instance-default: 'Instance default:'
+    latest-version-help: The newest version you have published. Drivers on an older version see an update prompt they can put off. Numbers only, for example 3.0.1.
+    required-from-help: Optional. From this date the latest version is required. Until then drivers are told how many days they have left; after it they must update to keep working.
+    store-url-help: Where the Update button takes drivers who installed the app from the App Store or Google Play. For example https://apps.apple.com/app/id1234567890 or https://play.google.com/store/apps/details?id=com.example.navigator.
+    advanced: Advanced
+    advanced-help: Rarely needed. Use these to block old versions at once, or for an app you hand out outside the stores.
+    minimum-version-help: The oldest version that may still be used. Drivers below it must update before they can carry on, at once and with no grace period. For example 3.0.0.
+    install-url-help: For an app you hand out yourself rather than through a store (an enterprise build, TestFlight, or an Android APK). Drivers whose copy did not come from a store are sent here. For example https://testflight.apple.com/join/AbCd1234 or https://example.com/navigator-3.0.1.apk.
+    release-notes-example-1: Faster sign-in
+    release-notes-example-2: Add waypoints to an order
+    release-notes-example-3: Fixes for photo proof of delivery
+    minimum-version: Minimum version
+    latest-version: Latest version
+    required-from: Required from
+    store-url: Store link
+    install-url: Direct install link
+    release-notes: What's new
+    release-notes-help-text: Up to three short lines shown on the update screen, 120 characters each. Leave all empty to use the instance's.
+    saved: App update settings saved.
+driver-devices:
+    title: Devices
+    none: This driver has not signed in to the Navigator app on any phone yet.
+    unknown-device: Unknown device
+    status-signed-in: Signed in
+    status-signed-out: Signed out
+    status-invalid: Not reachable
+    status-invalid-help: Notifications are not reaching this phone.
+    summary-signed-in: "{count} signed in"
+    summary-signed-out: "{count} signed out"
+    summary-invalid: "{count} not reachable"
+    version-help: Navigator app version (build)
+    development-build: Development build
+    dev: DEV
+    last-seen: Last seen {date}
+    notify: Notify
+    notify-all: Send a notification
+    notify-name: Notify {name}
+    notify-one: Notify this phone
+    message-title: Title
+    message-title-placeholder: For example, Call dispatch
+    message-body: Message
+    message-body-placeholder: What the driver should know
+    to-one-device: Sent to {device} only.
+    to-all-devices: Sent to every phone the driver is signed in on.
+    to-all-devices-name: "Sent to {count, plural, one {the phone} other {the # phones}} {name} is signed in on."
+    send: Send
+    sent: "Notification sent to {count, plural, one {# device} other {# devices}}."
+    sent-partly: "Sent, but at least one device did not accept it: {reason}"
+driver-documents:
+    title: Documents
+    held: This driver cannot go online until every document is approved.
+    status-missing: Not sent
+    status-submitted: Waiting for review
+    status-approved: Approved
+    status-rejected: Sent back
+    summary-waiting: "{count} waiting for review"
+    summary-back: "{count} sent back"
+    summary-missing: "{count} not sent"
+    summary-approved: All approved
+    line-missing: Not sent yet
+    line-back-on-by: Sent back {date} by {name}
+    line-back-on: Sent back {date}
+    line-back-by: Sent back by {name}
+    line-approved-on-by: Approved {date} by {name}
+    line-approved-on: Approved {date}
+    line-approved-by: Approved by {name}
+    sent-on: Sent {date}
+    review: Review
+    view: View
+    more: More
+    close: Close
+    approve: Approve
+    reject: Send back
+    reject-title: Why is it going back?
+    reject-prompt: The driver sees this in the app and can send it again.
+    reject-prompt-name: "{name} sees this in the app and can send it again."
+    reject-placeholder: For example, the photo is blurry or the document has ended
+    reject-confirm: Send back
+    open-full-size: Open full size
+    no-preview: No preview for this kind of file
+    fact-status: Status
+    fact-sent: Sent
+    fact-file: File
+    fact-reviewed: Reviewed
+    fact-reason: Reason
+    fact-needed: Needed
+    needed-before-online: Before the driver can go online
+    needed-before-online-name: Before {name} can go online
+    approved: Document approved.
+    rejected: Document sent back to the driver.
+    released: Every document is approved. The driver can now go online.
+driver-panel:
+    today: today
+    yesterday: yesterday
+    today-at: today, {time}
+    yesterday-at: yesterday, {time}
+vehicle-documents:
+    title: Papers
+    add: Add a paper
+    empty: No papers for this vehicle
+    view: View
+    save: Save paper
+    saved: Paper saved.
+    deleted: Paper deleted.
+    delete-title: Delete {title}?
+    delete-body: The driver will no longer see this paper in the app.
+    choose-file: Choose a file
+    field-type: Kind
+    field-title-placeholder: For example, Insurance certificate
+    field-number: Number
+    field-issuer: Issued by
+    field-issuer-placeholder: For example, the insurer
+    field-expires: Ends on
+    field-notes: Notes
+    status-valid: Valid
+    status-expiring: Ends soon
+    status-expired: Ended
+    status-no_expiry: No end date
+    status-missing: Missing
+    status-not_needed: Not needed
+    status-replaced: Replaced
+vehicle-papers:
+    menu-settings: Vehicle papers
+    menu-fleet: Papers
+    menu-count: '{count, plural, one {# paper needs attention} other {# papers need attention}}'
+    new: NEW
+    needed: Needed
+    office-only: Office only
+    valid-to: Valid to {date}
+    and: and
+    add: Add
+    renew: Renew
+    correct: Correct
+    delete: Delete
+    edit: Edit
+    more: More
+    save: Save
+    close: Close
+    try-again: Try again
+    set-up: Set up vehicle papers
+    set-up-link: Set up vehicle papers ›
+    settings:
+        eyebrow: Settings
+        title: Vehicle papers
+        subtitle: The papers your vehicles need. Each vehicle gets a place for each kind it needs, and the driver sees the ones they carry.
+        add-kind: Add a kind
+        load-failed: The kinds of paper could not be loaded.
+        saved: Vehicle papers saved.
+        kind-saved: '{name} saved.'
+        kind-deleted: '{name} deleted. Its papers are kept under Other papers.'
+        order-saved: Order saved.
+        notify-saved: Who is told has been saved.
+        started: '{count, plural, one {# kind of paper added.} other {# kinds of paper added.}}'
+        kinds-title: Kinds of paper
+        kinds-count: '{count, plural, =0 {No kinds} one {# kind} other {# kinds}}'
+        no-kinds: No kinds of paper yet. Add a kind to give every vehicle a place for it.
+        col-kind: Kind
+        col-number: The number is called
+        col-ends: Ends
+        col-amber: Amber from
+        col-needed-by: Needed by
+        col-driver: Driver
+        col-actions: Change
+        ends-yes: 'Yes'
+        amber-days: '{days, plural, one {# day before} other {# days before}}'
+        needed-by-all-short: Every vehicle
+        driver-carries: Carries it
+        move-up: Move {name} up
+        move-down: Move {name} down
+        delete-title: Delete "{name}"?
+        delete-body: Papers filed under it are kept and move to Other papers on their vehicles. No vehicle will need it any more, and drivers stop seeing it as missing.
+        delete-confirm: Delete the kind
+        first-run-title: Which papers do your vehicles need?
+        first-run-body: Set the kinds once; every vehicle then shows what it has and what is missing. Names, numbers and days can all be changed later.
+        first-run-panel: Start with the usual papers for
+        country: Country
+        country-help: From your organisation's address. Change it to see another country's set.
+        field-name: Name
+        starter-pick: Add {name}
+        starter-ends: Ends
+        starter-no-end: No end
+        starter-days: '{days, plural, one {# day} other {# days}}'
+        starter-office-only: office only
+        starter-kept: already on your vehicles' papers
+        starter-empty: There is no usual set for this country. Start from nothing and add the kinds you need.
+        no-number: No number
+        start-from-nothing: Start from nothing
+        add-these: '{count, plural, =0 {Add these kinds} one {Add this kind} other {Add these # kinds}}'
+        notify-title: Telling dispatch
+        notify-when: When a paper turns amber or ends
+        notify-when-help: Once, on the day it happens. Missing papers are told when a kind starts to need them.
+        notify-console: A notification in the console
+        notify-email: An email
+        notify-to: To
+        notify-to-admins: The organisation's admins
+        recipient-role: '{name} (role)'
+        remove-recipient: Remove {name}
+        add-recipient: Add
+        add-role: Add a role
+        add-person: Add a person
+        summary-title: A summary email
+        summary-help: What has ended, is missing, or ends soon. Not sent when everything is in order.
+        summary-weekly: Every Monday at 07:00
+        summary-never: Never
+        driver-title: The driver
+        driver-help: 'Sees amber and red on their papers in the app. A push only when a paper they carry has ended: "Tell dispatch before you drive".'
+        driver-always: Always
+    kind:
+        new-title: A new kind of paper
+        name-help: As it is called in your country. Drivers see this name.
+        name-taken: Another kind already has this name.
+        number-label: The number on it is called
+        number-help: For example policy number, certificate no., plate. Leave it empty if it has no number.
+        ends-question: Does it end?
+        ends-yes: Yes, it has an end date
+        ends-no: No, it lasts
+        amber-label: Turn amber
+        amber-suffix: days before it ends
+        amber-help: Red the day after it ends.
+        amber-invalid: Between 1 and 365 days.
+        needed-question: Which vehicles need it
+        needed-all: Every vehicle
+        needed-types: Vehicles of these types
+        needed-none: 'None: add it when a vehicle has one'
+        add-type: Add a type
+        remove-type: Remove {type}
+        no-types: No vehicle has a type yet. Give vehicles a type to choose by it.
+        effect-all: Every vehicle will need it. Vehicles with none on file show it as missing, and their drivers are told.
+        effect-types: 'Vehicles of type {types} will need it. Those with none on file show it as missing, and their drivers are told.'
+        effect-none: No vehicle will need it any more. Papers already filed under it are kept.
+        driver-question: The driver
+        driver-carries: Carries it, and sees it in the app
+        office-only-help: Office only. It is not sent to the app, and a driver is never told it is missing.
+        renamed: Renaming a kind renames it everywhere, including on drivers' phones the next time they have signal. The papers stay with it.
+        delete: Delete kind
+        save: Save kind
+    panel:
+        load-failed: The papers could not be loaded.
+        needed: '{count, plural, one {# needed} other {# needed}}'
+        needed-for-type: '{count} needed for a {type}'
+        count-ended: '{count} ended'
+        count-ending: '{count} ends soon'
+        count-missing: '{count} missing'
+        kinds-link: Kinds in Settings ›
+        not-set-up: Your organisation has not said which papers vehicles need, so nothing can be missing yet.
+        needed-title: Needed papers
+        other-title: Other papers
+        papers-title: Papers
+        add-other: Add another paper
+        no-other: No other papers.
+        not-on-file: Not on file.
+        needed-for-all: Needed for every vehicle.
+        needed-for-types: Needed for {types}.
+        driver-sees-missing: '{name} sees that it is missing.'
+        ended-on: Ended {date}
+        ends-in: '{count, plural, =0 {Ends {date}, today} one {Ends {date}, tomorrow} other {Ends {date}, in # days}}'
+        next-starts: The new one starts {date}. Until then this one stays with the driver.
+        next-waiting: A new one is filed and waiting to start.
+        earlier-papers: '{count, plural, one {Earlier papers (#)} other {Earlier papers (#)}}'
+        earlier-title: Earlier papers
+        replaced-on: replaced {date}
+        replaced-on-by: replaced {date} by {name}
+        delete-needed-body: The vehicle needs this paper, so it will show as missing. To keep the old one as history, renew it instead.
+        delete-confirm: Delete the paper
+    form:
+        the-paper: The paper
+        add-title: Add the {name}
+        add-other-title: Add another paper
+        renew-title: Renew the {name}
+        correct-title: Correct the {name}
+        renew-note: The current {name} ({number}, ends {date}) stays on file as history.
+        renew-note-no-end: The current {name} ({number}) stays on file as history.
+        save-renewal: Save the new paper
+        renewed: New {name} saved. The old one is kept in history.
+        something-else: Something else
+        name-label: What it is called
+        number-help: Called "{label}" for this kind.
+        was: Was
+        holder: Holder
+        holder-placeholder: Who it is issued to
+        number-placeholder: As printed on the paper
+        issued-on: Issued on
+        starts-on: Starts on
+        amber-help: '{days, plural, one {Turns amber # day before.} other {Turns amber # days before.}}'
+        notes-placeholder: Anything dispatch should know
+        replace: Replace
+        drop-title: Drop the paper here
+        drop-new: Drop the new {name} here
+        drop-help: A PDF or a photo, up to 12 MB
+        drop-now: Drop it to add it
+        drop-invalid: Only a PDF or a photo
+        file-type: Send a PDF or a photo (JPEG, PNG, WebP or HEIC).
+        file-size: The file is larger than 12 MB.
+        driver-sees: '{name} sees it in the app once it is saved.'
+        drivers-see: The vehicle's driver sees it in the app once it is saved.
+        office-only-note: Office only. Drivers don't see it.
+    fleet:
+        eyebrow: Maintenance
+        title: Papers
+        subtitle: Every vehicle against the kinds of paper it needs, worst first. Kinds are set in
+        settings-link: Settings › Vehicle papers
+        load-failed: The fleet's papers could not be loaded.
+        not-set-up: No kinds of paper are set up, so there is nothing to compare vehicles against. Papers already on vehicles are kept.
+        kpi-ending: '{days, plural, one {Ending in the next # day} other {Ending in the next # days}}'
+        kpi-in-order: Vehicles in order
+        kpi-of: of {count}
+        filter-all: All vehicles
+        filter-attention: Needs attention
+        search: Search vehicle or plate
+        table-label: Papers by vehicle
+        col-vehicle: Vehicle
+        cell-ends: Ends {date}
+        cell-ended: Ended {date}
+        in-order: In order
+        in-order-title: Everything in order
+        all-in-order: '{count, plural, one {The vehicle has every paper it needs.} other {All # vehicles have every paper they need.}}'
+        empty-all: No vehicles yet.
+        empty-attention: No vehicle needs a paper seen to.
+        empty-ending: No vehicle has a paper ending soon.
+        empty-ended: No vehicle has a paper that has ended.
+        empty-missing: No vehicle is missing a paper it needs.
+        empty-search: No vehicle matches "{query}".
+        page: '{from}–{to} of {total}'
+        previous: Previous
+        next: Next
 driver-onboard-settings:
     driver-onboard-settings: Driver Onboard Settings
     enable-driver-onboard-from-app: Enable driver onboard from Navigator App
@@ -2179,8 +2718,17 @@ driver-onboard-settings:
     require-driver-to-upload-onboard-documents-help-text: This setting enforces documents that a driver must provide before their account can be created.
     required-onboard-documents: Required onboard documents
     required-onboard-documents-help-text: Input all the onboard documents required for a driver to provide below using the "Add onboard document" button.
-    enter-document-name: Enter document name
+    enter-document-name: For example, Driving licence
     add-onboard-document: Add onboard document
+    join-title: Sign-up code for new drivers
+    join-help: A new driver opens Navigator, taps "Get started" and either scans this QR code or types the code. Scanning also connects the app to this server.
+    join-qr-alt: QR code a new driver scans to sign up
+    join-download: Download
+    join-code: Join code
+    join-code-help: Give this to drivers who cannot scan the QR code. It only works while sign-up by button is switched on.
+    join-replace: Replace the code
+    join-replace-help: The current code, and any QR code printed with it, stops working at once.
+    join-code-replaced: New join code created.
 
 cell:
     driver-name:
@@ -2217,6 +2765,23 @@ live-map-drawer:
         message: Filter vehicles by keyword...
 
 scheduler:
+    driver-hours: Hours the driver can work
+    driver-hours-off: "Off"
+    driver-hours-requested: The driver asked for these hours in the Navigator app. Approve them to make them the hours you plan around, or decline to keep the hours on the left.
+    driver-hours-was-declined: You declined the hours the driver last asked for.
+    driver-hours-approve: Approve hours
+    driver-hours-decline: Decline
+    driver-hours-decline-title: Decline these hours?
+    driver-hours-decline-body: The driver sees the request as declined in the app. Message them to say why.
+    driver-hours-approved: Hours approved.
+    driver-hours-declined: Hours declined.
+    weekday-mon: Mon
+    weekday-tue: Tue
+    weekday-wed: Wed
+    weekday-thu: Thu
+    weekday-fri: Fri
+    weekday-sat: Sat
+    weekday-sun: Sun
     success-message: Order {orderId} has been scheduled at {orderAt}.
     info-message: Order {orderId} has been unscheduled.
     title: Scheduler
@@ -3311,9 +3876,9 @@ settings:
         strategy-placeholder: One driver at a time
         strategy-help-text: 'One at a time offers the order to the nearest driver first, then the next if they decline or run out of time. All at once offers it to every nearby driver, and the first to accept gets it.'
         offer-timeout: Time each driver has to accept
-        offer-timeout-placeholder: '20'
-        offer-timeout-help-text: Between 10 and 120. Leave empty for 20 seconds.
-        offer-timeout-error: Enter a number between 10 and 120.
+        offer-timeout-placeholder: '90'
+        offer-timeout-help-text: Between 10 and 600. Leave empty for 90 seconds. Give drivers long enough to open the app and read the offer.
+        offer-timeout-error: Enter a number between 10 and 600.
         ping-radius: Search radius around the pickup
         ping-radius-placeholder: '6000'
         ping-radius-help-text: 'Drivers farther from the pickup aren’t offered the order. Leave empty for 6,000 m.'
@@ -4440,3 +5005,459 @@ tracking-page:
     close: "Close"
     no-orders: "No orders yet"
     no-orders-help: "Deliveries for your account will show up here."
+delivery-attempts-report:
+    title: Delivery attempts
+    filters: Filters
+    from: From
+    to: To
+    driver: Driver
+    any-driver: Any driver
+    reason: Reason
+    any-reason: Any reason
+    outcome: Outcome
+    any-outcome: Any outcome
+    undecided: Waiting for dispatch
+    attempts: '{count, plural, =0 {No failed attempts} one {# failed attempt} other {# failed attempts}}'
+    order: Order
+    waypoint: Waypoint
+    decided-by: Decided by
+    when: When
+    attempt-number: 'Attempt {number}'
+    waiting: Waiting for dispatch
+    returned: Back at the depot
+    decided:
+        driver: Driver
+        dispatch: Dispatch
+        fallback: No answer in time
+    previous: Previous
+    next: Next
+    page: 'Page {page} of {pages}'
+    loading: Loading…
+    none: No failed delivery attempts match these filters.
+    new: NEW
+    export-csv: Export CSV
+    attempts-title: Attempts
+    attempts-column: Attempts
+    rate: Rate
+    figure-failed: Failed attempts
+    on-orders: '{count, plural, one {on # order} other {on # orders}}'
+    figure-rate: Of all deliveries
+    rate-help: failed out of every try
+    was-in-month: 'was {rate} in {month}'
+    was-days-before: 'was {rate} in the {days} days before'
+    figure-delivered-later: Delivered on a later try
+    delivered-later-help: neighbour, safe place, retry
+    figure-answered: Dispatch answered in
+    answered-help: '{count, plural, =0 {median} other {median · # left to the fallback}}'
+    seconds: '{count} s'
+    minutes: '{count} min'
+    hours: '{count} h'
+    by-reason: By reason
+    what-happened: What happened to the parcel
+    by-driver: By driver
+    decided-line: 'Decided by: {list}'
+    decided-short:
+        driver: driver
+        dispatch: dispatch
+        fallback: no answer in time
+    outcome-short:
+        try_later: Try again later
+        neighbour: Neighbour
+        safe_place: Safe place
+        depot: Back to the depot
+        reschedule: Reschedule
+        none: Waiting
+driver-pay:
+    menu: "Driver pay"
+    new: "NEW"
+    tab: "Pay"
+    eyebrow-settings: "Settings"
+    eyebrow-plans: "Settings · Driver pay plans"
+    plans-title: "Driver pay plans"
+    plans-subtitle: "Each plan is one way of paying. Give every driver a plan; anyone without one gets the default."
+    plans: "Plans"
+    new-plan: "New plan"
+    col-plan: "Plan"
+    col-how: "How it pays"
+    col-in-app: "In the app"
+    in-app-shown: "Shown"
+    in-app-hidden: "Hidden"
+    col-drivers: "Drivers"
+    open: "Open"
+    default: "Default"
+    no-pay-per-job: "No pay per job"
+    load-failed: "Couldn't load the pay plans."
+    try-again: "Try again"
+    dismiss: "Dismiss"
+    not-set-up-title: "Driver pay"
+    not-set-up: "Drivers aren't paid per job in Fleetbase yet, so the app doesn't show them any pay."
+    not-set-up-help: "Pick how your drivers are paid to start. Salaried drivers can stay as they are."
+    start-share: "Share of the delivery fee"
+    start-fixed: "Fixed per job"
+    start-hourly: "Hourly"
+    start-distance: "By distance"
+    payouts-title: "Payouts, for every plan"
+    paid-out-every: "Paid out every"
+    payout-week-on: "Week, on {day}"
+    currency: "Currency"
+    currency-placeholder: "Choose a currency"
+    payouts-help: "Payouts are recorded in Ledger when it's installed; bank details are never asked for in the app."
+    payouts-saved: "Payouts saved."
+    close: "Close"
+    base: "Base"
+    extras: "Extras"
+    limits: "Limits"
+    bonuses: "Bonuses"
+    no-extras: "No extras"
+    no-bonuses-short: "No bonuses"
+    drivers-on-plan: "Drivers on this plan · {count}"
+    add-drivers: "Add drivers"
+    add-drivers-placeholder: "Search drivers to add"
+    add-to-plan: "Add to this plan"
+    drivers-added: "{count, plural, one {# driver moved to this plan.} other {# drivers moved to this plan.}}"
+    changes: "Changes"
+    changes-help: "A change applies to jobs finished after you save. Jobs already done keep what they were paid."
+    edit-plan: "Edit plan"
+    duplicate: "Duplicate"
+    copy-of: "{name} (copy)"
+    make-default: "Make default"
+    default-changed: "Default plan changed."
+    delete: "Delete"
+    delete-title: "Delete \"{name}\"?"
+    delete-body: "No drivers are on this plan. Deleting it can't be undone."
+    delete-in-use: "{count, plural, one {# driver is on this plan. Move them to another plan first.} other {# drivers are on this plan. Move them to another plan first.}}"
+    delete-default: "The default plan can't be deleted. Make another plan the default first."
+    delete-failed: "Couldn't delete the plan."
+    deleted: "\"{name}\" deleted."
+    move-them-to: "Move them to"
+    move-and-delete: "Move and delete"
+    plan-default-suffix: "{name} (default)"
+    plan-salaried-suffix: "{name} — no pay per job"
+    plan-saved: "Pay plan saved."
+    affected: "{finished, plural, one {# job already finished this week keeps what it was paid.} other {# jobs already finished this week keep what they were paid.}} {inProgress, plural, one {# job in progress is paid at the new rate when it finishes.} other {# jobs in progress are paid at the new rate when they finish.}}"
+    cancel: "Cancel"
+    save: "Save"
+    edit: "Edit"
+    remove: "Remove"
+    editor-subtitle: "How a finished job is paid. Build the rule from the pieces your operation uses; the preview shows what a real order would pay."
+    save-failed: "Couldn't save. Nothing changed: drivers are still paid the old way. Your edits are still here."
+    save-confirm-title: "Save changes?"
+    save-confirm-body: "From now on, {name} is paid the new way. Jobs already finished this week keep what they were paid; jobs in progress are paid at the new rate when they finish."
+    save-from-now: "Save from now"
+    plan: "Plan"
+    plan-name: "Plan name"
+    plan-name-placeholder: "e.g. Contractors"
+    pays-per-job: "Pay per job"
+    pays-per-job-help: "Work out pay for each finished job with the rule below. Off for drivers paid a salary outside Fleetbase."
+    shows-pay: "Show pay in the app"
+    shows-pay-help: "Drivers on this plan see Earnings and how each job's pay was worked out. Cash to hand in is always shown."
+    salaried-note: "Drivers on this plan aren't paid per job."
+    section-base: "1 · Base pay for each job"
+    section-base-help: "Pick one. This is what every finished job starts from."
+    base-fee_share: "Share of the delivery fee"
+    base-fixed: "Fixed amount"
+    base-hourly: "Hourly"
+    base-none: "None"
+    percent-of-fee: "Percent of the delivery fee"
+    of-the-orders: "of the order's"
+    which-fee: "Which fee"
+    fee-basis-delivery_fee: "delivery fee (before tax)"
+    fee-basis-delivery_fee_with_tax: "delivery fee (with tax)"
+    fee-basis-order_total: "order total"
+    share-help: "Uses the order's service quote. An order with no fee is paid the minimum below."
+    fixed-amount: "Fixed amount a job"
+    a-job: "a job"
+    fixed-help: "Every finished job pays this, before extras and bonuses."
+    hourly-amount: "Amount an hour"
+    an-hour: "an hour"
+    hourly-basis: "Which time counts"
+    hourly-basis-shift: "on shift"
+    hourly-basis-on_job: "on the job"
+    hourly-no-shifts: "Hourly pay counts time on shift, and shifts are off for your drivers. Turn on shifts in Navigator app settings, or pay by time on the job instead."
+    turn-on-shifts: "Turn on shifts"
+    time-on-job: "Time on the job"
+    none-help: "No base: a job pays only the extras and bonuses below."
+    section-extras: "2 · Extras on top"
+    section-extras-help: "Switch on what applies"
+    amount-per_km: "Amount per km"
+    amount-per_waypoint: "Amount per extra waypoint"
+    amount-per_item: "Amount per item"
+    amount-attempt: "Paid for the attempt"
+    extra-per_km: "Per km driven"
+    extra-per_km-help: "The order's route distance, pickup to last drop-off."
+    extra-per_waypoint: "Per extra waypoint"
+    extra-per_waypoint-help: "Each waypoint after the first drop-off."
+    extra-per_item: "Per item or parcel"
+    extra-per_item-help: "Counted from the order's items."
+    extra-attempt: "Failed delivery attempt"
+    extra-attempt-help: "Paid when a driver tried and couldn't deliver."
+    extra-waiting: "Waiting time"
+    extra-waiting-help: "Per minute at a waypoint after the first {minutes} minutes."
+    extra-tips: "Tips"
+    extra-tips-help: "Passed to the driver in full."
+    per-minute: "Per minute"
+    free-minutes: "Free minutes"
+    min-suffix: "min"
+    section-limits: "3 · Limits per job"
+    at-least: "At least"
+    at-most: "At most"
+    no-limit: "No limit"
+    limits-help: "Tips and bonuses are added after the limits, so they're never capped. Leave \"at most\" at zero for no limit."
+    max-below-min: "\"At most\" ({max}) is less than \"at least\" ({min}). Raise the maximum or lower the minimum to save."
+    section-bonuses: "4 · Bonuses"
+    add-bonus: "Add a bonus"
+    no-bonuses: "No bonuses yet."
+    bonus-kind: "Kind"
+    bonus-type-time_window: "Late hours"
+    bonus-type-weekly_target: "Weekly target"
+    bonus-name: "Name"
+    bonus-name-window-placeholder: "e.g. Late evening"
+    bonus-name-weekly-placeholder: "e.g. Weekly target"
+    bonus-amount-job: "Extra a job"
+    bonus-amount-week: "Bonus for the week"
+    bonus-from: "From"
+    bonus-to: "To"
+    bonus-days: "Days"
+    bonus-jobs: "Jobs in a week (Monday to Sunday)"
+    jobs-suffix: "jobs"
+    save-bonus: "Save bonus"
+    bonus-window-sentence: "+{amount} a job finished between {from} and {to}, {days}."
+    bonus-weekly-sentence: "+{amount} when a driver finishes {jobs} jobs Monday to Sunday."
+    bonus-window-short: "+{amount} a job {from}–{to}"
+    bonus-weekly-short: "+{amount} for {jobs} jobs a week"
+    days-every: "Mon–Sun"
+    day-short-1: "Mon"
+    day-short-2: "Tue"
+    day-short-3: "Wed"
+    day-short-4: "Thu"
+    day-short-5: "Fri"
+    day-short-6: "Sat"
+    day-short-7: "Sun"
+    base-share-sentence: "{percent}% of the {basis}"
+    base-fixed-sentence: "{amount} a job"
+    base-hourly-shift-sentence: "{amount} an hour on shift"
+    base-hourly-job-sentence: "{amount} an hour on the job"
+    base-none-sentence: "No base pay"
+    chip-per_km: "{amount} / km"
+    chip-per_waypoint: "{amount} / extra waypoint"
+    chip-per_item: "{amount} / item"
+    chip-attempt: "{amount} failed attempt"
+    chip-waiting: "{amount} / min waiting after {minutes} min"
+    chip-tips: "Tips in full"
+    limit-min: "At least {amount} a job"
+    limit-no-min: "No minimum"
+    limit-max: "at most {amount}"
+    limit-no-max: "no maximum"
+    preview: "Preview"
+    try-another-order: "Try another order"
+    order-placeholder: "Order ID or tracking number"
+    try: "Try"
+    preview-failed: "Couldn't work out the preview. Check the order and try again."
+    preview-no-orders: "There's no finished order to preview yet. Try one by its ID or tracking number."
+    preview-fee: "{amount} delivery fee"
+    preview-km: "{km} km"
+    preview-waypoints: "{count, plural, one {# waypoint} other {# waypoints}}"
+    preview-items: "{count, plural, one {# item} other {# items}}"
+    preview-met: "met"
+    preview-no-fee: "This order has no delivery fee (no service quote), so a share of the fee is {zero}. It's paid the {min} minimum."
+    preview-no-fee-no-min: "This order has no delivery fee (no service quote), so a share of the fee is {zero}. With no minimum set, this job would pay nothing."
+    preview-other-currency: "The order's fee is in {order} and pay is in {pay}. The share of the fee is converted at today's rate; the job stores both."
+    this-job-pays: "This job pays"
+    preview-footer: "Plus any tip. The driver sees these same lines on the job in the app."
+    how-paid: "How {name} is paid"
+    pay-plan: "Pay plan"
+    just-for: "Just for {name}"
+    change-for-only: "Change for {name} only"
+    no-override: "Nothing changed for this driver only."
+    instead-of: "instead of {value}"
+    since: "Since"
+    by: "by {name}"
+    override-what: "What to change"
+    override-value: "New value"
+    override-base-percent: "Share of the fee"
+    override-base-amount: "Base amount"
+    override-extras-per-km-amount: "Per km"
+    override-extras-per-waypoint-amount: "Per extra waypoint"
+    override-extras-per-item-amount: "Per item"
+    override-extras-attempt-amount: "Failed attempt"
+    override-extras-waiting-amount-per-min: "Waiting, per minute"
+    override-limits-min: "At least"
+    override-limits-max: "At most"
+    on: "On"
+    off: "Off"
+    minutes: "{count} min"
+    driver-saved: "Driver pay saved."
+    driver-load-failed: "Couldn't load this driver's pay."
+    next-payout: "Next payout"
+    cash-note: "Cash the driver holds is settled at the cash desk, not from pay."
+    this-week: "This week"
+    per-job: "Per job"
+    average: "average"
+    tips: "Tips"
+    weekly-target: "Weekly target"
+    target-note: "+{amount} at {goal}"
+    no-target: "No weekly target"
+    jobs-count: "{count, plural, one {# job} other {# jobs}}"
+    jobs-this-week: "Jobs this week"
+    export: "Export"
+    col-finished: "Finished"
+    col-order: "Order"
+    col-worked-out: "How it was worked out"
+    col-pay: "Pay"
+    couldnt-deliver: "Couldn't deliver"
+    adjusted: "Adjusted"
+    adjusted-by: "{amount} by {name}: {reason}"
+    adjust: "Adjust"
+    adjust-direction: "Adjust"
+    adjust-add: "Add to the pay"
+    adjust-remove: "Take off the pay"
+    adjust-amount: "Amount"
+    adjust-reason: "Reason"
+    adjust-reason-placeholder: "e.g. Long wait at depot"
+    adjusted-saved: "Pay adjusted."
+    no-jobs: "No finished jobs this week yet."
+driver-pay-settings:
+    title: Driver pay
+    show-pay: Show drivers their pay
+    show-pay-help-text: When on, drivers see Earnings under Me in the app, with pay and tips per job and the payout date. Leave it off for salaried drivers. Cash to hand in is shown either way.
+    base-per-job: Pay per completed job
+    base-per-job-help-text: What a delivered job pays the driver.
+    per-extra-waypoint: Pay per extra waypoint
+    per-extra-waypoint-help-text: Added for each waypoint between the pickup and the drop-off.
+    attempt-pay: Pay for a job that could not be delivered
+    attempt-pay-help-text: What an attempt pays when the order could not be delivered. Leave at zero to pay nothing.
+    payout-day: Payout day
+    payout-day-help-text: Pay weeks run Monday to Sunday and are paid out on this day of the following week.
+    per-order-help-text: "To change one job's pay, add a tip or hold it while a complaint is looked at, set driver_pay on the order's meta: base, extra, attempt, tip, hold and hold_reason. Bank details are never asked for in the app; drivers update them with your office."
+    saved: Driver pay settings saved.
+    weekday-1: Monday
+    weekday-2: Tuesday
+    weekday-3: Wednesday
+    weekday-4: Thursday
+    weekday-5: Friday
+    weekday-6: Saturday
+    weekday-7: Sunday
+routes-board:
+    title: Routes
+    carried-over: Still running from {date}
+    refresh: Refresh
+    date: Day
+    previous-day: Previous day
+    next-day: Next day
+    no-driver: No driver
+    done-of: '{done} of {total} done'
+    finish: Finish {time}
+    pending: '{count, plural, one {# to approve} other {# to approve}}'
+    pending-total: '{count, plural, one {# driver change waits for approval} other {# driver changes wait for approval}}'
+    empty: No routes on this day.
+    empty-hint: A driver's route is made when orders are assigned to them for the day, or by the Orchestrator.
+    open-orchestrator: Open the Orchestrator
+    today: Today
+    live: Live
+    just-changed: Just changed
+    live-changed: '{name} changed their route'
+    live-proposed: '{name} asked for a route change'
+    live-moved: '{count, plural, one {# waypoint moved} other {# waypoints moved}}'
+    open: Open
+manifest-panel:
+    title: Route
+    close: Close
+    revision: Revision {revision}
+    failed: The change could not be saved.
+    saved: New order saved.
+    optimised: Optimised route applied.
+    revision-changed: The route changed since you opened it. It has been read again.
+    reoptimise: Re-optimise
+    cancel: Cancel
+    drag: Drag to reorder
+    lock: Lock in place
+    unlock: Unlock
+    locked: Locked
+    pinned-by-driver: Driver pinned
+    remove: Remove
+    no-waypoints: No waypoints on this route.
+    eta: ETA {time}
+    window: Window {from}–{to}
+    added-by-driver: Added by driver
+    arrived-move: The driver is at {name}. Move it anyway?
+    move-anyway: Move anyway
+    arrived-ghost: '{name} → after {after}'
+    arrived-ghost-first: '{name} → first'
+    load-failed: This route could not be loaded. It may have been cancelled.
+    try-again: Try again
+    moved-by: Moved by {name}
+    moved: Moved
+    tabs:
+        waypoints: Waypoints
+        proposals: Proposals
+        history: History
+    role:
+        pickup: Pickup
+        waypoint: Waypoint
+        dropoff: Drop-off
+        return: Return
+    kind:
+        order_point: Waypoint
+        fuel: Fuel
+        break: Break
+        depot: Depot
+        custom: Other
+    status:
+        pending: To do
+        arrived: Driver is here
+        completed: Done
+        skipped: Skipped
+    by:
+        driver: Driver
+        dispatch: Dispatch
+        system: System
+        orchestrator: Orchestrator
+    optimise:
+        title: '{moved, plural, one {# waypoint moves} other {# waypoints move}}'
+        unchanged: The route is already in its best order.
+        ok: OK
+        now: Now
+        after: Optimised
+        distance: Distance
+        time: Driving time
+        finish: Finish
+        late: late for its window
+        violations: '{count, plural, one {# time window or shift limit is missed} other {# time windows or shift limits are missed}}'
+        engine: 'Engine: {engine}'
+        apply: Apply
+        keep: Keep current order
+        waiting-vroom: Asking VROOM for the best order…
+        waiting: Working out the best order…
+        waiting-detail: '{open, plural, one {# open waypoint} other {# open waypoints}}, {locked} locked. Nothing changes until you press Apply.'
+    add:
+        button: Add a waypoint
+        kind: Kind
+        place: Place
+        place-placeholder: Search for a place or address
+        place-required: Choose a place first.
+        label: Label
+        label-placeholder: e.g. Fuel at Shell
+        minutes: Minutes there
+        minutes-placeholder: e.g. 15
+        where: Where
+        best: Where it fits best
+        after: After {name}
+        submit: Add waypoint
+        added: Waypoint added.
+    proposals:
+        held: Your organisation holds drivers' route changes for approval.
+        none: Nothing waiting for approval.
+        stale: The route changed since the driver proposed this. Approving checks it against the route as it is now.
+        now: Now
+        proposed: Proposed
+        approve: Approve
+        decline: Decline
+        reason: Reason (the driver sees it)
+        approved: Approved. The driver has been told.
+        declined: Declined. The driver has been told.
+        waiting: '{time} · waiting {wait}'
+    history:
+        none: No changes yet.
+        more: Load more
+        revert: Revert
+        reverted: Change put back.

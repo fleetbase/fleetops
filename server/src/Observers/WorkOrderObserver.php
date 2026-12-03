@@ -27,6 +27,9 @@ class WorkOrderObserver
      */
     public function updated(WorkOrder $workOrder): void
     {
+        // A work order raised at an order's step: its driver follows it (Navigator).
+        \Fleetbase\FleetOps\Support\WorkOrderSteps::notifyChanged($workOrder);
+
         // Only act when the status has just changed to "closed"
         if (!$workOrder->wasChanged('status') || $workOrder->status !== 'closed') {
             return;

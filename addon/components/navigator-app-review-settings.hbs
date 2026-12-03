@@ -13,6 +13,10 @@
             {{/if}}
         </div>
 
+        {{#if @showOrganization}}
+            <p class="mb-3 text-sm text-gray-700 dark:text-gray-300" data-test-navigator-app-review-organization>{{t "navigator-app-review-settings.organization" organization=this.currentUser.companyName}}</p>
+        {{/if}}
+
         {{#if this.load.isRunning}}
             <div class="py-4"><Spinner /></div>
         {{else if this.status}}
