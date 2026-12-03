@@ -447,31 +447,56 @@ class FleetOpsZoneObserverProbe extends ZoneObserver
     }
 }
 
+/** Finding the shift's driver and reading the company's settings are queries; supplied instead. */
 class FleetOpsNotifyDriverOnShiftChangeProbe extends NotifyDriverOnShiftChange
 {
-    public ?Schedule $schedule = null;
-    public array $settings     = [];
-    public bool $createdEvent  = false;
-    public array $sent         = [];
+    public static ?Driver $driver  = null;
+    public static array $settings  = [];
 
-    protected function getSchedule(ScheduleItem $scheduleItem): ?Schedule
+    public static function driverOf(ScheduleItem $scheduleItem): ?Driver
     {
-        return $this->schedule;
+        return static::$driver;
     }
 
-    protected function getSchedulingSettings(?string $companyUuid): array
+    protected static function schedulingSettings(?string $companyUuid): array
     {
-        return $this->settings;
+        return static::$settings;
+    }
+}
+
+/** A driver that keeps the notifications sent to it. */
+class FleetOpsShiftDriverFake extends Driver
+{
+    public array $notified = [];
+
+    public function notify($instance)
+    {
+        $this->notified[] = $instance;
     }
 
-    protected function isCreatedEvent(object $event): bool
+    /** The shift is written in the driver's timezone; this driver has none, so it is UTC. */
+    public function loadMissing($relations)
     {
-        return $this->createdEvent;
+        return $this;
     }
 
-    protected function notifyDriver(Driver $driver, DriverShiftChanged $notification): void
+    public function company()
     {
-        $this->sent[] = [$driver, $notification];
+        return new class {
+            public function first($columns = ['*'])
+            {
+                return null;
+            }
+        };
+    }
+}
+
+/** A shift whose dates need no database grammar. */
+class FleetOpsShiftScheduleItemFake extends ScheduleItem
+{
+    public function getDateFormat()
+    {
+        return 'Y-m-d H:i:s';
     }
 }
 
@@ -585,7 +610,12 @@ class FleetOpsCompanyObserverProbe extends CompanyObserver
 
     protected function createTransportConfig(Company $company): void
     {
-        $this->configs[] = $company->uuid;
+        $this->configs[] = 'transport:' . $company->uuid;
+    }
+
+    protected function createPassengerConfig(Company $company): void
+    {
+        $this->configs[] = 'passenger:' . $company->uuid;
     }
 }
 
@@ -977,7 +1007,7 @@ test('fleet service area company category user and payload observers delegate li
     (new PayloadObserver())->created($payload);
 
     expect($categoryObserver->deleted)->toBe(['category-uuid'])
-        ->and($companyObserver->configs)->toBe(['company-uuid'])
+        ->and($companyObserver->configs)->toBe(['transport:company-uuid', 'passenger:company-uuid'])
         ->and($userObserver->deleted)->toBe(['user-uuid'])
         ->and($payload->updates)->toBe(1);
 });
@@ -1172,6 +1202,20 @@ test('driver observer defaults location unassigns related records and deletes dr
             $table->timestamp('deleted_at')->nullable();
         });
     }
+    // A deleted driver's running duty period is closed (DriverDuty::close).
+    $connection->getSchemaBuilder()->create('driver_duty_periods', function ($table) {
+        $table->increments('id');
+        $table->string('uuid')->nullable();
+        $table->string('driver_uuid')->nullable();
+        $table->timestamp('started_at')->nullable();
+        $table->timestamp('ended_at')->nullable();
+        $table->timestamps();
+        $table->timestamp('deleted_at')->nullable();
+    });
+    $connection->table('driver_duty_periods')->insert([
+        ['uuid' => 'period-open', 'driver_uuid' => 'driver-uuid', 'started_at' => '2026-07-01 08:00:00', 'ended_at' => null],
+        ['uuid' => 'period-other', 'driver_uuid' => 'other-driver-uuid', 'started_at' => '2026-07-01 08:00:00', 'ended_at' => null],
+    ]);
 
     $driver = new Driver();
     $driver->setRawAttributes([
@@ -1199,7 +1243,9 @@ test('driver observer defaults location unassigns related records and deletes dr
             ['drivers', 'operations-monitor'],
         ])
         ->and($observer->unassigned)->toBe(['driver-uuid'])
-        ->and($user->deleted)->toBeTrue();
+        ->and($user->deleted)->toBeTrue()
+        ->and($connection->table('driver_duty_periods')->where('uuid', 'period-open')->value('ended_at'))->not->toBeNull()
+        ->and($connection->table('driver_duty_periods')->where('uuid', 'period-other')->value('ended_at'))->toBeNull();
 
     // A team member's account linked to the driver is never deleted
     $staff = new FleetOpsDriverObserverUserFake();
@@ -1397,33 +1443,52 @@ test('zone observer invalidates service area cache for lifecycle events and orig
 });
 
 test('notify driver on shift change exits early and sends enabled driver notifications', function () {
-    $listener = new FleetOpsNotifyDriverOnShiftChangeProbe();
+    /*
+     * The driver is told of every shift change in the app. The company's
+     * "notify drivers on shift change" setting now decides only whether an
+     * email goes too; a shift already over, or a second report of one save,
+     * sends nothing.
+     */
+    FleetOpsNotifyDriverOnShiftChangeProbe::$driver   = null;
+    FleetOpsNotifyDriverOnShiftChangeProbe::$settings = [];
+    $listener                                         = new FleetOpsNotifyDriverOnShiftChangeProbe();
 
+    $shift = function (string $uuid, string $endsAt, string $savedAt): ScheduleItem {
+        $item = new FleetOpsShiftScheduleItemFake();
+        $item->setRawAttributes(['uuid' => $uuid, 'company_uuid' => 'company-uuid', 'updated_at' => $savedAt], true);
+        $item->start_at = Carbon::parse($endsAt)->subHours(8);
+        $item->end_at   = Carbon::parse($endsAt);
+
+        return $item;
+    };
+    $future = now()->addDays(2)->format('Y-m-d H:i:s');
+
+    // Not a shift event, and a shift with no driver: nothing to send.
     $listener->handle((object) []);
-    expect($listener->sent)->toBe([]);
+    $listener->handle((object) ['scheduleItem' => $shift('shift-nobody', $future, '2026-07-01 09:00:00')]);
 
-    $scheduleItem = new ScheduleItem();
-    $listener->handle((object) ['scheduleItem' => $scheduleItem]);
-    expect($listener->sent)->toBe([]);
+    $driver                                         = new FleetOpsShiftDriverFake();
+    FleetOpsNotifyDriverOnShiftChangeProbe::$driver = $driver;
+    expect($driver->notified)->toBe([]);
 
-    $schedule = new Schedule();
-    $schedule->setRelation('subject', new User());
-    $listener->schedule = $schedule;
-    $listener->handle((object) ['scheduleItem' => $scheduleItem]);
-    expect($listener->sent)->toBe([]);
+    // A driver's shift: pushed, without mail while the setting is off.
+    $listener->handle((object) ['scheduleItem' => $shift('shift-a', $future, '2026-07-01 09:00:00')]);
+    // The observer and the event can both report the same save: one notification.
+    $listener->handle((object) ['scheduleItem' => $shift('shift-a', $future, '2026-07-01 09:00:00')]);
+    // A shift that is already over is history.
+    $listener->handle((object) ['scheduleItem' => $shift('shift-past', now()->subDay()->format('Y-m-d H:i:s'), '2026-07-01 09:00:00')]);
 
-    $driver = new Driver();
-    $schedule->setRelation('subject', $driver);
-    $listener->handle((object) ['scheduleItem' => $scheduleItem]);
-    expect($listener->sent)->toBe([]);
+    expect($driver->notified)->toHaveCount(1)
+        ->and($driver->notified[0])->toBeInstanceOf(DriverShiftChanged::class)
+        ->and($driver->notified[0]->sendMail)->toBeFalse()
+        ->and($driver->notified[0]->isNew)->toBeFalse();
 
-    $listener->settings     = ['notify_drivers_on_shift_change' => true];
-    $listener->createdEvent = true;
-    $listener->handle((object) ['scheduleItem' => $scheduleItem]);
+    // With the setting on, a later save of the shift also sends mail.
+    FleetOpsNotifyDriverOnShiftChangeProbe::$settings = ['notify_drivers_on_shift_change' => true];
+    $listener->handle((object) ['scheduleItem' => $shift('shift-a', $future, '2026-07-01 10:00:00')]);
 
-    expect($listener->sent)->toHaveCount(1)
-        ->and($listener->sent[0][0])->toBe($driver)
-        ->and($listener->sent[0][1])->toBeInstanceOf(DriverShiftChanged::class);
+    expect($driver->notified)->toHaveCount(2)
+        ->and($driver->notified[1]->sendMail)->toBeTrue();
 });
 
 if (!function_exists('Fleetbase\FleetOps\Observers\event')) {

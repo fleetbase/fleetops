@@ -122,6 +122,10 @@
                 />
             </InputGroup>
 
+            <InputGroup @name={{t "driver.fields.currency"}} @helpText={{t "driver.fields.currency-help"}}>
+                <CurrencySelect @currency={{@resource.currency}} @onCurrencyChange={{fn (mut @resource.currency)}} @triggerClass="w-full form-select" @placeholder={{t "driver.fields.currency-placeholder"}} />
+            </InputGroup>
+
             <InputGroup @name={{t "common.status"}}>
                 <div class="fleetbase-model-select fleetbase-power-select ember-model-select">
                     <PowerSelect

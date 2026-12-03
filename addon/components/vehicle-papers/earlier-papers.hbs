@@ -1,0 +1,27 @@
+{{! Papers a renewal replaced, kept for claims and audits: console only, collapsed until asked for. }}
+<div class="vehicle-papers-history" data-test-earlier-papers>
+    <button type="button" class="vehicle-papers-history__toggle" aria-expanded={{if @isOpen "true" "false"}} {{on "click" @onToggle}}>
+        <FaIcon @icon={{if @isOpen "chevron-down" "chevron-right"}} @size="xs" />
+        <span>{{t "vehicle-papers.panel.earlier-papers" count=@items.length}}</span>
+    </button>
+    {{#if @isOpen}}
+        <div class="vehicle-papers-history__list">
+            {{#each @items as |item|}}
+                <div class="vehicle-papers-history__item">
+                    <VehiclePapers::StatusBadge @status="replaced" />
+                    {{#if @showName}}<b>{{item.name}}</b>{{/if}}
+                    {{#if item.number}}<span class="vehicle-papers-mono">{{item.number}}</span>{{/if}}
+                    <span class="vehicle-papers-muted flex-1 min-w-0">{{item.line}}</span>
+                    <Button
+                        @size="xs"
+                        @text={{t "vehicle-documents.view"}}
+                        @onClick={{fn @onView item.paper}}
+                        @disabled={{not item.paper.file.url}}
+                        @wrapperClass="shrink-0"
+                        class="whitespace-nowrap"
+                    />
+                </div>
+            {{/each}}
+        </div>
+    {{/if}}
+</div>

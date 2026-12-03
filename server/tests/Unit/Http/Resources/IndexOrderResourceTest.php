@@ -205,6 +205,8 @@ test('v1 order resource resolves loaded relation closures and generic morphs', f
         'waypoints'           => ['uuid', 'public_id', 'company_uuid', 'payload_uuid', 'place_uuid', 'order', 'type', '_key'],
         'entities'            => ['uuid', 'public_id', 'company_uuid', 'payload_uuid', 'name', 'type', '_key'],
         'tracking_numbers'    => ['uuid', 'public_id', 'company_uuid', 'tracking_number', 'barcode', 'qr_code', '_key'],
+        // The public resource lists the order's failed delivery attempts.
+        'delivery_attempts'   => ['uuid', 'public_id', 'company_uuid', 'order_uuid', 'driver_uuid', 'place_uuid', '_key'],
     ];
     foreach ($tables as $table => $columns) {
         $schema->create($table, function ($blueprint) use ($columns) {

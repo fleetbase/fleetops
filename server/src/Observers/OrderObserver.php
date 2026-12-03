@@ -9,6 +9,8 @@ use Fleetbase\FleetOps\Models\TrackingNumber;
 use Fleetbase\FleetOps\Models\TrackingStatus;
 use Fleetbase\FleetOps\Models\Waypoint;
 use Fleetbase\FleetOps\Support\LiveCacheService;
+use Fleetbase\FleetOps\Support\OrderConfig\OrderConfigTriggers;
+use Fleetbase\FleetOps\Support\OrderRepricing;
 use Fleetbase\FleetOps\Support\TrackingPublisher;
 use Fleetbase\Support\ApiModelCache;
 use Illuminate\Support\Facades\Cache;
@@ -32,6 +34,21 @@ class OrderObserver
     public function created(Order $order)
     {
         $this->invalidateCache($order);
+
+        OrderConfigTriggers::fire($order, OrderConfigTriggers::ORDER_CREATED);
+    }
+
+    /**
+     * Handle the Order "saving" event.
+     *
+     * Records when the order was given to the driver it has: stamped whenever the
+     * assigned driver changes, on create as on update, and cleared when it has none.
+     */
+    public function saving(Order $order): void
+    {
+        if ($order->isDirty('driver_assigned_uuid')) {
+            $order->driver_assigned_at = $order->driver_assigned_uuid ? now() : null;
+        }
     }
 
     /**
@@ -73,6 +90,68 @@ class OrderObserver
 
         // Public tracking channels follow status, assignment and ETA changes.
         app(TrackingPublisher::class)->orderChanged($order);
+
+        // The customer gets the live tracking link when the order starts, if the organization
+        // asked for it. Queued and sent once per order; it never holds up or fails the start.
+        if ($order->wasChanged('started') && $order->started) {
+            try {
+                if (\Fleetbase\FleetOps\Support\NavigatorSettings::autoSendsTrackingLink($order->company_uuid)) {
+                    \Fleetbase\FleetOps\Jobs\SendTrackingLinkOnStart::dispatch((string) $order->uuid);
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Could not queue the live tracking link', ['order' => $order->public_id, 'error' => $e->getMessage()]);
+            }
+        }
+
+        if ($order->wasChanged('status')) {
+            // A completed order is priced again from what actually happened, when its config's
+            // pricing policy asks for it. This comes first, so triggers see the final price.
+            OrderRepricing::settle($order);
+
+            // A finished job keeps what it paid its driver, worked out now by their pay plan.
+            if (in_array($order->status, \Fleetbase\FleetOps\Support\DriverPayCalculator::FINISHED, true)) {
+                try {
+                    \Fleetbase\FleetOps\Support\DriverPayCalculator::record($order);
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('Could not record driver pay', ['order' => $order->public_id, 'error' => $e->getMessage()]);
+                }
+            }
+
+            // A completed, failed or canceled order's chat moves under "Finished orders" in the driver app.
+            if (in_array($order->status, ['completed', 'failed', 'canceled'], true)) {
+                try {
+                    \Fleetbase\FleetOps\Support\OrderChat::markFinished($order);
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('Could not mark the order chat finished', ['order' => $order->public_id, 'error' => $e->getMessage()]);
+                }
+            }
+
+            $this->runStatusTriggers($order);
+        }
+    }
+
+    /**
+     * Run the config's triggers for the order's new status: the actions of the activity it
+     * reached, then `order.completed` or `order.canceled` when it reached one of those.
+     */
+    protected function runStatusTriggers(Order $order): void
+    {
+        $config = $order->currentConfig();
+        if (!$config) {
+            return;
+        }
+
+        $completed = $config->getCompletedActivity()?->code;
+        $canceled  = $config->getCanceledActivity()?->code;
+        $activity  = $config->getActivityByCode((string) $order->status);
+
+        OrderConfigTriggers::activity($order, $activity);
+
+        if ($order->status === $completed) {
+            OrderConfigTriggers::fire($order, OrderConfigTriggers::ORDER_COMPLETED);
+        } elseif ($order->status === $canceled) {
+            OrderConfigTriggers::fire($order, OrderConfigTriggers::ORDER_CANCELED);
+        }
     }
 
     /**

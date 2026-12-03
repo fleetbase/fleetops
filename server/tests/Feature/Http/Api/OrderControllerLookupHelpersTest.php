@@ -70,7 +70,8 @@ function fleetopsApiOrderLookupBoot(): SQLiteConnection
         'drivers'   => ['uuid', 'public_id', 'company_uuid', 'user_uuid'],
         'users'     => ['uuid', 'public_id', 'company_uuid'],
         'payloads'  => ['uuid', 'public_id', 'company_uuid'],
-        'waypoints' => ['uuid', 'public_id', 'company_uuid', 'payload_uuid', 'place_uuid'],
+        // A payload's waypoints are read in their route order.
+        'waypoints' => ['uuid', 'public_id', 'company_uuid', 'payload_uuid', 'place_uuid', 'order'],
         'places'    => ['uuid', 'public_id', 'company_uuid', 'name'],
         'entities'  => ['uuid', 'public_id', 'company_uuid', 'payload_uuid', 'name'],
         'proofs'    => ['uuid', 'public_id', 'company_uuid', 'order_uuid', 'subject_uuid', 'subject_type', 'file_uuid'],

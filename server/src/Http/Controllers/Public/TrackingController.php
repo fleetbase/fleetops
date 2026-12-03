@@ -7,9 +7,11 @@ use Fleetbase\FleetOps\Models\Entity;
 use Fleetbase\FleetOps\Models\Order;
 use Fleetbase\FleetOps\Models\Waypoint;
 use Fleetbase\FleetOps\Support\TrackingChannel;
+use Fleetbase\FleetOps\Support\TrackingLinks;
 use Fleetbase\FleetOps\Support\TrackingPage\TrackingAccess;
 use Fleetbase\FleetOps\Support\TrackingPage\TrackingRecipient;
 use Fleetbase\FleetOps\Support\TrackingPage\TrackingResolver;
+use Fleetbase\FleetOps\Support\TrackingPage\TrackingShare;
 use Fleetbase\FleetOps\Support\TrackingPage\TrackingTarget;
 use Fleetbase\FleetOps\Support\TrackingPage\TrackingView;
 use Fleetbase\FleetOps\Support\TrackingPublisher;
@@ -92,8 +94,25 @@ class TrackingController extends Controller
         }
 
         $target = $this->resolve($request, $number);
+        if (!$target) {
+            return $this->notFound();
+        }
 
-        return $target ? $this->json($this->payload($request, $target)) : $this->notFound();
+        $this->recordCustomerView($request, $target);
+
+        return $this->json($this->payload($request, $target));
+    }
+
+    /**
+     * The customer (a verified device or a signed-in customer, never staff) is looking: the
+     * driver's Share live tracking sheet shows when they opened it and whether they still are.
+     */
+    protected function recordCustomerView(Request $request, TrackingTarget $target): void
+    {
+        $viewer = $this->viewerFor($request, $target);
+        if (in_array($viewer, [TrackingView::VIEWER_VERIFIED, TrackingView::VIEWER_ACCOUNT], true)) {
+            TrackingLinks::recordView($target->order);
+        }
     }
 
     public function sendCode(Request $request, string $number): JsonResponse
@@ -150,6 +169,30 @@ class TrackingController extends Controller
             VerificationCode::CHECK_EXPIRED => $this->json(['error' => 'expired'], 410),
             default                         => $this->json(['error' => 'invalid', 'attempts_left' => $result['attempts_left']], 422),
         };
+    }
+
+    /**
+     * Open a link a customer shared: a valid token gives this device the customer's live view,
+     * as a verified code would.
+     */
+    public function redeemShare(Request $request, string $number): JsonResponse
+    {
+        if (!$this->access->allowVerify($request)) {
+            return $this->json(['error' => 'limited', 'retry_after' => TrackingAccess::LOOKUP_WINDOW], 429);
+        }
+
+        $target = $this->resolve($request, $number);
+        if (!$target || !$target->scope) {
+            return $this->notFound();
+        }
+
+        if (!TrackingShare::valid($request->input('token'), $target->scope)) {
+            return $this->json(['error' => 'invalid'], 422);
+        }
+
+        TrackingLinks::recordView($target->order);
+
+        return $this->verified($request, $target, 'share');
     }
 
     /**

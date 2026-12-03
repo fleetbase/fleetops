@@ -20,6 +20,8 @@ use Fleetbase\FleetOps\Orchestration\Engines\RouteSequencingEngine;
 use Fleetbase\FleetOps\Orchestration\OrchestrationEngineRegistry;
 use Fleetbase\FleetOps\Orchestration\Support\OrchestratorSettings;
 use Fleetbase\FleetOps\Orchestration\Support\RouteMetrics;
+use Fleetbase\FleetOps\Support\Manifests\ManifestBuilder;
+use Fleetbase\FleetOps\Support\Manifests\ManifestEvents;
 use Fleetbase\FleetOps\Support\Routing\RoutingProviderPolicy;
 use Fleetbase\FleetOps\Traits\AuthorizesMethods;
 use Fleetbase\Http\Controllers\Controller;
@@ -527,21 +529,31 @@ class OrchestrationController extends Controller
                 $totalDistance = (int) array_sum(array_column($vehicleAssignments, 'distance'));
                 $totalDuration = (int) array_sum(array_column($vehicleAssignments, 'duration'));
 
-                // Create Manifest
-                $manifest = $this->createManifest([
-                    'company_uuid'     => $companyUuid,
-                    'vehicle_uuid'     => $vehicle->uuid,
-                    'driver_uuid'      => $driver?->uuid,
-                    'status'           => 'draft',
-                    'scheduled_date'   => $scheduledDate,
-                    'total_distance_m' => $totalDistance,
-                    'total_duration_s' => $totalDuration,
-                    'stop_count'       => count($vehicleAssignments),
-                ]);
+                // One manifest per driver-day: a driver who already has an open one for the
+                // day gets the plan on it; otherwise (and for a vehicle with no driver) one is made.
+                $manifest = $driver ? $this->openManifestFor($driver, $scheduledDate) : null;
+                if ($manifest) {
+                    $manifest->update(['vehicle_uuid' => $vehicle->uuid]);
+                } else {
+                    $manifest = $this->createManifest([
+                        'company_uuid'     => $companyUuid,
+                        'vehicle_uuid'     => $vehicle->uuid,
+                        'driver_uuid'      => $driver?->uuid,
+                        'status'           => 'draft',
+                        'scheduled_date'   => $scheduledDate,
+                        'total_distance_m' => $totalDistance,
+                        'total_duration_s' => $totalDuration,
+                        'stop_count'       => count($vehicleAssignments),
+                    ]);
+                }
 
                 // Sort stops by sequence
                 usort($vehicleAssignments, fn ($a, $b) => ($a['sequence'] ?? 0) <=> ($b['sequence'] ?? 0));
 
+                // Every point of every order becomes a stop (ManifestBuilder): the drop-off at the
+                // order's sequence, its waypoints just before it, and its pickup just before the
+                // delivery the solver put it ahead of (`pickup_sequence`), else just before its own.
+                $planned = [];
                 foreach ($vehicleAssignments as $idx => $assignment) {
                     $order = $this->findOrderByPublicId($assignment['order_id']);
                     if (!$order) {
@@ -549,20 +561,22 @@ class OrchestrationController extends Controller
                         continue;
                     }
 
-                    $placeUuid = $order->payload?->dropoff?->uuid ?? null;
+                    $orderSequence  = (float) ($assignment['sequence'] ?? ($idx + 1));
+                    $pickupSequence = isset($assignment['pickup_sequence']) && is_numeric($assignment['pickup_sequence']) ? min((float) $assignment['pickup_sequence'], $orderSequence) : $orderSequence;
+                    $points         = $this->manifestBuilder()->pointsFor($order);
+                    if (!$points) {
+                        // An order with no places still has a stop, as before.
+                        $points = [['key' => 'dropoff:', 'kind' => ManifestStop::KIND_ORDER_POINT, 'role' => 'dropoff', 'place_uuid' => $order->payload?->dropoff?->uuid, 'waypoint_uuid' => null, 'planned_duration_s' => null]];
+                    }
 
-                    $this->createManifestStop([
-                        'manifest_uuid'        => $manifest->uuid,
-                        'order_uuid'           => $order->uuid,
-                        'place_uuid'           => $placeUuid,
-                        'sequence'             => (int) ($assignment['sequence'] ?? ($idx + 1)),
-                        'status'               => 'pending',
-                        'estimated_arrival'    => isset($assignment['arrival'])
-                            ? Carbon::createFromTimestamp($assignment['arrival'])
-                            : null,
-                        'distance_from_prev_m' => (int) ($assignment['distance'] ?? 0),
-                        'duration_from_prev_s' => (int) ($assignment['duration'] ?? 0),
-                    ]);
+                    foreach ($points as $pointIndex => $point) {
+                        $rank = match ($point['role']) {
+                            'pickup'   => $pickupSequence - 0.5,
+                            'waypoint' => $orderSequence - 0.25,
+                            default    => $orderSequence,
+                        };
+                        $planned[] = ['rank' => $rank, 'tie' => $idx * 1000 + $pointIndex, 'order' => $order, 'point' => $point, 'assignment' => $assignment];
+                    }
 
                     // Update order assignments
                     $order->vehicle_assigned_uuid = $vehicle->uuid;
@@ -573,7 +587,6 @@ class OrchestrationController extends Controller
                     if (isset($assignment['sequence'])) {
                         $order->is_route_optimized = true;
                     }
-                    $order->save();
 
                     // Update waypoint sequence if provided
                     if (!empty($assignment['waypoint_sequence']) && $order->payload) {
@@ -586,6 +599,66 @@ class OrchestrationController extends Controller
                     $committed[] = $assignment['order_id'];
                 }
 
+                usort($planned, fn ($a, $b) => [$a['rank'], $a['tie']] <=> [$b['rank'], $b['tie']]);
+
+                // On a manifest that already had stops: the committed orders' stops still to do
+                // are replaced, what is done or under way stays at the front, and the stops of
+                // other orders follow the plan.
+                $committedUuids = collect($planned)->map(fn ($entry) => $entry['order']->uuid)->unique()->flip();
+                $kept           = $this->existingManifestStops($manifest);
+                $front          = [];
+                $after          = [];
+                foreach ($kept as $existing) {
+                    $settled = in_array($existing->status, ['completed', 'skipped', 'arrived'], true);
+                    if (!$settled && $existing->order_uuid && $committedUuids->has($existing->order_uuid)) {
+                        $this->manifestBuilder()->removeStop($existing, 'orchestrator', 'replanned', false);
+                        continue;
+                    }
+                    if ($settled) {
+                        $front[] = $existing;
+                    } else {
+                        $after[] = $existing;
+                    }
+                }
+
+                $sequence = 0;
+                foreach ($front as $existing) {
+                    $this->resequenceStop($existing, ++$sequence);
+                }
+
+                foreach ($planned as $entry) {
+                    $assignment = $entry['assignment'];
+                    $point      = $entry['point'];
+                    $arrival    = $point['role'] === 'pickup' ? ($assignment['pickup_arrival'] ?? null) : ($point['role'] === 'dropoff' ? ($assignment['arrival'] ?? null) : null);
+
+                    $this->createManifestStop([
+                        'manifest_uuid'        => $manifest->uuid,
+                        'order_uuid'           => $entry['order']->uuid,
+                        'place_uuid'           => $point['place_uuid'],
+                        'waypoint_uuid'        => $point['waypoint_uuid'],
+                        'kind'                 => ManifestStop::KIND_ORDER_POINT,
+                        'role'                 => $point['role'],
+                        'planned_duration_s'   => $point['planned_duration_s'],
+                        'added_by'             => ManifestStop::ADDED_BY_ORCHESTRATOR,
+                        'sequence'             => ++$sequence,
+                        'status'               => 'pending',
+                        'estimated_arrival'    => $arrival ? Carbon::createFromTimestamp($arrival) : null,
+                        'distance_from_prev_m' => $point['role'] === 'dropoff' ? (int) ($assignment['distance'] ?? 0) : 0,
+                        'duration_from_prev_s' => $point['role'] === 'dropoff' ? (int) ($assignment['duration'] ?? 0) : 0,
+                    ]);
+                }
+
+                foreach ($after as $existing) {
+                    $this->resequenceStop($existing, ++$sequence);
+                }
+
+                // The orders are saved once their stops exist, so the manifest observers find
+                // them already placed.
+                foreach (collect($planned)->pluck('order')->unique('uuid') as $order) {
+                    $order->save();
+                }
+
+                $this->settleCommittedManifest($manifest, count($planned));
                 $manifests[] = $manifest->public_id;
             }
 
@@ -656,6 +729,40 @@ class OrchestrationController extends Controller
     protected function createManifestStop(array $attributes): ManifestStop
     {
         return ManifestStop::create($attributes);
+    }
+
+    protected function manifestBuilder(): ManifestBuilder
+    {
+        return app(ManifestBuilder::class);
+    }
+
+    /** The driver's open manifest for the day, when they have one (ManifestBuilder::openFor). */
+    protected function openManifestFor(Driver $driver, string $date): ?Manifest
+    {
+        $manifest = $this->manifestBuilder()->openFor($driver, $date, false, session('company'));
+
+        return $manifest && in_array($manifest->status, Manifest::OPEN_STATUSES, true) ? $manifest : ($manifest?->reopen());
+    }
+
+    protected function existingManifestStops(Manifest $manifest)
+    {
+        return ManifestStop::where('manifest_uuid', $manifest->uuid)->orderBy('sequence')->get();
+    }
+
+    protected function resequenceStop(ManifestStop $stop, int $sequence): void
+    {
+        if ((int) $stop->sequence !== $sequence) {
+            $stop->update(['sequence' => $sequence]);
+        }
+    }
+
+    /** Revision, count, who planned it, and the history row. */
+    protected function settleCommittedManifest(Manifest $manifest, int $planned): void
+    {
+        $manifest->update(['optimized_at' => now(), 'optimized_by' => session('user') ?: null]);
+        $manifest->bumpRevision();
+        $manifest->recount();
+        ManifestEvents::record($manifest, ManifestEvents::TYPE_SEQUENCED, ManifestEvents::SOURCE_ORCHESTRATOR, null, null, ['stops' => $planned]);
     }
 
     protected function updateWaypointSequence(string $payloadUuid, string $waypointPublicId, int|string $sequence): void

@@ -178,8 +178,7 @@ test('adhoc dispatch seams build order and driver queries', function () {
     $class   = Fleetbase\FleetOps\Console\Commands\DispatchAdhocOrders::class;
 
     // The order query is bound to the named connection
-    expect(fleetopsQuerySeamInvoke($command, $class, 'newOrderQuery', ['mysql'])->get()->pluck('uuid')->all())->toBe(['order-adhoc-1'])
-        ->and(fleetopsQuerySeamInvoke($command, $class, 'newDriverQuery')->get()->pluck('uuid')->all())->toBe(['driver-adhoc-1']);
+    expect(fleetopsQuerySeamInvoke($command, $class, 'newOrderQuery', ['mysql'])->get()->pluck('uuid')->all())->toBe(['order-adhoc-1']);
 });
 
 test('order finalization job seams resolve records and fire the ready event', function () {
@@ -256,14 +255,14 @@ test('fuel provider summary seams scope transactions and connections', function 
         ->and(fleetopsQuerySeamInvoke($summary, $class, 'connections', ['company-seam-1'])->pluck('uuid')->all())->toBe(['fpc-1']);
 });
 
-test('shift change listener seams detect creation events and notify drivers', function () {
+test('shift change listener ignores events that carry no shift', function () {
     fleetopsQuerySeamBoot();
 
+    // The listener hands shifts to deliver(); anything else is not a shift change.
     $listener = (new ReflectionClass(Fleetbase\FleetOps\Listeners\NotifyDriverOnShiftChange::class))->newInstanceWithoutConstructor();
-    $class    = Fleetbase\FleetOps\Listeners\NotifyDriverOnShiftChange::class;
 
-    // Only schedule-item creation events are treated as creations
-    expect(fleetopsQuerySeamInvoke($listener, $class, 'isCreatedEvent', [new stdClass()]))->toBeFalse();
+    expect(fn () => $listener->handle(new stdClass()))->not->toThrow(Throwable::class)
+        ->and(fn () => $listener->handle((object) ['scheduleItem' => 'not-a-shift']))->not->toThrow(Throwable::class);
 });
 
 test('order finalization fires the order ready event', function () {
@@ -289,25 +288,25 @@ test('adhoc dispatch finds online drivers for the orders company', function () {
     ]);
     $connection->getSchemaBuilder()->table('drivers', function ($blueprint) {
         $blueprint->string('online')->nullable();
+        // Drivers on a break are not offered work (DriverMatching).
+        $blueprint->timestamp('break_started_at')->nullable();
     });
     $connection->table('drivers')->insert([
         // Online and in the order's company
-        ['uuid' => 'driver-near-1', 'company_uuid' => 'company-seam-1', 'user_uuid' => 'user-adhoc-a', 'online' => '1'],
+        ['uuid' => 'driver-near-1', 'company_uuid' => 'company-seam-1', 'user_uuid' => 'user-adhoc-a', 'online' => '1', 'status' => 'available'],
         // Online but another company
-        ['uuid' => 'driver-near-2', 'company_uuid' => 'company-other', 'user_uuid' => 'user-adhoc-b', 'online' => '1'],
+        ['uuid' => 'driver-near-2', 'company_uuid' => 'company-other', 'user_uuid' => 'user-adhoc-b', 'online' => '1', 'status' => 'available'],
         // Right company but offline
-        ['uuid' => 'driver-near-3', 'company_uuid' => 'company-seam-1', 'user_uuid' => 'user-adhoc-a', 'online' => '0'],
+        ['uuid' => 'driver-near-3', 'company_uuid' => 'company-seam-1', 'user_uuid' => 'user-adhoc-a', 'online' => '0', 'status' => 'available'],
     ]);
 
     $order = new Fleetbase\FleetOps\Models\Order();
     $order->setRawAttributes(['uuid' => 'order-adhoc-near', 'company_uuid' => 'company-seam-1'], true);
 
-    $class   = Fleetbase\FleetOps\Console\Commands\DispatchAdhocOrders::class;
-    $command = (new ReflectionClass($class))->newInstanceWithoutConstructor();
     $pickup  = new Fleetbase\LaravelMysqlSpatial\Types\Point(1.30, 103.80);
 
     // In testing mode the spatial predicates are skipped so the company and
     // online filters can be asserted on their own
-    $drivers = $command->getNearbyDriversForOrder($order, $pickup, 5000, true);
+    $drivers = Fleetbase\FleetOps\Support\DriverMatching::nearby($order, $pickup, true)->get();
     expect($drivers->pluck('uuid')->all())->toBe(['driver-near-1']);
 });

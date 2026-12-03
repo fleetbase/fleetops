@@ -196,7 +196,7 @@ namespace {
 
     class FleetOpsInternalIssueRequestFake extends Request
     {
-        public function array($key = null, $default = []): array
+        public function inputArray($key = null, $default = []): array
         {
             $value = data_get($this->all(), $key, $default);
 
@@ -363,16 +363,25 @@ namespace {
                 'description' => 'damage-photo.jpg',
                 'actor_name'  => 'Warehouse',
                 'meta'        => [
-                    'file_id'   => 'file_public',
-                    'file_name' => 'damage-photo.jpg',
-                    'file_url'  => 'https://cdn.test/damage-photo.jpg',
+                    'file_id'           => 'file_public',
+                    'file_name'         => 'damage-photo.jpg',
+                    'file_url'          => 'https://cdn.test/damage-photo.jpg',
+                    'file_content_type' => null,
+                    'actor_uuid'        => null,
                 ],
             ])
             ->and($events[2])->toMatchArray([
                 'label'       => 'Correspondence added',
                 'description' => 'Driver reported a damaged package near the hub.',
                 'actor_name'  => 'Dispatcher',
-                'meta'        => ['comment_id' => 'comment_public'],
+                // The note in full, and whose it is, for the driver app's timeline.
+                'meta'        => [
+                    'comment_id'        => 'comment_public',
+                    'comment_public_id' => 'comment_public',
+                    'content'           => 'Driver reported a damaged package near the hub.',
+                    'visibility'        => null,
+                    'actor_uuid'        => null,
+                ],
             ])
             ->and($events[3])->toMatchArray([
                 'label'       => 'Issue closed',

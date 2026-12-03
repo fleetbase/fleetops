@@ -1,0 +1,53 @@
+<Overlay @isOpen={{true}} @position="right" @width="28rem" @fullHeight={{true}} @overlayClass="vehicle-papers-overlay" data-test-renew-drawer>
+    <section class="vehicle-papers-drawer" aria-label={{this.title}}>
+        <div class="vehicle-papers-drawer__head">
+            <span class="flex flex-col min-w-0 flex-1">
+                <b>{{this.title}}</b>
+                <span class="vehicle-papers-muted">
+                    {{this.vehicleLine}}
+                    {{#if this.vehicle.plate_number}}
+                        ·
+                        <span class="font-mono whitespace-nowrap">{{this.vehicle.plate_number}}</span>
+                    {{/if}}
+                </span>
+            </span>
+            <Button @size="xs" @icon="xmark" @onClick={{this.close}} @wrapperClass="shrink-0" aria-label={{t "vehicle-papers.close"}} />
+        </div>
+        <div class="vehicle-papers-drawer__body">
+            {{#if this.load.isRunning}}
+                <div class="flex items-center justify-center py-10"><Spinner /></div>
+            {{else if this.loadFailed}}
+                <div class="vehicle-papers-alert vehicle-papers-alert--danger">
+                    <FaIcon @icon="circle-exclamation" class="vehicle-papers-alert__icon" />
+                    <span class="flex-1">{{t "vehicle-papers.panel.load-failed"}}</span>
+                    <Button @size="xs" @text={{t "vehicle-papers.try-again"}} @onClick={{perform this.load}} @wrapperClass="shrink-0" class="whitespace-nowrap" />
+                </div>
+            {{else if this.form}}
+                <VehiclePapers::PaperFile @form={{this.form}} @dropTitle={{this.dropTitle}} />
+                {{#if this.renewNote}}
+                    <div class="vehicle-papers-alert vehicle-papers-alert--warning">
+                        <FaIcon @icon="circle-info" class="vehicle-papers-alert__icon" />
+                        <span>{{this.renewNote}}</span>
+                    </div>
+                {{/if}}
+                <VehiclePapers::PaperFields @form={{this.form}} @needed={{true}} @compact={{true}} />
+            {{/if}}
+        </div>
+        <div class="vehicle-papers-drawer__foot">
+            <span class="flex-1"></span>
+            <Button @size="sm" @text={{t "common.cancel"}} @onClick={{this.close}} @wrapperClass="shrink-0" class="whitespace-nowrap" />
+            <Button
+                @type="primary"
+                @size="sm"
+                @text={{if this.isRenewal (t "vehicle-papers.form.save-renewal") (t "vehicle-documents.save")}}
+                @onClick={{perform this.save}}
+                @isLoading={{this.save.isRunning}}
+                @disabled={{not this.form.canSave}}
+                @permission="fleet-ops update vehicle"
+                @wrapperClass="shrink-0"
+                class="whitespace-nowrap"
+                data-test-renew-save
+            />
+        </div>
+    </section>
+</Overlay>

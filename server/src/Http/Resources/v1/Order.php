@@ -3,6 +3,7 @@
 namespace Fleetbase\FleetOps\Http\Resources\v1;
 
 use Fleetbase\FleetOps\Models\Contact as ContactModel;
+use Fleetbase\FleetOps\Support\AdhocDispatch\AdhocOfferListing;
 use Fleetbase\FleetOps\Support\Utils;
 use Fleetbase\Http\Resources\Comment;
 use Fleetbase\Http\Resources\File;
@@ -88,6 +89,15 @@ class Order extends FleetbaseResource
             'started'                              => (bool) data_get($this, 'started', false),
             'adhoc'                                => (bool) data_get($this, 'adhoc', false),
             'adhoc_distance'                       => (int) $this->getAdhocDistance(),
+            'adhoc_strategy'                       => $this->adhoc_strategy,
+            'required_vehicle_type'                => $this->required_vehicle_type,
+            // The asking driver's open offer, when they listed orders near them.
+            'adhoc_offer'                          => $this->when($this->resource->relationLoaded('adhocOffer'), fn () => AdhocOfferListing::present($this->adhocOffer)),
+            // How offering an adhoc order ended, e.g. `no_driver_found`; null while it is open or taken.
+            'dispatch_outcome'                     => $this->when((bool) data_get($this, 'adhoc', false), fn () => $this->resource->dispatchOutcome()),
+            'driver_rating'                        => $this->when($this->resource->relationLoaded('driverRating'), fn () => $this->driverRating ? ['stars' => $this->driverRating->stars, 'comment' => $this->driverRating->comment] : null),
+            // Whether the order's transaction is paid (core's settlement status), when it was loaded.
+            'payment_status'                       => $this->when($this->resource->relationLoaded('transaction'), fn () => $this->transaction?->settlement_status),
             'distance'                             => (int) $this->distance,
             'time'                                 => (int) $this->time,
             'transaction_amount'                   => $this->transaction_amount,
@@ -99,9 +109,20 @@ class Order extends FleetbaseResource
                 return $this->resource->eta ?? ($tracker ? $tracker->eta() : null);
             }),
             'meta'                 => data_get($this, 'meta', Utils::createObject()),
+            // Failed delivery attempts on the order, oldest first (the console reads them from its own endpoint).
+            'delivery_attempts'    => $this->when(!$isInternal, fn () => DeliveryAttempt::collection(
+                ($this->resource->relationLoaded('deliveryAttempts')
+                    ? $this->resource->deliveryAttempts
+                    : $this->resource->deliveryAttempts()->with(['proofs.file', 'place', 'driver'])->get()
+                )->each(fn ($attempt) => $attempt->setRelation('order', $this->resource))
+            )),
             'dispatched_at'        => $this->dispatched_at,
+            'driver_assigned_at'   => $this->driver_assigned_at,
             'started_at'           => $this->started_at,
             'scheduled_at'         => $this->scheduled_at,
+            // When the delivery is wanted: the order's own window, for its drop-off.
+            'time_window_start'    => $this->time_window_start,
+            'time_window_end'      => $this->time_window_end,
             'updated_at'           => $this->updated_at,
             'created_at'           => $this->created_at,
         ]);
@@ -208,6 +229,7 @@ class Order extends FleetbaseResource
             'adhoc'           => $this->adhoc,
             'meta'            => data_get($this, 'meta', Utils::createObject()),
             'dispatched_at'   => $this->dispatched_at,
+            'driver_assigned_at' => $this->driver_assigned_at,
             'started_at'      => $this->started_at,
             'scheduled_at'    => $this->scheduled_at,
             'updated_at'      => $this->updated_at,

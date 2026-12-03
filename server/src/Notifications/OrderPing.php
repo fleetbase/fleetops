@@ -7,6 +7,9 @@ use Fleetbase\FleetOps\Http\Resources\v1\Order as OrderResource;
 use Fleetbase\FleetOps\Models\Order;
 use Fleetbase\FleetOps\Support\Utils;
 use Fleetbase\Models\Model;
+use Fleetbase\Push\Concerns\PushesToApps;
+use Fleetbase\Push\Contracts\SendsToPushApps;
+use Fleetbase\Push\PushAppChannel;
 use Fleetbase\Support\PushNotification;
 use Illuminate\Broadcasting\Channel;
 use Illuminate\Bus\Queueable;
@@ -16,9 +19,20 @@ use Illuminate\Notifications\Notification;
 use NotificationChannels\Apn\ApnChannel;
 use NotificationChannels\Fcm\FcmChannel;
 
-class OrderPing extends Notification implements ShouldQueue
+class OrderPing extends Notification implements ShouldQueue, SendsToPushApps
 {
     use Queueable;
+    use PushesToApps;
+
+    /**
+     * The iOS category of the push, as in toApn().
+     */
+    public string $pushCategory = 'order_ping';
+
+    /**
+     * Answered from the notification: Accept / Decline, with the offer's own countdown (Navigator).
+     */
+    public bool $pushAnswerable = true;
 
     /**
      * The order instance this notification is for.
@@ -31,6 +45,11 @@ class OrderPing extends Notification implements ShouldQueue
      * @var int
      */
     public $distance;
+
+    /**
+     * When the driver's offer runs out, as an ISO 8601 time. Null for an offer with no time limit.
+     */
+    public ?string $expiresAt = null;
 
     /**
      * Notification name.
@@ -72,13 +91,46 @@ class OrderPing extends Notification implements ShouldQueue
      *
      * @return void
      */
-    public function __construct(Order $order, $distance = null)
+    public function __construct(Order $order, $distance = null, $expiresAt = null)
     {
-        $this->order    = $order->setRelations([]);
-        $this->distance = $distance;
-        $this->title    = 'New incoming order!';
+        // Where the job starts and what it carries, read before the relations are dropped: the
+        // notification says where, not just that there is one.
+        [$pickupName, $items] = static::describeOffer($order);
+
+        $this->order     = $order->setRelations([]);
+        $this->distance  = $distance;
+        $this->expiresAt = $expiresAt instanceof \DateTimeInterface ? \Illuminate\Support\Carbon::instance($expiresAt)->toISOString() : (is_string($expiresAt) && $expiresAt !== '' ? $expiresAt : null);
+        $this->title    = $pickupName ? 'New order at ' . $pickupName : 'New incoming order!';
         $this->message  = $this->distance ? 'New order available for pickup about ' . Utils::formatMeters($this->distance, false) . ' away' : 'New order is available for pickup.';
+        if ($items > 0) {
+            $this->message .= ' · ' . $items . ' ' . ($items === 1 ? 'item' : 'items');
+        }
         $this->data     = ['id' => $this->order->public_id, 'type' => 'order_ping'];
+        // The app counts down to the server's own expiry rather than guessing one.
+        if ($this->expiresAt) {
+            $this->data['expires_at'] = $this->expiresAt;
+        }
+    }
+
+    /**
+     * The pickup's name and the number of items, when the order says.
+     *
+     * @return array{0: ?string, 1: int}
+     */
+    protected static function describeOffer(Order $order): array
+    {
+        try {
+            $payload = $order->payload ?? $order->payload()->first();
+            if (!$payload) {
+                return [null, 0];
+            }
+            $place = $payload->getPickupOrFirstWaypoint();
+            $name  = $place ? trim((string) ($place->name ?: $place->street1 ?: '')) : '';
+
+            return [$name !== '' ? $name : null, (int) $payload->entities()->count()];
+        } catch (\Throwable $e) {
+            return [null, 0];
+        }
     }
 
     /**
@@ -90,7 +142,8 @@ class OrderPing extends Notification implements ShouldQueue
     {
         $this->notifiable = $notifiable;
 
-        return ['broadcast', FcmChannel::class, ApnChannel::class];
+        // A driver who has switched this kind of alert off is not rung about it; an open app still hears.
+        return \Fleetbase\FleetOps\Support\DriverAlerts::channels($notifiable, 'offers', ['broadcast', FcmChannel::class, ApnChannel::class, PushAppChannel::class]);
     }
 
     /**
@@ -164,6 +217,11 @@ class OrderPing extends Notification implements ShouldQueue
             'data'        => $resourceData,
         ];
 
+        // This driver's offer, shaped as the order resource shows it (`adhoc_offer`).
+        if (is_array($data['data'])) {
+            $data['data']['adhoc_offer'] = ['status' => 'pending', 'expires_at' => $this->expiresAt];
+        }
+
         return new BroadcastMessage($data);
     }
 
@@ -174,7 +232,7 @@ class OrderPing extends Notification implements ShouldQueue
      */
     public function toFcm($notifiable)
     {
-        return PushNotification::createFcmMessage($this->title, $this->message, $this->data);
+        return PushNotification::createFcmMessage($this->title, $this->message, $this->data, $this->pushCategory);
     }
 
     /**
@@ -184,6 +242,6 @@ class OrderPing extends Notification implements ShouldQueue
      */
     public function toApn($notifiable)
     {
-        return PushNotification::createApnMessage($this->title, $this->message, $this->data, 'order_ping');
+        return PushNotification::createApnMessage($this->title, $this->message, $this->data, 'order_ping', $this->pushCategory);
     }
 }

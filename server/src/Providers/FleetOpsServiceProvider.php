@@ -4,6 +4,7 @@ namespace Fleetbase\FleetOps\Providers;
 
 use Brick\Geo\Engine\GeometryEngineRegistry;
 use Brick\Geo\Engine\GEOSEngine;
+use Fleetbase\FleetOps\Support\CustomerAppReview;
 use Fleetbase\FleetOps\Support\NavigatorReview;
 use Fleetbase\Providers\CoreServiceProvider;
 use Fleetbase\Support\NotificationRegistry;
@@ -48,6 +49,9 @@ class FleetOpsServiceProvider extends CoreServiceProvider
         \Fleetbase\Models\CompanyUser::class                     => \Fleetbase\FleetOps\Observers\CompanyUserObserver::class,
         \Fleetbase\Models\Category::class                        => \Fleetbase\FleetOps\Observers\CategoryObserver::class,
         \Fleetbase\FleetOps\Models\WorkOrder::class              => \Fleetbase\FleetOps\Observers\WorkOrderObserver::class,
+        \Fleetbase\FleetOps\Models\Issue::class                  => \Fleetbase\FleetOps\Observers\IssueObserver::class,
+        // Marks a driver's shift dispatch changed, and tells the driver (the console saves shifts without events).
+        \Fleetbase\Models\ScheduleItem::class                    => \Fleetbase\FleetOps\Observers\ScheduleItemShiftObserver::class,
     ];
 
     /**
@@ -58,6 +62,7 @@ class FleetOpsServiceProvider extends CoreServiceProvider
     public $commands = [
         \Fleetbase\FleetOps\Console\Commands\DispatchAdhocOrders::class,
         \Fleetbase\FleetOps\Console\Commands\DispatchOrders::class,
+        \Fleetbase\FleetOps\Console\Commands\CreateOrderConfig::class,
         \Fleetbase\FleetOps\Console\Commands\TrackOrderDistanceAndTime::class,
         \Fleetbase\FleetOps\Console\Commands\FixDriverCompanies::class,
         \Fleetbase\FleetOps\Console\Commands\FixCustomerCompanies::class,
@@ -79,6 +84,9 @@ class FleetOpsServiceProvider extends CoreServiceProvider
         \Fleetbase\FleetOps\Console\Commands\SyncTelematics::class,
         \Fleetbase\FleetOps\Console\Commands\DrainTelematicInbox::class,
         \Fleetbase\FleetOps\Console\Commands\PruneTelematicsData::class,
+        \Fleetbase\FleetOps\Console\Commands\WatchDriverHours::class,
+        \Fleetbase\FleetOps\Console\Commands\RebuildOpenManifests::class,
+        \Fleetbase\FleetOps\Console\Commands\WatchVehiclePapers::class,
     ];
 
     /**
@@ -142,7 +150,16 @@ class FleetOpsServiceProvider extends CoreServiceProvider
     {
         $this->registerMorphMap();
         $this->registerObservers();
+        // Drivers' manifests follow their orders (route optimisation, phase 0).
+        \Fleetbase\FleetOps\Support\Manifests\ManifestHooks::register();
         $this->registerCommands();
+
+        // What a driver's own token may do on the public API (core asks for every request
+        // signed with a person's token). Every FleetOps v1 action must be listed in
+        // RestrictDriverToken::RULES, or a driver's token is refused it.
+        if (class_exists(\Fleetbase\Http\Middleware\GatePersonalAccessToken::class)) {
+            \Fleetbase\Http\Middleware\GatePersonalAccessToken::register('fleetops.driver-token', [\Fleetbase\FleetOps\Http\Middleware\RestrictDriverToken::class, 'gate']);
+        }
         $this->scheduleCommands(function ($schedule) {
             $schedule->command('fleetops:dispatch-orders')->everyMinute()->withoutOverlapping()->storeOutputInDb();
             $schedule->command('fleetops:dispatch-adhoc')->everyMinute()->withoutOverlapping()->storeOutputInDb();
@@ -157,6 +174,10 @@ class FleetOpsServiceProvider extends CoreServiceProvider
             $schedule->command('fleetops:drain-telematic-inbox')->everyMinute()->withoutOverlapping(2);
             // Bounded batches per company and table; a capped run simply continues on the next tick.
             $schedule->command('fleetops:prune-telematics-data')->everyFifteenMinutes()->withoutOverlapping(14)->storeOutputInDb();
+            // Drivers' hours warnings (break due, limit reached) and shift-starting reminders.
+            $schedule->command('fleetops:watch-driver-hours')->everyFiveMinutes()->withoutOverlapping(10);
+            // Vehicle papers that end soon or have ended, told once; the summary on Mondays.
+            $schedule->command('fleetops:watch-vehicle-papers')->dailyAt('07:00')->withoutOverlapping(60)->storeOutputInDb();
         });
         $this->registerNotifications();
         $this->registerAiCapabilities();
@@ -227,19 +248,46 @@ class FleetOpsServiceProvider extends CoreServiceProvider
         // @codeCoverageIgnoreEnd
     }
 
+    /**
+     * Every name Fleet-Ops types are stored under, registered once at boot so
+     * every worker can read every one of them. Order and Equipment used to add
+     * theirs only when one of them first loaded, so an Octane worker that had
+     * loaded an Equipment wrote a driver as "fleet-ops:driver", and a worker
+     * that hadn't could not read it back (Class "fleet-ops:driver" not found).
+     *
+     * A type is written under its first name in the map, and each registration
+     * moves its names to the front, so Order and Equipment register this same
+     * list: whatever loads, the order keeps what is already stored (drivers,
+     * contacts, vendors and vehicles as "Fleetbase\Models\…").
+     */
     public function registerMorphMap(): void
     {
-        Relation::morphMap([
+        Relation::morphMap(static::morphAliases());
+    }
+
+    /**
+     * @return array<string, class-string>
+     */
+    public static function morphAliases(): array
+    {
+        return [
             'Fleetbase\\Models\\Vehicle'    => \Fleetbase\FleetOps\Models\Vehicle::class,
             '\\Fleetbase\\Models\\Vehicle'  => \Fleetbase\FleetOps\Models\Vehicle::class,
             'fleet-ops:vehicle'             => \Fleetbase\FleetOps\Models\Vehicle::class,
+            'Fleetbase\\Models\\Driver'     => \Fleetbase\FleetOps\Models\Driver::class,
+            '\\Fleetbase\\Models\\Driver'   => \Fleetbase\FleetOps\Models\Driver::class,
+            'fleet-ops:driver'              => \Fleetbase\FleetOps\Models\Driver::class,
+            'Fleetbase\\Models\\Contact'    => \Fleetbase\FleetOps\Models\Contact::class,
+            '\\Fleetbase\\Models\\Contact'  => \Fleetbase\FleetOps\Models\Contact::class,
+            'Fleetbase\\Models\\Vendor'     => \Fleetbase\FleetOps\Models\Vendor::class,
+            '\\Fleetbase\\Models\\Vendor'   => \Fleetbase\FleetOps\Models\Vendor::class,
             'fleet-ops:trailer'             => \Fleetbase\FleetOps\Models\Trailer::class,
             // A photo or signature filed with an inspection is a platform file
             // whose subject is the submission. The console names that subject
             // the way Ember names it, so the alias has to resolve here.
             'fleet-ops:inspection-submission' => \Fleetbase\FleetOps\Models\InspectionSubmission::class,
             'fleet-ops:inspection-form'       => \Fleetbase\FleetOps\Models\InspectionForm::class,
-        ]);
+        ];
     }
 
     public function registerNotifications()
@@ -257,8 +305,14 @@ class FleetOpsServiceProvider extends CoreServiceProvider
             \Fleetbase\FleetOps\Notifications\LateDeparture::class,
             \Fleetbase\FleetOps\Notifications\RouteDeviation::class,
             \Fleetbase\FleetOps\Notifications\ProlongedStoppage::class,
+            \Fleetbase\FleetOps\Notifications\UnsafeInspection::class,
             \Fleetbase\FleetOps\Notifications\OrderChanged::class,
             \Fleetbase\FleetOps\Notifications\OrderUnassigned::class,
+            \Fleetbase\FleetOps\Notifications\DriverHoursLimitReached::class,
+            \Fleetbase\FleetOps\Notifications\DriverWaypointRequested::class,
+            \Fleetbase\FleetOps\Notifications\DriverChangedRoute::class,
+            \Fleetbase\FleetOps\Notifications\VehiclePaperAlert::class,
+            \Fleetbase\FleetOps\Notifications\VehiclePapersSummary::class,
         ]);
 
         // Register Notifiables
@@ -324,13 +378,17 @@ class FleetOpsServiceProvider extends CoreServiceProvider
     }
 
     /**
-     * Registers the organization's Navigator app with core-api's App Review access, so its
-     * owner can let app store reviewers sign in to Navigator without a texted code.
+     * Registers the organization's Navigator app and customer apps with core-api's App Review
+     * access, so its owner can let app store reviewers sign in to them without a texted code.
      */
     public function registerAppReviewTypes(): void
     {
         if (NavigatorReview::isAvailable()) {
             NavigatorReview::register();
+        }
+
+        if (CustomerAppReview::isAvailable()) {
+            CustomerAppReview::register();
         }
     }
 }

@@ -1,0 +1,345 @@
+{{! Settings › Vehicle papers. Block params never share a name with an HTML element. }}
+<Layout::Section::Header @title={{t "vehicle-papers.menu-settings"}}>
+    {{#if (and this.loaded (not this.loadFailed) (not this.isFirstRun))}}
+        <Button @type="primary" @size="sm" @icon="plus" @text={{t "vehicle-papers.settings.add-kind"}} @onClick={{this.addKind}} @permission="fleet-ops update vehicle" data-test-add-kind />
+    {{/if}}
+</Layout::Section::Header>
+<Layout::Section::Body class="overflow-y-scroll-i h-full" data-test-fleet-ops-vehicle-papers-settings>
+    <div class="vehicle-papers-layout" data-test-vehicle-papers-settings ...attributes>
+        <div class="vehicle-papers-page">
+            {{#if (not this.loaded)}}
+                <div class="flex items-center justify-center py-10"><Spinner /></div>
+            {{else if this.loadFailed}}
+                <div class="vehicle-papers-alert vehicle-papers-alert--danger">
+                    <FaIcon @icon="circle-exclamation" class="vehicle-papers-alert__icon" />
+                    <span class="flex-1">{{t "vehicle-papers.settings.load-failed"}}</span>
+                    <Button
+                        @size="xs"
+                        @text={{t "vehicle-papers.try-again"}}
+                        @onClick={{perform this.load}}
+                        @isLoading={{this.load.isRunning}}
+                        @wrapperClass="shrink-0"
+                        class="whitespace-nowrap"
+                    />
+                </div>
+            {{else if this.isFirstRun}}
+                {{! State 1: no kinds yet. The usual papers for the organisation's country, ticked and editable. }}
+                <div class="vehicle-papers-first-run" data-test-vehicle-papers-first-run>
+                    <div class="vehicle-papers-first-run__intro">
+                        <h2>{{t "vehicle-papers.settings.first-run-title"}}</h2>
+                        <span class="vehicle-papers-muted">{{t "vehicle-papers.settings.first-run-body"}}</span>
+                    </div>
+                    <section class="vehicle-papers-panel" aria-label={{t "vehicle-papers.settings.first-run-panel"}}>
+                        <h4 class="vehicle-papers-panel__head">{{t "vehicle-papers.settings.first-run-panel"}}</h4>
+                        <div class="vehicle-papers-line vehicle-papers-line--wrap">
+                            <div class="w-64">
+                                <CountrySelect
+                                    @value={{this.country}}
+                                    @onChange={{this.changeCountry}}
+                                    @triggerClass="w-full"
+                                    @disabled={{not this.canEdit}}
+                                    aria-label={{t "vehicle-papers.settings.country"}}
+                                />
+                            </div>
+                            <span class="vehicle-papers-muted">{{t "vehicle-papers.settings.country-help"}}</span>
+                        </div>
+                        {{#if this.load.isRunning}}
+                            <div class="flex items-center justify-center py-6"><Spinner /></div>
+                        {{else}}
+                            {{#each this.starterView as |row|}}
+                                <div class="vehicle-papers-line" data-test-starter-kind>
+                                    <input
+                                        type="checkbox"
+                                        class="form-checkbox shrink-0"
+                                        checked={{row.picked}}
+                                        disabled={{not this.canEdit}}
+                                        aria-label={{t "vehicle-papers.settings.starter-pick" name=row.kind.name}}
+                                        {{on "change" (fn this.toggleStarter row)}}
+                                    />
+                                    <input
+                                        type="text"
+                                        class="form-input vehicle-papers-starter-name"
+                                        value={{row.kind.name}}
+                                        disabled={{not this.canEdit}}
+                                        aria-label={{t "vehicle-papers.settings.field-name"}}
+                                        {{on "input" (fn this.renameStarter row)}}
+                                    />
+                                    <span class="vehicle-papers-muted min-w-0">
+                                        {{row.summary}}
+                                        {{#if row.kept}}
+                                            ·
+                                            {{t "vehicle-papers.settings.starter-kept"}}
+                                        {{/if}}
+                                    </span>
+                                </div>
+                            {{else}}
+                                <div class="vehicle-papers-line vehicle-papers-muted">{{t "vehicle-papers.settings.starter-empty"}}</div>
+                            {{/each}}
+                        {{/if}}
+                        <div class="vehicle-papers-line vehicle-papers-line--end">
+                            <Button
+                                @size="sm"
+                                @text={{t "vehicle-papers.settings.start-from-nothing"}}
+                                @onClick={{this.startFromNothing}}
+                                @disabled={{this.persist.isRunning}}
+                                @permission="fleet-ops update vehicle"
+                                @wrapperClass="shrink-0"
+                                class="whitespace-nowrap"
+                            />
+                            <Button
+                                @type="primary"
+                                @size="sm"
+                                @text={{t "vehicle-papers.settings.add-these" count=this.pickedStarterCount}}
+                                @onClick={{this.addStarterKinds}}
+                                @isLoading={{this.persist.isRunning}}
+                                @disabled={{eq this.pickedStarterCount 0}}
+                                @permission="fleet-ops update vehicle"
+                                @wrapperClass="shrink-0"
+                                class="whitespace-nowrap"
+                                data-test-add-starter-kinds
+                            />
+                        </div>
+                    </section>
+                </div>
+            {{else}}
+                <section class="vehicle-papers-panel" aria-label={{t "vehicle-papers.settings.kinds-title"}}>
+                    <h4 class="vehicle-papers-panel__head">
+                        <span>{{t "vehicle-papers.settings.kinds-title"}}</span>
+                        <span class="flex-1"></span>
+                        {{#if this.persist.isRunning}}<Spinner />{{/if}}
+                        <span class="vehicle-papers-muted font-normal">{{this.kindsCountText}}</span>
+                    </h4>
+                    {{#if this.kinds.length}}
+                        <div class="overflow-x-auto">
+                            <table class="vehicle-papers-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">{{t "vehicle-papers.settings.col-kind"}}</th>
+                                        <th scope="col">{{t "vehicle-papers.settings.col-number"}}</th>
+                                        <th scope="col">{{t "vehicle-papers.settings.col-ends"}}</th>
+                                        <th scope="col">{{t "vehicle-papers.settings.col-amber"}}</th>
+                                        <th scope="col">{{t "vehicle-papers.settings.col-needed-by"}}</th>
+                                        <th scope="col">{{t "vehicle-papers.settings.col-driver"}}</th>
+                                        <th scope="col"><span class="sr-only">{{t "vehicle-papers.settings.col-actions"}}</span></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {{#each this.rows as |row|}}
+                                        <tr class={{if (eq row.index this.editingIndex) "is-selected"}} data-test-kind-row={{row.kind.name}}>
+                                            <td><b>{{row.kind.name}}</b></td>
+                                            <td>
+                                                {{#if row.numberLabel}}
+                                                    {{row.numberLabel}}
+                                                {{else}}
+                                                    <span class="vehicle-papers-muted">—</span>
+                                                {{/if}}
+                                            </td>
+                                            <td>
+                                                {{#if row.ends}}
+                                                    {{t "vehicle-papers.settings.ends-yes"}}
+                                                {{else}}
+                                                    <span class="vehicle-papers-muted">{{t "vehicle-documents.status-no_expiry"}}</span>
+                                                {{/if}}
+                                            </td>
+                                            <td>
+                                                {{#if row.amber}}
+                                                    {{row.amber}}
+                                                {{else}}
+                                                    <span class="vehicle-papers-muted">—</span>
+                                                {{/if}}
+                                            </td>
+                                            <td>
+                                                {{#if row.neededByNone}}
+                                                    <span class="vehicle-papers-muted">{{row.neededBy}}</span>
+                                                {{else}}
+                                                    {{row.neededBy}}
+                                                {{/if}}
+                                            </td>
+                                            <td>
+                                                {{#if row.officeOnly}}
+                                                    <span class="vehicle-papers-muted inline-flex items-center gap-1 whitespace-nowrap"><FaIcon @icon="eye-slash" @size="xs" />{{t
+                                                            "vehicle-papers.office-only"
+                                                        }}</span>
+                                                {{else}}
+                                                    {{t "vehicle-papers.settings.driver-carries"}}
+                                                {{/if}}
+                                            </td>
+                                            <td class="text-right">
+                                                <span class="inline-flex items-center gap-1 whitespace-nowrap">
+                                                    <Button
+                                                        @size="xs"
+                                                        @icon="arrow-up"
+                                                        @onClick={{fn this.moveKind row -1}}
+                                                        @disabled={{or row.isFirst this.persist.isRunning}}
+                                                        @permission="fleet-ops update vehicle"
+                                                        aria-label={{t "vehicle-papers.settings.move-up" name=row.kind.name}}
+                                                    />
+                                                    <Button
+                                                        @size="xs"
+                                                        @icon="arrow-down"
+                                                        @onClick={{fn this.moveKind row 1}}
+                                                        @disabled={{or row.isLast this.persist.isRunning}}
+                                                        @permission="fleet-ops update vehicle"
+                                                        aria-label={{t "vehicle-papers.settings.move-down" name=row.kind.name}}
+                                                    />
+                                                    <Button
+                                                        @size="xs"
+                                                        @text={{t "vehicle-papers.edit"}}
+                                                        @onClick={{fn this.editKind row}}
+                                                        @permission="fleet-ops update vehicle"
+                                                        data-test-edit-kind
+                                                    />
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    {{/each}}
+                                </tbody>
+                            </table>
+                        </div>
+                    {{else}}
+                        <p class="vehicle-papers-empty">{{t "vehicle-papers.settings.no-kinds"}}</p>
+                    {{/if}}
+                </section>
+
+                {{! Telling dispatch (idea B): once when a paper turns amber or ends, and a Monday summary. }}
+                <section class="vehicle-papers-panel vehicle-papers-notify" aria-label={{t "vehicle-papers.settings.notify-title"}} data-test-vehicle-papers-notify>
+                    <h4 class="vehicle-papers-panel__head">{{t "vehicle-papers.settings.notify-title"}}</h4>
+                    <div class="vehicle-papers-line">
+                        <span class="flex flex-col gap-0.5">
+                            <b>{{t "vehicle-papers.settings.notify-when"}}</b>
+                            <span class="vehicle-papers-muted">{{t "vehicle-papers.settings.notify-when-help"}}</span>
+                        </span>
+                    </div>
+                    <div class="vehicle-papers-line vehicle-papers-line--column">
+                        <label class="vehicle-papers-check">
+                            <input type="checkbox" class="form-checkbox" checked={{this.notifyDraft.enabled}} disabled={{not this.canEdit}} {{on "change" (fn this.setNotify "enabled")}} />
+                            <span>{{t "vehicle-papers.settings.notify-console"}}</span>
+                        </label>
+                        <label class="vehicle-papers-check">
+                            <input
+                                type="checkbox"
+                                class="form-checkbox"
+                                checked={{this.notifyDraft.email}}
+                                disabled={{or (not this.canEdit) (not this.notifyDraft.enabled)}}
+                                {{on "change" (fn this.setNotify "email")}}
+                            />
+                            <span>{{t "vehicle-papers.settings.notify-email"}}</span>
+                        </label>
+                        <div class="flex flex-col gap-1.5">
+                            <span class="vehicle-papers-label">{{t "vehicle-papers.settings.notify-to"}}</span>
+                            <span class="flex items-center gap-1.5 flex-wrap">
+                                {{#each this.recipients as |recipient|}}
+                                    <span class="vehicle-papers-chip">
+                                        <span>{{recipient.label}}</span>
+                                        {{#if this.canEdit}}
+                                            <button
+                                                type="button"
+                                                class="vehicle-papers-chip__remove"
+                                                aria-label={{t "vehicle-papers.settings.remove-recipient" name=recipient.label}}
+                                                {{on "click" (fn this.removeRecipient recipient)}}
+                                            >
+                                                <FaIcon @icon="xmark" @size="xs" />
+                                            </button>
+                                        {{/if}}
+                                    </span>
+                                {{else}}
+                                    <span class="vehicle-papers-muted">{{t "vehicle-papers.settings.notify-to-admins"}}</span>
+                                {{/each}}
+                                <Button
+                                    @size="xs"
+                                    @icon="plus"
+                                    @text={{t "vehicle-papers.settings.add-recipient"}}
+                                    @onClick={{this.toggleAddingRecipient}}
+                                    @permission="fleet-ops update vehicle"
+                                    @wrapperClass="shrink-0"
+                                    class="whitespace-nowrap"
+                                />
+                            </span>
+                            {{#if this.addingRecipient}}
+                                <div class="vehicle-papers-recipient-pick">
+                                    <div class="flex-1 min-w-0">
+                                        <ModelSelect
+                                            @modelName="role"
+                                            @placeholder={{t "vehicle-papers.settings.add-role"}}
+                                            @triggerClass="form-select form-input w-full"
+                                            @infiniteScroll={{false}}
+                                            @renderInPlace={{true}}
+                                            @onChange={{this.addRole}}
+                                            as |model|
+                                        >
+                                            {{model.name}}
+                                        </ModelSelect>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <ModelSelect
+                                            @modelName="user"
+                                            @placeholder={{t "vehicle-papers.settings.add-person"}}
+                                            @triggerClass="form-select form-input w-full"
+                                            @infiniteScroll={{false}}
+                                            @renderInPlace={{true}}
+                                            @onChange={{this.addPerson}}
+                                            as |model|
+                                        >
+                                            {{model.name}}
+                                        </ModelSelect>
+                                    </div>
+                                </div>
+                            {{/if}}
+                        </div>
+                    </div>
+                    <div class="vehicle-papers-line vehicle-papers-line--wrap">
+                        <span class="flex flex-col gap-0.5 flex-1 min-w-0">
+                            <b>{{t "vehicle-papers.settings.summary-title"}}</b>
+                            <span class="vehicle-papers-muted">{{t "vehicle-papers.settings.summary-help"}}</span>
+                        </span>
+                        <select
+                            class="form-select w-56 shrink-0"
+                            aria-label={{t "vehicle-papers.settings.summary-title"}}
+                            disabled={{or (not this.canEdit) (not this.notifyDraft.enabled)}}
+                            {{on "change" this.setSummary}}
+                        >
+                            <option value="weekly" selected={{this.notifyDraft.weekly_summary}}>{{t "vehicle-papers.settings.summary-weekly"}}</option>
+                            <option value="never" selected={{not this.notifyDraft.weekly_summary}}>{{t "vehicle-papers.settings.summary-never"}}</option>
+                        </select>
+                    </div>
+                    <div class="vehicle-papers-line vehicle-papers-line--wrap">
+                        <span class="flex flex-col gap-0.5 flex-1 min-w-0">
+                            <b>{{t "vehicle-papers.settings.driver-title"}}</b>
+                            <span class="vehicle-papers-muted">{{t "vehicle-papers.settings.driver-help"}}</span>
+                        </span>
+                        <span class="vehicle-papers-tag">{{t "vehicle-papers.settings.driver-always"}}</span>
+                    </div>
+                    <div class="vehicle-papers-line vehicle-papers-line--end">
+                        <Button
+                            @type="primary"
+                            @size="sm"
+                            @text={{t "vehicle-papers.save"}}
+                            @onClick={{this.saveNotify}}
+                            @isLoading={{this.persist.isRunning}}
+                            @disabled={{not this.notifyChanged}}
+                            @permission="fleet-ops update vehicle"
+                            @wrapperClass="shrink-0"
+                            class="whitespace-nowrap"
+                            data-test-save-notify
+                        />
+                    </div>
+                </section>
+            {{/if}}
+            <Spacer @height="200px" />
+        </div>
+
+        {{! Keyed by the kind open, so opening another kind starts a fresh drawer. }}
+        {{#each this.drawerKinds key="@identity" as |drawerKind|}}
+            <VehiclePapers::KindDrawer
+                @kind={{drawerKind}}
+                @isNew={{eq this.editingIndex null}}
+                @kinds={{this.kinds}}
+                @vehicleTypes={{this.vehicleTypes}}
+                @isSaving={{this.persist.isRunning}}
+                @onSave={{this.saveKind}}
+                @onDelete={{this.confirmRemoveKind}}
+                @onClose={{this.closeDrawer}}
+            />
+        {{/each}}
+    </div>
+</Layout::Section::Body>

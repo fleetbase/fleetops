@@ -1,0 +1,11 @@
+{{! MoneyInput as Storefront wires it (class="w-full", no currency picker, @onChange stores minor units). @value is read once, when the field appears: the editor rebuilds its rule on every change, and a MoneyInput whose @value changes while typing resets its text mid-keystroke. }}
+<MoneyInput
+    id={{@id}}
+    class="w-full"
+    placeholder={{@placeholder}}
+    aria-label={{@label}}
+    @currency={{@currency}}
+    @value={{this.start}}
+    @canSelectCurrency={{false}}
+    @onChange={{@onChange}}
+/>

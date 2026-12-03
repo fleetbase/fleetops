@@ -4,6 +4,8 @@ namespace Fleetbase\FleetOps\Models;
 
 use Fleetbase\Casts\Json;
 use Fleetbase\FleetOps\Casts\Point;
+use Fleetbase\FleetOps\Models\Relations\MorphManyEveryName;
+use Fleetbase\FleetOps\Models\Relations\MorphOneEveryName;
 use Fleetbase\FleetOps\Scopes\DriverScope;
 use Fleetbase\FleetOps\Support\Utils;
 use Fleetbase\FleetOps\Support\Utils as FleetOpsUtils;
@@ -15,6 +17,7 @@ use Fleetbase\Models\Schedule;
 use Fleetbase\Models\ScheduleAvailability;
 use Fleetbase\Models\ScheduleItem;
 use Fleetbase\Models\User;
+use Fleetbase\Models\UserDevice;
 use Fleetbase\Traits\HasApiModelBehavior;
 use Fleetbase\Traits\HasApiModelCache;
 use Fleetbase\Traits\HasCustomFields;
@@ -99,6 +102,8 @@ class Driver extends Model
         'vehicle_uuid',
         'vendor_uuid',
         'current_job_uuid',
+        'rating_average',
+        'rating_count',
         'auth_token',
         'signup_token_used',
         'avatar_url',
@@ -113,6 +118,7 @@ class Driver extends Model
         'currency',
         'city',
         'online',
+        'online_since',
         'current_status',
         'slug',
         'status',
@@ -156,7 +162,12 @@ class Driver extends Model
     protected $casts = [
         'location'        => Point::class,
         'online'          => 'boolean',
+        'online_since'    => 'datetime',
+        // Set while the driver is on a break (Support\DriverBreaks): dispatch sees it, and offers wait.
+        'break_started_at' => 'datetime',
         'meta'            => Json::class,
+        'rating_average'  => 'float',
+        'rating_count'    => 'integer',
         'license_expiry'  => 'date',
         // Orchestrator
         'skills'          => Json::class,
@@ -354,7 +365,7 @@ class Driver extends Model
 
     public function devices(): HasMany
     {
-        return $this->hasMany(\Fleetbase\Models\UserDevice::class, 'user_uuid', 'user_uuid');
+        return $this->hasMany(UserDevice::class, 'user_uuid', 'user_uuid');
     }
 
     /**
@@ -363,8 +374,7 @@ class Driver extends Model
      */
     public function schedules(): MorphMany
     {
-        // Explicit FK columns required — Fleetbase uses *_uuid not *_id
-        return $this->morphMany(Schedule::class, 'subject', 'subject_type', 'subject_uuid');
+        return $this->morphManyEveryName(Schedule::class, 'subject_type', 'subject_uuid');
     }
 
     /**
@@ -373,8 +383,7 @@ class Driver extends Model
      */
     public function scheduleItems(): MorphMany
     {
-        // Explicit FK columns required — Fleetbase uses *_uuid not *_id
-        return $this->morphMany(ScheduleItem::class, 'assignee', 'assignee_type', 'assignee_uuid');
+        return $this->morphManyEveryName(ScheduleItem::class, 'assignee_type', 'assignee_uuid');
     }
 
     /**
@@ -388,7 +397,7 @@ class Driver extends Model
      */
     public function currentShift(): MorphOne
     {
-        return $this->morphOne(ScheduleItem::class, 'assignee', 'assignee_type', 'assignee_uuid')
+        return $this->morphOneEveryName(ScheduleItem::class, 'assignee_type', 'assignee_uuid')
             ->whereIn('status', static::LIVE_SHIFT_STATUSES)
             ->where('start_at', '<=', now())
             ->where('end_at', '>=', now())
@@ -416,8 +425,29 @@ class Driver extends Model
      */
     public function availabilities(): MorphMany
     {
-        // Explicit FK columns required — Fleetbase uses *_uuid not *_id
-        return $this->morphMany(ScheduleAvailability::class, 'subject', 'subject_type', 'subject_uuid');
+        return $this->morphManyEveryName(ScheduleAvailability::class, 'subject_type', 'subject_uuid');
+    }
+
+    /**
+     * A morph-many over *_uuid columns that finds the rows stored under any of the
+     * driver's names: the platform stores schedules under the class, while a driver
+     * writes under its first alias ("Fleetbase\Models\Driver").
+     */
+    protected function morphManyEveryName(string $related, string $type, string $id): MorphManyEveryName
+    {
+        $instance = $this->newRelatedInstance($related);
+
+        return new MorphManyEveryName($instance->newQuery(), $this, $instance->qualifyColumn($type), $instance->qualifyColumn($id), $this->getKeyName());
+    }
+
+    /**
+     * The morph-one counterpart of morphManyEveryName().
+     */
+    protected function morphOneEveryName(string $related, string $type, string $id): MorphOneEveryName
+    {
+        $instance = $this->newRelatedInstance($related);
+
+        return new MorphOneEveryName($instance->newQuery(), $this, $instance->qualifyColumn($type), $instance->qualifyColumn($id), $this->getKeyName());
     }
 
     /**
@@ -497,13 +527,7 @@ class Driver extends Model
      */
     public function routeNotificationForFcm(): array
     {
-        return $this->devices
-            ->where('platform', 'android')->map(
-                function ($userDevice) {
-                    return $userDevice->token;
-                }
-            )
-            ->toArray();
+        return UserDevice::installTokens($this->devices, 'android');
     }
 
     /**
@@ -511,12 +535,15 @@ class Driver extends Model
      */
     public function routeNotificationForApn(): array
     {
-        return $this->devices
-            ->where('platform', 'ios')->map(
-                function ($userDevice) {
-                    return $userDevice->token;
-                }
-            )->toArray();
+        return UserDevice::installTokens($this->devices, 'ios');
+    }
+
+    /**
+     * The devices that registered with a push app, for the PushAppChannel.
+     */
+    public function routeNotificationForPushApp()
+    {
+        return collect($this->devices)->filter(fn ($device) => !empty($device->push_app_uuid))->values();
     }
 
     /**

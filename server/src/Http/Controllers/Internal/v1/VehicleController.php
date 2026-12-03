@@ -13,8 +13,10 @@ use Fleetbase\FleetOps\Models\Driver;
 use Fleetbase\FleetOps\Models\Equipment;
 use Fleetbase\FleetOps\Models\Order;
 use Fleetbase\FleetOps\Models\Vehicle;
+use Fleetbase\FleetOps\Support\VehicleDocuments;
 use Fleetbase\Http\Requests\ExportRequest;
 use Fleetbase\Http\Requests\ImportRequest;
+use Fleetbase\Models\File;
 use Fleetbase\Support\Resolve;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -38,6 +40,10 @@ class VehicleController extends FleetOpsController
         'detachDevice'    => 'update vehicle',
         'attachEquipment' => 'update vehicle',
         'detachEquipment' => 'update vehicle',
+        'documents'       => 'view vehicle',
+        'storeDocument'   => 'update vehicle',
+        'updateDocument'  => 'update vehicle',
+        'deleteDocument'  => 'update vehicle',
     ];
 
     /**
@@ -56,7 +62,7 @@ class VehicleController extends FleetOpsController
             $this->syncDriverAssignment($vehicle, $this->driverIdentifierFromRequest($request));
         }
 
-        $customFieldValues = $request->array('vehicle.custom_field_values');
+        $customFieldValues = $request->inputArray('vehicle.custom_field_values');
         if ($customFieldValues) {
             $vehicle->syncCustomFieldValues($customFieldValues);
         }
@@ -195,6 +201,81 @@ class VehicleController extends FleetOpsController
             'orders'  => IndexOrderResource::collection($orders->fresh(['driverAssigned', 'vehicleAssigned']))->resolve(),
             'count'   => $orders->count(),
         ]);
+    }
+
+    /**
+     * The vehicle's papers: the current ones soonest to end first (`documents`), a
+     * slot per kind of paper the vehicle needs (`slots`), the papers that fill no
+     * slot (`other`), the papers renewals replaced (`history`), and the
+     * organisation's kinds. See VehicleDocuments::sheet().
+     */
+    public function documents(string $id): JsonResponse
+    {
+        $vehicle = $this->resolveVehicle($id);
+        if (!$vehicle) {
+            return response()->error('Vehicle not found.', 404);
+        }
+
+        return response()->json(VehicleDocuments::sheet($vehicle));
+    }
+
+    /**
+     * Files a paper on the vehicle: `file` is a file already uploaded (its id),
+     * with what the paper says — kind_id (or document_type from older clients),
+     * title, number, issuer, holder, issued_at, expires_at, notes — and, to renew
+     * a paper, `replaces`: the paper it renews, which is then kept as history.
+     */
+    public function storeDocument(Request $request, string $id): JsonResponse
+    {
+        $vehicle = $this->resolveVehicle($id);
+        if (!$vehicle) {
+            return response()->error('Vehicle not found.', 404);
+        }
+
+        $fileId = (string) $request->input('file');
+        $file   = $fileId === '' ? null : File::where('company_uuid', session('company'))
+            ->where(fn ($q) => $q->where('uuid', $fileId)->orWhere('public_id', $fileId))
+            ->first();
+        if (!$file) {
+            return response()->error('Upload the paper first.', 422);
+        }
+
+        try {
+            VehicleDocuments::describe($vehicle, $file, $request->only(VehicleDocuments::ATTRIBUTES));
+        } catch (\InvalidArgumentException $e) {
+            return response()->error($e->getMessage(), 422);
+        }
+
+        return $this->documents($id);
+    }
+
+    public function updateDocument(Request $request, string $id, string $document): JsonResponse
+    {
+        $vehicle = $this->resolveVehicle($id);
+        $file    = $vehicle ? VehicleDocuments::find($vehicle, $document) : null;
+        if (!$file) {
+            return response()->error('Paper not found.', 404);
+        }
+
+        try {
+            VehicleDocuments::describe($vehicle, $file, $request->only(VehicleDocuments::ATTRIBUTES));
+        } catch (\InvalidArgumentException $e) {
+            return response()->error($e->getMessage(), 422);
+        }
+
+        return $this->documents($id);
+    }
+
+    public function deleteDocument(string $id, string $document): JsonResponse
+    {
+        $vehicle = $this->resolveVehicle($id);
+        $file    = $vehicle ? VehicleDocuments::find($vehicle, $document) : null;
+        if (!$file) {
+            return response()->error('Paper not found.', 404);
+        }
+        $file->delete();
+
+        return $this->documents($id);
     }
 
     #[SkipAuthorizationCheck]
@@ -472,7 +553,7 @@ class VehicleController extends FleetOpsController
     public static function export(ExportRequest $request)
     {
         $format       = $request->input('format', 'xlsx');
-        $selections   = $request->array('selections');
+        $selections   = $request->inputArray('selections');
         $fileName     = trim(Str::slug('vehicles-' . date('Y-m-d-H:i')) . '.' . $format);
 
         return Excel::download(new VehicleExport($selections), $fileName);

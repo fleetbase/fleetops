@@ -79,6 +79,9 @@ use Fleetbase\FleetOps\Http\Controllers\Api\v1\ManifestController;
 use Fleetbase\FleetOps\Models\Driver;
 use Fleetbase\FleetOps\Models\Manifest;
 use Fleetbase\FleetOps\Models\ManifestStop;
+use Fleetbase\FleetOps\Support\Manifests\ManifestSequencer;
+use Fleetbase\FleetOps\Support\Manifests\ManifestStopSync;
+use Fleetbase\LaravelMysqlSpatial\Types\Point;
 use Illuminate\Http\Request;
 
 /** A stop that records what was done to it instead of touching a database. */
@@ -196,8 +199,6 @@ class FleetOpsManifestControllerProbe extends ManifestController
     public static ?Driver $driver          = null;
     public static ?Manifest $manifest      = null;
     public static ?ManifestStop $stop      = null;
-    public static array $distances         = [];
-    public static array $distanceCalls     = [];
 
     protected static function findDriverRecord(string $id): ?Driver
     {
@@ -214,23 +215,87 @@ class FleetOpsManifestControllerProbe extends ManifestController
         return static::$stop;
     }
 
-    protected static function distanceBetween(array $from, array $to): float
-    {
-        static::$distanceCalls[] = [$from, $to];
-
-        // Real geometry unless a test pins a pair, so the ordering assertions
-        // read as coordinates rather than as a lookup table.
-        $key = round($from['lat'], 4) . ',' . round($from['lon'], 4) . '->' . round($to['lat'], 4) . ',' . round($to['lon'], 4);
-
-        return static::$distances[$key] ?? parent::distanceBetween($from, $to);
-    }
-
     protected static function manifestsFor(Driver $driver)
     {
         return static::$query;
     }
 
     public static ?FleetOpsManifestQueryFake $query = null;
+}
+
+/**
+ * A stop's status goes through ManifestStopSync, which holds an order's waypoint
+ * to the order's flow. That is its own unit; here it answers with the model
+ * transition, or with the refusal a test supplies.
+ */
+class FleetOpsManifestStopSyncFake extends ManifestStopSync
+{
+    public array $applied   = [];
+    public ?array $refusal  = null;
+
+    public function __construct()
+    {
+    }
+
+    public function applyStopStatus(ManifestStop $stop, string $status, ?string $source = null): array
+    {
+        $this->applied[] = $status;
+        if ($this->refusal) {
+            return [$stop, $this->refusal];
+        }
+
+        match ($status) {
+            'arrived'   => $stop->markArrived(),
+            'completed' => $stop->markCompleted(),
+            'skipped'   => $stop->markSkipped(),
+        };
+
+        return [$stop, null];
+    }
+}
+
+/**
+ * The driver's optimise hands the route to ManifestSequencer (VROOM or the
+ * built-in solver on a road matrix). This records what it was asked and what
+ * was applied, and answers with the plan a test supplies.
+ */
+class FleetOpsManifestSequencerFake extends ManifestSequencer
+{
+    public array $plans      = [];
+    public array $applied    = [];
+    public ?array $plan      = null;
+    public bool $planThrows  = false;
+
+    public function __construct()
+    {
+    }
+
+    public function plan(Manifest $manifest, array $options = []): array
+    {
+        $this->plans[] = $options;
+        if ($this->planThrows) {
+            throw new RuntimeException('routing service down');
+        }
+
+        return $this->plan ?? ['unchanged' => true, 'stop_ids' => [], 'proposal_token' => null];
+    }
+
+    public function validate(Manifest $manifest, array $stopIds, array $options = []): array
+    {
+        return [$stopIds, null];
+    }
+
+    public function proposal(?string $token, Manifest $manifest): ?array
+    {
+        return null;
+    }
+
+    public function apply(Manifest $manifest, array $ordered, string $by, string $source, ?Point $from = null, array $meta = [], ?array $proposal = null): Manifest
+    {
+        $this->applied[] = ['ordered' => $ordered, 'source' => $source];
+
+        return $manifest;
+    }
 }
 
 /** Records the filters applied, and answers with whatever the test supplied. */
@@ -318,9 +383,10 @@ beforeEach(function () {
     FleetOpsManifestControllerProbe::$driver        = null;
     FleetOpsManifestControllerProbe::$manifest      = null;
     FleetOpsManifestControllerProbe::$stop          = null;
-    FleetOpsManifestControllerProbe::$distances     = [];
-    FleetOpsManifestControllerProbe::$distanceCalls = [];
     FleetOpsManifestControllerProbe::$query         = null;
+
+    app()->instance(ManifestStopSync::class, new FleetOpsManifestStopSyncFake());
+    app()->instance(ManifestSequencer::class, new FleetOpsManifestSequencerFake());
 });
 
 test('manifest controller reports a missing driver', function () {
@@ -355,12 +421,31 @@ test('manifest controller routes each status through the model transition', func
 
     $controller->updateStop(new Request(['status' => $status]), 'stop_a');
 
-    expect($stop->marks)->toBe([$expected]);
+    expect(app(ManifestStopSync::class)->applied)->toBe([$status])
+        ->and($stop->marks)->toBe([$expected]);
 })->with([
     'arrived'   => ['arrived', 'arrived'],
     'completed' => ['completed', 'completed'],
     'skipped'   => ['skipped', 'skipped'],
 ]);
+
+test('manifest controller answers 409 with the order flow\'s refusal, and stores nothing', function () {
+    /*
+     * Completing an order's waypoint runs the order's next step; when that step
+     * needs proof or the order is not dispatched yet, the stop stays as it was.
+     */
+    $stop                                  = fleetopsManifestStop('stop_a', 'pending', 1);
+    FleetOpsManifestControllerProbe::$stop = $stop;
+    $sync                                  = app(ManifestStopSync::class);
+    $sync->refusal                         = ['error' => 'Order has not been dispatched yet.', 'code' => 'order_not_dispatched'];
+
+    $response = (new FleetOpsManifestControllerProbe())->updateStop(new Request(['status' => 'completed', 'meta' => ['note' => 'left at door']]), 'stop_a');
+
+    expect($response->getStatusCode())->toBe(409)
+        ->and($response->getData()['code'])->toBe('order_not_dispatched')
+        ->and($stop->marks)->toBeEmpty()
+        ->and($stop->updates)->toBeEmpty();
+});
 
 test('manifest controller stores meta when it is sent, and leaves the stop alone when it is not', function () {
     $stop                                  = fleetopsManifestStop('stop_a', 'pending', 1);
@@ -418,103 +503,85 @@ test('manifest controller returns the route when the manifest exists', function 
     expect($resource->resource)->toBe($manifest);
 });
 
-test('manifest controller will not optimise a route that offers no choice', function () {
-    /*
-     * Two stops have one order and one has none. Re-sequencing either is work
-     * with no possible result, so nothing is asked of the routing service.
-     */
-    $manifest               = new FleetOpsManifestFakeRecord();
-    $manifest->setRawAttributes(['uuid' => 'm-uuid', 'public_id' => 'manifest_a'], true);
-    $manifest->stopsForTest = collect([
-        fleetopsManifestStop('stop_a', 'pending', 1, fleetopsManifestPlace(1.30, 103.80)),
-        fleetopsManifestStop('stop_b', 'pending', 2, fleetopsManifestPlace(1.31, 103.81)),
-    ]);
+function fleetopsManifestForOptimise(): FleetOpsManifestFakeRecord
+{
+    $manifest = new FleetOpsManifestFakeRecord();
+    $manifest->setRawAttributes(['uuid' => 'm-uuid', 'public_id' => 'manifest_a', 'company_uuid' => 'company-a'], true);
+    $manifest->stopsForTest                    = collect();
     FleetOpsManifestControllerProbe::$manifest = $manifest;
 
-    $controller = new FleetOpsManifestControllerProbe();
-    $controller->optimize(new Request(), 'manifest_a');
+    return $manifest;
+}
 
-    expect(FleetOpsManifestControllerProbe::$distanceCalls)->toBeEmpty();
+test('manifest controller hands the route to the sequencer from where the driver is, and applies its order', function () {
+    fleetopsManifestForOptimise();
+    $sequencer       = app(ManifestSequencer::class);
+    $sequencer->plan = ['unchanged' => false, 'stop_ids' => ['stop_near', 'stop_mid', 'stop_far'], 'proposal_token' => 'token-1'];
+
+    (new FleetOpsManifestControllerProbe())->optimize(new Request([
+        'latitude'  => 1.30,
+        'longitude' => 103.80,
+        'objective' => 'distance',
+        'keep_next' => true,
+    ]), 'manifest_a');
+
+    $options = $sequencer->plans[0];
+    expect($options['from'])->toBeInstanceOf(Point::class)
+        ->and([$options['from']->getLat(), $options['from']->getLng()])->toBe([1.30, 103.80])
+        ->and($options['objective'])->toBe('distance')
+        ->and($options['scope'])->toBe('all')
+        ->and($options['keep_next'])->toBeTrue()
+        ->and($options['include_matrix'])->toBeFalse()
+        ->and($sequencer->applied)->toBe([['ordered' => ['stop_near', 'stop_mid', 'stop_far'], 'source' => ManifestSequencer::SOURCE_OPTIMISE]]);
 });
 
-test('manifest controller re-sequences pending stops nearest first, leaving finished ones alone', function () {
-    /*
-     * Declared in a deliberately poor order: the far stop first. Starting from
-     * the driver's position, the walk should take the near one, then the middle,
-     * then the far. The completed stop keeps the front of the sequence — a
-     * route already driven is not re-planned.
-     */
-    $done = fleetopsManifestStop('stop_done', 'completed', 1, fleetopsManifestPlace(1.20, 103.70));
-    $far  = fleetopsManifestStop('stop_far', 'pending', 2, fleetopsManifestPlace(1.50, 103.99));
-    $near = fleetopsManifestStop('stop_near', 'pending', 3, fleetopsManifestPlace(1.31, 103.81));
-    $mid  = fleetopsManifestStop('stop_mid', 'pending', 4, fleetopsManifestPlace(1.40, 103.90));
+test('manifest controller optimises for time from no position when the request names neither', function () {
+    fleetopsManifestForOptimise();
+    $sequencer = app(ManifestSequencer::class);
 
-    $manifest               = new FleetOpsManifestFakeRecord();
-    $manifest->setRawAttributes(['uuid' => 'm-uuid', 'public_id' => 'manifest_a'], true);
-    $manifest->stopsForTest                    = collect([$done, $far, $near, $mid]);
-    FleetOpsManifestControllerProbe::$manifest = $manifest;
+    (new FleetOpsManifestControllerProbe())->optimize(new Request(['objective' => 'shortest-please']), 'manifest_a');
 
-    FleetOpsManifestControllerProbe::$distances = [
-        // from the driver
-        '1.3,103.8->1.5,103.99'  => 30000.0,
-        '1.3,103.8->1.31,103.81' => 1500.0,
-        '1.3,103.8->1.4,103.9'   => 15000.0,
-        // from the near stop
-        '1.31,103.81->1.5,103.99' => 28000.0,
-        '1.31,103.81->1.4,103.9'  => 13000.0,
-        // from the middle stop
-        '1.4,103.9->1.5,103.99' => 14000.0,
-    ];
-
-    $controller = new FleetOpsManifestControllerProbe();
-    $controller->optimize(new Request(['latitude' => 1.30, 'longitude' => 103.80]), 'manifest_a');
-
-    expect($done->currentSequence())->toBe(1)
-        ->and($near->currentSequence())->toBe(2)
-        ->and($mid->currentSequence())->toBe(3)
-        ->and($far->currentSequence())->toBe(4);
+    expect($sequencer->plans[0]['from'])->toBeNull()
+        ->and($sequencer->plans[0]['objective'])->toBe('time')
+        // An unchanged plan has nothing to apply.
+        ->and($sequencer->applied)->toBeEmpty();
 });
 
-test('manifest controller starts from the first pending stop when given no position', function () {
-    $a = fleetopsManifestStop('stop_a', 'pending', 1, fleetopsManifestPlace(1.30, 103.80));
-    $b = fleetopsManifestStop('stop_b', 'pending', 2, fleetopsManifestPlace(1.31, 103.81));
-    $c = fleetopsManifestStop('stop_c', 'pending', 3, fleetopsManifestPlace(1.40, 103.90));
+test('manifest controller previews a dry run without writing the route', function () {
+    fleetopsManifestForOptimise();
+    $sequencer       = app(ManifestSequencer::class);
+    $sequencer->plan = ['unchanged' => false, 'stop_ids' => ['stop_b', 'stop_a'], 'proposal_token' => 'token-1', 'engine' => 'builtin'];
 
-    $manifest               = new FleetOpsManifestFakeRecord();
-    $manifest->setRawAttributes(['uuid' => 'm-uuid', 'public_id' => 'manifest_a'], true);
-    $manifest->stopsForTest                     = collect([$a, $b, $c]);
-    FleetOpsManifestControllerProbe::$manifest  = $manifest;
-    FleetOpsManifestControllerProbe::$distances = [
-        '1.3,103.8->1.3,103.8'   => 0.0,
-        '1.3,103.8->1.31,103.81' => 1500.0,
-        '1.3,103.8->1.4,103.9'   => 15000.0,
-        '1.31,103.81->1.4,103.9' => 13000.0,
-    ];
+    $response = (new FleetOpsManifestControllerProbe())->optimize(new Request(['dry_run' => 1]), 'manifest_a');
 
-    $controller = new FleetOpsManifestControllerProbe();
-    $controller->optimize(new Request(), 'manifest_a');
-
-    expect(FleetOpsManifestControllerProbe::$distanceCalls[0][0])->toBe(['lat' => 1.30, 'lon' => 103.80]);
+    expect($response->getStatusCode())->toBe(200)
+        ->and($response->getData())->toBe(['unchanged' => false, 'proposal_token' => 'token-1', 'engine' => 'builtin'])
+        ->and($sequencer->plans[0]['include_matrix'])->toBeTrue()
+        ->and($sequencer->applied)->toBeEmpty();
 });
 
-test('manifest controller skips a stop with no place rather than failing the whole route', function () {
-    // A stop whose place never resolved should not take the optimise down with
-    // it; it simply cannot be measured against.
-    $a       = fleetopsManifestStop('stop_a', 'pending', 1, fleetopsManifestPlace(1.30, 103.80));
-    $b       = fleetopsManifestStop('stop_b', 'pending', 2, null);
-    $c       = fleetopsManifestStop('stop_c', 'pending', 3, fleetopsManifestPlace(1.40, 103.90));
+test('manifest controller refuses a scope it cannot honour before asking the sequencer', function (array $input) {
+    fleetopsManifestForOptimise();
 
-    $manifest               = new FleetOpsManifestFakeRecord();
-    $manifest->setRawAttributes(['uuid' => 'm-uuid', 'public_id' => 'manifest_a'], true);
-    $manifest->stopsForTest                    = collect([$a, $b, $c]);
-    FleetOpsManifestControllerProbe::$manifest = $manifest;
+    $response = (new FleetOpsManifestControllerProbe())->optimize(new Request($input), 'manifest_a');
 
-    $controller = new FleetOpsManifestControllerProbe();
-    $controller->optimize(new Request(['latitude' => 1.30, 'longitude' => 103.80]), 'manifest_a');
+    expect($response->getStatusCode())->toBe(422)
+        ->and(app(ManifestSequencer::class)->plans)->toBeEmpty();
+})->with([
+    'unknown scope'      => [['scope' => 'everything']],
+    'from without stop'  => [['scope' => 'from']],
+    'next without count' => [['scope' => 'next', 'count' => 0]],
+]);
 
-    // Every stop still gets a sequence, placeless one included.
-    expect([$a->currentSequence(), $b->currentSequence(), $c->currentSequence()])
-        ->toEqualCanonicalizing([1, 2, 3]);
+test('manifest controller answers 503 when the route cannot be optimised, and leaves it alone', function () {
+    fleetopsManifestForOptimise();
+    $sequencer             = app(ManifestSequencer::class);
+    $sequencer->planThrows = true;
+
+    $response = (new FleetOpsManifestControllerProbe())->optimize(new Request(), 'manifest_a');
+
+    expect($response->getStatusCode())->toBe(503)
+        ->and($sequencer->applied)->toBeEmpty();
 });
 
 test('manifest controller reports a missing manifest on both read and optimise', function () {
@@ -522,21 +589,6 @@ test('manifest controller reports a missing manifest on both read and optimise',
 
     expect($controller->show('nope')->getStatusCode())->toBe(404)
         ->and($controller->optimize(new Request(), 'nope')->getStatusCode())->toBe(404);
-});
-
-test('manifest controller measures distance as real geometry', function () {
-    $reflection = new ReflectionMethod(ManifestController::class, 'distanceBetween');
-    $reflection->setAccessible(true);
-
-    // Two points about 1.1km apart in Singapore, and a zero-length hop.
-    $near = $reflection->invoke(null, ['lat' => 1.3000, 'lon' => 103.8000], ['lat' => 1.3100, 'lon' => 103.8000]);
-    $same = $reflection->invoke(null, ['lat' => 1.3000, 'lon' => 103.8000], ['lat' => 1.3000, 'lon' => 103.8000]);
-    $far  = $reflection->invoke(null, ['lat' => 1.3000, 'lon' => 103.8000], ['lat' => 1.4000, 'lon' => 103.9000]);
-
-    expect(round($near))->toBeGreaterThan(1000)
-        ->and(round($near))->toBeLessThan(1200)
-        ->and($same)->toBe(0.0)
-        ->and($far)->toBeGreaterThan($near);
 });
 
 /**

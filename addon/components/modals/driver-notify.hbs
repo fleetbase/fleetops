@@ -1,0 +1,68 @@
+<Modal
+    class="flb--default-modal driver-panel-modal {{or @options.modalClass 'modal-sm'}}"
+    @modalIsOpened={{@modalIsOpened}}
+    @modalId={{@modalId}}
+    @zIndex={{or @options._zIndex 1060}}
+    @onClose={{@onDecline}}
+    @options={{@options}}
+    @size="sm"
+    as |modal|
+>
+    <modal.header @onClose={{modal.close}} @closeButton={{false}}>
+        <div class="driver-panel-modal__head">
+            <span class="driver-panel-modal__title">
+                <b title={{@options.heading}}>{{@options.heading}}</b>
+            </span>
+            <Button @size="xs" @icon="xmark" @onClick={{modal.close}} @wrapperClass="shrink-0" aria-label={{t "driver-documents.close"}} />
+        </div>
+    </modal.header>
+    <modal.body>
+        <div class="modal-body-container driver-panel-modal__body driver-panel-notify" data-test-driver-notify-modal>
+            <div class="driver-panel-field">
+                <label for="driver-notify-title-{{@modalId}}" class="driver-panel-label">{{t "driver-devices.message-title"}}</label>
+                <Input
+                    id="driver-notify-title-{{@modalId}}"
+                    class="form-input w-full"
+                    maxlength="120"
+                    placeholder={{t "driver-devices.message-title-placeholder"}}
+                    @value={{this.title}}
+                    data-test-notify-title
+                />
+            </div>
+            <div class="driver-panel-field">
+                <label for="driver-notify-message-{{@modalId}}" class="driver-panel-label">{{t "driver-devices.message-body"}}</label>
+                <Textarea
+                    id="driver-notify-message-{{@modalId}}"
+                    class="form-input w-full"
+                    rows="3"
+                    maxlength="500"
+                    placeholder={{t "driver-devices.message-body-placeholder"}}
+                    @value={{this.message}}
+                    data-test-notify-message
+                />
+                {{#if @options.helpText}}
+                    <span class="driver-panel-muted">{{@options.helpText}}</span>
+                {{/if}}
+            </div>
+        </div>
+    </modal.body>
+    <modal.footer>
+        <div class="driver-panel-modal__foot">
+            <span class="flex-1"></span>
+            <Button @size="sm" @text={{t "common.cancel"}} @onClick={{modal.close}} @disabled={{this.busy}} @wrapperClass="shrink-0" class="whitespace-nowrap" />
+            <Button
+                @type="primary"
+                @size="sm"
+                @icon="paper-plane"
+                @text={{t "driver-devices.send"}}
+                @onClick={{this.send}}
+                @isLoading={{this.busy}}
+                @disabled={{this.cannotSend}}
+                @permission="fleet-ops update driver"
+                @wrapperClass="shrink-0"
+                class="whitespace-nowrap"
+                data-test-notify-send
+            />
+        </div>
+    </modal.footer>
+</Modal>

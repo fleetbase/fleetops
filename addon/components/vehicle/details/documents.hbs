@@ -1,0 +1,92 @@
+<div class="vehicle-details-documents vehicle-papers-tab" data-test-vehicle-papers-tab>
+    {{#if this.load.isRunning}}
+        <div class="flex items-center justify-center py-10">
+            <Spinner />
+        </div>
+    {{else if this.loadFailed}}
+        <div class="vehicle-papers-alert vehicle-papers-alert--danger">
+            <FaIcon @icon="circle-exclamation" class="vehicle-papers-alert__icon" />
+            <span class="flex-1">{{t "vehicle-papers.panel.load-failed"}}</span>
+            <Button @size="xs" @text={{t "vehicle-papers.try-again"}} @onClick={{perform this.load}} @wrapperClass="shrink-0" class="whitespace-nowrap" />
+        </div>
+    {{else}}
+        {{#if this.configured}}
+            <div class="vehicle-papers-tab__head">
+                <span class="min-w-0">{{this.headline}}</span>
+                <LinkTo @route="settings.vehicle-papers" class="vehicle-papers-link shrink-0 whitespace-nowrap">{{t "vehicle-papers.panel.kinds-link"}}</LinkTo>
+            </div>
+        {{else}}
+            {{! State 2: no kinds yet, so nothing can be missing. }}
+            <div class="vehicle-papers-alert vehicle-papers-alert--info" data-test-vehicle-papers-not-set-up>
+                <FaIcon @icon="circle-info" class="vehicle-papers-alert__icon" />
+                <span>
+                    {{t "vehicle-papers.panel.not-set-up"}}
+                    <LinkTo @route="settings.vehicle-papers" class="vehicle-papers-link whitespace-nowrap">{{t "vehicle-papers.set-up-link"}}</LinkTo>
+                </span>
+            </div>
+        {{/if}}
+
+        {{#if this.slotRows.length}}
+            <section class="vehicle-papers-panel" aria-label={{t "vehicle-papers.panel.needed-title"}}>
+                <h4 class="vehicle-papers-panel__head">{{t "vehicle-papers.panel.needed-title"}}</h4>
+                {{#each this.slotRows as |row|}}
+                    <VehiclePapers::PaperRow
+                        @row={{row}}
+                        @canEdit={{this.canEdit}}
+                        @onAdd={{this.add}}
+                        @onRenew={{this.renew}}
+                        @onCorrect={{this.correct}}
+                        @onRemove={{this.confirmRemove}}
+                        @onView={{this.view}}
+                        @onToggleHistory={{this.toggleHistory}}
+                    />
+                {{/each}}
+            </section>
+        {{/if}}
+
+        <section class="vehicle-papers-panel" aria-label={{t "vehicle-papers.panel.other-title"}}>
+            <h4 class="vehicle-papers-panel__head">
+                <span>{{if this.configured (t "vehicle-papers.panel.other-title") (t "vehicle-papers.panel.papers-title")}}</span>
+                <span class="flex-1"></span>
+                <Button
+                    @size="xs"
+                    @icon="plus"
+                    @text={{if this.configured (t "vehicle-papers.panel.add-other") (t "vehicle-documents.add")}}
+                    @onClick={{this.addOther}}
+                    @permission="fleet-ops update vehicle"
+                    @wrapperClass="shrink-0"
+                    class="whitespace-nowrap"
+                    data-test-add-other-paper
+                />
+            </h4>
+            {{#each this.otherRows as |row|}}
+                <VehiclePapers::PaperRow
+                    @row={{row}}
+                    @canEdit={{this.canEdit}}
+                    @onAdd={{this.add}}
+                    @onRenew={{this.renew}}
+                    @onCorrect={{this.correct}}
+                    @onRemove={{this.confirmRemove}}
+                    @onView={{this.view}}
+                    @onToggleHistory={{this.toggleHistory}}
+                />
+            {{else}}
+                <p class="vehicle-papers-empty">
+                    {{if (or this.configured this.slotRows.length) (t "vehicle-papers.panel.no-other") (t "vehicle-documents.empty")}}
+                </p>
+            {{/each}}
+        </section>
+
+        {{#if this.looseHistory.length}}
+            <section class="vehicle-papers-panel" aria-label={{t "vehicle-papers.panel.earlier-title"}}>
+                <VehiclePapers::EarlierPapers
+                    @items={{this.looseHistory}}
+                    @isOpen={{this.looseHistoryOpen}}
+                    @onToggle={{fn this.toggleHistory "__loose"}}
+                    @onView={{this.view}}
+                    @showName={{true}}
+                />
+            </section>
+        {{/if}}
+    {{/if}}
+</div>

@@ -1,0 +1,180 @@
+{{! Maintenance › Papers. Block params never share a name with an HTML element. }}
+<div class="vehicle-papers-layout" data-test-vehicle-papers-fleet ...attributes>
+    <div class="vehicle-papers-page">
+        <div class="vehicle-papers-page__head">
+            <div class="vehicle-papers-page__title">
+                <span class="vehicle-papers-eyebrow">{{t "vehicle-papers.fleet.eyebrow"}}</span>
+                <h1>{{t "vehicle-papers.fleet.title"}}</h1>
+                <span class="vehicle-papers-muted">
+                    {{t "vehicle-papers.fleet.subtitle"}}
+                    <LinkTo @route="settings.vehicle-papers" class="vehicle-papers-link whitespace-nowrap">{{t "vehicle-papers.fleet.settings-link"}}</LinkTo>.
+                </span>
+            </div>
+        </div>
+
+        {{#if (not this.loaded)}}
+            <div class="flex items-center justify-center py-10"><Spinner /></div>
+        {{else if this.loadFailed}}
+            <div class="vehicle-papers-alert vehicle-papers-alert--danger">
+                <FaIcon @icon="circle-exclamation" class="vehicle-papers-alert__icon" />
+                <span class="flex-1">{{t "vehicle-papers.fleet.load-failed"}}</span>
+                <Button
+                    @size="xs"
+                    @text={{t "vehicle-papers.try-again"}}
+                    @onClick={{perform this.load}}
+                    @isLoading={{this.load.isRunning}}
+                    @wrapperClass="shrink-0"
+                    class="whitespace-nowrap"
+                />
+            </div>
+        {{else if (not this.configured)}}
+            {{! State 2: no kinds yet, so there is nothing to compare vehicles against. }}
+            <section class="vehicle-papers-panel" aria-label={{t "vehicle-papers.fleet.title"}} data-test-vehicle-papers-fleet-not-set-up>
+                <p class="vehicle-papers-empty">{{t "vehicle-papers.fleet.not-set-up"}}</p>
+                <div class="vehicle-papers-line vehicle-papers-line--end">
+                    <LinkTo @route="settings.vehicle-papers" class="btn btn-primary btn-sm whitespace-nowrap shrink-0">{{t "vehicle-papers.set-up"}}</LinkTo>
+                </div>
+            </section>
+        {{else}}
+            <div class="vehicle-papers-kpis">
+                {{#each this.kpis as |kpi|}}
+                    <button
+                        type="button"
+                        class="vehicle-papers-kpi {{if kpi.isOn 'is-on'}}"
+                        aria-pressed={{if kpi.isOn "true" "false"}}
+                        {{on "click" (fn this.setFilter kpi.filter)}}
+                        data-test-papers-kpi={{kpi.filter}}
+                    >
+                        <span>{{kpi.label}}</span>
+                        <b class="vehicle-papers-kpi__value vehicle-papers-kpi__value--{{kpi.status}}">
+                            <FaIcon @icon={{if (eq kpi.status "expired") "xmark" (if (eq kpi.status "missing") "circle-minus" (if (eq kpi.status "expiring") "clock" "check"))}} @size="sm" />
+                            <span class="tabular-nums">{{kpi.value}}</span>
+                        </b>
+                        {{#if kpi.sub}}<span>{{kpi.sub}}</span>{{/if}}
+                    </button>
+                {{/each}}
+            </div>
+
+            <div class="vehicle-papers-filters">
+                {{#each this.chips as |chip|}}
+                    <button
+                        type="button"
+                        class="vehicle-papers-filter {{if chip.isOn 'is-on'}}"
+                        aria-pressed={{if chip.isOn "true" "false"}}
+                        {{on "click" (fn this.setFilter chip.filter)}}
+                        data-test-papers-filter={{chip.filter}}
+                    >
+                        <span>{{chip.label}}</span>
+                        <b class="tabular-nums">{{chip.value}}</b>
+                    </button>
+                {{/each}}
+                <span class="flex-1"></span>
+                <input
+                    type="search"
+                    class="form-input vehicle-papers-search"
+                    value={{this.searchText}}
+                    placeholder={{t "vehicle-papers.fleet.search"}}
+                    aria-label={{t "vehicle-papers.fleet.search"}}
+                    {{on "input" (perform this.search)}}
+                />
+            </div>
+
+            {{#if this.allInOrder}}
+                {{! State 8: everything in order. }}
+                <section class="vehicle-papers-panel" aria-label={{t "vehicle-papers.fleet.in-order-title"}}>
+                    <div class="vehicle-papers-line">
+                        <VehiclePapers::StatusBadge @status="valid" @text={{t "vehicle-papers.fleet.in-order"}} />
+                        <b>{{t "vehicle-papers.fleet.all-in-order" count=this.counts.total_vehicles}}</b>
+                    </div>
+                </section>
+            {{/if}}
+
+            <section class="vehicle-papers-panel" aria-label={{t "vehicle-papers.fleet.table-label"}}>
+                {{#if (and this.load.isRunning (not this.vehicles.length))}}
+                    <div class="flex items-center justify-center py-10"><Spinner /></div>
+                {{else if this.rows.length}}
+                    <div class="overflow-x-auto">
+                        <table class="vehicle-papers-table vehicle-papers-matrix {{if this.load.isRunning 'is-loading'}}">
+                            <thead>
+                                <tr>
+                                    <th scope="col">{{t "vehicle-papers.fleet.col-vehicle"}}</th>
+                                    {{#each this.kinds as |kind|}}
+                                        <th scope="col">{{kind.name}}</th>
+                                    {{/each}}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {{#each this.rows as |row|}}
+                                    <tr data-test-papers-vehicle={{row.vehicle.public_id}}>
+                                        <th scope="row" class="vehicle-papers-matrix__vehicle">
+                                            <span class="block">
+                                                <b>{{row.vehicle.name}}</b>
+                                                {{#if (and row.makeModel (not-eq row.makeModel row.vehicle.name))}}
+                                                    <span class="vehicle-papers-muted">{{row.makeModel}}</span>
+                                                {{/if}}
+                                            </span>
+                                            <span class="block">
+                                                {{#if row.vehicle.plate_number}}<span class="vehicle-papers-mono">{{row.vehicle.plate_number}}</span>{{/if}}
+                                                {{#if row.vehicle.type}}<span class="vehicle-papers-muted"> · {{row.vehicle.type}}</span>{{/if}}
+                                            </span>
+                                        </th>
+                                        {{#each row.cells as |cell|}}
+                                            <td class={{if cell.isSelected "is-selected"}}>
+                                                {{#if cell.isNeeded}}
+                                                    <button
+                                                        type="button"
+                                                        class="vehicle-papers-cell"
+                                                        aria-label={{cell.label}}
+                                                        {{on "click" (fn this.open row cell)}}
+                                                        data-test-papers-cell={{cell.status}}
+                                                    >
+                                                        <VehiclePapers::StatusBadge @status={{cell.status}} @text={{cell.text}} />
+                                                    </button>
+                                                {{else}}
+                                                    <VehiclePapers::StatusBadge @status="not_needed" />
+                                                {{/if}}
+                                            </td>
+                                        {{/each}}
+                                    </tr>
+                                {{/each}}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="vehicle-papers-pager">
+                        <span class="vehicle-papers-muted tabular-nums">{{this.pageText}}</span>
+                        <span class="flex-1"></span>
+                        <Button
+                            @size="xs"
+                            @icon="chevron-left"
+                            @text={{t "vehicle-papers.fleet.previous"}}
+                            @onClick={{fn this.goToPage (sub this.page 1)}}
+                            @disabled={{eq this.page 1}}
+                            @wrapperClass="shrink-0"
+                            class="whitespace-nowrap"
+                        />
+                        <Button
+                            @size="xs"
+                            @text={{t "vehicle-papers.fleet.next"}}
+                            @onClick={{fn this.goToPage (add this.page 1)}}
+                            @disabled={{not (lt this.page this.pageCount)}}
+                            @wrapperClass="shrink-0"
+                            class="whitespace-nowrap"
+                        />
+                    </div>
+                {{else}}
+                    <div class="vehicle-papers-panel__head">
+                        <span>{{this.filterLabel}}</span>
+                        <span class="vehicle-papers-tag tabular-nums">0</span>
+                    </div>
+                    <p class="vehicle-papers-empty">{{this.emptyText}}</p>
+                {{/if}}
+            </section>
+        {{/if}}
+        <Spacer @height="200px" />
+    </div>
+
+    {{! Keyed by the cell open, so choosing another cell starts a fresh drawer. }}
+    {{#each this.drawerItems key="@identity" as |picked|}}
+        <VehiclePapers::RenewDrawer @vehicle={{picked.vehicle}} @kind={{picked.kind}} @cell={{picked.cell}} @onClose={{this.close}} @onSaved={{this.saved}} />
+    {{/each}}
+</div>

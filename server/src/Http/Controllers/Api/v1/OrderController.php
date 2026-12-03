@@ -25,15 +25,26 @@ use Fleetbase\FleetOps\Models\Place;
 use Fleetbase\FleetOps\Models\Proof;
 use Fleetbase\FleetOps\Models\ServiceQuote;
 use Fleetbase\FleetOps\Models\Waypoint;
+use Fleetbase\FleetOps\Support\AdhocDispatch\AdhocDispatch;
+use Fleetbase\FleetOps\Support\AdhocDispatch\AdhocOfferListing;
+use Fleetbase\FleetOps\Support\DriverOrders;
+use Fleetbase\FleetOps\Support\DriverToken;
+use Fleetbase\FleetOps\Support\NavigatorSettings;
+use Fleetbase\FleetOps\Support\OrderChat;
+use Fleetbase\FleetOps\Support\OrderCustomFields;
 use Fleetbase\FleetOps\Support\OrderEdit;
+use Fleetbase\FleetOps\Support\OrderOffers;
 use Fleetbase\FleetOps\Support\ResolvesOrderServiceStops;
 use Fleetbase\FleetOps\Support\TrackingCode;
 use Fleetbase\FleetOps\Support\Utils;
 use Fleetbase\Http\Controllers\Controller;
+use Fleetbase\Http\Resources\ChatChannel as ChatChannelResource;
 use Fleetbase\Http\Resources\Comment as CommentResource;
+use Fleetbase\Models\ChatChannel;
 use Fleetbase\Models\Company;
 use Fleetbase\Models\File;
 use Fleetbase\Models\Setting;
+use Fleetbase\Models\User;
 use Fleetbase\Support\Auth;
 use Fleetbase\Support\TemplateString;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -103,7 +114,8 @@ class OrderController extends Controller
 
     protected function orderIdempotencyCacheKey(string $idempotencyKey): string
     {
-        return 'fleetops:order-create:' . sha1(implode('|', [(string) $this->sessionCompany(), (string) session('api_credential'), $idempotencyKey]));
+        // The person as well: a driver's own token shares the organisation's credential in the session.
+        return 'fleetops:order-create:' . sha1(implode('|', [(string) $this->sessionCompany(), (string) session('api_credential'), (string) session('user'), $idempotencyKey]));
     }
 
     protected function replayIdempotentOrder(string $cacheKey, Request $request)
@@ -129,6 +141,18 @@ class OrderController extends Controller
     protected function createOrderFromRequest(CreateOrderRequest $request)
     {
         set_time_limit(180);
+
+        // A driver creating an order of their own from the Navigator app (allowDriverCreateOrders;
+        // RestrictDriverToken has already checked the option, the type, its fields and the cash).
+        $creator = DriverToken::driver($request);
+        if ($creator) {
+            if ($refusal = DriverOrders::prepare($request, $creator)) {
+                return $refusal;
+            }
+            if (!$request->boolean('confirm_duplicate') && ($duplicate = DriverOrders::duplicateOf($request, $creator))) {
+                return response()->apiError('This customer or place already has an order of yours today.', 409, ['code' => DriverOrders::CODE_DUPLICATE, 'duplicate' => DriverOrders::duplicatePayload($duplicate)]);
+            }
+        }
 
         // get request input
         $input = $this->orderCreateInputFromRequest($request);
@@ -351,9 +375,14 @@ class OrderController extends Controller
             }
         }
 
-        // if no status is set its default to `created`
+        // if no status is set it starts at the config's initial activity, `created` by default
         if (!isset($input['status'])) {
-            $input['status'] = 'created';
+            $input['status'] = $orderConfig->getInitialStatusCode();
+        }
+
+        $customFieldErrors = OrderCustomFields::validate($orderConfig, (array) $request->input('custom_fields', []));
+        if ($customFieldErrors) {
+            return response()->apiError($customFieldErrors, 422);
         }
 
         // if adhoc set convert to sql ready boolean value 1 or 0
@@ -373,6 +402,7 @@ class OrderController extends Controller
 
         // create the order
         $order = $this->createOrder($input);
+        OrderCustomFields::apply($order, (array) $request->input('custom_fields', []));
 
         // if it's integrated vendor order apply to meta
         if ($integratedVendorOrder) {
@@ -385,14 +415,19 @@ class OrderController extends Controller
         // load required relations
         $order->load(['trackingNumber', 'trackingStatuses', 'driverAssigned', 'vehicleAssigned', 'purchaseRate.serviceQuote.items', 'customer', 'facilitator']);
 
-        // Determine if order should be dispatched on creation
-        $shouldDispatch = $request->boolean('dispatch') && $integratedVendorOrder === null;
+        // Determine if order should be dispatched on creation, unless its config turns dispatch off
+        $shouldDispatch = ($creator ? DriverOrders::dispatchesOnCreate($creator->company_uuid) : $request->boolean('dispatch')) && $integratedVendorOrder === null && $orderConfig->allowsDispatch();
 
         $this->dispatchFinalizeApiOrderCreation(
             $order->uuid,
             $serviceQuote instanceof ServiceQuote ? $serviceQuote->uuid : null,
             $shouldDispatch
         );
+
+        // A driver's own order: its cash, where it joins their route, and the customer's text.
+        if ($creator) {
+            return $this->orderResource($order)->additional(['driver_order' => DriverOrders::afterCreate($order, $creator, $request)]);
+        }
 
         // response the driver resource
         return $this->orderResource($order);
@@ -419,6 +454,11 @@ class OrderController extends Controller
                 ],
                 404
             );
+        }
+
+        // A driver's own token does not dispatch an order unless the organization lets drivers do so.
+        if ($request->boolean('dispatch') && $this->driverMayNotDispatch($order->company_uuid)) {
+            return response()->apiError(static::DRIVER_DISPATCH_REFUSAL, 403);
         }
 
         // get request input
@@ -715,7 +755,7 @@ class OrderController extends Controller
     {
         return $request->only([
             'internal_id', 'payload', 'service_quote', 'purchase_rate',
-            'adhoc', 'adhoc_distance', 'pod_method', 'pod_required',
+            'adhoc', 'adhoc_distance', 'adhoc_strategy', 'required_vehicle_type', 'pod_method', 'pod_required',
             'scheduled_at', 'status', 'meta', 'notes',
             // Orchestrator constraints
             'time_window_start', 'time_window_end',
@@ -726,7 +766,7 @@ class OrderController extends Controller
     protected function orderUpdateInputFromRequest(Request $request): array
     {
         return $request->only([
-            'internal_id', 'payload', 'adhoc', 'adhoc_distance',
+            'internal_id', 'payload', 'adhoc', 'adhoc_distance', 'adhoc_strategy', 'required_vehicle_type',
             'pod_method', 'pod_required', 'scheduled_at', 'meta', 'type', 'status', 'notes',
             // Orchestrator constraints
             'time_window_start', 'time_window_end',
@@ -769,8 +809,22 @@ class OrderController extends Controller
     {
         set_time_limit(180);
 
-        $results = Order::queryWithRequest($request, function (&$query, $request) {
-            $query->with(['trackingStatuses', 'driverAssigned', 'vehicleAssigned', 'customer', 'facilitator']);
+        // A driver listing orders near them sees only the adhoc orders they could take. That
+        // depends on live offers, so the list isn't cached.
+        $offerDriver = $this->nearbyDriverUuid($request);
+
+        $results = Order::queryWithRequest($request, function (&$query, $request) use ($offerDriver) {
+            if ($offerDriver) {
+                AdhocOfferListing::apply($query, $offerDriver, Company::currentSession());
+
+                // A driver's own token asking what is near them sees the offers and nothing
+                // else: not orders waiting for dispatch, not other drivers' orders.
+                if (DriverToken::isDriver()) {
+                    $query->where($query->getModel()->qualifyColumn('adhoc'), 1)->whereNull($query->getModel()->qualifyColumn('driver_assigned_uuid'));
+                }
+            }
+
+            $query->with(['trackingStatuses', 'driverAssigned', 'vehicleAssigned', 'customer', 'facilitator', 'deliveryAttempts.proofs.file', 'deliveryAttempts.place', 'deliveryAttempts.driver']);
             $query->where('company_uuid', session('company'));
             $query->whereNotNull('payload_uuid');
 
@@ -942,7 +996,11 @@ class OrderController extends Controller
                     }
                 }
             }
-        });
+        }, (bool) $offerDriver);
+
+        if ($offerDriver) {
+            AdhocOfferListing::attach($results, $offerDriver);
+        }
 
         return OrderResource::collection($results);
     }
@@ -1046,12 +1104,21 @@ class OrderController extends Controller
             );
         }
 
+        // Dispatch is the console's to do, unless the organization lets its drivers dispatch from the app.
+        if ($this->driverMayNotDispatch($order->company_uuid)) {
+            return response()->apiError(static::DRIVER_DISPATCH_REFUSAL, 403);
+        }
+
         if (!$order->hasDriverAssigned && !$order->adhoc) {
             return $this->apiError('No driver assigned to dispatch!');
         }
 
         if ($order->dispatched) {
             return $this->apiError('Order has already been dispatched!');
+        }
+
+        if ($order->currentConfig()?->allowsDispatch() === false) {
+            return $this->apiError('Orders of this type are not dispatched.');
         }
 
         $order->dispatch();
@@ -1131,9 +1198,23 @@ class OrderController extends Controller
             return response()->apiError('Order has already started.');
         }
 
-        // if the order is adhoc and the parameter of `assign` is set with a valid driver id, assign the driver and continue
+        if ($order->status === 'canceled') {
+            return response()->apiError('This order was canceled.', 409);
+        }
+
+        // Starting an order that was never dispatched, by skipping dispatch, is dispatching it in all
+        // but name: a driver's own token may only do it where the organization lets drivers dispatch.
+        // An order type that is never dispatched is started as before.
+        if ($skipDispatch && $order->isNotDispatched && $this->driverMayNotDispatch($order->company_uuid) && $order->config()?->allowsDispatch() !== false) {
+            return response()->apiError(static::DRIVER_DISPATCH_REFUSAL, 403);
+        }
+
+        // An adhoc order goes to the first driver who claims it; everyone after is refused.
         if ($order->adhoc && $assignAdhocDriver && Str::startsWith($assignAdhocDriver, 'driver_')) {
-            $order->assignDriver($assignAdhocDriver, true);
+            $refusal = $this->claimAdhocOrder($order, $assignAdhocDriver);
+            if ($refusal) {
+                return $refusal;
+            }
         }
 
         /** @var \Fleetbase\Models\Driver */
@@ -1195,6 +1276,152 @@ class OrderController extends Controller
     }
 
     /**
+     * Claim an adhoc order for a driver of its company who is online. The claim is one
+     * conditional update, so of two drivers accepting at once only one gets the order. Returns
+     * the refusal, or null once the driver holds the order.
+     */
+    protected function claimAdhocOrder(Order $order, string $driverId): mixed
+    {
+        $driver = $this->findAdhocDriver($driverId);
+        if (!$driver || !$this->driverServesCompany($driver, $order->company_uuid)) {
+            return response()->apiError('Driver not found.', 404);
+        }
+
+        // A driver signed in to the app may only accept for themselves.
+        $signedIn = $this->signedInDriver($order->company_uuid);
+        if ($signedIn && $signedIn->uuid !== $driver->uuid) {
+            return response()->apiError('You can only accept orders for yourself.', 403);
+        }
+
+        if ($order->driver_assigned_uuid === $driver->uuid) {
+            return null;
+        }
+
+        if (!$driver->online) {
+            return response()->apiError('Go online to accept orders.', 422);
+        }
+
+        // The order's dispatch strategy decides who may accept it, for example only the driver
+        // with the open offer.
+        if (!AdhocDispatch::for($order)->accept($order, $driver)) {
+            return response()->apiError('This order is no longer offered to you.', 409);
+        }
+
+        $claimed = Order::withoutGlobalScopes()
+            ->where('uuid', $order->uuid)
+            ->whereNull('driver_assigned_uuid')
+            ->where('status', '!=', 'canceled')
+            ->where(fn ($query) => $query->whereNull('started')->orWhere('started', 0))
+            ->update(['driver_assigned_uuid' => $driver->uuid]);
+
+        if (!$claimed) {
+            return response()->apiError('This order was taken by another driver.', 409);
+        }
+
+        // The claim saved the driver directly; assigning again runs the order observer for it.
+        $order->driver_assigned_uuid = null;
+        $order->assignDriver($driver, true);
+
+        // Everyone else's offer is withdrawn.
+        OrderOffers::claimed($order, $driver);
+
+        return null;
+    }
+
+    /**
+     * Turn down an adhoc order. It isn't offered to the driver again, and with one-at-a-time
+     * offers it goes to the next driver.
+     */
+    public function declineOrder(string $id, Request $request)
+    {
+        try {
+            $order = $this->findOrder($id);
+        } catch (ModelNotFoundException $exception) {
+            return response()->apiError('Order resource not found.', 404);
+        }
+
+        $driver = $this->signedInDriver($order->company_uuid);
+        $named  = $request->input('driver');
+        if (!$driver && is_string($named) && Str::startsWith($named, 'driver_')) {
+            $driver = $this->findAdhocDriver($named);
+            $driver = $driver && $this->driverServesCompany($driver, $order->company_uuid) ? $driver : null;
+        }
+        if (!$driver) {
+            return response()->apiError('Driver not found.', 404);
+        }
+
+        if (!$order->adhoc || $order->driver_assigned_uuid || !AdhocDispatch::for($order)->decline($order, $driver)) {
+            return response()->apiError('This order is not offered to you.', 409);
+        }
+
+        return response()->json(['status' => 'declined', 'order' => $order->public_id]);
+    }
+
+    /**
+     * The driver whose surroundings are asked for with `nearby=driver_…`, if they belong to this company.
+     */
+    protected function nearbyDriverUuid(Request $request): ?string
+    {
+        $nearby = $request->input('nearby');
+        if (!is_string($nearby) || !Str::startsWith($nearby, 'driver_')) {
+            return null;
+        }
+
+        return Driver::withoutGlobalScopes()->where('public_id', $nearby)->where('company_uuid', session('company'))->whereNull('deleted_at')->value('uuid');
+    }
+
+    protected function findAdhocDriver(string $publicId): ?Driver
+    {
+        return Driver::withoutGlobalScopes()->where('public_id', $publicId)->whereNull('deleted_at')->first();
+    }
+
+    /**
+     * Whether the driver works for the company, directly or through their user.
+     */
+    protected function driverServesCompany(Driver $driver, ?string $companyUuid): bool
+    {
+        if ($driver->company_uuid === $companyUuid) {
+            return true;
+        }
+
+        return $driver->user_uuid && User::where('uuid', $driver->user_uuid)->value('company_uuid') === $companyUuid;
+    }
+
+    /**
+     * The driver profile of the user whose token signed this request, if they drive for the company.
+     */
+    protected function signedInDriver(?string $companyUuid): ?Driver
+    {
+        // An organization's API key acts as the user who created it, who is no driver signing in.
+        $userUuid = DriverToken::isPersonToken() ? session('user') : null;
+        if (!$userUuid) {
+            return null;
+        }
+
+        return Driver::withoutGlobalScopes()->where('user_uuid', $userUuid)->where('company_uuid', $companyUuid)->whereNull('deleted_at')->first();
+    }
+
+    /**
+     * What a driver is told when they try to dispatch an order and their organization keeps
+     * dispatch in the console.
+     */
+    public const DRIVER_DISPATCH_REFUSAL = 'This order has not been dispatched yet. Orders are dispatched from the console.';
+
+    /**
+     * Whether this request may not dispatch an order: it is signed with a driver's own token
+     * (the Navigator app) and the organization has not turned on "drivers can dispatch"
+     * (FleetOps → Settings → Navigator App). API keys and the console are never refused here.
+     */
+    protected function driverMayNotDispatch(?string $companyUuid = null): bool
+    {
+        if (!DriverToken::isPersonToken()) {
+            return false;
+        }
+
+        return !NavigatorSettings::allowsDriverDispatch($companyUuid ?: session('company'));
+    }
+
+    /**
      * Update an order activity.
      *
      * @return \Fleetbase\Http\Resources\v1\Order
@@ -1203,6 +1430,8 @@ class OrderController extends Controller
     {
         $skipDispatch = $request->or(['skip_dispatch', 'skipDispatch'], false);
         $proof        = $request->input('proof', null);
+        // The inspection the driver filed for a step that needs one: a submission id.
+        $inspection   = $request->input('inspection', null);
         $order        = null;
 
         // if instance of order is passed directly to this method
@@ -1242,6 +1471,11 @@ class OrderController extends Controller
         }
         // @codeCoverageIgnoreEnd
 
+        // Read before the order is flagged as started below: whether a driver, who may not dispatch,
+        // is moving on an order that still waits for dispatch.
+        $driverMayNotDispatch    = $this->driverMayNotDispatch($order->company_uuid);
+        $driverAwaitingDispatch  = $driverMayNotDispatch && $order->isAwaitingDispatch();
+
         // if order is still status of `created` trigger started flag
         if ($order->status === 'created') {
             $order->started    = true;
@@ -1255,9 +1489,36 @@ class OrderController extends Controller
 
         // Get the order config
         $orderConfig = $order->config();
-        $activity    = $request->array('activity');
+        $activity    = $request->inputArray('activity');
         if (!Utils::isActivity($activity)) {
             $activity = new Activity($activity, $order->getConfigFlow());
+        }
+
+        // A failed delivery's parcel handed in at the depot, as the step after `returning`: the same
+        // as POST orders/{id}/returned, so the attempt is closed with the order.
+        if ($order->status === 'returning' && $activity->is('returned')) {
+            $attempt = \Illuminate\Support\Facades\DB::transaction(fn () => \Fleetbase\FleetOps\Support\DeliveryAttempts::make()->returned($order, $request->only(['latitude', 'longitude'])));
+            if ($attempt) {
+                return $this->orderResource($order->refresh());
+            }
+        }
+
+        // A driver's own token neither dispatches an order nor steps past dispatch on one that
+        // still waits for it, unless the organization lets drivers dispatch. An order type that is
+        // never dispatched moves on as before.
+        if ($driverMayNotDispatch && ($activity->is('dispatched') || ($driverAwaitingDispatch && $orderConfig?->allowsDispatch() !== false))) {
+            return response()->apiError(static::DRIVER_DISPATCH_REFUSAL, 403, ['code' => 'order_not_dispatched']);
+        }
+
+        // The order's config decides whether the update is allowed: a finished order, a step the
+        // config's strict transitions don't permit, dispatch on a config that turns it off, or a
+        // step that needs an inspection or proof of delivery without it. With strict transitions the
+        // server's activity definition replaces the one sent.
+        if ($orderConfig && !($activity->is('dispatched') && $skipDispatch)) {
+            [$activity, $refusal] = $orderConfig->authorizeTransition($order, $activity, $proof, inspection: $inspection);
+            if ($refusal) {
+                return response()->apiError($refusal, 422);
+            }
         }
 
         // if we're going to skip the dispatch get the next activity status and flow and continue
@@ -1378,13 +1639,35 @@ class OrderController extends Controller
             return response()->apiError('No order config found for order.');
         }
         $activities = $stop ? $this->nextActivitiesForServiceStop($order, $order->payload, $stop) : $orderConfig->nextActivity();
+        // The stop these steps are for, on an order with several: the app names it and shows its own status.
+        $stopSummary = $stop ? $this->serviceStopSummary($order->payload, $stop) : null;
+
+        // Dispatch is not a driver's step unless the organization lets drivers dispatch: it is not
+        // offered, and an order still waiting for dispatch has no step for the driver at all.
+        if ($this->driverMayNotDispatch($order->company_uuid)) {
+            $activities = $order->isAwaitingDispatch() && $orderConfig->allowsDispatch()
+                ? collect()
+                : $activities->reject(fn ($activity) => $activity->is('dispatched'))->values();
+        }
 
         // If activity is to complete order add proof of delivery properties if required
         // This is a temporary fix until activity is updated to handle POD on it's own
-        $activities = $activities->map(function ($activity) use ($order) {
+        $activities = $activities->map(function ($activity) use ($order, $orderConfig, $stopSummary) {
+            if ($stopSummary) {
+                $activity->set('_stop', $stopSummary);
+            }
             if ($activity->completesOrder() && $order->pod_required) {
                 $activity->set('require_pod', true);
                 $activity->set('pod_method', $order->pod_method);
+            }
+
+            // A step that needs an inspection says which form, by public id and name, so the app
+            // can open it. The config's own definition is what the update will be checked against.
+            $inspectionActivity = $orderConfig->inspectionActivityFor($activity);
+            if ($inspectionActivity) {
+                $activity->set('require_inspection', true);
+                $activity->set('inspection_form', $inspectionActivity->inspectionFormId());
+                $activity->withInspectionForm($order->company_uuid);
             }
 
             // resolved status and details
@@ -1413,6 +1696,11 @@ class OrderController extends Controller
                 ],
                 404
             );
+        }
+
+        // An order still waiting for dispatch is not completed from the app (its waypoints cannot be either).
+        if ($order->isAwaitingDispatch() && $order->config()?->allowsDispatch() !== false) {
+            return response()->apiError('This order has not been dispatched yet.', 409, ['code' => 'order_not_dispatched']);
         }
 
         // confirm every waypoint is completed
@@ -1614,6 +1902,21 @@ class OrderController extends Controller
         $subject = $this->resolveSubject($order, $type, $subjectId);
         if (!$subject) {
             return $this->apiError('Unable to capture QR code data.');
+        }
+
+        // An item named as the subject must be one of this order's items: a label from
+        // another order proves nothing about this one.
+        if ($subject instanceof Entity && (empty($order->payload_uuid) || $subject->payload_uuid !== $order->payload_uuid)) {
+            return $this->apiError('Unable to capture QR code data.');
+        }
+
+        // A scan sent for the order as a whole is usually the label of one of its items: a
+        // driver scans what is on the parcel, and a barcode names no owner the app could put
+        // in the url. When the code is not the order's own, the proof belongs to the item
+        // (or waypoint) of this order the code names. A code that names nothing on the order
+        // is still refused below.
+        if (!$subjectId && !TrackingCode::matches($code, $subject)) {
+            $subject = $this->scannedSubjectOnOrder($order, $code) ?? $subject;
         }
 
         // validate: the scan must name this subject, in any code format still in circulation
@@ -1929,6 +2232,33 @@ class OrderController extends Controller
     }
 
     /**
+     * The item or waypoint of this order that a scanned code names, if any. Only the
+     * order's own payload is searched, so a label from another order matches nothing.
+     */
+    protected function scannedSubjectOnOrder(Order $order, $code): Entity|Waypoint|null
+    {
+        if (!is_string($code) || empty($order->payload_uuid)) {
+            return null;
+        }
+
+        $entities = Entity::withoutGlobalScopes()->where('payload_uuid', $order->payload_uuid)->whereNull('deleted_at')->with('trackingNumber')->get();
+        foreach ($entities as $entity) {
+            if (TrackingCode::matches($code, $entity)) {
+                return $entity;
+            }
+        }
+
+        $waypoints = Waypoint::withoutGlobalScopes()->where('payload_uuid', $order->payload_uuid)->whereNull('deleted_at')->with('trackingNumber')->get();
+        foreach ($waypoints as $waypoint) {
+            if (TrackingCode::matches($code, $waypoint)) {
+                return $waypoint;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Retrieve proof of delivery resources associated with a given order and optional subject.
      *
      * This method supports retrieving proofs related to the order itself or a subject within the order,
@@ -1966,6 +2296,113 @@ class OrderController extends Controller
     }
 
     /**
+     * POST /v1/orders/{id}/cash-collected — the driver says they took the cash.
+     *
+     * Records the amount, when, and who, on the order (`meta.cash_collected`).
+     * Without it the only sign that cash on delivery changed hands was that the
+     * order was completed, so an end-of-day hand-in could not be checked against
+     * anything. `amount` defaults to what the order asks for; a different amount
+     * is kept as given, because that is what is in the driver's hand.
+     * `collected: false` withdraws a record made by mistake. `tendered` (minor
+     * units) is what the customer handed over; the change is worked out from it.
+     */
+    public function cashCollected(string $id, Request $request)
+    {
+        try {
+            $order = $this->findOrder($id);
+        } catch (ModelNotFoundException $e) {
+            return $this->apiError('Order resource not found.', 404);
+        }
+
+        $order->loadMissing('payload');
+        $due = (int) data_get($order, 'payload.cod_amount', 0);
+        if ($due <= 0) {
+            return $this->apiError('This order has no cash to collect.', 422);
+        }
+
+        // A driver signed in with their own token records cash only on their own order.
+        $driver = DriverToken::driver();
+        if (DriverToken::isPersonToken() && (!$driver || $order->driver_assigned_uuid !== $driver->uuid)) {
+            return $this->apiError('This order is not assigned to you.', 403);
+        }
+
+        $meta = (array) $order->meta;
+        if ($request->has('collected') && !Utils::castBoolean($request->input('collected'))) {
+            unset($meta['cash_collected']);
+        } else {
+            $amount = $request->filled('amount') ? (int) Utils::numbersOnly($request->input('amount')) : $due;
+            if ($amount < 0) {
+                return $this->apiError('The amount collected cannot be negative.', 422);
+            }
+
+            $meta['cash_collected'] = [
+                'amount'     => $amount,
+                'due'        => $due,
+                'currency'   => data_get($order, 'payload.cod_currency'),
+                'at'         => now()->toISOString(),
+                'by'         => $driver?->public_id,
+                'by_name'    => $driver?->name,
+            ];
+            // What the customer handed over and the change given back, from the app's change calculator.
+            if ($request->filled('tendered') && is_numeric($request->input('tendered'))) {
+                $meta['cash_collected']['tendered'] = max(0, (int) $request->input('tendered'));
+                $meta['cash_collected']['change']   = max(0, (int) $request->input('tendered') - $amount);
+            }
+        }
+
+        $order->meta = $meta;
+        $order->saveQuietly();
+        if (method_exists($order, 'invalidateApiCache')) {
+            $order->invalidateApiCache();
+        }
+
+        // For extensions that keep the books on cash on delivery (Ledger); nothing listens otherwise.
+        try {
+            event(new \Fleetbase\FleetOps\Events\CashCollected($order, $meta['cash_collected'] ?? null, $driver));
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return $this->jsonResponse(['id' => $order->public_id, 'cash_collected' => $meta['cash_collected'] ?? null]);
+    }
+
+    /**
+     * POST /v1/orders/{id}/chat-channel — the order's chat between its driver and dispatch.
+     *
+     * Returns the channel, starting it when the order has none yet, so asking twice gives the
+     * same one. It is an ordinary core chat channel (read and written through
+     * `/v1/chat-channels`), named for the order's tracking number and tied to the order by its
+     * meta (`order_public_id`, `kind: driver`). The assigned driver is in it, with the
+     * organisation's side as `OrderChat::dispatchStaff()` names it.
+     *
+     * A driver signed in with their own token only gets the channel of an order assigned to them.
+     */
+    public function chatChannel(string $id, Request $request)
+    {
+        try {
+            $order = $this->findOrder($id, ['driverAssigned', 'trackingNumber']);
+        } catch (ModelNotFoundException $e) {
+            return $this->apiError('Order resource not found.', 404);
+        }
+
+        $driver = DriverToken::driver();
+        if (DriverToken::isPersonToken() && (!$driver || $order->driver_assigned_uuid !== $driver->uuid)) {
+            return $this->apiError('This order is not assigned to you.', 403);
+        }
+
+        $driverUser = $driver?->user_uuid ?? data_get($order, 'driverAssigned.user_uuid');
+        if (!$driverUser) {
+            return $this->apiError('This order has no driver to chat with yet.', 409);
+        }
+
+        $channel = OrderChat::openDispatch($order, $driverUser);
+        // As in the channel list: the latest entries only; the conversation asks for the rest.
+        $channel->limitFeed(ChatChannel::LIST_FEED_LIMIT);
+
+        return new ChatChannelResource($channel);
+    }
+
+    /**
      * Retrieves editable fields for a specific order entity based on its configuration.
      *
      * This function looks up an order by its ID and retrieves configurable editable fields
@@ -1989,19 +2426,27 @@ class OrderController extends Controller
             return $this->apiError('Order resource not found.', 404);
         }
 
-        // Define settings as array
-        $entityEditingSettings = [];
+        /*
+         * The console saves `{ is_editable, editable_entity_fields }` keyed by the
+         * order config's public id or uuid; this used to look up the uuid only and
+         * hand the raw entry back, so the app (which reads `fields`) saw nothing
+         * editable. One reader decides for this endpoint and for the driver gate.
+         */
+        $settings = $this->entityEditingSettings();
+        $fields   = \Fleetbase\FleetOps\Http\Middleware\RestrictDriverToken::editableEntityFields($order, is_array($settings) ? $settings : []);
 
-        // get the order config id
-        $orderConfigId = data_get($order, 'order_config_uuid');
+        return $this->jsonResponse([
+            'is_editable'            => count($fields) > 0,
+            'fields'                 => $fields,
+            'editable_entity_fields' => $fields,
+            'config_name'            => $this->orderConfigName($order),
+        ]);
+    }
 
-        // Get entity editing settings
-        $savedEntityEditingSettings = $this->entityEditingSettings();
-        if ($orderConfigId && $savedEntityEditingSettings) {
-            $entityEditingSettings = data_get($savedEntityEditingSettings, $orderConfigId, []);
-        }
-
-        return $this->jsonResponse($entityEditingSettings);
+    /** The name of the order's type, for the app to show beside its editable fields. */
+    protected function orderConfigName(Order $order): ?string
+    {
+        return $order->order_config_uuid ? OrderConfig::where('uuid', $order->order_config_uuid)->value('name') : null;
     }
 
     /**

@@ -213,6 +213,11 @@ class FleetOpsApiOrderCrudControllerProbe extends OrderController
         return $this->entityEditingSettings;
     }
 
+    protected function orderConfigName(Order $order): ?string
+    {
+        return $order->order_config_uuid ? 'Parcel delivery' : null;
+    }
+
     protected function defaultCompanyTimezone(): string
     {
         return 'UTC';
@@ -978,7 +983,8 @@ test('api order controller returns proof comment and editable field resources th
     $controller                         = new FleetOpsApiOrderCrudControllerProbe();
     $controller->order                  = new FleetOpsApiOrderCrudFake(['order_config_uuid' => 'config-uuid']);
     $controller->resolvedSubject        = $subject;
-    $controller->entityEditingSettings  = ['config-uuid' => ['recipient_name' => true]];
+    // As the console saves it: keyed by the order config, with the fields drivers may edit.
+    $controller->entityEditingSettings  = ['config-uuid' => ['is_editable' => true, 'editable_entity_fields' => ['recipient_name']]];
 
     $proofs   = $controller->proofs(new Request(), 'order-public', 'waypoint_subject');
     $settings = $controller->getEditableEntityFields('order-public', new Request());
@@ -986,7 +992,12 @@ test('api order controller returns proof comment and editable field resources th
 
     expect($proofs['resource'])->toBe('proofs')
         ->and($proofs['proofs'][0]->subject_uuid)->toBe('subject-uuid')
-        ->and($settings)->toBe(['json' => ['recipient_name' => true], 'status' => 200])
+        ->and($settings)->toBe(['json' => [
+            'is_editable'            => true,
+            'fields'                 => ['recipient_name'],
+            'editable_entity_fields' => ['recipient_name'],
+            'config_name'            => 'Parcel delivery',
+        ], 'status' => 200])
         ->and($comments)->toBe(['resource' => 'comments', 'comments' => $controller->order->comments->values()->all()])
         ->and($controller->order->loaded)->toContain('comments');
 });
@@ -1064,6 +1075,27 @@ test('api order controller reports missing and invalid dispatch tracking branche
     $controller->order = $order;
 
     expect($controller->dispatchOrder('order-public'))->toBe(['apiError' => 'Order has already been dispatched!', 'status' => 400]);
+
+    // An order whose config turns dispatch off is refused, and not dispatched.
+    $withConfig = function (array $lifecycle) {
+        $config = new OrderConfig();
+        $config->setRawAttributes(['uuid' => 'config-uuid', 'key' => 'pickup', 'meta' => json_encode(['lifecycle' => $lifecycle])], true);
+        $order                    = new FleetOpsApiOrderCrudFake();
+        $order->order_config_uuid = 'config-uuid';
+        $order->setRelation('orderConfig', $config);
+        $controller        = new FleetOpsApiOrderCrudControllerProbe();
+        $controller->order = $order;
+
+        return [$controller->dispatchOrder('order-public'), $order];
+    };
+    [$refused, $kept]     = $withConfig(['dispatch' => false]);
+    [$allowed, $sent]     = $withConfig(['dispatch' => true]);
+
+    expect($refused)->toBe(['apiError' => 'Orders of this type are not dispatched.', 'status' => 400])
+        ->and($kept->dispatchedForTest)->toBeFalse()
+        ->and($kept->dispatchActivityInserted)->toBeFalse()
+        ->and($allowed)->toBe(['resource' => 'order', 'order' => $sent])
+        ->and($sent->dispatchedForTest)->toBeTrue();
 
     $order                            = new FleetOpsApiOrderCrudFake();
     $order->trackerFake->throwOnTrack = true;

@@ -1,0 +1,42 @@
+<div class="vehicle-papers-file" data-test-paper-file>
+    {{#if @label}}
+        <span class="vehicle-papers-label">{{@label}}</span>
+    {{/if}}
+    {{#if this.form.file}}
+        <div class="vehicle-papers-file__preview">
+            {{#if (and this.form.isImage this.form.file.url)}}
+                <img src={{this.form.file.url}} alt={{t "vehicle-papers.form.the-paper"}} />
+            {{else if (and this.form.isPdf this.form.file.url)}}
+                <iframe src={{this.form.file.url}} title={{this.form.file.name}} tabindex="-1"></iframe>
+            {{else}}
+                <span class="vehicle-papers-file__glyph"><FaIcon @icon="file-lines" @size="3x" /></span>
+            {{/if}}
+        </div>
+        <span class="vehicle-papers-file__meta">
+            <span class="font-mono vehicle-papers-muted vehicle-papers-file__name">{{this.form.file.name}}{{#if this.sizeText}} · {{this.sizeText}}{{/if}}</span>
+            {{#if this.canReplace}}
+                <FileUpload @name={{this.uid}} @for={{this.uid}} @accept={{this.accept}} @onFileAdded={{this.pick}} @labelClass="shrink-0">
+                    <span class="btn btn-default btn-xs cursor-pointer whitespace-nowrap">{{t "vehicle-papers.form.replace"}}</span>
+                </FileUpload>
+            {{/if}}
+        </span>
+    {{else}}
+        {{#let (file-queue name=this.uid onFileAdded=this.pick accept=this.accept) as |queue|}}
+            <FileDropzone @queue={{queue}} class="vehicle-papers-drop" as |dropzone|>
+                <FaIcon @icon="arrow-up-from-bracket" @size="lg" />
+                {{#if dropzone.active}}
+                    <b>{{if dropzone.valid (t "vehicle-papers.form.drop-now") (t "vehicle-papers.form.drop-invalid")}}</b>
+                {{else}}
+                    <b>{{or @dropTitle (t "vehicle-papers.form.drop-title")}}</b>
+                    <span>{{t "vehicle-papers.form.drop-help"}}</span>
+                {{/if}}
+                <FileUpload @name={{this.uid}} @for={{this.uid}} @accept={{this.accept}} @onFileAdded={{this.pick}}>
+                    <span class="btn btn-default btn-xs cursor-pointer whitespace-nowrap">{{t "vehicle-documents.choose-file"}}</span>
+                </FileUpload>
+            </FileDropzone>
+        {{/let}}
+    {{/if}}
+    {{#if this.form.fileError}}
+        <span class="vehicle-papers-help vehicle-papers-help--danger">{{this.fileErrorText}}</span>
+    {{/if}}
+</div>

@@ -158,6 +158,47 @@ class FleetOpsOrchestrationCommitControllerProbe extends OrchestrationController
         $this->waypointUpdates[] = [$payloadUuid, $waypointPublicId, $sequence];
     }
 
+    /*
+     * A commit now puts the plan on the driver's open manifest for the day when
+     * there is one, and turns every point of an order into a stop (ManifestBuilder).
+     * Here no driver has a manifest yet, and an order's points are not read, so
+     * each order gets the one drop-off stop it falls back to.
+     */
+    public array $settled = [];
+
+    protected function manifestBuilder(): Fleetbase\FleetOps\Support\Manifests\ManifestBuilder
+    {
+        return new class extends Fleetbase\FleetOps\Support\Manifests\ManifestBuilder {
+            public function __construct()
+            {
+            }
+
+            public function pointsFor(Order $order, bool $withReturn = false): array
+            {
+                return [];
+            }
+        };
+    }
+
+    protected function openManifestFor(Driver $driver, string $date): ?Manifest
+    {
+        return null;
+    }
+
+    protected function existingManifestStops(Manifest $manifest)
+    {
+        return collect();
+    }
+
+    protected function resequenceStop(ManifestStop $stop, int $sequence): void
+    {
+    }
+
+    protected function settleCommittedManifest(Manifest $manifest, int $planned): void
+    {
+        $this->settled[] = [$manifest->public_id, $planned];
+    }
+
     protected function getOrderConfigFieldConfigs(string $companyUuid)
     {
         return collect($this->fieldConfigs);
@@ -744,7 +785,9 @@ test('orchestration commit creates manifests stops assignments and waypoint orde
         ->and($first->driver_assigned_uuid)->toBe('driver_one-uuid')
         ->and($first->is_route_optimized)->toBeTrue()
         ->and($second->saved)->toBeTrue()
-        ->and($second->manifest_uuid)->toBe('manifest-1');
+        ->and($second->manifest_uuid)->toBe('manifest-1')
+        // The manifest is settled once, with the stops planned on it.
+        ->and($controller->settled)->toBe([['manifest_public_1', 2]]);
 });
 
 test('orchestration commit rolls back and reports persistence failures', function () {

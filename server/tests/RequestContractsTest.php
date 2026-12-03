@@ -788,7 +788,7 @@ namespace {
             ->and($rules['identity'])->toBe('required|string')
             ->and($rules['code'])->toBe('required|string')
             ->and($rules['name'])->toBe('required|string')
-            ->and($rules['password'])->toBe('required|string|min:8')
+            ->and($rules['password'])->toBe('nullable|string|min:8')
             ->and(ruleStrings($rules['email']))->toContain('email', 'nullable', 'unique:contacts')
             ->and(ruleStrings($rules['phone']))->toContain('nullable', 'string', 'unique:contacts')
             ->and($rules['meta'])->toBe('nullable|array');
@@ -1151,7 +1151,8 @@ namespace {
             ->and($issueRules['tags'])->toBe(['nullable', 'array'])
             ->and($issueRules['tags.*'])->toBe(['string'])
             ->and($updateRules)->not->toHaveKeys(['driver', 'location'])
-            ->and($updateRules['report'])->toBe(['required'])
+            // Only when sent: closing or reopening an issue changes its status alone.
+            ->and($updateRules['report'])->toBe(['sometimes', 'required'])
             ->and(ruleStrings($vendorCreateRules['name']))->toContain('required', 'string')
             ->and(ruleStrings($vendorCreateRules['type']))->toContain('required', 'string')
             ->and(ruleStrings($vendorPatchRules['name']))->not->toContain('required')

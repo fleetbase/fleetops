@@ -1,0 +1,259 @@
+{{! Block params here must never share a name with an HTML element (no `option`, `select`, `table`). }}
+{{#if this.editing}}
+    <DriverPayPlanEditor @plan={{this.editing}} @currency={{this.currency}} @onSaved={{this.saved}} @onCancel={{this.cancelEdit}} />
+{{else}}
+    <Layout::Section::Header @title={{t "driver-pay.plans-title"}}>
+        {{#if (and this.loaded (not this.loadFailed) (not this.isEmpty))}}
+            <Button @type="primary" @size="sm" @icon="plus" @text={{t "driver-pay.new-plan"}} @onClick={{fn this.newPlan null}} @permission="fleet-ops update navigator-settings" />
+        {{/if}}
+    </Layout::Section::Header>
+    <Layout::Section::Body class="overflow-y-scroll-i h-full" data-test-fleet-ops-driver-pay>
+        <div class="driver-pay-plans-layout" data-test-driver-pay-plans ...attributes>
+            <div class="driver-pay-page">
+                {{#if this.affectedNote}}
+                    <div class="driver-pay-alert driver-pay-alert--info flex items-start gap-3">
+                        <span class="flex-1">{{this.affectedNote}}</span>
+                        <Button @type="link" @size="xs" @text={{t "driver-pay.dismiss"}} @onClick={{this.dismissAffected}} />
+                    </div>
+                {{/if}}
+
+                {{#if (not this.loaded)}}
+                    <div class="flex items-center justify-center py-10"><Spinner /></div>
+                {{else if this.loadFailed}}
+                    <div class="driver-pay-alert driver-pay-alert--danger flex items-center gap-3">
+                        <span class="flex-1">{{t "driver-pay.load-failed"}}</span>
+                        <Button @type="primary" @size="xs" @text={{t "driver-pay.try-again"}} @onClick={{perform this.load}} @isLoading={{this.load.isRunning}} />
+                    </div>
+                {{else if this.isEmpty}}
+                    {{! Pay isn't set up yet: pick how drivers are paid to start. }}
+                    <section class="driver-pay-panel" aria-label={{t "driver-pay.plans-title"}}>
+                        <h4 class="driver-pay-panel__head">{{t "driver-pay.not-set-up-title"}}</h4>
+                        <div class="driver-pay-panel__body">
+                            <span class="text-sm text-gray-800 dark:text-gray-100">{{t "driver-pay.not-set-up"}}</span>
+                            <span class="text-xs text-gray-500 dark:text-gray-400">{{t "driver-pay.not-set-up-help"}}</span>
+                            <span class="flex gap-2 flex-wrap">
+                                <Button @type="primary" @size="sm" @text={{t "driver-pay.start-share"}} @onClick={{fn this.newPlan "fee_share"}} @permission="fleet-ops update navigator-settings" />
+                                <Button @size="sm" @text={{t "driver-pay.start-fixed"}} @onClick={{fn this.newPlan "fixed"}} @permission="fleet-ops update navigator-settings" />
+                                <Button @size="sm" @text={{t "driver-pay.start-hourly"}} @onClick={{fn this.newPlan "hourly"}} @permission="fleet-ops update navigator-settings" />
+                                <Button @size="sm" @text={{t "driver-pay.start-distance"}} @onClick={{fn this.newPlan "distance"}} @permission="fleet-ops update navigator-settings" />
+                            </span>
+                        </div>
+                    </section>
+                {{else}}
+                    <section class="driver-pay-panel" aria-label={{t "driver-pay.plans"}}>
+                        <table class="driver-pay-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">{{t "driver-pay.col-plan"}}</th>
+                                    <th scope="col">{{t "driver-pay.col-how"}}</th>
+                                    <th scope="col">{{t "driver-pay.col-in-app"}}</th>
+                                    <th scope="col">{{t "driver-pay.col-drivers"}}</th>
+                                    <th scope="col"><span class="sr-only">{{t "driver-pay.open"}}</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {{#each this.rows as |row|}}
+                                    <tr class="driver-pay-table__row {{if row.isSelected 'is-selected'}}" tabindex="0" {{on "click" (fn this.select row.plan)}}>
+                                        <td>
+                                            <span class="inline-flex items-center gap-2">
+                                                <b>{{row.plan.name}}</b>
+                                                {{#if row.plan.is_default}}
+                                                    <Badge @status="info" @hideStatusDot={{true}} @disableHumanize={{true}} @text={{t "driver-pay.default"}} />
+                                                {{/if}}
+                                            </span>
+                                        </td>
+                                        <td>{{row.summary}}</td>
+                                        <td>
+                                            <Badge
+                                                @status={{if row.shown "success" "default"}}
+                                                @hideStatusDot={{true}}
+                                                @disableHumanize={{true}}
+                                                @text={{if row.shown (t "driver-pay.in-app-shown") (t "driver-pay.in-app-hidden")}}
+                                            />
+                                        </td>
+                                        <td class="tabular-nums">{{row.plan.driver_count}}</td>
+                                        <td class="text-gray-400">›</td>
+                                    </tr>
+                                {{/each}}
+                            </tbody>
+                        </table>
+                    </section>
+                {{/if}}
+
+                {{#if this.loaded}}
+                    <section class="driver-pay-panel" aria-label={{t "driver-pay.payouts-title"}}>
+                        <h4 class="driver-pay-panel__head">
+                            <span>{{t "driver-pay.payouts-title"}}</span>
+                            {{#if this.savePayouts.isRunning}}<Spinner class="ml-2" />{{/if}}
+                        </h4>
+                        <div class="driver-pay-panel__body driver-pay-payouts">
+                            <label class="flex flex-col gap-1.5 text-sm text-gray-800 dark:text-gray-100">
+                                <span>{{t "driver-pay.paid-out-every"}}</span>
+                                <select class="form-select w-56" {{on "change" this.setPayoutWeekday}}>
+                                    {{#each this.weekdayOptions as |dayItem|}}
+                                        <option value={{dayItem.value}} selected={{dayItem.selected}}>{{dayItem.label}}</option>
+                                    {{/each}}
+                                </select>
+                            </label>
+                            <div class="flex flex-col gap-1.5 text-sm text-gray-800 dark:text-gray-100">
+                                <span>{{t "driver-pay.currency"}}</span>
+                                <div class="w-56">
+                                    <CurrencySelect @currency={{this.currency}} @onChange={{this.setCurrency}} @placeholder={{t "driver-pay.currency-placeholder"}} @triggerClass="form-select w-full" />
+                                </div>
+                            </div>
+                            <span class="text-xs text-gray-500 dark:text-gray-400 max-w-sm">{{t "driver-pay.payouts-help"}}</span>
+                        </div>
+                    </section>
+                {{/if}}
+                <Spacer @height="200px" />
+            </div>
+
+            {{#if this.selectedPlan}}
+                {{! Slides over the list, so the page underneath keeps its width. }}
+                <Overlay @isOpen={{true}} @position="right" @width="25rem" @fullHeight={{true}} @noBackdrop={{true}} @overlayClass="driver-pay-overlay">
+                    <aside class="driver-pay-drawer" aria-label={{this.selectedPlan.name}}>
+                        <h3 class="driver-pay-drawer__head">
+                            <span>{{this.selectedPlan.name}}</span>
+                            {{#if this.selectedPlan.is_default}}
+                                <Badge @status="info" @hideStatusDot={{true}} @disableHumanize={{true}} @text={{t "driver-pay.default"}} />
+                            {{/if}}
+                            <span class="flex-1"></span>
+                            <Button @size="xs" @text={{t "driver-pay.close"}} @onClick={{this.closeDrawer}} />
+                        </h3>
+
+                        <div class="driver-pay-drawer__sec">
+                            <span class="driver-pay-eyebrow">{{t "driver-pay.base"}}</span>
+                            <span>{{if this.details.salaried (t "driver-pay.no-pay-per-job") this.details.base}}</span>
+                            <span class="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+                                <span>{{t "driver-pay.col-in-app"}}</span>
+                                <Badge
+                                    @status={{if this.details.shown "success" "default"}}
+                                    @hideStatusDot={{true}}
+                                    @disableHumanize={{true}}
+                                    @text={{if this.details.shown (t "driver-pay.in-app-shown") (t "driver-pay.in-app-hidden")}}
+                                />
+                            </span>
+                        </div>
+                        {{#unless this.details.salaried}}
+                            <div class="driver-pay-drawer__sec">
+                                <span class="driver-pay-eyebrow">{{t "driver-pay.extras"}}</span>
+                                <span class="flex gap-1.5 flex-wrap">
+                                    {{#each this.details.extras as |chip|}}
+                                        <span class="driver-pay-chip">{{chip}}</span>
+                                    {{else}}
+                                        <span class="text-gray-500 dark:text-gray-400">{{t "driver-pay.no-extras"}}</span>
+                                    {{/each}}
+                                </span>
+                            </div>
+                            <div class="driver-pay-drawer__sec">
+                                <span class="driver-pay-eyebrow">{{t "driver-pay.limits"}}</span>
+                                <span>{{this.details.limits}}</span>
+                            </div>
+                            <div class="driver-pay-drawer__sec">
+                                <span class="driver-pay-eyebrow">{{t "driver-pay.bonuses"}}</span>
+                                <span>{{this.details.bonuses}}</span>
+                            </div>
+                        {{/unless}}
+
+                        <div class="driver-pay-drawer__sec">
+                            <span class="driver-pay-eyebrow">{{this.driversHeading}}</span>
+                            {{#if this.loadDrivers.isRunning}}
+                                <Spinner />
+                            {{else}}
+                                <span class="flex gap-1.5 flex-wrap">
+                                    {{#each this.driverChips as |driverItem|}}
+                                        <span class="driver-pay-chip">{{driverItem.name}}</span>
+                                    {{/each}}
+                                    {{#if this.moreDrivers}}
+                                        <span class="driver-pay-chip">+{{this.moreDrivers}}</span>
+                                    {{/if}}
+                                </span>
+                            {{/if}}
+                            {{#if this.addingDrivers}}
+                                <div class="flex flex-col gap-2">
+                                    <ModelSelectMultiple
+                                        @modelName="driver"
+                                        @selectedModel={{this.pendingDrivers}}
+                                        @optionLabel="name"
+                                        @placeholder={{t "driver-pay.add-drivers-placeholder"}}
+                                        @triggerClass="form-select form-input w-full"
+                                        @infiniteScroll={{false}}
+                                        @renderInPlace={{true}}
+                                        @onChange={{this.setPendingDrivers}}
+                                        as |model|
+                                    >
+                                        {{model.name}}
+                                    </ModelSelectMultiple>
+                                    <span class="flex gap-2">
+                                        <Button
+                                            @type="primary"
+                                            @size="xs"
+                                            @text={{t "driver-pay.add-to-plan"}}
+                                            @onClick={{perform this.addDrivers}}
+                                            @isLoading={{this.addDrivers.isRunning}}
+                                            @disabled={{not this.pendingDrivers.length}}
+                                        />
+                                        <Button @size="xs" @text={{t "driver-pay.cancel"}} @onClick={{this.cancelAddDrivers}} />
+                                    </span>
+                                </div>
+                            {{else}}
+                                <span>
+                                    <Button @size="xs" @icon="user-plus" @text={{t "driver-pay.add-drivers"}} @onClick={{this.startAddDrivers}} @permission="fleet-ops update navigator-settings" />
+                                </span>
+                            {{/if}}
+                        </div>
+
+                        <div class="driver-pay-drawer__sec">
+                            <span class="driver-pay-eyebrow">{{t "driver-pay.changes"}}</span>
+                            <span class="text-xs leading-5 text-gray-500 dark:text-gray-400">{{t "driver-pay.changes-help"}}</span>
+                        </div>
+
+                        {{#if this.deleting}}
+                            {{! A plan still in use: move its drivers to another plan, then delete. }}
+                            <div class="driver-pay-drawer__sec">
+                                <b>{{this.deletingTitle}}</b>
+                                <span>{{this.deletingText}}</span>
+                                <label class="flex flex-col gap-1.5">
+                                    <span>{{t "driver-pay.move-them-to"}}</span>
+                                    <select class="form-select w-full" {{on "change" this.setMoveTo}}>
+                                        {{#each this.moveToOptions as |planItem|}}
+                                            <option value={{planItem.value}} selected={{planItem.selected}}>{{planItem.label}}</option>
+                                        {{/each}}
+                                    </select>
+                                </label>
+                                <span class="flex gap-2">
+                                    <Button
+                                        @type="danger"
+                                        @size="sm"
+                                        @text={{t "driver-pay.move-and-delete"}}
+                                        @onClick={{this.moveAndDelete}}
+                                        @isLoading={{this.destroyPlan.isRunning}}
+                                        @disabled={{not this.deleting.moveTo}}
+                                    />
+                                    <Button @size="sm" @text={{t "driver-pay.cancel"}} @onClick={{this.cancelDelete}} />
+                                </span>
+                            </div>
+                        {{/if}}
+
+                        <div class="driver-pay-drawer__actions">
+                            <Button @type="primary" @size="sm" @icon="pencil" @text={{t "driver-pay.edit-plan"}} @onClick={{this.editPlan}} @permission="fleet-ops update navigator-settings" />
+                            <Button @size="sm" @icon="copy" @text={{t "driver-pay.duplicate"}} @onClick={{this.duplicatePlan}} @permission="fleet-ops update navigator-settings" />
+                            <span class="flex-1"></span>
+                            {{#unless this.selectedPlan.is_default}}
+                                <Button
+                                    @type="link"
+                                    @size="xs"
+                                    @text={{t "driver-pay.make-default"}}
+                                    @onClick={{perform this.makeDefault}}
+                                    @isLoading={{this.makeDefault.isRunning}}
+                                    @permission="fleet-ops update navigator-settings"
+                                />
+                                <Button @type="link" @size="xs" @text={{t "driver-pay.delete"}} @onClick={{this.deletePlan}} @permission="fleet-ops update navigator-settings" />
+                            {{/unless}}
+                        </div>
+                    </aside>
+                </Overlay>
+            {{/if}}
+        </div>
+    </Layout::Section::Body>
+{{/if}}

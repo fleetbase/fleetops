@@ -39,7 +39,9 @@ class FleetOpsApiDriverControllerProbe extends DriverController
     public array $pointInputs               = [];
     public array $createdDrivers            = [];
     public array $resolvedFiles             = [];
-    public string $sessionCompanyUuid       = 'company-uuid';
+    public ?string $sessionCompanyUuid      = 'company-uuid';
+    public bool $platformRequest            = false;
+    public mixed $namedOrganization         = null;
 
     protected function currentCompany(): ?Company
     {
@@ -51,6 +53,21 @@ class FleetOpsApiDriverControllerProbe extends DriverController
     protected function sessionCompany(): ?string
     {
         return $this->sessionCompanyUuid;
+    }
+
+    protected function isPlatformRequest(?Request $request = null): bool
+    {
+        return $this->platformRequest;
+    }
+
+    protected function namedOrganization(): mixed
+    {
+        return $this->namedOrganization;
+    }
+
+    public function reviewCompanyForTest(): ?Company
+    {
+        return $this->navigatorReviewCompany();
     }
 
     protected function applyUserInfoFromRequest(Request $request, array $userDetails): array
@@ -216,6 +233,15 @@ class FleetOpsApiDriverFake extends Driver
     public bool $deletedForTest                    = false;
     public bool $flushedForTest                    = false;
     public ?FleetOpsApiDriverUserFake $userForTest = null;
+
+    /** The controller sets attributes and saves quietly; record what changed instead of writing. */
+    public function saveQuietly(array $options = []): bool
+    {
+        $this->quietUpdates[] = $this->getDirty();
+        $this->syncOriginal();
+
+        return true;
+    }
 
     public function updateQuietly(array $attributes = [], array $options = []): bool
     {
@@ -556,9 +582,9 @@ test('api driver controller toggles driver and vehicle online state', function (
     $vehicle = new FleetOpsApiDriverVehicleFake();
     $vehicle->setRawAttributes(['uuid' => 'vehicle-uuid', 'online' => !$expected], true);
 
+    // No uuid: duty periods (DriverDuty::sync) need the database and are covered by their own tests.
     $driver = new FleetOpsApiDriverFake();
     $driver->setRawAttributes([
-        'uuid'      => 'driver-uuid',
         'public_id' => 'driver_public',
         'online'    => $initial,
     ], true);
@@ -571,7 +597,7 @@ test('api driver controller toggles driver and vehicle online state', function (
     $response = $controller->toggleOnline('driver_public', $request);
 
     expect($response)->toBe(['resource' => 'driver', 'driver' => $driver])
-        ->and($driver->quietUpdates)->toContain(['online' => $expected])
+        ->and($driver->quietUpdates[0]['online'] ?? null)->toBe($expected)
         ->and($vehicle->quietUpdates)->toContain(['online' => $expected])
         ->and($driver->loaded)->toContain('vehicle');
 })->with([
@@ -1001,4 +1027,64 @@ test('api driver controller only renames a team member account linked to a drive
 
     expect($staff->updates)->toBe([['name' => 'Staff Driver']])
         ->and($staff->email)->toBe('staff@example.test');
+});
+
+/** A database with only an empty push_apps table, for looking up a push app key. */
+function fleetopsApiDriverPushAppsDatabase(): void
+{
+    $connection = new Illuminate\Database\SQLiteConnection(new PDO('sqlite::memory:'));
+    $connection->statement('create table push_apps (id integer primary key autoincrement, uuid varchar(64) null, company_uuid varchar(64) null, key varchar(255) null, status varchar(32) null, deleted_at datetime null)');
+    $resolver = new Illuminate\Database\ConnectionResolver(['default' => $connection, 'mysql' => $connection]);
+    $resolver->setDefaultConnection('mysql');
+    Illuminate\Database\Eloquent\Model::setConnectionResolver($resolver);
+}
+
+test('api driver controller refuses a device whose push app key is not the organization', function () {
+    fleetopsApiDriverPushAppsDatabase();
+    $driver = new FleetOpsApiDriverFake();
+    $driver->setRawAttributes(['uuid' => 'driver-uuid', 'public_id' => 'driver_public', 'user_uuid' => 'user-uuid', 'company_uuid' => 'company-uuid'], true);
+
+    $controller         = new FleetOpsApiDriverControllerProbe();
+    $controller->driver = $driver;
+
+    expect($controller->registerDevice('driver_public', new FleetOpsApiDriverRegisterDeviceRequest(['token' => 'push-token', 'platform' => 'ios', 'push_app' => 'push_app_unknown'])))->toBe([
+        'apiError' => 'This push app key is not one of the organization\'s push apps.',
+        'status'   => 400,
+    ])
+        ->and($controller->deviceCreates)->toBe([]);
+});
+
+test('api driver controller refuses driver sign-up to a platform token request', function () {
+    // The platform token ships inside apps and belongs to no organization, so it
+    // must not be able to create a driver in one. An organization's key still can.
+    $controller                  = new FleetOpsApiDriverControllerProbe();
+    $controller->platformRequest = true;
+
+    $response = $controller->verifyCode(Request::create('/v1/drivers/verify-code', 'POST', [
+        'identity' => '+15551234567',
+        'code'     => '123456',
+        'for'      => 'create_driver',
+        'company'  => 'company_public',
+    ]));
+
+    expect($response)->toBe(['apiError' => "Driver sign-up needs the organization's API key.", 'status' => 403])
+        ->and($controller->createdDrivers)->toBe([])
+        ->and($controller->companyCalls)->toBe([]);
+});
+
+test('api driver controller only reads a named organization from a platform token request', function () {
+    $controller                     = new FleetOpsApiDriverControllerProbe();
+    $controller->sessionCompanyUuid = null;
+
+    // A platform request that names no organization has none.
+    $controller->platformRequest = true;
+    expect($controller->reviewCompanyForTest())->toBeNull();
+
+    $controller->namedOrganization = ['company_public'];
+    expect($controller->reviewCompanyForTest())->toBeNull();
+
+    // An API credential's organization is its own: a name in the request is ignored.
+    $controller->platformRequest   = false;
+    $controller->namedOrganization = 'company_public';
+    expect($controller->reviewCompanyForTest())->toBeNull();
 });
