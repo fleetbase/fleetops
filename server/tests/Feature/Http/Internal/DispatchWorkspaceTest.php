@@ -177,21 +177,26 @@ test('a dispatcher plans tomorrow, commits it as a draft dated tomorrow, and the
         ->and(Order::where('uuid', 'o1')->first()->scheduled_at?->format('Y-m-d H:i'))->toBe('2026-08-06 09:00')
         ->and(covManifests_Db::$connection->table('orchestration_runs')->value('committed_at'))->not->toBeNull();
 
-    // The driver app does not see the draft.
+    // The organisation's key (the API that committed it) reads the draft; the driver's app does not see it.
     $driverApi = new DriverManifestController();
+    expect($driverApi->forDriver(new Request(), 'driver_one')->collection)->toHaveCount(1);
+    covManifests_Db::asDriver(Driver::where('uuid', 'driver-1')->first());
     expect($driverApi->forDriver(new Request(), 'driver_one')->collection)->toHaveCount(0)
         ->and($driverApi->show($manifest->public_id)->getStatusCode())->toBe(404);
+    covManifests_Db::asDispatch();
 
     // Publishing releases it, once, and tells the driver.
     [$status, $published] = dispatchWs_body((new ManifestController())->publish(new Request(), $manifest->public_id));
     expect($status)->toBe(200)
         ->and($published['manifest']['status'])->toBe('published')
-        ->and((new ManifestController())->publish(new Request(), $manifest->public_id)->getStatusCode())->toBe(422)
-        ->and($driverApi->forDriver(new Request(), 'driver_one')->collection)->toHaveCount(1)
+        ->and((new ManifestController())->publish(new Request(), $manifest->public_id)->getStatusCode())->toBe(422);
+    covManifests_Db::asDriver(Driver::where('uuid', 'driver-1')->first());
+    expect($driverApi->forDriver(new Request(), 'driver_one')->collection)->toHaveCount(1)
         ->and(covManifests_Db::$notified[0]['notification'])->toBeInstanceOf(ManifestPublished::class)
         ->and(covManifests_Db::$notified[0]['notifiable']->uuid)->toBe('driver-1')
         ->and(end(covManifests_Db::events('status'))->after)->toBe(['status' => 'published'])
         ->and(dispatchWs_jobs(NotifyBulkAssignedDriver::class))->toBe([[['o1'], 'driver-1']]);
+    covManifests_Db::asDispatch();
 
     // The driver working a stop starts the route.
     ManifestStop::where('manifest_uuid', $manifest->uuid)->first()->markArrived();

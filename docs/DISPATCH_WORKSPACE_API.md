@@ -41,10 +41,12 @@ dispatcher meant a driver to run, so the migration does not guess.
 
 ### Driver (Navigator) endpoints
 
-`GET /v1/drivers/{id}/manifests`, `GET /v1/manifests/{id}`,
-`GET /v1/manifests/{id}/route`, `POST /v1/manifests/{id}/optimize` and
-`PATCH /v1/manifest-stops/{id}` only see manifests a driver may see (table
-above). A draft answers 404, as if it did not exist.
+`GET /v1/drivers/{id}/manifests`, `GET /v1/manifests/{id}` and the other
+`/v1/manifests/…` and `/v1/manifest-stops/…` endpoints, called with a
+driver's own token (Navigator), see only manifests a driver may see (table
+above): a draft answers 404, as if it did not exist. The organisation's own
+API key (dispatch, integrations, the `/v1/orchestrator/commit` that made the
+draft) sees every status.
 
 ### Publish
 

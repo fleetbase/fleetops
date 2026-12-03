@@ -719,7 +719,7 @@ test('manifest controller lookups resolve nothing without a company session', fu
         ->and(FleetOpsManifestRealLookupProbe::callFindDriverRecord('driver_a'))->toBeNull();
 });
 
-test('drivers see published routes and never a draft', function () {
+test('a driver\'s own token sees published routes and never a draft; the organisation\'s key sees them all', function () {
     $connection = fleetopsManifestTenantDatabase();
     session(['company' => 'company-a']);
 
@@ -734,6 +734,17 @@ test('drivers see published routes and never a draft', function () {
     $connection->table('manifest_stops')->insert(['uuid' => 'draft-stop-uuid', 'public_id' => 'stop_draft', 'manifest_uuid' => 'draft-uuid', 'status' => 'pending', 'sequence' => '1']);
 
     $driver = FleetOpsManifestRealLookupProbe::callFindDriverRecord('driver_a');
+
+    // The organisation's own key (dispatch, the Orchestrator API that made it) reads the draft.
+    expect(FleetOpsManifestRealLookupProbe::callManifestsFor($driver)->count())->toBe(7)
+        ->and(FleetOpsManifestRealLookupProbe::callFindManifest('manifest_draft')?->public_id)->toBe('manifest_draft');
+
+    // The driver's own token does not.
+    $request = Request::create('/v1/drivers/driver_a/manifests');
+    $request->attributes->set('fleetops.person_token', true);
+    $request->attributes->set('fleetops.token_driver', $driver);
+    app()->instance('request', $request);
+
     $listed = FleetOpsManifestRealLookupProbe::callManifestsFor($driver)->pluck('public_id')->sort()->values()->all();
 
     expect($listed)->toBe(['manifest_a', 'manifest_active', 'manifest_called_off', 'manifest_done', 'manifest_legacy'])
@@ -742,6 +753,8 @@ test('drivers see published routes and never a draft', function () {
         ->and(FleetOpsManifestRealLookupProbe::callFindManifest('manifest_called_off')?->public_id)->toBe('manifest_called_off')
         ->and(FleetOpsManifestRealLookupProbe::callFindStop('stop_draft'))->toBeNull()
         ->and((new ManifestController())->show('manifest_draft')->getStatusCode())->toBe(404);
+
+    app()->instance('request', Request::create('/'));
 });
 
 test('the route endpoint answers with the road line, or no line when routing fails', function () {

@@ -37,10 +37,11 @@ use Illuminate\Support\Facades\Log;
  * done yet. They may not create, cancel or delete a manifest — that is dispatch
  * work, and it stays on the internal namespace.
  *
- * Only routes that were published reach a driver: `published`, `active`,
+ * Only routes that were published reach a driver's own token: `published`, `active`,
  * `in_progress`, `completed`, and `cancelled` when it had been published. A draft is the
- * dispatcher's working copy; every endpoint here answers 404 for one, exactly
- * as for a manifest that does not exist.
+ * dispatcher's working copy; every endpoint here answers a driver 404 for one,
+ * exactly as for a manifest that does not exist. The organisation's own key
+ * (dispatch, integrations) sees every status.
  */
 class ManifestController extends Controller
 {
@@ -799,8 +800,7 @@ class ManifestController extends Controller
     /** The driver's manifests, newest first. Separated so it can be stubbed. */
     protected static function manifestsFor(Driver $driver)
     {
-        return static::scopedToCompany(Manifest::where('driver_uuid', $driver->uuid))
-            ->visibleToDriver()
+        return static::visibleToCaller(static::scopedToCompany(Manifest::where('driver_uuid', $driver->uuid)))
             ->with(['driver', 'vehicle'])
             ->orderBy('scheduled_date', 'desc');
     }
@@ -821,7 +821,7 @@ class ManifestController extends Controller
     protected static function findManifest(string $id): ?Manifest
     {
         /** @var Manifest|null $manifest */
-        $manifest = static::scopedToCaller(static::scopedToCompany(static::matchingIdentifier(Manifest::query(), $id)))->visibleToDriver()->first();
+        $manifest = static::visibleToCaller(static::scopedToCaller(static::scopedToCompany(static::matchingIdentifier(Manifest::query(), $id))))->first();
 
         return $manifest;
     }
@@ -834,7 +834,7 @@ class ManifestController extends Controller
     {
         /** @var ManifestStop|null $stop */
         $stop = static::matchingIdentifier(ManifestStop::query(), $id)
-            ->whereHas('manifest', fn (Builder $query) => static::scopedToCaller(static::scopedToCompany($query))->visibleToDriver())
+            ->whereHas('manifest', fn (Builder $query) => static::visibleToCaller(static::scopedToCaller(static::scopedToCompany($query))))
             ->first();
 
         return $stop;
@@ -858,6 +858,17 @@ class ManifestController extends Controller
      * signed in with their own token only their own: without this, any driver
      * could open, re-order or complete a colleague's route by its id.
      */
+    /**
+     * A driver signed in with their own token sees only routes that were published to them
+     * (Manifest::scopeVisibleToDriver): a draft is the dispatcher's working copy. The
+     * organisation's own key (dispatch, integrations, the Orchestrator API that made the
+     * draft) sees every status.
+     */
+    protected static function visibleToCaller(Builder $query): Builder
+    {
+        return DriverToken::isPersonToken() ? $query->visibleToDriver() : $query;
+    }
+
     protected static function scopedToCaller(Builder $query): Builder
     {
         if (!DriverToken::isPersonToken()) {
