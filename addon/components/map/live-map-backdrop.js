@@ -1,7 +1,8 @@
 import Component from '@glimmer/component';
 import { action } from '@ember/object';
 import { next } from '@ember/runloop';
-import { liveMapBackdropTarget } from '../../utils/canvas-shell';
+import { getOwner } from '@ember/application';
+import { backdropTargetFor } from '../../utils/canvas-shell';
 
 /**
  * `Map::LiveMapBackdrop` — the component Fleet-Ops registers as its canvas backdrop.
@@ -12,11 +13,13 @@ import { liveMapBackdropTarget } from '../../utils/canvas-shell';
  * the map, its services and its provider (Leaflet, Google, custom tiles) are the
  * engine's own and stay mounted across Fleet-Ops routes.
  *
- * Optional `@target` replaces the shared holder (tests).
+ * The holder is the rendering application instance's (`backdropTargetFor`):
+ * the main page and a split view's pane each have their own.
+ * Optional `@target` replaces it (tests).
  */
 export default class MapLiveMapBackdropComponent extends Component {
     get target() {
-        return this.args.target ?? liveMapBackdropTarget;
+        return this.args.target ?? backdropTargetFor(getOwner(this));
     }
 
     @action register(element) {

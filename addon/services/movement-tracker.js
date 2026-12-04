@@ -193,7 +193,7 @@ export default class MovementTrackerService extends Service {
         super(...arguments);
         this.registerTrackingMarker();
         registerDestructor(this, () => {
-            this.reconnectConsumer?.close();
+            this.reconnectConsumer?.return?.();
             this.buffers.forEach((buffer) => buffer.stop());
         });
     }
@@ -230,7 +230,7 @@ export default class MovementTrackerService extends Service {
 
     closeChannels() {
         this.watchReconnect.cancelAll();
-        this.reconnectConsumer?.close();
+        this.reconnectConsumer?.return?.();
         this.buffers.forEach((buffer) => buffer.stop());
         this.buffers.clear();
         this.channels.forEach((channel) => {

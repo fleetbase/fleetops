@@ -1,6 +1,7 @@
 import { module, test } from 'qunit';
 import {
     BackdropTarget,
+    backdropTargetFor,
     DEFAULT_LIVE_MAP_LAYERS,
     LIVE_MAP_BACKDROP,
     LIVE_MAP_BACKDROP_ROUTES,
@@ -96,5 +97,28 @@ module('Unit | Utility | canvas-shell', function () {
         target.set(undefined);
         assert.strictEqual(target.element, null);
         assert.ok(liveMapBackdropTarget instanceof BackdropTarget, 'a shared holder is exported');
+    });
+
+    test('backdropTargetFor gives a split pane instance its own holder', function (assert) {
+        const owner = (pane) => ({ lookup: (name) => (name === 'config:split-pane' ? pane : undefined) });
+        assert.strictEqual(backdropTargetFor(null), liveMapBackdropTarget, 'no owner: the shared holder');
+        assert.strictEqual(backdropTargetFor(owner(undefined)), liveMapBackdropTarget, 'the main instance: the shared holder');
+        assert.strictEqual(backdropTargetFor({ isDestroyed: true, lookup: () => ({}) }), liveMapBackdropTarget, 'a destroyed owner');
+        assert.strictEqual(
+            backdropTargetFor({
+                lookup() {
+                    throw new Error('x');
+                },
+            }),
+            liveMapBackdropTarget,
+            'a failing lookup'
+        );
+
+        const pane = owner({ url: '/fleet-ops' });
+        const target = backdropTargetFor(pane);
+        assert.ok(target instanceof BackdropTarget);
+        assert.notStrictEqual(target, liveMapBackdropTarget);
+        assert.strictEqual(backdropTargetFor(pane), target, 'one per pane');
+        assert.notStrictEqual(backdropTargetFor(owner({})), target, 'another pane, another holder');
     });
 });

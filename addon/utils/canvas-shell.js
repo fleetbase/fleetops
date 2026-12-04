@@ -130,3 +130,34 @@ export class BackdropTarget {
 }
 
 export const liveMapBackdropTarget = new BackdropTarget();
+
+const paneTargets = new WeakMap();
+
+/**
+ * The holder for one application instance. The main instance uses
+ * `liveMapBackdropTarget`; a split view's pane (ember-ui `utils/split-pane`, a
+ * second instance of the console registering `config:split-pane`) gets one of
+ * its own, so each pane's engine portals its map into its own backdrop.
+ *
+ * @param {ApplicationInstance} owner The application instance (not an engine's)
+ * @returns {BackdropTarget}
+ */
+export function backdropTargetFor(owner) {
+    let pane = null;
+    try {
+        pane = typeof owner?.lookup === 'function' && !owner.isDestroyed ? owner.lookup('config:split-pane') : null;
+    } catch {
+        pane = null;
+    }
+
+    if (!pane) {
+        return liveMapBackdropTarget;
+    }
+
+    let target = paneTargets.get(owner);
+    if (!target) {
+        target = new BackdropTarget();
+        paneTargets.set(owner, target);
+    }
+    return target;
+}
