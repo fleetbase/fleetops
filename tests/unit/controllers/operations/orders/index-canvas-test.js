@@ -1,5 +1,6 @@
 import { module, test } from 'qunit';
 import { setupTest } from 'dummy/tests/helpers';
+import { settled } from '@ember/test-helpers';
 import { setupIntl } from 'ember-intl/test-support';
 import Service from '@ember/service';
 import OrdersIndexController from '@fleetbase/fleetops-engine/controllers/operations/orders/index';
@@ -37,6 +38,13 @@ module('Unit | Controller | operations/orders/index (canvas shell)', function (h
         // The dummy app has no app/ re-export for the orders index controller.
         this.owner.register('controller:operations/orders/index', OrdersIndexController);
         this.owner.register('service:canvas-shell', CanvasShellStub);
+        this.owner.register(
+            'service:host-router',
+            class extends Service {
+                currentRouteName = `${ORDERS_INDEX_ROUTE}.index`;
+            }
+        );
+        this.hostRouter = this.owner.lookup('service:host-router');
         this.owner.register('service:abilities', AbilitiesStub);
         this.owner.register(
             'service:order-socket-events',
@@ -207,5 +215,48 @@ module('Unit | Controller | operations/orders/index (canvas shell)', function (h
         this.controller.store = { findAll: () => Promise.resolve(null) };
         await this.controller.loadBoardOrderConfigs();
         assert.deepEqual(this.controller.boardOrderConfigs, []);
+    });
+
+    module('a layout change that arrives through the URL', function (hooks) {
+        hooks.beforeEach(function () {
+            this.shell.isCanvas = true;
+        });
+
+        test('re-syncs the crumbs and backdrop once the render settles', async function (assert) {
+            this.controller.layout = 'table';
+            assert.strictEqual(this.controller.layout, 'table');
+            await settled();
+
+            const context = this.shell.calls.filter(([kind]) => kind === 'context');
+            assert.strictEqual(context.length, 1, 'one sync');
+            assert.deepEqual(
+                context[0][1].map((crumb) => crumb.label),
+                ['Fleet-Ops', this.t('menu.orders'), this.t('common.table')]
+            );
+            assert.true(
+                this.shell.calls.some(([kind, owner]) => kind === 'release' && owner === ORDERS_BACKDROP_OWNER),
+                'the map layers come off the backdrop'
+            );
+
+            this.shell.calls = [];
+            this.controller.layout = 'table';
+            await settled();
+            assert.deepEqual(this.shell.calls, [], 'setting the same layout does nothing');
+        });
+
+        test('leaves the crumbs alone while an order sheet is open', async function (assert) {
+            this.hostRouter.currentRouteName = `${ORDERS_INDEX_ROUTE}.details.index`;
+            this.controller.layout = 'map';
+            this.controller.layout = 'kanban';
+            await settled();
+            assert.deepEqual(this.shell.calls, []);
+        });
+
+        test('a sync queued as the controller goes away does nothing', async function (assert) {
+            this.controller.layout = 'table';
+            this.controller.destroy();
+            await settled();
+            assert.deepEqual(this.shell.calls, []);
+        });
     });
 });

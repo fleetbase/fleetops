@@ -2,6 +2,7 @@ import Controller from '@ember/controller';
 import { inject as service } from '@ember/service';
 import { tracked } from '@glimmer/tracking';
 import { action, get } from '@ember/object';
+import { scheduleOnce } from '@ember/runloop';
 import { buildIdentityStub } from '../../../utils/identity-cell-resource';
 import relationValue from '../../../utils/relation-value';
 import { ORDERS_BACKDROP_OWNER, ORDERS_INDEX_ROUTE, ORDERS_MAP_LAYERS, ordersChips, ordersCrumbs } from '../../../utils/orders-canvas-context';
@@ -20,6 +21,7 @@ export default class OperationsOrdersIndexController extends Controller {
     @service intl;
     @service canvasShell;
     @service abilities;
+    @service hostRouter;
 
     /** query params */
     @tracked queryParams = this.orderActions.queryParamsFor([
@@ -77,7 +79,35 @@ export default class OperationsOrdersIndexController extends Controller {
     boardOrderConfigsRequested = false;
     @tracked bulkSearchValue = '';
     @tracked bulk_query = '';
-    @tracked layout = 'map';
+    @tracked _layout = 'map';
+
+    /**
+     * The `layout` query param. A change that arrives through the URL alone (the
+     * taskbar returning to a saved `?layout=table`, back/forward) does not run
+     * `setupController`, so setting it re-syncs the canvas once the render settles.
+     */
+    get layout() {
+        return this._layout;
+    }
+
+    set layout(value) {
+        if (value === this._layout) {
+            return;
+        }
+        this._layout = value;
+        scheduleOnce('afterRender', this, this.syncCanvasOnIndex);
+    }
+
+    /** Syncs the canvas unless an order sheet is open: the sheet owns the crumbs then. */
+    syncCanvasOnIndex() {
+        if (this.isDestroying || this.isDestroyed) {
+            return;
+        }
+        if (String(this.hostRouter.currentRouteName).startsWith(`${ORDERS_INDEX_ROUTE}.details`)) {
+            return;
+        }
+        this.syncCanvas();
+    }
 
     /** action buttons */
     get actionButtons() {
