@@ -323,6 +323,9 @@ test('registry exposes every known metric slug', function () {
     expect($slugs)->toContain('open_issues');
     expect($slugs)->toContain('resolved_issues');
     expect($slugs)->toContain('avg_order_value');
+    expect($slugs)->toContain('orders_created');
+    expect($slugs)->toContain('orders_unscheduled');
+    expect($slugs)->toContain('stale_gps');
 });
 
 test('money metrics expose money format and company or override currency', function () {

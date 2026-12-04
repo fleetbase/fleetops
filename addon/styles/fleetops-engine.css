@@ -18199,3 +18199,420 @@ body[data-theme='dark'] .driver-panel-preview {
 .fb-canvas:has(.fb-sheet:not(.is-hidden)) .fleetops-canvas-map-chrome .next-drawer.drawer-is-minimized {
     visibility: hidden;
 }
+
+/* ── Dashboard KPI strip (S2, C2_Dashboard) ──────────────────────────────
+   Five cards in a row, 12px apart: a 12px label, a 28px number and a caption
+   beside it. The strip is a bare widget, so each card is its own card. */
+
+.fleetops-kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
+    height: 100%;
+}
+
+.fleetops-kpi-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-width: 0;
+    padding: 14px 16px;
+    border: 1px solid var(--fb-border, #e2e8f0);
+    border-radius: 16px;
+    background-color: var(--fb-surface, #ffffff);
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+    color: var(--fb-text, #0f172a);
+    font-variant-numeric: tabular-nums;
+}
+
+body[data-theme='dark'] .fleetops-kpi-card {
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+}
+
+.fleetops-kpi-card-label {
+    overflow: hidden;
+    color: var(--fb-muted, #64748b);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-kpi-card-figure {
+    display: flex;
+    min-width: 0;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.fleetops-kpi-card-value {
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.1;
+    white-space: nowrap;
+}
+
+.fleetops-kpi-card-caption {
+    overflow: hidden;
+    color: var(--fb-muted, #64748b);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-kpi-card-error {
+    color: var(--fb-critical, #dc2626);
+    font-size: 12px;
+}
+
+.fleetops-kpi-card.is-info .fleetops-kpi-card-value {
+    color: #1d4ed8;
+}
+
+body[data-theme='dark'] .fleetops-kpi-card.is-info .fleetops-kpi-card-value {
+    color: #bfdbfe;
+}
+
+.fleetops-kpi-card.is-warn {
+    border-color: #fcd34d;
+}
+
+.fleetops-kpi-card.is-warn .fleetops-kpi-card-value,
+.fleetops-kpi-card.is-warn .fleetops-kpi-card-caption {
+    color: #b45309;
+}
+
+body[data-theme='dark'] .fleetops-kpi-card.is-warn {
+    border-color: #92400e;
+}
+
+body[data-theme='dark'] .fleetops-kpi-card.is-warn .fleetops-kpi-card-value,
+body[data-theme='dark'] .fleetops-kpi-card.is-warn .fleetops-kpi-card-caption {
+    color: #fde68a;
+}
+
+@media (max-width: 1023px) {
+    .fleetops-kpi-strip {
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        height: auto;
+    }
+}
+
+/* ── Dashboard cards (S2, C2_Dashboard) ──────────────────────────────────
+   Needs attention, Orders by status, Today's schedule and Activity. Off the
+   canvas each is a card of its own; on it the grid item is the card. */
+
+.fleetops-dash-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    padding: 14px 16px;
+    border: 1px solid var(--fb-border, #e2e8f0);
+    border-radius: 16px;
+    background-color: var(--fb-surface, #ffffff);
+    color: var(--fb-text, #0f172a);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+.fb-dashboard-canvas .fleetops-dash-card {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+.fleetops-dash-card.has-head {
+    gap: 0;
+    padding: 0;
+}
+
+.fleetops-dash-card-title {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.fleetops-dash-card-title > span {
+    color: var(--fb-muted, #64748b);
+    font-size: 12px;
+}
+
+.fleetops-dash-card-head {
+    display: flex;
+    flex: none;
+    height: 40px;
+    align-items: center;
+    gap: 8px;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--fb-border, #e2e8f0);
+}
+
+.fleetops-dash-card-head > strong {
+    flex: 1;
+}
+
+.fleetops-dash-card-count {
+    font-size: 12px;
+}
+
+.fleetops-dash-card-count.is-warn {
+    color: #b45309;
+}
+
+body[data-theme='dark'] .fleetops-dash-card-count.is-warn {
+    color: #fde68a;
+}
+
+.fleetops-dash-card-note {
+    margin: 0;
+    padding: 12px 14px;
+    color: var(--fb-muted, #64748b);
+    font-size: 12.5px;
+}
+
+.fleetops-dash-card:not(.has-head) .fleetops-dash-card-note {
+    padding: 0;
+}
+
+.fleetops-dash-card-loading {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+}
+
+.fleetops-dash-card-button {
+    display: inline-flex;
+    flex: none;
+    height: 28px;
+    align-items: center;
+    align-self: center;
+    padding: 0 10px;
+    border: 1px solid var(--fb-border, #e2e8f0);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--fb-text, #0f172a);
+    font-size: 12px;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.fleetops-dash-card-button:hover {
+    background-color: var(--fb-subtle, #f1f5f9);
+    color: var(--fb-text, #0f172a);
+}
+
+/* Needs attention */
+.fleetops-attention-list {
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.fleetops-attention-row {
+    display: flex;
+    gap: 10px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--fb-subtle, #f1f5f9);
+}
+
+.fleetops-attention-badge {
+    display: flex;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    font-weight: 700;
+}
+
+.fleetops-attention-badge.is-warn {
+    background-color: #fef3c7;
+    color: #b45309;
+}
+
+.fleetops-attention-badge.is-info {
+    background-color: #dbeafe;
+    color: #1d4ed8;
+}
+
+.fleetops-attention-badge.is-plan {
+    background-color: #e0e7ff;
+    color: #4338ca;
+}
+
+body[data-theme='dark'] .fleetops-attention-badge.is-warn {
+    background-color: #422006;
+    color: #fde68a;
+}
+
+body[data-theme='dark'] .fleetops-attention-badge.is-info {
+    background-color: #172554;
+    color: #bfdbfe;
+}
+
+body[data-theme='dark'] .fleetops-attention-badge.is-plan {
+    background-color: #1e1b4b;
+    color: #c7d2fe;
+}
+
+.fleetops-attention-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.fleetops-attention-title {
+    font-weight: 600;
+}
+
+.fleetops-attention-detail {
+    overflow: hidden;
+    color: var(--fb-muted, #64748b);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Orders by status */
+.fleetops-dash-card[data-test-status-bars] {
+    gap: 12px;
+}
+
+.fleetops-status-bar {
+    display: grid;
+    grid-template-columns: 90px minmax(0, 1fr) 28px;
+    align-items: center;
+    gap: 10px;
+    font-size: 12.5px;
+}
+
+.fleetops-status-bar-label {
+    color: var(--fb-text-secondary, #475569);
+}
+
+body[data-theme='dark'] .fleetops-status-bar-label {
+    color: #c5cfdf;
+}
+
+.fleetops-status-bar > strong {
+    text-align: right;
+}
+
+.fleetops-status-bar-track {
+    height: 10px;
+    border-radius: 5px;
+    background-color: var(--fb-subtle, #e2e8f0);
+}
+
+.fleetops-status-bar-fill {
+    height: 100%;
+    border-radius: 5px;
+}
+
+/* Today's schedule */
+.fleetops-schedule-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background-color: var(--fb-subtle, #f1f5f9);
+}
+
+.fleetops-schedule-time {
+    flex: none;
+    width: 48px;
+    color: #2563eb;
+    font-size: 12px;
+}
+
+body[data-theme='dark'] .fleetops-schedule-time {
+    color: #93c5fd;
+}
+
+.fleetops-schedule-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.fleetops-schedule-driver {
+    font-weight: 600;
+}
+
+.fleetops-schedule-detail {
+    overflow: hidden;
+    color: var(--fb-muted, #64748b);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Activity */
+.fleetops-activity-row {
+    display: flex;
+    gap: 10px;
+    font-size: 12.5px;
+}
+
+.fleetops-activity-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin-top: 5px;
+    border-radius: 4px;
+}
+
+.fleetops-activity-text {
+    flex: 1;
+    min-width: 0;
+    line-height: 1.4;
+}
+
+.fleetops-activity-time {
+    color: var(--fb-muted, #64748b);
+    font-size: 11.5px;
+}
+
+/* The live map on the canvas: a 40px header over the map, no frames of its own. */
+.fb-dashboard-canvas .fleet-ops-live-fleet-head {
+    height: 40px;
+    flex: none;
+    padding: 0 8px 0 14px;
+    border: 0;
+    border-bottom: 1px solid var(--fb-border, #e2e8f0);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.fb-dashboard-canvas .fleet-ops-live-fleet-head > span:first-child {
+    font-size: 13px;
+}
+
+.fb-dashboard-canvas .fleet-ops-live-fleet-body {
+    border: 0;
+    border-radius: 0;
+}
+
+.fleet-ops-live-fleet-open {
+    height: 26px;
+    padding: 0 8px;
+    border: 1px solid var(--fb-border, #e2e8f0);
+    border-radius: 7px;
+    background: transparent;
+    color: var(--fb-text, #0f172a);
+    font-size: 12px;
+    cursor: pointer;
+}

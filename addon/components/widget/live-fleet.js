@@ -5,6 +5,7 @@ import { inject as service } from '@ember/service';
 import { getOwner } from '@ember/application';
 import { debug } from '@ember/debug';
 import { task } from 'ember-concurrency';
+import config from '../../config/environment';
 import { renderCompleted, waitForInsertedAndSized } from '@fleetbase/ember-ui/utils/dom';
 import LeafletTrackingMarkerComponent from '../leaflet-tracking-marker';
 import ensureLeafletDrawEditNamespace from '../../utils/leaflet-draw-namespace-guard';
@@ -144,6 +145,21 @@ export default class WidgetLiveFleetComponent extends Component {
 
     get vehicles() {
         return this.data?.vehicles ?? [];
+    }
+
+    /** The console's workspace, when it has tabs (S2: "↗ Open as tab"). */
+    get workspace() {
+        return getOwner(this).lookup('service:workspace') ?? null;
+    }
+
+    get canOpenAsTab() {
+        return typeof this.workspace?.openTab === 'function';
+    }
+
+    /** Opens the operations map in a workspace tab. */
+    @action openAsTab() {
+        const route = getOwner(this).mountPoint ? 'operations.orders.index' : `${config.mountedEngineRoutePrefix}.operations.orders.index`;
+        this.workspace.openTab(route, { query: { layout: 'map' } });
     }
 
     get activeOrderCount() {

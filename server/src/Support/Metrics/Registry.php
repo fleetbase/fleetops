@@ -26,6 +26,9 @@ class Registry
         'open_issues'             => OpenIssuesMetric::class,
         'resolved_issues'         => ResolvedIssuesMetric::class,
         'avg_order_value'         => AvgOrderValueMetric::class,
+        'orders_created'          => OrdersCreatedMetric::class,
+        'orders_unscheduled'      => OrdersUnscheduledMetric::class,
+        'stale_gps'               => StaleGpsMetric::class,
     ];
 
     public static function resolve(string $slug): ?string

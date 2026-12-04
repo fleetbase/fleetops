@@ -93,12 +93,16 @@ class MetricsController extends Controller
     }
 
     /**
-     * Parse ?period=7d/30d/90d into a [start, end] pair, falling back to
+     * Parse ?period=today/7d/30d/90d into a [start, end] pair (today runs from midnight), falling back to
      * explicit ?start=&end= ISO dates, then to a 30-day default.
      */
     protected function resolvePeriod(Request $request): array
     {
         $period = $request->string('period')->toString();
+
+        if ($period === 'today') {
+            return [Carbon::now()->startOfDay()->toDateTime(), Carbon::now()->toDateTime()];
+        }
 
         if ($period !== '') {
             $days = match ($period) {

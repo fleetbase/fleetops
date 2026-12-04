@@ -1,0 +1,15 @@
+<div class="fleetops-kpi-card {{this.toneClass}}" data-test-kpi-card={{@slug}} {{did-update this.reload @period}} ...attributes>
+    <span class="fleetops-kpi-card-label">{{@title}}</span>
+    <div class="fleetops-kpi-card-figure">
+        {{#if this.error}}
+            <span class="fleetops-kpi-card-error" role="alert">{{this.error}}</span>
+        {{else if this.hasValue}}
+            <strong class="fleetops-kpi-card-value">{{this.value}}{{#if this.hasTotal}} / {{this.total}}{{/if}}</strong>
+            {{#if @caption}}
+                <span class="fleetops-kpi-card-caption">{{@caption}}</span>
+            {{/if}}
+        {{else}}
+            <Spinner />
+        {{/if}}
+    </div>
+</div>

@@ -1,0 +1,44 @@
+<section class="fleetops-dash-card has-head" aria-label={{t "widget.needs-attention.title"}} data-test-needs-attention ...attributes>
+    <header class="fleetops-dash-card-head">
+        <strong>{{t "widget.needs-attention.title"}}</strong>
+        {{#if this.count}}
+            <span class="fleetops-dash-card-count is-warn" data-test-needs-attention-count>{{this.count}}</span>
+        {{/if}}
+    </header>
+    {{#if this.error}}
+        <p class="fleetops-dash-card-note" role="alert">{{this.error}}</p>
+    {{else if this.data}}
+        <ul class="fleetops-attention-list">
+            {{#each this.rows as |row|}}
+                <li class="fleetops-attention-row" data-test-attention-row={{row.type}}>
+                    <span class="fleetops-attention-badge is-{{row.tone}}" aria-hidden="true">{{row.badge}}</span>
+                    <div class="fleetops-attention-text">
+                        {{#if (eq row.type "stale_gps")}}
+                            <span class="fleetops-attention-title">{{or row.order row.driver}}</span>
+                            <span class="fleetops-attention-detail">{{t "widget.needs-attention.stale-gps" driver=row.driver minutes=row.minutes}}</span>
+                        {{else if (eq row.type "unassigned")}}
+                            <span class="fleetops-attention-title">{{t "widget.needs-attention.unassigned" count=row.count}}</span>
+                            <span class="fleetops-attention-detail">{{join ", " row.orders}}</span>
+                        {{else}}
+                            <span class="fleetops-attention-title">{{t "widget.needs-attention.unscheduled" count=row.count}}</span>
+                            <span class="fleetops-attention-detail">{{t "widget.needs-attention.unscheduled-detail"}}</span>
+                        {{/if}}
+                    </div>
+                    {{#if row.href}}
+                        <a class="fleetops-dash-card-button" href={{row.href}} data-test-attention-action>{{t "widget.needs-attention.call"}}</a>
+                    {{else if row.route}}
+                        <LinkTo class="fleetops-dash-card-button" @route={{row.route}} data-test-attention-action>{{if
+                                (eq row.type "unassigned")
+                                (t "widget.needs-attention.assign")
+                                (t "widget.needs-attention.schedule")
+                            }}</LinkTo>
+                    {{/if}}
+                </li>
+            {{else}}
+                <li class="fleetops-dash-card-note" data-test-attention-empty>{{t "widget.needs-attention.empty"}}</li>
+            {{/each}}
+        </ul>
+    {{else}}
+        <div class="fleetops-dash-card-loading"><Spinner /></div>
+    {{/if}}
+</section>

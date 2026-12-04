@@ -1,0 +1,21 @@
+<section class="fleetops-dash-card" aria-label={{t "widget.activity-feed.title"}} data-test-activity-feed ...attributes>
+    <header class="fleetops-dash-card-title">
+        <strong>{{t "widget.activity-feed.title"}}</strong>
+        <span>{{t "widget.activity-feed.live"}}</span>
+    </header>
+    {{#if this.error}}
+        <p class="fleetops-dash-card-note" role="alert">{{this.error}}</p>
+    {{else if this.data}}
+        {{#each this.items as |item|}}
+            <div class="fleetops-activity-row" data-test-activity-row>
+                <span class="fleetops-activity-dot" style={{html-safe item.style}} aria-hidden="true"></span>
+                <span class="fleetops-activity-text">{{item.text}}</span>
+                <span class="fleetops-activity-time">{{item.time}}</span>
+            </div>
+        {{else}}
+            <p class="fleetops-dash-card-note" data-test-activity-empty>{{t "widget.activity-feed.empty"}}</p>
+        {{/each}}
+    {{else}}
+        <div class="fleetops-dash-card-loading"><Spinner /></div>
+    {{/if}}
+</section>

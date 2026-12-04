@@ -4,6 +4,10 @@ use Fleetbase\FleetOps\Http\Controllers\Internal\v1\AnalyticsController;
 use Fleetbase\FleetOps\Models\Driver;
 use Fleetbase\FleetOps\Models\Vehicle;
 use Fleetbase\FleetOps\Support\Analytics\AbstractAnalytics;
+use Fleetbase\FleetOps\Support\Analytics\DashboardActivity;
+use Fleetbase\FleetOps\Support\Analytics\DashboardAttention;
+use Fleetbase\FleetOps\Support\Analytics\DashboardSchedule;
+use Fleetbase\FleetOps\Support\Analytics\DashboardStatusBars;
 use Fleetbase\FleetOps\Support\Analytics\FuelEfficiency;
 use Fleetbase\FleetOps\Support\Analytics\FuelProviderSummary;
 use Fleetbase\FleetOps\Support\Analytics\GeofenceViolations;
@@ -155,6 +159,10 @@ test('analytics routes are registered alongside metrics routes', function () {
     expect($routes)->toContain("'AnalyticsController@maintenanceOverview'");
     expect($routes)->toContain("'AnalyticsController@geofenceViolations'");
     expect($routes)->toContain("'AnalyticsController@liveFleet'");
+    expect($routes)->toContain("'AnalyticsController@dashboardStatus'");
+    expect($routes)->toContain("'AnalyticsController@dashboardAttention'");
+    expect($routes)->toContain("'AnalyticsController@dashboardSchedule'");
+    expect($routes)->toContain("'AnalyticsController@dashboardActivity'");
 });
 
 test('per-slug metrics endpoint is registered', function () {
@@ -175,7 +183,8 @@ test('analytics controller has one method per widget', function () {
     foreach ([
         'operationsPulse', 'revenueTrend', 'ordersByStatus', 'onTimeDelivery',
         'topDrivers', 'fuelEfficiency', 'issuesInsights', 'maintenanceOverview',
-        'geofenceViolations', 'liveFleet',
+        'geofenceViolations', 'liveFleet', 'dashboardStatus', 'dashboardAttention',
+        'dashboardSchedule', 'dashboardActivity',
     ] as $method) {
         expect($controller)->toContain("public function {$method}(");
     }
@@ -198,6 +207,10 @@ test('analytics controller runs each widget with period and request configuratio
         'maintenanceOverview'  => [MaintenanceOverview::class, [], '2026-06-26', []],
         'geofenceViolations'   => [GeofenceViolations::class, [], '2026-07-19', []],
         'liveFleet'            => [LiveFleet::class, [], '2026-06-26', []],
+        'dashboardStatus'      => [DashboardStatusBars::class, [], '2026-07-25', []],
+        'dashboardAttention'   => [DashboardAttention::class, [], '2026-06-26', []],
+        'dashboardSchedule'    => [DashboardSchedule::class, [], '2026-06-26', []],
+        'dashboardActivity'    => [DashboardActivity::class, [], '2026-06-26', []],
     ];
 
     foreach ($cases as $method => [$class, $input, $start, $config]) {
@@ -216,7 +229,7 @@ test('analytics controller runs each widget with period and request configuratio
     $controller->throwable = new RuntimeException('widget unavailable');
     $response              = $controller->operationsPulse(fleetOpsAnalyticsControllerRequest());
 
-    expect($controller->widgets)->toHaveCount(12)
+    expect($controller->widgets)->toHaveCount(16)
         ->and($response->getStatusCode())->toBe(500)
         ->and($response->getData(true))->toMatchArray([
             'error'  => 'widget unavailable',
@@ -246,6 +259,7 @@ test('analytics base resolves shorthand explicit and default periods', function 
         Carbon::parse('2026-02-01'),
     );
     [$defaultStart, $defaultEnd] = AbstractAnalytics::resolvePeriod('unknown', null, null, 10);
+    [$todayStart, $todayEnd]     = AbstractAnalytics::resolvePeriod('today', null, null);
 
     Carbon::setTestNow();
 
@@ -254,7 +268,9 @@ test('analytics base resolves shorthand explicit and default periods', function 
         ->and($explicitStart->format('Y-m-d'))->toBe('2026-01-01')
         ->and($explicitEnd->format('Y-m-d'))->toBe('2026-02-01')
         ->and($defaultStart->format('Y-m-d'))->toBe('2026-07-09')
-        ->and($defaultEnd->format('Y-m-d'))->toBe('2026-07-19');
+        ->and($defaultEnd->format('Y-m-d'))->toBe('2026-07-19')
+        ->and($todayStart->format('Y-m-d H:i'))->toBe('2026-07-19 00:00')
+        ->and($todayEnd->format('Y-m-d H:i'))->toBe('2026-07-19 12:00');
 });
 
 test('analytics base applies company currency and explicit date ranges', function () {

@@ -1,0 +1,13 @@
+{{! The dashboard's KPI row (S2): five cards. It draws its own cards, so its grid item is bare. }}
+<div class="fleetops-kpi-strip fb-widget-bare" data-test-kpi-strip ...attributes>
+    <Widget::KpiCard
+        @slug="orders_created"
+        @period={{this.period}}
+        @title={{t (concat "widget.kpi-strip.orders." this.periodKey)}}
+        @caption={{t (concat "widget.kpi-strip.orders-caption." this.periodKey)}}
+    />
+    <Widget::KpiCard @slug="active_live_orders" @title={{t "widget.kpi-strip.active"}} @caption={{t "widget.kpi-strip.active-caption"}} />
+    <Widget::KpiCard @slug="drivers_online" @ofSlug="total_drivers" @title={{t "widget.kpi-strip.drivers"}} @caption={{t "widget.kpi-strip.drivers-caption"}} />
+    <Widget::KpiCard @slug="orders_unscheduled" @tone="info" @title={{t "widget.kpi-strip.unscheduled"}} @caption={{t "widget.kpi-strip.unscheduled-caption"}} />
+    <Widget::KpiCard @slug="stale_gps" @tone="warn" @title={{t "widget.kpi-strip.stale-gps"}} @caption={{t "widget.kpi-strip.stale-gps-caption"}} />
+</div>

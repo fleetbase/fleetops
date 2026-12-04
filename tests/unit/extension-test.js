@@ -106,21 +106,25 @@ module('Unit | FleetOps extension', function () {
         assert.deepEqual(
             defaults.map((widget) => [widget.id, widget.order]),
             [
-                ['fleet-ops-radar-widget', 10],
-                ['fleet-ops-kpi-active-orders-widget', 30],
-                ['fleet-ops-kpi-drivers-online-widget', 40],
+                ['fleet-ops-kpi-strip-widget', 5],
                 ['fleet-ops-live-fleet-widget', 50],
-                ['fleet-ops-revenue-trend-widget', 60],
-                ['fleet-ops-top-drivers-widget', 70],
-                ['fleet-ops-maintenance-overview-widget', 80],
+                ['fleet-ops-needs-attention-widget', 55],
+                ['fleet-ops-status-bars-widget', 60],
+                ['fleet-ops-todays-schedule-widget', 70],
+                ['fleet-ops-activity-feed-widget', 80],
             ],
-            'every default widget has a place, leaving 20 for the ledger Revenue tile'
+            'the C2_Dashboard layout, leaving 20 for the ledger Revenue tile'
         );
-        assert.strictEqual(byId['fleet-ops-live-fleet-widget'].grid_options.w, 12, 'the map spans the full width');
+        assert.strictEqual(byId['fleet-ops-kpi-strip-widget'].grid_options.w, 12, 'the KPI strip spans the full width');
         assert.deepEqual(
-            ['fleet-ops-revenue-trend-widget', 'fleet-ops-top-drivers-widget', 'fleet-ops-maintenance-overview-widget'].map((id) => byId[id].grid_options.w),
+            ['fleet-ops-live-fleet-widget', 'fleet-ops-needs-attention-widget'].map((id) => byId[id].grid_options.w),
+            [8, 4],
+            'the map and Needs attention share a row'
+        );
+        assert.deepEqual(
+            ['fleet-ops-status-bars-widget', 'fleet-ops-todays-schedule-widget', 'fleet-ops-activity-feed-widget'].map((id) => byId[id].grid_options.w),
             [4, 4, 4],
-            'the panels share a row'
+            'the cards share a row'
         );
         assert.false(byId['fleet-ops-kpi-earnings-widget'].default, 'Earnings is no longer a default');
         assert.false(byId['fleet-ops-kpi-aov-widget'].default, 'Avg Order Value is no longer a default');

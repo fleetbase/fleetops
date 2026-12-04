@@ -1110,6 +1110,10 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                         $router->get('maintenance-overview', 'AnalyticsController@maintenanceOverview');
                                         $router->get('geofence-violations', 'AnalyticsController@geofenceViolations');
                                         $router->get('live-fleet', 'AnalyticsController@liveFleet');
+                                        $router->get('dashboard-status', 'AnalyticsController@dashboardStatus');
+                                        $router->get('dashboard-attention', 'AnalyticsController@dashboardAttention');
+                                        $router->get('dashboard-schedule', 'AnalyticsController@dashboardSchedule');
+                                        $router->get('dashboard-activity', 'AnalyticsController@dashboardActivity');
                                     }
                                 );
                                 $router->group(
@@ -1226,7 +1230,7 @@ Route::prefix(config('fleetops.api.routing.internal_prefix', 'int') . '/v1')
         $router->get('delivery-attempts', 'DeliveryAttemptController@query');
         $router->get('delivery-attempts/summary', 'DeliveryAttemptController@summary');
         $router->get('delivery-attempts/export', 'DeliveryAttemptController@export');
-        $router->get('orders/{id}/delivery-attempts','DeliveryAttemptController@index');
+        $router->get('orders/{id}/delivery-attempts', 'DeliveryAttemptController@index');
         $router->post('orders/{id}/delivery-attempts/instruct', 'DeliveryAttemptController@instruct');
         $router->get('vendors/{id}/personnels', 'VendorController@vendorPersonnels');
         $router->post('vendors/{id}/personnels', 'VendorController@addVendorPersonnel');

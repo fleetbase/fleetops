@@ -1,0 +1,19 @@
+<section class="fleetops-dash-card" aria-label={{t "widget.status-bars.title"}} data-test-status-bars {{did-update this.reload @metricPeriod}} ...attributes>
+    <header class="fleetops-dash-card-title">
+        <strong>{{t "widget.status-bars.title"}}</strong>
+        <span data-test-status-bars-total>{{t (concat "widget.status-bars.total." this.periodKey) count=this.total}}</span>
+    </header>
+    {{#if this.error}}
+        <p class="fleetops-dash-card-note" role="alert">{{this.error}}</p>
+    {{else if this.data}}
+        {{#each this.bars as |bar|}}
+            <div class="fleetops-status-bar" data-test-status-bar={{bar.key}}>
+                <span class="fleetops-status-bar-label">{{t (concat "widget.status-bars." bar.key)}}</span>
+                <div class="fleetops-status-bar-track"><div class="fleetops-status-bar-fill" style={{html-safe (concat bar.style "; background-color: " bar.color)}}></div></div>
+                <strong>{{bar.count}}</strong>
+            </div>
+        {{/each}}
+    {{else}}
+        <div class="fleetops-dash-card-loading"><Spinner /></div>
+    {{/if}}
+</section>

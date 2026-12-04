@@ -479,11 +479,12 @@ export default {
     registerWidgets(widgetService) {
         // `order` places a default widget on the default dashboard, which mixes widgets from
         // every extension; the grid fills rows first-fit, lowest order first (widgets without
-        // one follow). The default layout is:
-        //   10-40    KPI row: Radar, Revenue (ledger, 20), Active Orders, Drivers Online
+        // one follow). The default layout follows C2_Dashboard (S2):
+        //   5        KPI strip: orders, active, drivers online, unscheduled, stale GPS, full width
+        //   20       (ledger Revenue, on the console's own dashboard)
         //   41-44    Ledger KPI row: Expenses, Net Income, Outstanding AR, Overdue AR
-        //   50       Live Fleet Map, full width
-        //   60-80    Revenue Trend, Top Drivers, Maintenance Overview, a third of the width each
+        //   50-55    Live Fleet Map, two thirds | Needs attention, a third
+        //   60-80    Orders by status, Today's schedule, Activity, a third of the width each
         //   150-170  Ledger Recent Financial Activity + Cash Flow Summary | console Blog + GitHub
         const widgets = [
             // Legacy monolithic 13-tile widget — kept registered for one release as
@@ -498,6 +499,19 @@ export default {
                 grid_options: { w: 12, h: 8, minW: 8, minH: 6 },
                 category: 'Legacy',
                 default: false,
+            }),
+
+            // The dashboard's KPI row (S2): five cards, full width, first.
+            new Widget({
+                id: 'fleet-ops-kpi-strip-widget',
+                name: 'Fleet-Ops KPIs',
+                description: 'Orders in the period, active orders, drivers online, unscheduled orders and stale GPS.',
+                icon: 'gauge',
+                component: new ExtensionComponent('@fleetbase/fleetops-engine', 'widget/kpi-strip'),
+                grid_options: { w: 12, h: 4, minW: 8, minH: 4 },
+                category: 'KPI Tiles',
+                order: 5,
+                default: true,
             }),
 
             // Small KPI tile widgets — S-tier, each wraps <Widget::KpiTile> with a
@@ -541,7 +555,8 @@ export default {
                 grid_options: { w: 3, h: 4, minW: 3, minH: 4 },
                 category: 'KPI Tiles',
                 order: 30,
-                default: true,
+                // In the KPI strip now; still offered on its own.
+                default: false,
             }),
             new Widget({
                 id: 'fleet-ops-kpi-drivers-online-widget',
@@ -552,7 +567,8 @@ export default {
                 grid_options: { w: 3, h: 4, minW: 3, minH: 4 },
                 category: 'KPI Tiles',
                 order: 40,
-                default: true,
+                // In the KPI strip now; still offered on its own.
+                default: false,
             }),
             new Widget({
                 id: 'fleet-ops-radar-widget',
@@ -563,7 +579,8 @@ export default {
                 grid_options: { w: 3, h: 4, minW: 3, minH: 4 },
                 category: 'KPI Tiles',
                 order: 10,
-                default: true,
+                // Needs attention (S2) takes its place on the dashboard.
+                default: false,
             }),
             new Widget({
                 id: 'fleet-ops-kpi-open-issues-widget',
@@ -593,9 +610,55 @@ export default {
                 description: 'Real-time driver positions and active routes.',
                 icon: 'map-location-dot',
                 component: new ExtensionComponent('@fleetbase/fleetops-engine', 'widget/live-fleet'),
-                grid_options: { w: 12, h: 12, minW: 8, minH: 8 },
+                grid_options: { w: 8, h: 13, minW: 6, minH: 8 },
                 category: 'Maps',
                 order: 50,
+                default: true,
+            }),
+            // The dashboard's cards (S2, C2_Dashboard): Needs attention beside the map,
+            // then Orders by status, Today's schedule and Activity in a row.
+            new Widget({
+                id: 'fleet-ops-needs-attention-widget',
+                name: 'Needs attention',
+                description: 'Drivers with stale GPS, orders without a driver and orders without a slot.',
+                icon: 'triangle-exclamation',
+                component: new ExtensionComponent('@fleetbase/fleetops-engine', 'widget/needs-attention'),
+                grid_options: { w: 4, h: 13, minW: 3, minH: 6 },
+                category: 'Operations',
+                order: 55,
+                default: true,
+            }),
+            new Widget({
+                id: 'fleet-ops-status-bars-widget',
+                name: 'Orders by status',
+                description: "The period's orders: created, dispatched, en route and completed.",
+                icon: 'chart-bar',
+                component: new ExtensionComponent('@fleetbase/fleetops-engine', 'widget/status-bars'),
+                grid_options: { w: 4, h: 9, minW: 3, minH: 6 },
+                category: 'Operations',
+                order: 60,
+                default: true,
+            }),
+            new Widget({
+                id: 'fleet-ops-todays-schedule-widget',
+                name: "Today's schedule",
+                description: 'The next scheduled orders through tonight, with their drivers.',
+                icon: 'calendar-day',
+                component: new ExtensionComponent('@fleetbase/fleetops-engine', 'widget/todays-schedule'),
+                grid_options: { w: 4, h: 9, minW: 3, minH: 6 },
+                category: 'Operations',
+                order: 70,
+                default: true,
+            }),
+            new Widget({
+                id: 'fleet-ops-activity-feed-widget',
+                name: 'Activity',
+                description: 'The latest order status changes.',
+                icon: 'list',
+                component: new ExtensionComponent('@fleetbase/fleetops-engine', 'widget/activity-feed'),
+                grid_options: { w: 4, h: 9, minW: 3, minH: 6 },
+                category: 'Operations',
+                order: 80,
                 default: true,
             }),
             new Widget({
@@ -607,7 +670,8 @@ export default {
                 grid_options: { w: 4, h: 9, minW: 4, minH: 7 },
                 category: 'Analytics',
                 order: 60,
-                default: true,
+                // Offered, no longer placed by default: the S2 cards took its row.
+                default: false,
             }),
             new Widget({
                 id: 'fleet-ops-orders-by-status-widget',
@@ -638,7 +702,8 @@ export default {
                 grid_options: { w: 4, h: 9, minW: 4, minH: 6 },
                 category: 'Analytics',
                 order: 70,
-                default: true,
+                // Offered, no longer placed by default: the S2 cards took its row.
+                default: false,
             }),
             new Widget({
                 id: 'fleet-ops-fuel-efficiency-widget',
@@ -679,7 +744,8 @@ export default {
                 grid_options: { w: 4, h: 9, minW: 4, minH: 6 },
                 category: 'Analytics',
                 order: 80,
-                default: true,
+                // Offered, no longer placed by default: the S2 cards took its row.
+                default: false,
             }),
             new Widget({
                 id: 'fleet-ops-proof-of-delivery-widget',

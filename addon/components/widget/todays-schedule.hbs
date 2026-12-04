@@ -1,0 +1,25 @@
+<section class="fleetops-dash-card" aria-label={{t "widget.todays-schedule.title"}} data-test-todays-schedule ...attributes>
+    <header class="fleetops-dash-card-title">
+        <strong>{{t "widget.todays-schedule.title"}}</strong>
+        {{#if this.unscheduled}}
+            <span data-test-schedule-unscheduled>{{t "widget.todays-schedule.unscheduled" count=this.unscheduled}}</span>
+        {{/if}}
+    </header>
+    {{#if this.error}}
+        <p class="fleetops-dash-card-note" role="alert">{{this.error}}</p>
+    {{else if this.data}}
+        {{#each this.items as |item|}}
+            <div class="fleetops-schedule-row" data-test-schedule-row={{item.id}}>
+                <strong class="fleetops-schedule-time">{{item.time}}</strong>
+                <div class="fleetops-schedule-text">
+                    <span class="fleetops-schedule-driver">{{or item.driver (t "widget.todays-schedule.no-driver")}}</span>
+                    <span class="fleetops-schedule-detail">{{item.detail}}</span>
+                </div>
+            </div>
+        {{else}}
+            <p class="fleetops-dash-card-note" data-test-schedule-empty>{{t "widget.todays-schedule.empty"}}</p>
+        {{/each}}
+    {{else}}
+        <div class="fleetops-dash-card-loading"><Spinner /></div>
+    {{/if}}
+</section>

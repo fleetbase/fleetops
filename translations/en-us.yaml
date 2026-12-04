@@ -4,8 +4,8 @@ fleet-ops:
 common:
     all-order-types: All types
     last-modified: Last modified
-    "yes": "Yes"
-    "no": "No"
+    'yes': 'Yes'
+    'no': 'No'
     proof-of-delivery: Proof of Delivery
     ad-hoc: As-Hoc
     bulk-dispatch: Bulk Dispatch
@@ -133,8 +133,8 @@ trailer:
         location: Location
         dimensions: Dimensions and capacity
         measurement: Measurement and usage
-        dimensions-fields: "Dimensions ({unit})"
-        weight: "Weight ({unit})"
+        dimensions-fields: 'Dimensions ({unit})'
+        weight: 'Weight ({unit})'
         running-gear: Axles, brakes, and coupling
         refrigeration: Refrigeration
         ownership: Ownership and finance
@@ -180,15 +180,15 @@ trailer:
         devices-count: Attached devices
         equipment-count: Attached equipment
         measurement-system: Measurement system
-        odometer: "Odometer / hubometer {unit}"
+        odometer: 'Odometer / hubometer {unit}'
         odometer-unit: Odometer unit
-        length: "Length ({unit})"
-        width: "Width ({unit})"
-        height: "Height ({unit})"
-        cargo-volume: "Cargo volume ({unit})"
-        tare-weight: "Tare weight ({unit})"
-        gvwr: "GVWR ({unit})"
-        payload-capacity: "Payload capacity ({unit})"
+        length: 'Length ({unit})'
+        width: 'Width ({unit})'
+        height: 'Height ({unit})'
+        cargo-volume: 'Cargo volume ({unit})'
+        tare-weight: 'Tare weight ({unit})'
+        gvwr: 'GVWR ({unit})'
+        payload-capacity: 'Payload capacity ({unit})'
         axle-count: Axles
         tire-count: Tires
         door-count: Doors
@@ -197,8 +197,8 @@ trailer:
         abs: ABS
         ebs: EBS
         refrigerated: Refrigerated
-        temperature-min: "Minimum temperature ({unit})"
-        temperature-max: "Maximum temperature ({unit})"
+        temperature-min: 'Minimum temperature ({unit})'
+        temperature-max: 'Maximum temperature ({unit})'
         reefer-hours: Reefer engine hours
         ownership-type: Ownership
         financing-status: Financing status
@@ -234,17 +234,17 @@ trailer:
         trailer: Select a trailer
         equipment: Select equipment
         filter-vehicle: Filter by towing vehicle
-        position: "1"
+        position: '1'
         measurement-system: Select a measurement system
         odometer-unit: Select a unit
         odometer: Current reading
-        length: "0.000"
-        width: "0.000"
-        height: "0.000"
-        cargo-volume: "0.000"
-        tare-weight: "0.000"
-        gvwr: "0.000"
-        payload-capacity: "0.000"
+        length: '0.000'
+        width: '0.000'
+        height: '0.000'
+        cargo-volume: '0.000'
+        tare-weight: '0.000'
+        gvwr: '0.000'
+        payload-capacity: '0.000'
         axle-count: e.g. 2
         tire-count: e.g. 8
         door-count: e.g. 2
@@ -311,24 +311,24 @@ trailer:
         create-work-order: Create work order
         log-maintenance: Log maintenance
     prompts:
-        attach-vehicle-title: "Attach {trailerName} to a vehicle"
+        attach-vehicle-title: 'Attach {trailerName} to a vehicle'
         select-vehicle-warning: Select a vehicle to attach this trailer to.
-        attach-vehicle-success: "Attached {trailerName} to {vehicleName}."
-        detach-vehicle-title: "Detach {trailerName}?"
+        attach-vehicle-success: 'Attached {trailerName} to {vehicleName}.'
+        detach-vehicle-title: 'Detach {trailerName}?'
         detach-vehicle-body: "This ends the current towing connection between {trailerName} and {vehicleName}. The connection is kept in the trailer's history."
-        detach-vehicle-success: "Detached {trailerName} from {vehicleName}."
-        not-attached-warning: "{trailerName} is not attached to a vehicle."
-        attach-device-title: "Attach a device to {trailerName}"
+        detach-vehicle-success: 'Detached {trailerName} from {vehicleName}.'
+        not-attached-warning: '{trailerName} is not attached to a vehicle.'
+        attach-device-title: 'Attach a device to {trailerName}'
         select-device-warning: Select a device to attach to this trailer.
-        attach-device-success: "Device attached to {trailerName}."
-        attach-equipment-title: "Attach equipment to {resourceName}"
+        attach-device-success: 'Device attached to {trailerName}.'
+        attach-equipment-title: 'Attach equipment to {resourceName}'
         select-equipment-warning: Select equipment to attach.
-        attach-equipment-success: "Attached {equipmentName} to {resourceName}."
-        detach-equipment-title: "Detach {equipmentName}?"
-        detach-equipment-body: "{equipmentName} will no longer be equipped to {resourceName}."
-        detach-equipment-success: "Detached {equipmentName} from {resourceName}."
-        no-location-warning: "{trailerName} has no recorded location yet."
-        photo-upload-error: "Unable to upload photo: {message}"
+        attach-equipment-success: 'Attached {equipmentName} to {resourceName}.'
+        detach-equipment-title: 'Detach {equipmentName}?'
+        detach-equipment-body: '{equipmentName} will no longer be equipped to {resourceName}.'
+        detach-equipment-success: 'Detached {equipmentName} from {resourceName}.'
+        no-location-warning: '{trailerName} has no recorded location yet.'
+        photo-upload-error: 'Unable to upload photo: {message}'
     empty:
         title: Add your first trailer
         description: Trailers track towing connections, attached devices and equipment, live telemetry, and maintenance for your towed assets.
@@ -835,17 +835,17 @@ driver:
         locate-driver: Locate Driver on Map
 
     prompts:
-        assign-order-title: "Assign order to {driverName}"
+        assign-order-title: 'Assign order to {driverName}'
         assign-order-success: Order assigned to {driverName}.
-        select-order-warning: "Select an order to assign."
-        assign-vehicle-title: "Assign vehicle to {driverName}"
-        assign-vehicle-success: "Vehicle assigned to {driverName}."
+        select-order-warning: 'Select an order to assign.'
+        assign-vehicle-title: 'Assign vehicle to {driverName}'
+        assign-vehicle-success: 'Vehicle assigned to {driverName}.'
         select-vehicle-warning: Select a vehicle to assign.
         no-assigned-orders-warning: No assigned orders found for {driverName}.
         select-orders-warning: Select at least one order to unassign.
         unassign-orders-title: Unassign orders from {driverName}
         confirm-unassign-orders-title: Unassign {count} order(s) from {driverName}?
-        confirm-unassign-orders-body: "This will remove {driverName} from these orders: {orders}."
+        confirm-unassign-orders-body: 'This will remove {driverName} from these orders: {orders}.'
         unassign-orders-success: Unassigned {driverName} from {count} order(s).
         no-vehicle-assigned-warning: No vehicle is assigned to {driverName}.
         unassign-vehicle-title: Unassign {vehicleName} from {driverName}?
@@ -951,30 +951,30 @@ device:
         attach-to-asset: Attach to Asset
     prompts:
         attach-to-vehicle-title: Attach device to vehicle
-        attach-device-to-vehicle-title: "Attach {deviceName} to vehicle"
+        attach-device-to-vehicle-title: 'Attach {deviceName} to vehicle'
         select-vehicle-warning: Select a vehicle to attach this device to.
         attach-to-vehicle-success: Device attached to vehicle.
         attach-to-asset-title: Attach device to asset
         select-asset-warning: Select a vehicle or trailer to attach this device to.
         attach-to-asset-success: Device attached to asset.
-        detach-from-asset-title: "Detach {deviceName} from asset?"
-        detach-from-asset-body: "This detaches {deviceName} from {assetName} and stops asset telemetry updates until it is attached again."
+        detach-from-asset-title: 'Detach {deviceName} from asset?'
+        detach-from-asset-body: 'This detaches {deviceName} from {assetName} and stops asset telemetry updates until it is attached again.'
         detach-from-asset-success: Device detached from asset.
-        not-attached-warning: "{deviceName} is not attached to a vehicle."
-        detach-from-vehicle-title: "Detach {deviceName} from vehicle?"
-        detach-from-vehicle-body: "This detaches {deviceName} from {vehicleName} and stops vehicle telemetry updates until it is attached again."
+        not-attached-warning: '{deviceName} is not attached to a vehicle.'
+        detach-from-vehicle-title: 'Detach {deviceName} from vehicle?'
+        detach-from-vehicle-body: 'This detaches {deviceName} from {vehicleName} and stops vehicle telemetry updates until it is attached again.'
         detach-from-vehicle-success: Device detached from vehicle.
-        select-device-to-attach-title: "Select device to attach to {resourceName}"
-        confirm-attach-device: "Confirm & Attach Device"
+        select-device-to-attach-title: 'Select device to attach to {resourceName}'
+        confirm-attach-device: 'Confirm & Attach Device'
         attach-device-success: Device attached successfully.
-        detach-from-resource-title: "Detach {deviceName} from {resourceName}?"
-        detach-from-resource-body: "This detaches {deviceName} from {resourceName} and stops telemetry updates and events for this {resourceType}."
-        detach-from-resource-success: "Detached {deviceName} from {resourceName}."
-        detach-telematic-device-title: "Detach {deviceName} from vehicle?"
-        detach-telematic-device-body: "{deviceName} will remain synced from the provider but will no longer be mapped to a vehicle."
+        detach-from-resource-title: 'Detach {deviceName} from {resourceName}?'
+        detach-from-resource-body: 'This detaches {deviceName} from {resourceName} and stops telemetry updates and events for this {resourceType}.'
+        detach-from-resource-success: 'Detached {deviceName} from {resourceName}.'
+        detach-telematic-device-title: 'Detach {deviceName} from vehicle?'
+        detach-telematic-device-body: '{deviceName} will remain synced from the provider but will no longer be mapped to a vehicle.'
         manager-description: Telematics devices installed on this {resourceType}. Attach a device to start receiving positions and events.
         no-devices-attached-title: No Devices Attached
-        no-devices-attached-body: "Click Attach Device above to start receiving telematic data for this {resourceType}."
+        no-devices-attached-body: 'Click Attach Device above to start receiving telematic data for this {resourceType}.'
 entity:
     fields:
         declare: Declare
@@ -1103,19 +1103,19 @@ order:
     placeholders:
         filter-internal-id: Type or scan internal IDs
     card:
-      linked-order: Linked Order
-      unknown-order: Unknown order
-      no-type: No type
-      pickup: Pickup
-      dropoff: Dropoff
-      return: Return
-      waypoints: Waypoints
-      additional-stop: additional stop
-      additional-stops: additional stops
-      no-pickup-address: No pickup address
-      no-dropoff-address: No dropoff address
-      no-route-details: No route details available.
-      no-order-linked: No order is linked to this issue.
+        linked-order: Linked Order
+        unknown-order: Unknown order
+        no-type: No type
+        pickup: Pickup
+        dropoff: Dropoff
+        return: Return
+        waypoints: Waypoints
+        additional-stop: additional stop
+        additional-stops: additional stops
+        no-pickup-address: No pickup address
+        no-dropoff-address: No dropoff address
+        no-route-details: No route details available.
+        no-order-linked: No order is linked to this issue.
     fields:
         ad-hoc: Ad-Hoc
         ad-hoc-help-text: Toggling Ad-Hoc will enable the order to intelligently ping drivers within the order pickup vicinity about the order allowing the first available driver to accept the order. This is an alternative to manually assigning the driver for real-time orders.
@@ -1734,7 +1734,7 @@ order-config-manager:
         inspection-form-missing: Choose the inspection form the driver must file, or the step cannot be reached from the app.
         raises-work-order: Raises a work order
         raises-work-order-help: 'The driver raises a work order here, filled in from the check before it, or skips it with a reason that goes to dispatch with the order.'
-        raises-work-order-help-check: 'When this step''s inspection finds problems, the driver is asked what happens now: raise a work order and carry on, raise it and stop (the waypoint goes to Can''t deliver as unsafe), or say it was fixed on site.'
+        raises-work-order-help-check: "When this step's inspection finds problems, the driver is asked what happens now: raise a work order and carry on, raise it and stop (the waypoint goes to Can't deliver as unsafe), or say it was fixed on site."
         work-order-rule: The step completes once the work order is
         work-order-rule-help: 'Fixed holds the waypoint until the work order is closed; the driver can leave and come back, or report it as not delivered.'
         work-order-rule-raised: Raised
@@ -2045,7 +2045,7 @@ vehicle:
         select-orders-warning: Select at least one order to unassign.
         unassign-orders-title: Unassign orders from {vehicleName}
         confirm-unassign-orders-title: Unassign {count} order(s) from {vehicleName}?
-        confirm-unassign-orders-body: "This will remove {vehicleName} from these orders: {orders}."
+        confirm-unassign-orders-body: 'This will remove {vehicleName} from these orders: {orders}.'
         unassign-orders-success: Unassigned {vehicleName} from {count} order(s).
         issue-title: Issue reported for {vehicleName}
 vendor:
@@ -2279,8 +2279,8 @@ navigator-app-link:
     remove-driver: Remove {name}
     send-selected: Send to selected drivers
     send-all: Send to all drivers
-    sent: "{count, plural, one {Link sent to # driver.} other {Link sent to # drivers.}}"
-    not-sent: "{count, plural, one {# driver could not be sent the link.} other {# drivers could not be sent the link.}}"
+    sent: '{count, plural, one {Link sent to # driver.} other {Link sent to # drivers.}}'
+    not-sent: '{count, plural, one {# driver could not be sent the link.} other {# drivers could not be sent the link.}}'
     failed-title: Not sent
 navigator-app-display-settings:
     title: What drivers see
@@ -2411,9 +2411,9 @@ driver-devices:
     status-signed-out: Signed out
     status-invalid: Not reachable
     status-invalid-help: Notifications are not reaching this phone.
-    summary-signed-in: "{count} signed in"
-    summary-signed-out: "{count} signed out"
-    summary-invalid: "{count} not reachable"
+    summary-signed-in: '{count} signed in'
+    summary-signed-out: '{count} signed out'
+    summary-invalid: '{count} not reachable'
     version-help: Navigator app version (build)
     development-build: Development build
     dev: DEV
@@ -2428,10 +2428,10 @@ driver-devices:
     message-body-placeholder: What the driver should know
     to-one-device: Sent to {device} only.
     to-all-devices: Sent to every phone the driver is signed in on.
-    to-all-devices-name: "Sent to {count, plural, one {the phone} other {the # phones}} {name} is signed in on."
+    to-all-devices-name: 'Sent to {count, plural, one {the phone} other {the # phones}} {name} is signed in on.'
     send: Send
-    sent: "Notification sent to {count, plural, one {# device} other {# devices}}."
-    sent-partly: "Sent, but at least one device did not accept it: {reason}"
+    sent: 'Notification sent to {count, plural, one {# device} other {# devices}}.'
+    sent-partly: 'Sent, but at least one device did not accept it: {reason}'
 driver-documents:
     title: Documents
     held: This driver cannot go online until every document is approved.
@@ -2439,9 +2439,9 @@ driver-documents:
     status-submitted: Waiting for review
     status-approved: Approved
     status-rejected: Sent back
-    summary-waiting: "{count} waiting for review"
-    summary-back: "{count} sent back"
-    summary-missing: "{count} not sent"
+    summary-waiting: '{count} waiting for review'
+    summary-back: '{count} sent back'
+    summary-missing: '{count} not sent'
     summary-approved: All approved
     line-missing: Not sent yet
     line-back-on-by: Sent back {date} by {name}
@@ -2459,7 +2459,7 @@ driver-documents:
     reject: Send back
     reject-title: Why is it going back?
     reject-prompt: The driver sees this in the app and can send it again.
-    reject-prompt-name: "{name} sees this in the app and can send it again."
+    reject-prompt-name: '{name} sees this in the app and can send it again.'
     reject-placeholder: For example, the photo is blurry or the document has ended
     reject-confirm: Send back
     open-full-size: Open full size
@@ -2767,7 +2767,7 @@ live-map-drawer:
 
 scheduler:
     driver-hours: Hours the driver can work
-    driver-hours-off: "Off"
+    driver-hours-off: 'Off'
     driver-hours-requested: The driver asked for these hours in the Navigator app. Approve them to make them the hours you plan around, or decline to keep the hours on the left.
     driver-hours-was-declined: You declined the hours the driver last asked for.
     driver-hours-approve: Approve hours
@@ -3287,29 +3287,29 @@ radar:
     title: Radar
     eyebrow: Resources
     subtitle: Everything across resources, maintenance, inspections and staffing that needs a decision, one row per record.
-    summary: "{open} open · {snoozed} snoozed · last sync {time}"
+    summary: '{open} open · {snoozed} snoozed · last sync {time}'
     search-placeholder: Filter items
     reload: Reload
     new-notice: New notice
-    showing: "Showing {count} of {total} · grouped by due"
-    sources-warning: "Some sources could not be loaded: {sources}"
+    showing: 'Showing {count} of {total} · grouped by due'
+    sources-warning: 'Some sources could not be loaded: {sources}'
     briefing:
         title: Morning brief
         score: Fleet health score
-        of-100: "/ 100"
-        vs-yesterday: "{delta} vs yesterday"
+        of-100: '/ 100'
+        vs-yesterday: '{delta} vs yesterday'
         no-history: first reading
-        generated: "Generated {time} · sources linked"
-        yesterday: "Yesterday: {closed} gaps closed, {rolled} rolled over"
+        generated: 'Generated {time} · sources linked'
+        yesterday: 'Yesterday: {closed} gaps closed, {rolled} rolled over'
         decisions: Decisions waiting on you
-        decisions-count: "{shown} of {total}"
+        decisions-count: '{shown} of {total}'
         nothing-to-decide: Nothing to decide.
         confirm: Confirm
         not-now: Not now
         undo: Undo
         wake-now: Wake now
-        confirmed: "Confirmed {time}"
-        snoozed-until: "Snoozed to {time}"
+        confirmed: 'Confirmed {time}'
+        snoozed-until: 'Snoozed to {time}'
         filter: Filter
         collapse: Collapse brief
         expand: Show brief
@@ -3324,11 +3324,11 @@ radar:
         overdue: Overdue
         later: Later
         anytime: Anytime
-        anytime-count: "{count} undated"
+        anytime-count: '{count} undated'
         no-events: No events in this window.
         drag-hint: Drag an item onto a lane to give it a time.
         print: Print handover sheet
-        see-all: "See all {count} →"
+        see-all: 'See all {count} →'
         planned: Planned
         now: now
         lanes:
@@ -3341,20 +3341,20 @@ radar:
             not_online: not online
             upcoming: upcoming
             ended: ended
-        summary: "{shifts} shifts in window · {overdue} overdue · {anytime} undated"
+        summary: '{shifts} shifts in window · {overdue} overdue · {anytime} undated'
     handover:
         title: Shift ends
-        ends-in: "in {minutes}"
-        orders-on-driver: "{count} active orders still on {name}"
+        ends-in: 'in {minutes}'
+        orders-on-driver: '{count} active orders still on {name}'
         finishes-after: finishes after the shift
         suggested: Suggested handoff
-        on-shift-till: "on shift till {time}"
-        away: "{distance} km away"
-        reassign: "Reassign {count} orders to {name}"
+        on-shift-till: 'on shift till {time}'
+        away: '{distance} km away'
+        reassign: 'Reassign {count} orders to {name}'
         extend: Extend shift 1h
         snooze: Snooze 1h
         no-cover: Nobody on shift long enough to cover; extend the shift or reassign by hand.
-        reassigned: "Orders moved to {name}."
+        reassigned: 'Orders moved to {name}.'
         extended: Shift extended by an hour.
         loading: Finding cover…
     tabs:
@@ -3419,7 +3419,7 @@ radar:
         mark-resolved: Mark resolved
         send-pin: Send PIN
         revoke-link: Revoke link
-        revoke-links: "Revoke {count, plural, one {# link} other {# links}}"
+        revoke-links: 'Revoke {count, plural, one {# link} other {# links}}'
         match-vehicle: Match vehicle
         ignore: Ignore
         attach: Attach to vehicle
@@ -3439,18 +3439,18 @@ radar:
         pick-title: Snooze until
         pick-label: Wake on
     state:
-        acknowledged-by: "Acknowledged by {name} {time}"
+        acknowledged-by: 'Acknowledged by {name} {time}'
         acknowledged: Acknowledged
-        snoozed-until: "Snoozed until {time}"
-        assigned-to: "Assigned to {name}"
+        snoozed-until: 'Snoozed until {time}'
+        assigned-to: 'Assigned to {name}'
         unassigned: Unassigned
-        planned-for: "Planned for {time}"
-        resolved-by: "Resolved by {name} {time}"
+        planned-for: 'Planned for {time}'
+        resolved-by: 'Resolved by {name} {time}'
         resolved-auto: Closed on the record
     bulk:
-        selected: "{count} selected"
+        selected: '{count} selected'
         clear: Clear
-        summary: "{count} items"
+        summary: '{count} items'
     keys:
         move: move
         select: select
@@ -3461,9 +3461,9 @@ radar:
         close: close
     empty:
         title: Nothing needs a decision.
-        snoozed-hint: "{count} snoozed items wake this week."
+        snoozed-hint: '{count} snoozed items wake this week.'
         nothing-snoozed: Nothing is snoozed.
-        wakes: "wakes {time}"
+        wakes: 'wakes {time}'
         filtered-title: Nothing matches these filters.
         filtered-hint: Clear a pill or the search to see more.
         snoozed-title: Nothing is snoozed.
@@ -3509,8 +3509,8 @@ radar:
     prompts:
         select-vehicle: Select a vehicle
         select-user: Select a person
-        assign-vehicle-title: "Assign a vehicle to {name}"
-        assign-driver-title: "Assign a driver to {name}"
+        assign-vehicle-title: 'Assign a vehicle to {name}'
+        assign-driver-title: 'Assign a driver to {name}'
         match-vehicle-title: Match this transaction to a vehicle
         create-work-order-title: Create a work order from this schedule?
         create-work-order-body: A work order opens with the schedule's defaults and due date.
@@ -3519,20 +3519,20 @@ radar:
         attach-device-title: Attach this device to a vehicle
         revoke-link-title: Revoke this inspection link?
         send-pin-title: Send the inspection PIN
-        send-pin-to: "How should {name} receive the link and PIN?"
+        send-pin-to: 'How should {name} receive the link and PIN?'
         send-pin-body: How should the link and PIN be sent?
         send-pin-unavailable: The link's recipient has no email address or phone number to send the PIN to.
         revoke-link-body: The link stops working immediately.
-        bulk-revoke-link-title: "Revoke {count, plural, one {# inspection link} other {# inspection links}}?"
+        bulk-revoke-link-title: 'Revoke {count, plural, one {# inspection link} other {# inspection links}}?'
         bulk-revoke-link-body: The links stop working immediately. Other selected items stay as they are.
-        assign-user-title: "Who owns this?"
+        assign-user-title: 'Who owns this?'
         assign-user-help: The owner shows on the row and in the My assignments view.
         no-selection: Pick one first.
     toasts:
         acknowledged: Acknowledged.
-        snoozed: "Snoozed until {time}."
+        snoozed: 'Snoozed until {time}.'
         woken: Back on the list.
-        assigned: "Assigned to {name}."
+        assigned: 'Assigned to {name}.'
         unassigned: Owner cleared.
         planned: Time set.
         resolved: Resolved.
@@ -3544,9 +3544,9 @@ radar:
         device-attached: Device attached.
         pin-sent: PIN sent.
         link-revoked: Link revoked.
-        links-revoked: "{count, plural, one {# link revoked} other {# links revoked}}."
-        links-revoke-failed: "{count, plural, one {# link could not be revoked} other {# links could not be revoked}}."
-        bulk-done: "{count} items updated."
+        links-revoked: '{count, plural, one {# link revoked} other {# links revoked}}.'
+        links-revoke-failed: '{count, plural, one {# link could not be revoked} other {# links could not be revoked}}.'
+        bulk-done: '{count} items updated.'
 widget:
     refresh: Refresh
     radar:
@@ -3562,6 +3562,57 @@ widget:
         title: Distance Travelled
     kpi-aov:
         title: Avg Order Value
+    needs-attention:
+        name: Needs attention
+        title: Needs attention
+        stale-gps: '{driver} · no GPS for {minutes} min'
+        unassigned: '{count, plural, one {# order} other {# orders}} without a driver'
+        unscheduled: '{count, plural, one {# unscheduled order} other {# unscheduled orders}}'
+        unscheduled-detail: waiting for a slot
+        call: Call
+        assign: Assign
+        schedule: Schedule
+        empty: Nothing needs you right now.
+    status-bars:
+        name: Orders by status
+        title: Orders by status
+        created: Created
+        dispatched: Dispatched
+        en_route: En route
+        completed: Completed
+        total:
+            today: '{count} today'
+            week: '{count} this week'
+            month: '{count} this month'
+    todays-schedule:
+        name: Today's schedule
+        title: Today's schedule
+        unscheduled: '{count} unscheduled'
+        no-driver: No driver yet
+        empty: Nothing scheduled for the rest of today.
+    activity-feed:
+        name: Activity
+        title: Activity
+        live: live
+        empty: No activity yet.
+    kpi-strip:
+        name: Fleet-Ops KPIs
+        orders:
+            today: Orders today
+            week: Orders this week
+            month: Orders this month
+        orders-caption:
+            today: created since 00:00
+            week: created in 7 days
+            month: created in 30 days
+        active: Active now
+        active-caption: on the move
+        drivers: Drivers online
+        drivers-caption: of all drivers
+        unscheduled: Unscheduled
+        unscheduled-caption: need a slot
+        stale-gps: Stale GPS
+        stale-gps-caption: no recent position
     kpi-active-orders:
         title: Active Orders
     kpi-drivers-online:
@@ -3588,6 +3639,7 @@ widget:
         title: Geofence Violations
     live-fleet:
         title: Live Fleet Map
+        open-as-tab: Open as tab
     proof-of-delivery:
         title: Proof of Delivery
         open-photo: Open photo
@@ -3896,7 +3948,7 @@ settings:
         telematics-settings: Telematics Settings
         intro: Choose how long your organization keeps device events and position history within the limits set by your system administrator.
         use-system-default: Use system default
-        history-policy-maximum: "Your administrator allows up to {days} days of history. Unlimited retention is not available."
+        history-policy-maximum: 'Your administrator allows up to {days} days of history. Unlimited retention is not available.'
         history-policy-unlimited: Your administrator allows unlimited history. Set the retention period to 0 to keep history forever.
         device-events: Device Events Retention
         event-retention-days: Keep device events for (days)
@@ -3920,11 +3972,11 @@ settings:
         storage-usage: System Telematics Storage Usage
         table: Table
         rows: Rows
-        estimated-rows: "{count} (estimated)"
+        estimated-rows: '{count} (estimated)'
         estimated-size: Estimated size
         oldest: Oldest row
         not-available: n/a
-        raw-payload-rows: "{count} rows still carry raw payloads, {compactable} eligible for compaction now"
+        raw-payload-rows: '{count} rows still carry raw payloads, {compactable} eligible for compaction now'
         refresh: Refresh
         run-cleanup: Run system cleanup
         run-cleanup-confirm: This queues telematics cleanup across all organizations, using the saved system policy and each organization's effective history preferences. Expired records are permanently deleted and cannot be recovered. Continue?
@@ -4449,7 +4501,7 @@ inspection:
         metadata: Metadata
         submitted: Submitted
         submitted-by: Submitted By
-        submission-title: "{form} Submission"
+        submission-title: '{form} Submission'
         due: Due
         create-issue: Create Issue
         create-work-order: Create Work Order
@@ -4464,8 +4516,8 @@ inspection:
         follow-up: Follow Up
         open-form: Open this inspection form
         failed: Failed
-        failed-count: "{count, plural, one {# failed} other {# failed}}"
-        linked-inspections: "{count, plural, one {Linked Inspection} other {Linked Inspections}}"
+        failed-count: '{count, plural, one {# failed} other {# failed}}'
+        linked-inspections: '{count, plural, one {Linked Inspection} other {Linked Inspections}}'
         linked-issue: Linked Issue
         linked-work-order: Linked Work Order
         photos: Photos
@@ -4478,10 +4530,10 @@ inspection:
         choose-a-form: Choose an inspection form to begin.
         group-has-no-fields: This section has no checks.
         outstanding: still to answer
-        section-outstanding: "{count, plural, one {# outstanding} other {# outstanding}}"
-        outstanding-field: "{label} is required before submitting"
-        review: "Review →"
-        jump-to: "Jump to →"
+        section-outstanding: '{count, plural, one {# outstanding} other {# outstanding}}'
+        outstanding-field: '{label} is required before submitting'
+        review: 'Review →'
+        jump-to: 'Jump to →'
     follow-up:
         create-issue-title: Create an issue from this inspection?
         create-issue-summary: An issue is raised against the vehicle and driver, naming the failed checks and taking the highest severity among them. The inspection links to it.
@@ -4492,9 +4544,9 @@ inspection:
         resolve-title: Resolve this inspection?
         resolve-summary: The inspection is marked resolved and stamped with the time. Any issue or work order it raised stays open.
         resolve-accept: Resolve Inspection
-        from-these: "{count, plural, one {From this failed check} other {From these # failed checks}}"
-        unsafe-note: "{count, plural, one {# check is marked unsafe to operate} other {# checks are marked unsafe to operate}}"
-        due-note: "Due {due}, from the highest severity among them."
+        from-these: '{count, plural, one {From this failed check} other {From these # failed checks}}'
+        unsafe-note: '{count, plural, one {# check is marked unsafe to operate} other {# checks are marked unsafe to operate}}'
+        due-note: 'Due {due}, from the highest severity among them.'
         nothing-failed: Nothing failed on this inspection, so there is nothing to raise.
         submit-title: Submit this inspection?
         submit-summary: This files the inspection, stamps the time it was submitted and recounts its pass and fail totals. It cannot be unsubmitted.
@@ -4503,7 +4555,7 @@ inspection:
     link:
         public-links: Public Links
         existing: Generated Links
-        modal-help: "Generate a single-use link for {form}. Whoever opens it enters its PIN, then fills in this published form without signing in."
+        modal-help: 'Generate a single-use link for {form}. Whoever opens it enters its PIN, then fills in this published form without signing in.'
         loading: Loading links...
         none: No links have been generated for this form yet.
         load-failed: These links could not be loaded.
@@ -4536,18 +4588,18 @@ inspection:
         pin-delivery-none: Do not send it, I will share it myself
         pin-delivery-email: By email
         pin-delivery-sms: By text message
-        pin-delivery-help: "Sent to {name}, with the link to open and the PIN to enter."
+        pin-delivery-help: 'Sent to {name}, with the link to open and the PIN to enter.'
         pin-delivery-no-recipient: Assign the link to someone, or pick a driver, to send it to them. Otherwise share the link and PIN yourself; both are shown once it is generated.
         generated-title: Link generated
         generated-help: The link is copied to your clipboard. Whoever opens it needs the PIN too.
         copied-pin: PIN copied.
         email-pin: Email link
         text-pin: Text link
-        pin-sent-email: "Link and PIN emailed to {to}."
-        pin-sent-sms: "Link and PIN texted to {to}."
-        pin-not-sent: "The link and PIN were not sent: {reason}"
-        pin-sent-by: "{via, select, email {Emailed} sms {Texted} other {Sent}}"
-        wrong-pins: "{count, plural, one {# wrong PIN} other {# wrong PINs}}"
+        pin-sent-email: 'Link and PIN emailed to {to}.'
+        pin-sent-sms: 'Link and PIN texted to {to}.'
+        pin-not-sent: 'The link and PIN were not sent: {reason}'
+        pin-sent-by: '{via, select, email {Emailed} sms {Texted} other {Sent}}'
+        wrong-pins: '{count, plural, one {# wrong PIN} other {# wrong PINs}}'
         no-pin: No PIN. This link was generated before links had PINs.
     public:
         submitted-title: Inspection submitted
@@ -4562,17 +4614,17 @@ inspection:
         pin-help: Enter the 6-digit PIN you were given for this inspection.
         pin-label: PIN
         pin-continue: Continue
-        pin-wrong: "That PIN is not right. {count, plural, one {# attempt} other {# attempts}} left before this link locks."
+        pin-wrong: 'That PIN is not right. {count, plural, one {# attempt} other {# attempts}} left before this link locks.'
         submit: Submit inspection
-        blocked-required: "{count, plural, one {# required answer is missing} other {# required answers are missing}}"
-        blocked-defects: "{count, plural, one {# failure still needs a comment or a photo} other {# failures still need a comment or a photo}}"
+        blocked-required: '{count, plural, one {# required answer is missing} other {# required answers are missing}}'
+        blocked-defects: '{count, plural, one {# failure still needs a comment or a photo} other {# failures still need a comment or a photo}}'
     flyout:
-        title: "Defect: {label}"
+        title: 'Defect: {label}'
         done: Done
         close: Close
     defect:
         edit: Edit defect
-        photos: "{count, plural, one {# photo} other {# photos}}"
+        photos: '{count, plural, one {# photo} other {# photos}}'
         comment: Comment
         needs-comment: Needs a comment
         needs-photo: Needs a photo
@@ -4733,279 +4785,279 @@ resource-summary:
         zone: Zone
         zones: Zones
 tracking-page:
-  settings:
-    title: "Tracking Page"
-    menu: "Tracking Page"
-    saved: "Tracking page settings saved."
-    load-failed: "We couldn't load the tracking page settings."
-    load-failed-help: "Reload the page to try again. If it keeps happening, check that you have permission to view these settings."
-    pages: "Pages"
-    org-page-enabled: "Your own tracking page"
-    org-page-enabled-help: "A tracking page with your branding at its own address. It only finds your organization's tracking numbers."
-    slug: "Page address"
-    slug-checking: "Checking the address..."
-    open-page: "Open the page"
-    generic-page-allowed: "Allow tracking on the shared page"
-    generic-page-allowed-help: "Lets customers look up your tracking numbers at {url}. Turn it off to keep tracking on your own page only."
-    links-target: "Links in emails and labels"
-    links-target-help: "Which page your notifications and labels send customers to."
-    links-target-auto: "Your page when it is on, otherwise the shared page"
-    links-target-org: "Always your page"
-    links-target-generic: "Always the shared page"
-    branding: "Branding"
-    display-name: "Display name"
-    logo-help: "The page uses your organization logo. Without one it shows a monogram of the display name."
-    accent: "Accent colour"
-    accent-hex: "Accent colour as a hex value"
-    placeholder-slug: "your-company"
-    placeholder-phone: "+1 555 010 0100"
-    placeholder-email: "support@example.com"
-    placeholder-website: "https://example.com"
-    placeholder-select: "Select an option"
-    contrast-ok: "Text on this colour is readable ({ratio}:1)."
-    contrast-low: "Text on this colour is hard to read ({ratio}:1). Choose a darker or lighter colour."
-    accent-help: "Used for buttons, progress and highlights. The text colour on it is chosen automatically."
-    accent-dark: "Accent colour in dark mode"
-    accent-dark-auto: "Automatic"
-    support-phone: "Support phone"
-    support-email: "Support email"
-    website: "Website"
-    support-help: "Leave these empty to use your organization's details. Customers' calls and messages go here."
-    powered-by: "Show \"Powered by Fleetbase\""
-    powered-by-help: "A small line in the page footer."
-    theme: "Light and dark"
-    theme-system: "Follow the customer's device"
-    theme-light: "Always light"
-    default-language: "Default language"
-    languages: "Languages customers can choose"
-    access: "Access"
-    public-status: "Show the status without verification"
-    public-status-help: "With only a tracking number, customers see the delivery stage and the date of the last update. Turn it off to show nothing until they verify."
-    channel-sms: "Verify by text message"
-    channel-sms-help: "Sends a 6-digit code to the phone number on the order."
-    channel-sms-unavailable: "No SMS provider is configured for this instance, so codes can't be sent by text message."
-    channel-email: "Verify by email"
-    channel-email-help: "Sends a 6-digit code to the email address on the order."
-    session-hours: "Stay verified for (hours)"
-    session-hours-help: "How long a device stays verified after a correct code. Between 1 and 168 hours."
-    account-sign-in: "Let customers sign in"
-    account-sign-in-help: "Customers with a customer portal account can sign in to see all their orders without a code."
-    account-upsell: "Suggest creating an account"
-    account-upsell-help: "After delivery, verified customers without an account are invited to create one."
-    customer-portal-missing: "Install the Customer Portal extension to let customers sign in and see all their orders."
-    code-rules: "Codes have 6 digits and expire after 10 minutes. After 3 wrong codes, codes pause for 5 minutes."
-    visibility: "What verified customers see"
-    visibility-map: "Live map"
-    visibility-map-help: "The route and the vehicle's position while it is on its way to the customer."
-    visibility-driver_name: "Driver's first name"
-    visibility-driver_name-help: "Only the first name, never a surname or phone number."
-    visibility-vehicle: "Vehicle description"
-    visibility-vehicle-help: "For example \"White Ford Transit\"."
-    visibility-items: "Items in the delivery"
-    visibility-items-help: "Names, descriptions, quantities and photos."
-    visibility-item_prices: "Item prices"
-    visibility-item_prices-help: "Shown only to signed-in customers who placed the order."
-    visibility-pod_photo: "Delivery photo"
-    visibility-pod_photo-help: "The photo taken as proof of delivery."
-    visibility-pod_signature: "Signature"
-    visibility-pod_signature-help: "The signature captured as proof of delivery."
-    visibility-instructions_edit: "Let customers add delivery instructions"
-    visibility-instructions_edit-help: "For example a gate code or where to leave the parcel."
-    visibility-report_problem: "Report a problem"
-    visibility-report_problem-help: "Lets customers send you a message about their delivery."
-    driver-contact: "Calls and messages go to"
-    driver-contact-help: "Who customers reach from the driver card."
-    driver-contact-company: "Your support team"
-    driver-contact-driver: "The driver directly"
-    privacy-rules: "Always applied: customers only ever see their own stops and items, the map and driver are hidden after delivery, and the driver's location is shown only while they are on the way."
-    preview: "Preview"
-    preview-help: "A sample in light and dark mode. Save to apply the changes."
-    preview-chip: "Verified on this device"
-    preview-headline: "Arriving today"
-    preview-sub: "2:10 to 2:40 pm"
-    preview-button: "Verify it's you"
-    preview-powered-by: "Powered by Fleetbase"
-  page:
-    track-another: "Track another"
-    unavailable-title: "Tracking isn't available here"
-    unavailable-help: "This tracking page isn't switched on. Use the link in your delivery email, or contact the company that sent your order."
-    lookup-title: "Track your delivery"
-    lookup-sub: "See where your parcel is and when it will arrive."
-    tracking-number: "Tracking number"
-    tracking-number-placeholder: "e.g. NOR4829301736US"
-    tracking-number-help: "Find it in your confirmation email or on the parcel label."
-    lookup-neutral: "We can't show tracking for that number. Check it matches your email or parcel label and try again."
-    lookup-rate: "That's a few tries in a row. Take a short break and try again in a few minutes."
-    looking-up: "Looking it up..."
-    track: "Track"
-    or: "or"
-    your-orders: "Your orders"
-    sign-in: "Sign in to see all your orders"
-    sign-in-account: "Sign in to your account"
-    back: "Back"
-    help: "Need help?"
-    language: "Language"
-    powered-by: "Powered by Fleetbase"
-    dismiss: "Dismiss"
-    chip-limited: "Limited view · Verify to see details"
-    chip-verified: "Verified on this device"
-    chip-account: "Signed in"
-    chip-staff: "Staff preview: what this customer sees"
-    status: "Status"
-    verify-to-see: "Verify to see your delivery"
-    last-update: "Last update: {date}"
-    copy: "Copy"
-    verify-title: "See your full delivery details"
-    verify-help: "For your privacy, the map, arrival time and delivery details unlock after a quick check. We'll send a 6-digit code to the phone or email on this order."
-    verify-button: "Verify it's you"
-    verify-unlock: "Verify to unlock"
-    locked-map: "Live map"
-    locked-arrival: "Arrival time and driver"
-    locked-details: "Updates, items and proof of delivery"
-    stage-preparing: "Being prepared"
-    stage-scheduled: "Scheduled"
-    stage-dispatched: "Driver assigned"
-    stage-in_transit: "In transit"
-    stage-delivered: "Delivered"
-    stage-issue: "Needs attention"
-    stage-canceled: "Canceled"
-    stage-toast-preparing: "Your order is being prepared"
-    stage-toast-scheduled: "Your delivery is scheduled"
-    stage-toast-dispatched: "A driver has been assigned"
-    stage-toast-in_transit: "Your order is on its way"
-    stage-toast-delivered: "Your order has been delivered"
-    stage-toast-issue: "There's an update on your delivery"
-    stage-toast-canceled: "Your order was canceled"
-    verify-title-short: "Verify it's you"
-    verify-choose-help: "To protect your delivery details, we'll send a 6-digit code to the contact details on this order."
-    send-by: "Send the code by"
-    channel-sms: "Text message"
-    channel-email: "Email"
-    send-failed: "We couldn't send a code just now. Please try again."
-    sending: "Sending code..."
-    send-code: "Send code"
-    masked-note: "We only ever show part of your number or email here."
-    no-contact-title: "We can't verify you here"
-    no-contact-help: "This order has no phone number or email we can send a code to. {name} can help you with your delivery."
-    call: "Call {phone}"
-    renew-title: "Get a new code"
-    renew-expired: "That code has expired. Codes last 10 minutes."
-    renew-unlocked: "You can try again now. We'll send a new code; the old one no longer works."
-    renew-limited: "You've asked for several codes. Please wait a few minutes before requesting another."
-    renew-failed: "Something went wrong. Request a new code to try again."
-    send-new-code: "Send a new code"
-    verified-title: "You're verified"
-    locked-title: "Codes paused"
-    enter-code: "Enter your code"
-    code-sent-sms: "We texted a 6-digit code to {masked}."
-    code-sent-email: "We emailed a 6-digit code to {masked}."
-    code-label: "6-digit code"
-    code-expires: "The code expires in 10 minutes."
-    code-wrong: "That code didn't match. {count, plural, one {# attempt} other {# attempts}} left."
-    code-locked: "Too many attempts. For your security, codes are paused. Try again in {time}."
-    code-success: "Verified. Opening your delivery..."
-    resend-in: "Resend code in {time}"
-    resend: "Resend code"
-    switch-to-sms: "Send by text instead"
-    switch-to-email: "Send by email instead"
-    stay-verified: "Once verified, this device stays verified for {hours} hours. You can sign out at any time."
-    verified-toast: "You're verified"
-    verified-toast-help: "This device stays verified for this delivery."
-    signed-out-toast: "Signed out on this device"
-    instructions-saved: "Delivery instructions saved"
-    action-failed: "That didn't work. Please try again."
-    report-sent: "Message sent"
-    report-sent-help: "{name} will get back to you."
-    share-copied: "Link copied"
-    share-copied-help: "Anyone you share it with sees a limited view until they verify themselves."
-    your-stop: "Stop {number}"
-    your-stops: "Your stops"
-    sign-out: "Not you? Sign out"
-    live: "Live"
-    reconnecting: "Reconnecting... live updates paused"
-    timezone: "Times in your time zone ({zone})"
-    progress: "Delivery progress"
-    step-created: "Created"
-    step-dispatched: "Dispatched"
-    step-started: "Picked up"
-    step-enroute: "En route"
-    step-delivered: "Delivered"
-    step-issue: "Attempt missed"
-    step-canceled: "Canceled"
-    headline-preparing: "Getting your order ready"
-    headline-scheduled: "Scheduled for {date}"
-    headline-dispatched: "A driver has been assigned"
-    headline-delayed: "Running a little late"
-    headline-arriving: "Arriving {day}"
-    headline-in-transit: "On its way"
-    headline-delivered: "Delivered"
-    headline-issue: "There's a problem with your delivery"
-    headline-canceled: "This order was canceled"
-    sub-arriving: "{window} · in about {minutes} min"
-    sub-window: "Delivery window {window}"
-    sub-delivered: "{when}"
-    sub-dispatched: "Live tracking starts as soon as they're on the way."
-    sub-preparing: "We'll let you know when it's on its way."
-    delayed-title: "Running late."
-    delayed-help: "We'll keep your arrival time up to date."
-    stop-of: "Your delivery is stop {position} of {total}"
-    stops-private: "{count, plural, =0 {You're next.} one {# stop to go before yours.} other {# stops to go before yours.}} Other stops stay private, so you only see your own."
-    map: "Map"
-    map-label: "Map of your delivery: the van on its way to your address."
-    map-pickup: "Pickup area"
-    map-driver: "Driver"
-    map-pickup-named: "Pickup · {name}"
-    map-fullscreen: "Full screen map"
-    map-exit-fullscreen: "Exit full screen"
-    stop-card-title: "Delivering to"
-    stop-upcoming: "Upcoming"
-    stop-complete: "Delivered"
-    map-hidden: "The map is hidden now your order is delivered. We stop sharing the driver's location at your door."
-    last-seen: "Last seen {minutes} min ago"
-    recenter: "Center the map on the van"
-    fit-route: "Show the whole route"
-    eta: "Estimated arrival"
-    in-minutes: "in about {minutes} min"
-    window: "Delivery window"
-    before-yours: "Before yours"
-    stops-count: "{count, plural, =0 {None} one {# stop} other {# stops}}"
-    estimate-may-change: "Estimate may change"
-    driver: "Your driver"
-    online: "Online"
-    location-paused: "Location paused"
-    call-short: "Call"
-    message: "Message"
-    contact-note: "Calls and messages go to the {name} support team."
-    proof: "Proof of delivery"
-    open-photo: "Open the delivery photo"
-    open-signature: "Open the signature"
-    open-scan: "Open the scan"
-    proof-photo: "Delivery photo"
-    proof-signature: "Signature"
-    proof-scan: "Scanned at the door"
-    instructions: "Delivery instructions"
-    edit: "Edit"
-    instructions-help: "Gate codes, where to leave it, or who can sign"
-    cancel: "Cancel"
-    save: "Save"
-    no-instructions: "No instructions yet."
-    updates: "Updates"
-    no-updates: "No updates yet."
-    show-fewer: "Show fewer updates"
-    show-earlier: "Show earlier updates ({count})"
-    today: "Today"
-    yesterday: "Yesterday"
-    items: "In this delivery"
-    item: "Item"
-    quantity: "Qty {count}"
-    share: "Share tracking"
-    report: "Report a problem"
-    contact: "Contact {name}"
-    report-label: "What's wrong with your delivery?"
-    send: "Send"
-    close: "Close"
-    no-orders: "No orders yet"
-    no-orders-help: "Deliveries for your account will show up here."
+    settings:
+        title: 'Tracking Page'
+        menu: 'Tracking Page'
+        saved: 'Tracking page settings saved.'
+        load-failed: "We couldn't load the tracking page settings."
+        load-failed-help: 'Reload the page to try again. If it keeps happening, check that you have permission to view these settings.'
+        pages: 'Pages'
+        org-page-enabled: 'Your own tracking page'
+        org-page-enabled-help: "A tracking page with your branding at its own address. It only finds your organization's tracking numbers."
+        slug: 'Page address'
+        slug-checking: 'Checking the address...'
+        open-page: 'Open the page'
+        generic-page-allowed: 'Allow tracking on the shared page'
+        generic-page-allowed-help: 'Lets customers look up your tracking numbers at {url}. Turn it off to keep tracking on your own page only.'
+        links-target: 'Links in emails and labels'
+        links-target-help: 'Which page your notifications and labels send customers to.'
+        links-target-auto: 'Your page when it is on, otherwise the shared page'
+        links-target-org: 'Always your page'
+        links-target-generic: 'Always the shared page'
+        branding: 'Branding'
+        display-name: 'Display name'
+        logo-help: 'The page uses your organization logo. Without one it shows a monogram of the display name.'
+        accent: 'Accent colour'
+        accent-hex: 'Accent colour as a hex value'
+        placeholder-slug: 'your-company'
+        placeholder-phone: '+1 555 010 0100'
+        placeholder-email: 'support@example.com'
+        placeholder-website: 'https://example.com'
+        placeholder-select: 'Select an option'
+        contrast-ok: 'Text on this colour is readable ({ratio}:1).'
+        contrast-low: 'Text on this colour is hard to read ({ratio}:1). Choose a darker or lighter colour.'
+        accent-help: 'Used for buttons, progress and highlights. The text colour on it is chosen automatically.'
+        accent-dark: 'Accent colour in dark mode'
+        accent-dark-auto: 'Automatic'
+        support-phone: 'Support phone'
+        support-email: 'Support email'
+        website: 'Website'
+        support-help: "Leave these empty to use your organization's details. Customers' calls and messages go here."
+        powered-by: 'Show "Powered by Fleetbase"'
+        powered-by-help: 'A small line in the page footer.'
+        theme: 'Light and dark'
+        theme-system: "Follow the customer's device"
+        theme-light: 'Always light'
+        default-language: 'Default language'
+        languages: 'Languages customers can choose'
+        access: 'Access'
+        public-status: 'Show the status without verification'
+        public-status-help: 'With only a tracking number, customers see the delivery stage and the date of the last update. Turn it off to show nothing until they verify.'
+        channel-sms: 'Verify by text message'
+        channel-sms-help: 'Sends a 6-digit code to the phone number on the order.'
+        channel-sms-unavailable: "No SMS provider is configured for this instance, so codes can't be sent by text message."
+        channel-email: 'Verify by email'
+        channel-email-help: 'Sends a 6-digit code to the email address on the order.'
+        session-hours: 'Stay verified for (hours)'
+        session-hours-help: 'How long a device stays verified after a correct code. Between 1 and 168 hours.'
+        account-sign-in: 'Let customers sign in'
+        account-sign-in-help: 'Customers with a customer portal account can sign in to see all their orders without a code.'
+        account-upsell: 'Suggest creating an account'
+        account-upsell-help: 'After delivery, verified customers without an account are invited to create one.'
+        customer-portal-missing: 'Install the Customer Portal extension to let customers sign in and see all their orders.'
+        code-rules: 'Codes have 6 digits and expire after 10 minutes. After 3 wrong codes, codes pause for 5 minutes.'
+        visibility: 'What verified customers see'
+        visibility-map: 'Live map'
+        visibility-map-help: "The route and the vehicle's position while it is on its way to the customer."
+        visibility-driver_name: "Driver's first name"
+        visibility-driver_name-help: 'Only the first name, never a surname or phone number.'
+        visibility-vehicle: 'Vehicle description'
+        visibility-vehicle-help: 'For example "White Ford Transit".'
+        visibility-items: 'Items in the delivery'
+        visibility-items-help: 'Names, descriptions, quantities and photos.'
+        visibility-item_prices: 'Item prices'
+        visibility-item_prices-help: 'Shown only to signed-in customers who placed the order.'
+        visibility-pod_photo: 'Delivery photo'
+        visibility-pod_photo-help: 'The photo taken as proof of delivery.'
+        visibility-pod_signature: 'Signature'
+        visibility-pod_signature-help: 'The signature captured as proof of delivery.'
+        visibility-instructions_edit: 'Let customers add delivery instructions'
+        visibility-instructions_edit-help: 'For example a gate code or where to leave the parcel.'
+        visibility-report_problem: 'Report a problem'
+        visibility-report_problem-help: 'Lets customers send you a message about their delivery.'
+        driver-contact: 'Calls and messages go to'
+        driver-contact-help: 'Who customers reach from the driver card.'
+        driver-contact-company: 'Your support team'
+        driver-contact-driver: 'The driver directly'
+        privacy-rules: "Always applied: customers only ever see their own stops and items, the map and driver are hidden after delivery, and the driver's location is shown only while they are on the way."
+        preview: 'Preview'
+        preview-help: 'A sample in light and dark mode. Save to apply the changes.'
+        preview-chip: 'Verified on this device'
+        preview-headline: 'Arriving today'
+        preview-sub: '2:10 to 2:40 pm'
+        preview-button: "Verify it's you"
+        preview-powered-by: 'Powered by Fleetbase'
+    page:
+        track-another: 'Track another'
+        unavailable-title: "Tracking isn't available here"
+        unavailable-help: "This tracking page isn't switched on. Use the link in your delivery email, or contact the company that sent your order."
+        lookup-title: 'Track your delivery'
+        lookup-sub: 'See where your parcel is and when it will arrive.'
+        tracking-number: 'Tracking number'
+        tracking-number-placeholder: 'e.g. NOR4829301736US'
+        tracking-number-help: 'Find it in your confirmation email or on the parcel label.'
+        lookup-neutral: "We can't show tracking for that number. Check it matches your email or parcel label and try again."
+        lookup-rate: "That's a few tries in a row. Take a short break and try again in a few minutes."
+        looking-up: 'Looking it up...'
+        track: 'Track'
+        or: 'or'
+        your-orders: 'Your orders'
+        sign-in: 'Sign in to see all your orders'
+        sign-in-account: 'Sign in to your account'
+        back: 'Back'
+        help: 'Need help?'
+        language: 'Language'
+        powered-by: 'Powered by Fleetbase'
+        dismiss: 'Dismiss'
+        chip-limited: 'Limited view · Verify to see details'
+        chip-verified: 'Verified on this device'
+        chip-account: 'Signed in'
+        chip-staff: 'Staff preview: what this customer sees'
+        status: 'Status'
+        verify-to-see: 'Verify to see your delivery'
+        last-update: 'Last update: {date}'
+        copy: 'Copy'
+        verify-title: 'See your full delivery details'
+        verify-help: "For your privacy, the map, arrival time and delivery details unlock after a quick check. We'll send a 6-digit code to the phone or email on this order."
+        verify-button: "Verify it's you"
+        verify-unlock: 'Verify to unlock'
+        locked-map: 'Live map'
+        locked-arrival: 'Arrival time and driver'
+        locked-details: 'Updates, items and proof of delivery'
+        stage-preparing: 'Being prepared'
+        stage-scheduled: 'Scheduled'
+        stage-dispatched: 'Driver assigned'
+        stage-in_transit: 'In transit'
+        stage-delivered: 'Delivered'
+        stage-issue: 'Needs attention'
+        stage-canceled: 'Canceled'
+        stage-toast-preparing: 'Your order is being prepared'
+        stage-toast-scheduled: 'Your delivery is scheduled'
+        stage-toast-dispatched: 'A driver has been assigned'
+        stage-toast-in_transit: 'Your order is on its way'
+        stage-toast-delivered: 'Your order has been delivered'
+        stage-toast-issue: "There's an update on your delivery"
+        stage-toast-canceled: 'Your order was canceled'
+        verify-title-short: "Verify it's you"
+        verify-choose-help: "To protect your delivery details, we'll send a 6-digit code to the contact details on this order."
+        send-by: 'Send the code by'
+        channel-sms: 'Text message'
+        channel-email: 'Email'
+        send-failed: "We couldn't send a code just now. Please try again."
+        sending: 'Sending code...'
+        send-code: 'Send code'
+        masked-note: 'We only ever show part of your number or email here.'
+        no-contact-title: "We can't verify you here"
+        no-contact-help: 'This order has no phone number or email we can send a code to. {name} can help you with your delivery.'
+        call: 'Call {phone}'
+        renew-title: 'Get a new code'
+        renew-expired: 'That code has expired. Codes last 10 minutes.'
+        renew-unlocked: "You can try again now. We'll send a new code; the old one no longer works."
+        renew-limited: "You've asked for several codes. Please wait a few minutes before requesting another."
+        renew-failed: 'Something went wrong. Request a new code to try again.'
+        send-new-code: 'Send a new code'
+        verified-title: "You're verified"
+        locked-title: 'Codes paused'
+        enter-code: 'Enter your code'
+        code-sent-sms: 'We texted a 6-digit code to {masked}.'
+        code-sent-email: 'We emailed a 6-digit code to {masked}.'
+        code-label: '6-digit code'
+        code-expires: 'The code expires in 10 minutes.'
+        code-wrong: "That code didn't match. {count, plural, one {# attempt} other {# attempts}} left."
+        code-locked: 'Too many attempts. For your security, codes are paused. Try again in {time}.'
+        code-success: 'Verified. Opening your delivery...'
+        resend-in: 'Resend code in {time}'
+        resend: 'Resend code'
+        switch-to-sms: 'Send by text instead'
+        switch-to-email: 'Send by email instead'
+        stay-verified: 'Once verified, this device stays verified for {hours} hours. You can sign out at any time.'
+        verified-toast: "You're verified"
+        verified-toast-help: 'This device stays verified for this delivery.'
+        signed-out-toast: 'Signed out on this device'
+        instructions-saved: 'Delivery instructions saved'
+        action-failed: "That didn't work. Please try again."
+        report-sent: 'Message sent'
+        report-sent-help: '{name} will get back to you.'
+        share-copied: 'Link copied'
+        share-copied-help: 'Anyone you share it with sees a limited view until they verify themselves.'
+        your-stop: 'Stop {number}'
+        your-stops: 'Your stops'
+        sign-out: 'Not you? Sign out'
+        live: 'Live'
+        reconnecting: 'Reconnecting... live updates paused'
+        timezone: 'Times in your time zone ({zone})'
+        progress: 'Delivery progress'
+        step-created: 'Created'
+        step-dispatched: 'Dispatched'
+        step-started: 'Picked up'
+        step-enroute: 'En route'
+        step-delivered: 'Delivered'
+        step-issue: 'Attempt missed'
+        step-canceled: 'Canceled'
+        headline-preparing: 'Getting your order ready'
+        headline-scheduled: 'Scheduled for {date}'
+        headline-dispatched: 'A driver has been assigned'
+        headline-delayed: 'Running a little late'
+        headline-arriving: 'Arriving {day}'
+        headline-in-transit: 'On its way'
+        headline-delivered: 'Delivered'
+        headline-issue: "There's a problem with your delivery"
+        headline-canceled: 'This order was canceled'
+        sub-arriving: '{window} · in about {minutes} min'
+        sub-window: 'Delivery window {window}'
+        sub-delivered: '{when}'
+        sub-dispatched: "Live tracking starts as soon as they're on the way."
+        sub-preparing: "We'll let you know when it's on its way."
+        delayed-title: 'Running late.'
+        delayed-help: "We'll keep your arrival time up to date."
+        stop-of: 'Your delivery is stop {position} of {total}'
+        stops-private: "{count, plural, =0 {You're next.} one {# stop to go before yours.} other {# stops to go before yours.}} Other stops stay private, so you only see your own."
+        map: 'Map'
+        map-label: 'Map of your delivery: the van on its way to your address.'
+        map-pickup: 'Pickup area'
+        map-driver: 'Driver'
+        map-pickup-named: 'Pickup · {name}'
+        map-fullscreen: 'Full screen map'
+        map-exit-fullscreen: 'Exit full screen'
+        stop-card-title: 'Delivering to'
+        stop-upcoming: 'Upcoming'
+        stop-complete: 'Delivered'
+        map-hidden: "The map is hidden now your order is delivered. We stop sharing the driver's location at your door."
+        last-seen: 'Last seen {minutes} min ago'
+        recenter: 'Center the map on the van'
+        fit-route: 'Show the whole route'
+        eta: 'Estimated arrival'
+        in-minutes: 'in about {minutes} min'
+        window: 'Delivery window'
+        before-yours: 'Before yours'
+        stops-count: '{count, plural, =0 {None} one {# stop} other {# stops}}'
+        estimate-may-change: 'Estimate may change'
+        driver: 'Your driver'
+        online: 'Online'
+        location-paused: 'Location paused'
+        call-short: 'Call'
+        message: 'Message'
+        contact-note: 'Calls and messages go to the {name} support team.'
+        proof: 'Proof of delivery'
+        open-photo: 'Open the delivery photo'
+        open-signature: 'Open the signature'
+        open-scan: 'Open the scan'
+        proof-photo: 'Delivery photo'
+        proof-signature: 'Signature'
+        proof-scan: 'Scanned at the door'
+        instructions: 'Delivery instructions'
+        edit: 'Edit'
+        instructions-help: 'Gate codes, where to leave it, or who can sign'
+        cancel: 'Cancel'
+        save: 'Save'
+        no-instructions: 'No instructions yet.'
+        updates: 'Updates'
+        no-updates: 'No updates yet.'
+        show-fewer: 'Show fewer updates'
+        show-earlier: 'Show earlier updates ({count})'
+        today: 'Today'
+        yesterday: 'Yesterday'
+        items: 'In this delivery'
+        item: 'Item'
+        quantity: 'Qty {count}'
+        share: 'Share tracking'
+        report: 'Report a problem'
+        contact: 'Contact {name}'
+        report-label: "What's wrong with your delivery?"
+        send: 'Send'
+        close: 'Close'
+        no-orders: 'No orders yet'
+        no-orders-help: 'Deliveries for your account will show up here.'
 delivery-attempts-report:
     title: Delivery attempts
     filters: Filters
@@ -5069,254 +5121,254 @@ delivery-attempts-report:
         reschedule: Reschedule
         none: Waiting
 driver-pay:
-    menu: "Driver pay"
-    new: "NEW"
-    tab: "Pay"
-    eyebrow-settings: "Settings"
-    eyebrow-plans: "Settings · Driver pay plans"
-    plans-title: "Driver pay plans"
-    plans-subtitle: "Each plan is one way of paying. Give every driver a plan; anyone without one gets the default."
-    plans: "Plans"
-    new-plan: "New plan"
-    col-plan: "Plan"
-    col-how: "How it pays"
-    col-in-app: "In the app"
-    in-app-shown: "Shown"
-    in-app-hidden: "Hidden"
-    col-drivers: "Drivers"
-    open: "Open"
-    default: "Default"
-    no-pay-per-job: "No pay per job"
+    menu: 'Driver pay'
+    new: 'NEW'
+    tab: 'Pay'
+    eyebrow-settings: 'Settings'
+    eyebrow-plans: 'Settings · Driver pay plans'
+    plans-title: 'Driver pay plans'
+    plans-subtitle: 'Each plan is one way of paying. Give every driver a plan; anyone without one gets the default.'
+    plans: 'Plans'
+    new-plan: 'New plan'
+    col-plan: 'Plan'
+    col-how: 'How it pays'
+    col-in-app: 'In the app'
+    in-app-shown: 'Shown'
+    in-app-hidden: 'Hidden'
+    col-drivers: 'Drivers'
+    open: 'Open'
+    default: 'Default'
+    no-pay-per-job: 'No pay per job'
     load-failed: "Couldn't load the pay plans."
-    try-again: "Try again"
-    dismiss: "Dismiss"
-    not-set-up-title: "Driver pay"
+    try-again: 'Try again'
+    dismiss: 'Dismiss'
+    not-set-up-title: 'Driver pay'
     not-set-up: "Drivers aren't paid per job in Fleetbase yet, so the app doesn't show them any pay."
-    not-set-up-help: "Pick how your drivers are paid to start. Salaried drivers can stay as they are."
-    start-share: "Share of the delivery fee"
-    start-fixed: "Fixed per job"
-    start-hourly: "Hourly"
-    start-distance: "By distance"
-    payouts-title: "Payouts, for every plan"
-    paid-out-every: "Paid out every"
-    payout-week-on: "Week, on {day}"
-    currency: "Currency"
-    currency-placeholder: "Choose a currency"
+    not-set-up-help: 'Pick how your drivers are paid to start. Salaried drivers can stay as they are.'
+    start-share: 'Share of the delivery fee'
+    start-fixed: 'Fixed per job'
+    start-hourly: 'Hourly'
+    start-distance: 'By distance'
+    payouts-title: 'Payouts, for every plan'
+    paid-out-every: 'Paid out every'
+    payout-week-on: 'Week, on {day}'
+    currency: 'Currency'
+    currency-placeholder: 'Choose a currency'
     payouts-help: "Payouts are recorded in Ledger when it's installed; bank details are never asked for in the app."
-    payouts-saved: "Payouts saved."
-    close: "Close"
-    base: "Base"
-    extras: "Extras"
-    limits: "Limits"
-    bonuses: "Bonuses"
-    no-extras: "No extras"
-    no-bonuses-short: "No bonuses"
-    drivers-on-plan: "Drivers on this plan · {count}"
-    add-drivers: "Add drivers"
-    add-drivers-placeholder: "Search drivers to add"
-    add-to-plan: "Add to this plan"
-    drivers-added: "{count, plural, one {# driver moved to this plan.} other {# drivers moved to this plan.}}"
-    changes: "Changes"
-    changes-help: "A change applies to jobs finished after you save. Jobs already done keep what they were paid."
-    edit-plan: "Edit plan"
-    duplicate: "Duplicate"
-    copy-of: "{name} (copy)"
-    make-default: "Make default"
-    default-changed: "Default plan changed."
-    delete: "Delete"
-    delete-title: "Delete \"{name}\"?"
+    payouts-saved: 'Payouts saved.'
+    close: 'Close'
+    base: 'Base'
+    extras: 'Extras'
+    limits: 'Limits'
+    bonuses: 'Bonuses'
+    no-extras: 'No extras'
+    no-bonuses-short: 'No bonuses'
+    drivers-on-plan: 'Drivers on this plan · {count}'
+    add-drivers: 'Add drivers'
+    add-drivers-placeholder: 'Search drivers to add'
+    add-to-plan: 'Add to this plan'
+    drivers-added: '{count, plural, one {# driver moved to this plan.} other {# drivers moved to this plan.}}'
+    changes: 'Changes'
+    changes-help: 'A change applies to jobs finished after you save. Jobs already done keep what they were paid.'
+    edit-plan: 'Edit plan'
+    duplicate: 'Duplicate'
+    copy-of: '{name} (copy)'
+    make-default: 'Make default'
+    default-changed: 'Default plan changed.'
+    delete: 'Delete'
+    delete-title: 'Delete "{name}"?'
     delete-body: "No drivers are on this plan. Deleting it can't be undone."
-    delete-in-use: "{count, plural, one {# driver is on this plan. Move them to another plan first.} other {# drivers are on this plan. Move them to another plan first.}}"
+    delete-in-use: '{count, plural, one {# driver is on this plan. Move them to another plan first.} other {# drivers are on this plan. Move them to another plan first.}}'
     delete-default: "The default plan can't be deleted. Make another plan the default first."
     delete-failed: "Couldn't delete the plan."
-    deleted: "\"{name}\" deleted."
-    move-them-to: "Move them to"
-    move-and-delete: "Move and delete"
-    plan-default-suffix: "{name} (default)"
-    plan-salaried-suffix: "{name} — no pay per job"
-    plan-saved: "Pay plan saved."
-    affected: "{finished, plural, one {# job already finished this week keeps what it was paid.} other {# jobs already finished this week keep what they were paid.}} {inProgress, plural, one {# job in progress is paid at the new rate when it finishes.} other {# jobs in progress are paid at the new rate when they finish.}}"
-    cancel: "Cancel"
-    save: "Save"
-    edit: "Edit"
-    remove: "Remove"
-    editor-subtitle: "How a finished job is paid. Build the rule from the pieces your operation uses; the preview shows what a real order would pay."
+    deleted: '"{name}" deleted.'
+    move-them-to: 'Move them to'
+    move-and-delete: 'Move and delete'
+    plan-default-suffix: '{name} (default)'
+    plan-salaried-suffix: '{name} — no pay per job'
+    plan-saved: 'Pay plan saved.'
+    affected: '{finished, plural, one {# job already finished this week keeps what it was paid.} other {# jobs already finished this week keep what they were paid.}} {inProgress, plural, one {# job in progress is paid at the new rate when it finishes.} other {# jobs in progress are paid at the new rate when they finish.}}'
+    cancel: 'Cancel'
+    save: 'Save'
+    edit: 'Edit'
+    remove: 'Remove'
+    editor-subtitle: 'How a finished job is paid. Build the rule from the pieces your operation uses; the preview shows what a real order would pay.'
     save-failed: "Couldn't save. Nothing changed: drivers are still paid the old way. Your edits are still here."
-    save-confirm-title: "Save changes?"
-    save-confirm-body: "From now on, {name} is paid the new way. Jobs already finished this week keep what they were paid; jobs in progress are paid at the new rate when they finish."
-    save-from-now: "Save from now"
-    plan: "Plan"
-    plan-name: "Plan name"
-    plan-name-placeholder: "e.g. Contractors"
-    pays-per-job: "Pay per job"
-    pays-per-job-help: "Work out pay for each finished job with the rule below. Off for drivers paid a salary outside Fleetbase."
-    shows-pay: "Show pay in the app"
+    save-confirm-title: 'Save changes?'
+    save-confirm-body: 'From now on, {name} is paid the new way. Jobs already finished this week keep what they were paid; jobs in progress are paid at the new rate when they finish.'
+    save-from-now: 'Save from now'
+    plan: 'Plan'
+    plan-name: 'Plan name'
+    plan-name-placeholder: 'e.g. Contractors'
+    pays-per-job: 'Pay per job'
+    pays-per-job-help: 'Work out pay for each finished job with the rule below. Off for drivers paid a salary outside Fleetbase.'
+    shows-pay: 'Show pay in the app'
     shows-pay-help: "Drivers on this plan see Earnings and how each job's pay was worked out. Cash to hand in is always shown."
     salaried-note: "Drivers on this plan aren't paid per job."
-    section-base: "1 · Base pay for each job"
-    section-base-help: "Pick one. This is what every finished job starts from."
-    base-fee_share: "Share of the delivery fee"
-    base-fixed: "Fixed amount"
-    base-hourly: "Hourly"
-    base-none: "None"
-    percent-of-fee: "Percent of the delivery fee"
+    section-base: '1 · Base pay for each job'
+    section-base-help: 'Pick one. This is what every finished job starts from.'
+    base-fee_share: 'Share of the delivery fee'
+    base-fixed: 'Fixed amount'
+    base-hourly: 'Hourly'
+    base-none: 'None'
+    percent-of-fee: 'Percent of the delivery fee'
     of-the-orders: "of the order's"
-    which-fee: "Which fee"
-    fee-basis-delivery_fee: "delivery fee (before tax)"
-    fee-basis-delivery_fee_with_tax: "delivery fee (with tax)"
-    fee-basis-order_total: "order total"
+    which-fee: 'Which fee'
+    fee-basis-delivery_fee: 'delivery fee (before tax)'
+    fee-basis-delivery_fee_with_tax: 'delivery fee (with tax)'
+    fee-basis-order_total: 'order total'
     share-help: "Uses the order's service quote. An order with no fee is paid the minimum below."
-    fixed-amount: "Fixed amount a job"
-    a-job: "a job"
-    fixed-help: "Every finished job pays this, before extras and bonuses."
-    hourly-amount: "Amount an hour"
-    an-hour: "an hour"
-    hourly-basis: "Which time counts"
-    hourly-basis-shift: "on shift"
-    hourly-basis-on_job: "on the job"
-    hourly-no-shifts: "Hourly pay counts time on shift, and shifts are off for your drivers. Turn on shifts in Navigator app settings, or pay by time on the job instead."
-    turn-on-shifts: "Turn on shifts"
-    time-on-job: "Time on the job"
-    none-help: "No base: a job pays only the extras and bonuses below."
-    section-extras: "2 · Extras on top"
-    section-extras-help: "Switch on what applies"
-    amount-per_km: "Amount per km"
-    amount-per_waypoint: "Amount per extra waypoint"
-    amount-per_item: "Amount per item"
-    amount-attempt: "Paid for the attempt"
-    extra-per_km: "Per km driven"
+    fixed-amount: 'Fixed amount a job'
+    a-job: 'a job'
+    fixed-help: 'Every finished job pays this, before extras and bonuses.'
+    hourly-amount: 'Amount an hour'
+    an-hour: 'an hour'
+    hourly-basis: 'Which time counts'
+    hourly-basis-shift: 'on shift'
+    hourly-basis-on_job: 'on the job'
+    hourly-no-shifts: 'Hourly pay counts time on shift, and shifts are off for your drivers. Turn on shifts in Navigator app settings, or pay by time on the job instead.'
+    turn-on-shifts: 'Turn on shifts'
+    time-on-job: 'Time on the job'
+    none-help: 'No base: a job pays only the extras and bonuses below.'
+    section-extras: '2 · Extras on top'
+    section-extras-help: 'Switch on what applies'
+    amount-per_km: 'Amount per km'
+    amount-per_waypoint: 'Amount per extra waypoint'
+    amount-per_item: 'Amount per item'
+    amount-attempt: 'Paid for the attempt'
+    extra-per_km: 'Per km driven'
     extra-per_km-help: "The order's route distance, pickup to last drop-off."
-    extra-per_waypoint: "Per extra waypoint"
-    extra-per_waypoint-help: "Each waypoint after the first drop-off."
-    extra-per_item: "Per item or parcel"
+    extra-per_waypoint: 'Per extra waypoint'
+    extra-per_waypoint-help: 'Each waypoint after the first drop-off.'
+    extra-per_item: 'Per item or parcel'
     extra-per_item-help: "Counted from the order's items."
-    extra-attempt: "Failed delivery attempt"
+    extra-attempt: 'Failed delivery attempt'
     extra-attempt-help: "Paid when a driver tried and couldn't deliver."
-    extra-waiting: "Waiting time"
-    extra-waiting-help: "Per minute at a waypoint after the first {minutes} minutes."
-    extra-tips: "Tips"
-    extra-tips-help: "Passed to the driver in full."
-    per-minute: "Per minute"
-    free-minutes: "Free minutes"
-    min-suffix: "min"
-    section-limits: "3 · Limits per job"
-    at-least: "At least"
-    at-most: "At most"
-    no-limit: "No limit"
-    limits-help: "Tips and bonuses are added after the limits, so they're never capped. Leave \"at most\" at zero for no limit."
-    max-below-min: "\"At most\" ({max}) is less than \"at least\" ({min}). Raise the maximum or lower the minimum to save."
-    section-bonuses: "4 · Bonuses"
-    add-bonus: "Add a bonus"
-    no-bonuses: "No bonuses yet."
-    bonus-kind: "Kind"
-    bonus-type-time_window: "Late hours"
-    bonus-type-weekly_target: "Weekly target"
-    bonus-name: "Name"
-    bonus-name-window-placeholder: "e.g. Late evening"
-    bonus-name-weekly-placeholder: "e.g. Weekly target"
-    bonus-amount-job: "Extra a job"
-    bonus-amount-week: "Bonus for the week"
-    bonus-from: "From"
-    bonus-to: "To"
-    bonus-days: "Days"
-    bonus-jobs: "Jobs in a week (Monday to Sunday)"
-    jobs-suffix: "jobs"
-    save-bonus: "Save bonus"
-    bonus-window-sentence: "+{amount} a job finished between {from} and {to}, {days}."
-    bonus-weekly-sentence: "+{amount} when a driver finishes {jobs} jobs Monday to Sunday."
-    bonus-window-short: "+{amount} a job {from}–{to}"
-    bonus-weekly-short: "+{amount} for {jobs} jobs a week"
-    days-every: "Mon–Sun"
-    day-short-1: "Mon"
-    day-short-2: "Tue"
-    day-short-3: "Wed"
-    day-short-4: "Thu"
-    day-short-5: "Fri"
-    day-short-6: "Sat"
-    day-short-7: "Sun"
-    base-share-sentence: "{percent}% of the {basis}"
-    base-fixed-sentence: "{amount} a job"
-    base-hourly-shift-sentence: "{amount} an hour on shift"
-    base-hourly-job-sentence: "{amount} an hour on the job"
-    base-none-sentence: "No base pay"
-    chip-per_km: "{amount} / km"
-    chip-per_waypoint: "{amount} / extra waypoint"
-    chip-per_item: "{amount} / item"
-    chip-attempt: "{amount} failed attempt"
-    chip-waiting: "{amount} / min waiting after {minutes} min"
-    chip-tips: "Tips in full"
-    limit-min: "At least {amount} a job"
-    limit-no-min: "No minimum"
-    limit-max: "at most {amount}"
-    limit-no-max: "no maximum"
-    preview: "Preview"
-    try-another-order: "Try another order"
-    order-placeholder: "Order ID or tracking number"
-    try: "Try"
+    extra-waiting: 'Waiting time'
+    extra-waiting-help: 'Per minute at a waypoint after the first {minutes} minutes.'
+    extra-tips: 'Tips'
+    extra-tips-help: 'Passed to the driver in full.'
+    per-minute: 'Per minute'
+    free-minutes: 'Free minutes'
+    min-suffix: 'min'
+    section-limits: '3 · Limits per job'
+    at-least: 'At least'
+    at-most: 'At most'
+    no-limit: 'No limit'
+    limits-help: 'Tips and bonuses are added after the limits, so they''re never capped. Leave "at most" at zero for no limit.'
+    max-below-min: '"At most" ({max}) is less than "at least" ({min}). Raise the maximum or lower the minimum to save.'
+    section-bonuses: '4 · Bonuses'
+    add-bonus: 'Add a bonus'
+    no-bonuses: 'No bonuses yet.'
+    bonus-kind: 'Kind'
+    bonus-type-time_window: 'Late hours'
+    bonus-type-weekly_target: 'Weekly target'
+    bonus-name: 'Name'
+    bonus-name-window-placeholder: 'e.g. Late evening'
+    bonus-name-weekly-placeholder: 'e.g. Weekly target'
+    bonus-amount-job: 'Extra a job'
+    bonus-amount-week: 'Bonus for the week'
+    bonus-from: 'From'
+    bonus-to: 'To'
+    bonus-days: 'Days'
+    bonus-jobs: 'Jobs in a week (Monday to Sunday)'
+    jobs-suffix: 'jobs'
+    save-bonus: 'Save bonus'
+    bonus-window-sentence: '+{amount} a job finished between {from} and {to}, {days}.'
+    bonus-weekly-sentence: '+{amount} when a driver finishes {jobs} jobs Monday to Sunday.'
+    bonus-window-short: '+{amount} a job {from}–{to}'
+    bonus-weekly-short: '+{amount} for {jobs} jobs a week'
+    days-every: 'Mon–Sun'
+    day-short-1: 'Mon'
+    day-short-2: 'Tue'
+    day-short-3: 'Wed'
+    day-short-4: 'Thu'
+    day-short-5: 'Fri'
+    day-short-6: 'Sat'
+    day-short-7: 'Sun'
+    base-share-sentence: '{percent}% of the {basis}'
+    base-fixed-sentence: '{amount} a job'
+    base-hourly-shift-sentence: '{amount} an hour on shift'
+    base-hourly-job-sentence: '{amount} an hour on the job'
+    base-none-sentence: 'No base pay'
+    chip-per_km: '{amount} / km'
+    chip-per_waypoint: '{amount} / extra waypoint'
+    chip-per_item: '{amount} / item'
+    chip-attempt: '{amount} failed attempt'
+    chip-waiting: '{amount} / min waiting after {minutes} min'
+    chip-tips: 'Tips in full'
+    limit-min: 'At least {amount} a job'
+    limit-no-min: 'No minimum'
+    limit-max: 'at most {amount}'
+    limit-no-max: 'no maximum'
+    preview: 'Preview'
+    try-another-order: 'Try another order'
+    order-placeholder: 'Order ID or tracking number'
+    try: 'Try'
     preview-failed: "Couldn't work out the preview. Check the order and try again."
     preview-no-orders: "There's no finished order to preview yet. Try one by its ID or tracking number."
-    preview-fee: "{amount} delivery fee"
-    preview-km: "{km} km"
-    preview-waypoints: "{count, plural, one {# waypoint} other {# waypoints}}"
-    preview-items: "{count, plural, one {# item} other {# items}}"
-    preview-met: "met"
+    preview-fee: '{amount} delivery fee'
+    preview-km: '{km} km'
+    preview-waypoints: '{count, plural, one {# waypoint} other {# waypoints}}'
+    preview-items: '{count, plural, one {# item} other {# items}}'
+    preview-met: 'met'
     preview-no-fee: "This order has no delivery fee (no service quote), so a share of the fee is {zero}. It's paid the {min} minimum."
-    preview-no-fee-no-min: "This order has no delivery fee (no service quote), so a share of the fee is {zero}. With no minimum set, this job would pay nothing."
+    preview-no-fee-no-min: 'This order has no delivery fee (no service quote), so a share of the fee is {zero}. With no minimum set, this job would pay nothing.'
     preview-other-currency: "The order's fee is in {order} and pay is in {pay}. The share of the fee is converted at today's rate; the job stores both."
-    this-job-pays: "This job pays"
-    preview-footer: "Plus any tip. The driver sees these same lines on the job in the app."
-    how-paid: "How {name} is paid"
-    pay-plan: "Pay plan"
-    just-for: "Just for {name}"
-    change-for-only: "Change for {name} only"
-    no-override: "Nothing changed for this driver only."
-    instead-of: "instead of {value}"
-    since: "Since"
-    by: "by {name}"
-    override-what: "What to change"
-    override-value: "New value"
-    override-base-percent: "Share of the fee"
-    override-base-amount: "Base amount"
-    override-extras-per-km-amount: "Per km"
-    override-extras-per-waypoint-amount: "Per extra waypoint"
-    override-extras-per-item-amount: "Per item"
-    override-extras-attempt-amount: "Failed attempt"
-    override-extras-waiting-amount-per-min: "Waiting, per minute"
-    override-limits-min: "At least"
-    override-limits-max: "At most"
-    on: "On"
-    off: "Off"
-    minutes: "{count} min"
-    driver-saved: "Driver pay saved."
+    this-job-pays: 'This job pays'
+    preview-footer: 'Plus any tip. The driver sees these same lines on the job in the app.'
+    how-paid: 'How {name} is paid'
+    pay-plan: 'Pay plan'
+    just-for: 'Just for {name}'
+    change-for-only: 'Change for {name} only'
+    no-override: 'Nothing changed for this driver only.'
+    instead-of: 'instead of {value}'
+    since: 'Since'
+    by: 'by {name}'
+    override-what: 'What to change'
+    override-value: 'New value'
+    override-base-percent: 'Share of the fee'
+    override-base-amount: 'Base amount'
+    override-extras-per-km-amount: 'Per km'
+    override-extras-per-waypoint-amount: 'Per extra waypoint'
+    override-extras-per-item-amount: 'Per item'
+    override-extras-attempt-amount: 'Failed attempt'
+    override-extras-waiting-amount-per-min: 'Waiting, per minute'
+    override-limits-min: 'At least'
+    override-limits-max: 'At most'
+    on: 'On'
+    off: 'Off'
+    minutes: '{count} min'
+    driver-saved: 'Driver pay saved.'
     driver-load-failed: "Couldn't load this driver's pay."
-    next-payout: "Next payout"
-    cash-note: "Cash the driver holds is settled at the cash desk, not from pay."
-    this-week: "This week"
-    per-job: "Per job"
-    average: "average"
-    tips: "Tips"
-    weekly-target: "Weekly target"
-    target-note: "+{amount} at {goal}"
-    no-target: "No weekly target"
-    jobs-count: "{count, plural, one {# job} other {# jobs}}"
-    jobs-this-week: "Jobs this week"
-    export: "Export"
-    col-finished: "Finished"
-    col-order: "Order"
-    col-worked-out: "How it was worked out"
-    col-pay: "Pay"
+    next-payout: 'Next payout'
+    cash-note: 'Cash the driver holds is settled at the cash desk, not from pay.'
+    this-week: 'This week'
+    per-job: 'Per job'
+    average: 'average'
+    tips: 'Tips'
+    weekly-target: 'Weekly target'
+    target-note: '+{amount} at {goal}'
+    no-target: 'No weekly target'
+    jobs-count: '{count, plural, one {# job} other {# jobs}}'
+    jobs-this-week: 'Jobs this week'
+    export: 'Export'
+    col-finished: 'Finished'
+    col-order: 'Order'
+    col-worked-out: 'How it was worked out'
+    col-pay: 'Pay'
     couldnt-deliver: "Couldn't deliver"
-    adjusted: "Adjusted"
-    adjusted-by: "{amount} by {name}: {reason}"
-    adjust: "Adjust"
-    adjust-direction: "Adjust"
-    adjust-add: "Add to the pay"
-    adjust-remove: "Take off the pay"
-    adjust-amount: "Amount"
-    adjust-reason: "Reason"
-    adjust-reason-placeholder: "e.g. Long wait at depot"
-    adjusted-saved: "Pay adjusted."
-    no-jobs: "No finished jobs this week yet."
+    adjusted: 'Adjusted'
+    adjusted-by: '{amount} by {name}: {reason}'
+    adjust: 'Adjust'
+    adjust-direction: 'Adjust'
+    adjust-add: 'Add to the pay'
+    adjust-remove: 'Take off the pay'
+    adjust-amount: 'Amount'
+    adjust-reason: 'Reason'
+    adjust-reason-placeholder: 'e.g. Long wait at depot'
+    adjusted-saved: 'Pay adjusted.'
+    no-jobs: 'No finished jobs this week yet.'
 driver-pay-settings:
     title: Driver pay
     show-pay: Show drivers their pay
