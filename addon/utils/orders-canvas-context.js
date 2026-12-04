@@ -73,7 +73,8 @@ export function ordersChips(orders) {
 }
 
 /**
- * Crumbs for the orders index: Fleet-Ops › Orders › <view>.
+ * Crumbs for the orders index: Fleet-Ops › Orders › <view>. The view crumb
+ * titles the workspace tab "Orders · <view>".
  *
  * @param {String} ordersLabel e.g. "Orders"
  * @param {String} [viewLabel] e.g. "Map"
@@ -82,7 +83,7 @@ export function ordersChips(orders) {
 export function ordersCrumbs(ordersLabel, viewLabel) {
     const crumbs = [FLEET_OPS_CRUMB, { label: ordersLabel, route: ORDERS_INDEX_ROUTE }];
     if (viewLabel) {
-        crumbs.push({ label: viewLabel });
+        crumbs.push({ label: viewLabel, tabTitle: `${ordersLabel} · ${viewLabel}` });
     }
 
     return crumbs;

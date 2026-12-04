@@ -32,7 +32,11 @@ module('Unit | Utility | orders-canvas-context', function () {
     });
 
     test('crumbs lead from Fleet-Ops to the orders index', function (assert) {
-        assert.deepEqual(ordersCrumbs('Orders', 'Map'), [{ label: 'Fleet-Ops', route: 'console.fleet-ops' }, { label: 'Orders', route: ORDERS_INDEX_ROUTE }, { label: 'Map' }]);
+        assert.deepEqual(ordersCrumbs('Orders', 'Map'), [
+            { label: 'Fleet-Ops', route: 'console.fleet-ops' },
+            { label: 'Orders', route: ORDERS_INDEX_ROUTE },
+            { label: 'Map', tabTitle: 'Orders · Map' },
+        ]);
         assert.strictEqual(ordersCrumbs('Orders').length, 2, 'no view crumb without a view');
         assert.deepEqual(orderDetailsCrumbs('Orders', { tracking: 'FLE8980852752SG', public_id: 'order_abc' }).at(-1), { label: 'FLE8980852752SG' }, 'the tracking number reads best');
         assert.deepEqual(orderDetailsCrumbs('Orders', { tracking: '', public_id: 'order_abc' }).at(-1), { label: 'order_abc' });
