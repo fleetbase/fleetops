@@ -1,7 +1,9 @@
-import Component from '@glimmer/component';
+import SheetPanelHeaderComponent from '../../utils/sheet-panel-header';
+import { metaLine, pills, statusPill } from '../../utils/sheet-pills';
+import { humanizeStatus } from '../../utils/orders-canvas-context';
 import { get } from '@ember/object';
 
-export default class VendorPanelHeaderComponent extends Component {
+export default class VendorPanelHeaderComponent extends SheetPanelHeaderComponent {
     get resource() {
         return this.args.resource;
     }
@@ -44,5 +46,13 @@ export default class VendorPanelHeaderComponent extends Component {
 
     get website() {
         return get(this.resource, 'website_url');
+    }
+
+    get sheetMeta() {
+        return metaLine(humanizeStatus(this.type), this.email, this.phone);
+    }
+
+    get sheetPills() {
+        return pills(statusPill(this.status));
     }
 }

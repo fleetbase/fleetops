@@ -1,7 +1,9 @@
-import Component from '@glimmer/component';
+import SheetPanelHeaderComponent from '../../utils/sheet-panel-header';
+import { metaLine, pills, statusPill } from '../../utils/sheet-pills';
+import { humanizeStatus } from '../../utils/orders-canvas-context';
 import { get } from '@ember/object';
 
-export default class SensorPanelHeaderComponent extends Component {
+export default class SensorPanelHeaderComponent extends SheetPanelHeaderComponent {
     get resource() {
         return this.args.resource;
     }
@@ -57,5 +59,17 @@ export default class SensorPanelHeaderComponent extends Component {
 
     get lastReadingAt() {
         return get(this.resource, 'last_reading_at') ?? get(this.resource, 'lastReadingAt');
+    }
+
+    get sheetMeta() {
+        return metaLine(humanizeStatus(this.type), this.identifier, this.deviceName);
+    }
+
+    get sheetPills() {
+        return pills(
+            this.reading ? { key: 'reading', label: this.reading, tone: 'info' } : null,
+            this.thresholdStatus ? { ...statusPill(this.thresholdStatus, { quiet: ['normal', 'ok'] }), key: 'threshold' } : null,
+            statusPill(this.status)
+        );
     }
 }

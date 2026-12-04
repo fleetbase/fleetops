@@ -43,13 +43,13 @@ module('Integration | Component | vehicle/panel-header', function (hooks) {
         };
         await render(hbs`<Vehicle::PanelHeader @resource={{this.vehicle}}>extra action</Vehicle::PanelHeader>`);
 
-        assert.dom('[data-test-vehicle-sheet-tile] svg').exists('a truck icon without a photo');
-        assert.dom('[data-test-vehicle-sheet-title]').hasText('CEN-01');
-        assert.dom('[data-test-vehicle-sheet-meta]').hasText('GBB-1001 · 2021 Isuzu NQR 75 · CityOps');
-        assert.dom('[data-test-vehicle-sheet-pill="online"]').hasText('● Online · 38 km/h').hasClass('is-ok');
-        assert.dom('[data-test-vehicle-sheet-pill="driver"]').hasText('Driver · Amara Chen').hasClass('is-info');
-        assert.dom('[data-test-vehicle-sheet-pill="status"]').doesNotExist('an available vehicle needs no status pill');
-        assert.dom('[data-test-vehicle-sheet-head] [data-test-header-actions]').hasText('extra action', 'the actions and yielded block sit in the header row');
+        assert.dom('[data-test-sheet-tile] svg').exists('a truck icon without a photo');
+        assert.dom('[data-test-sheet-title]').hasText('CEN-01');
+        assert.dom('[data-test-sheet-meta]').hasText('GBB-1001 · 2021 Isuzu NQR 75 · CityOps');
+        assert.dom('[data-test-sheet-pill="online"]').hasText('● Online · 38 km/h').hasClass('is-ok');
+        assert.dom('[data-test-sheet-pill="driver"]').hasText('Driver · Amara Chen').hasClass('is-info');
+        assert.dom('[data-test-sheet-pill="status"]').doesNotExist('an available vehicle needs no status pill');
+        assert.dom('[data-test-sheet-head] [data-test-header-actions]').hasText('extra action', 'the actions and yielded block sit in the header row');
     });
 
     test('canvas: photo, offline, still, no driver and status tones', async function (assert) {
@@ -57,22 +57,22 @@ module('Integration | Component | vehicle/panel-header', function (hooks) {
         this.vehicle = { displayName: 'CEN-02', photo_uuid: 'p1', photo_url: 'https://example.test/cen.png', online: true, speed: '0', status: 'maintenance' };
         await render(hbs`<Vehicle::PanelHeader @resource={{this.vehicle}} />`);
 
-        assert.dom('[data-test-vehicle-sheet-tile] img').hasAttribute('src', 'https://example.test/cen.png');
-        assert.dom('[data-test-vehicle-sheet-pill="online"]').hasText('● Online');
-        assert.dom('[data-test-vehicle-sheet-pill="driver"]').hasText('No driver').hasClass('is-warn');
-        assert.dom('[data-test-vehicle-sheet-pill="status"]').hasText('Maintenance').hasClass('is-warn');
-        assert.dom('[data-test-vehicle-sheet-meta]').doesNotExist('no meta line without plate, model or vendor');
+        assert.dom('[data-test-sheet-tile] img').hasAttribute('src', 'https://example.test/cen.png');
+        assert.dom('[data-test-sheet-pill="online"]').hasText('● Online');
+        assert.dom('[data-test-sheet-pill="driver"]').hasText('No driver').hasClass('is-warn');
+        assert.dom('[data-test-sheet-pill="status"]').hasText('Maintenance').hasClass('is-warn');
+        assert.dom('[data-test-sheet-meta]').doesNotExist('no meta line without plate, model or vendor');
 
         this.set('vehicle', { displayName: 'CEN-03', online: false, status: 'inactive' });
-        assert.dom('[data-test-vehicle-sheet-pill="online"]').hasText('Offline').hasClass('is-neutral');
-        assert.dom('[data-test-vehicle-sheet-pill="status"]').hasText('Inactive').hasClass('is-critical');
+        assert.dom('[data-test-sheet-pill="online"]').hasText('Offline').hasClass('is-neutral');
+        assert.dom('[data-test-sheet-pill="status"]').hasText('Inactive').hasClass('is-critical');
 
         this.set('vehicle', { displayName: 'CEN-04', status: 'reserved', driver: { name: 'Ben Ong' } });
-        assert.dom('[data-test-vehicle-sheet-pill="status"]').hasText('Reserved').hasClass('is-info');
-        assert.dom('[data-test-vehicle-sheet-pill="driver"]').hasText('Driver · Ben Ong');
+        assert.dom('[data-test-sheet-pill="status"]').hasText('Reserved').hasClass('is-info');
+        assert.dom('[data-test-sheet-pill="driver"]').hasText('Driver · Ben Ong');
 
         this.set('vehicle', { displayName: 'CEN-05' });
-        assert.dom('[data-test-vehicle-sheet-pill="status"]').doesNotExist('no status, no pill');
+        assert.dom('[data-test-sheet-pill="status"]').doesNotExist('no status, no pill');
     });
 
     test('the classic layout keeps the avatar header', async function (assert) {
@@ -80,7 +80,7 @@ module('Integration | Component | vehicle/panel-header', function (hooks) {
         this.vehicle = { displayName: 'CEN-01', online: true, driver_name: 'Amara Chen' };
         await render(hbs`<Vehicle::PanelHeader @resource={{this.vehicle}} />`);
 
-        assert.dom('[data-test-vehicle-sheet-head]').doesNotExist();
+        assert.dom('[data-test-sheet-head]').doesNotExist();
         assert.dom('[data-test-avatar]').exists();
         assert.dom('h1').hasText('CEN-01');
         assert.dom(this.element).includesText('Amara Chen');

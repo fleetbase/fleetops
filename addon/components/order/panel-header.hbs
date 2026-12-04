@@ -1,37 +1,5 @@
 {{#if this.isCanvas}}
-    <div class="fleetops-sheet-head" data-test-order-sheet-head>
-        <div class="fleetops-sheet-head-main">
-            <div class="fleetops-sheet-head-title">
-                <strong data-test-order-sheet-title>{{@resource.tracking}}</strong>
-                {{#if this.meta}}
-                    <span class="fleetops-sheet-head-meta" data-test-order-sheet-meta>{{this.meta}}</span>
-                {{/if}}
-            </div>
-            <div class="fleetops-sheet-pills">
-                {{#if @resource.status}}
-                    <span class="fleetops-sheet-pill is-{{this.statusTone}}" data-test-order-sheet-pill="status">● {{this.statusLabel}}</span>
-                {{/if}}
-                {{#if this.driverName}}
-                    <span class="fleetops-sheet-pill is-info" data-test-order-sheet-pill="driver">Driver · {{this.driverName}}</span>
-                {{else}}
-                    <span class="fleetops-sheet-pill is-warn" data-test-order-sheet-pill="driver">No driver</span>
-                {{/if}}
-                {{#if @resource.dispatched_at}}
-                    <span class="fleetops-sheet-pill is-neutral" data-test-order-sheet-pill="dispatched">Dispatched {{@resource.dispatchedAt}}</span>
-                {{/if}}
-            </div>
-        </div>
-        <Layout::Resource::Panel::HeaderActions
-            @resource={{@resource}}
-            @saveTask={{@saveTask}}
-            @saveOptions={{@saveOptions}}
-            @saveDisabled={{@saveDisabled}}
-            @pojoResource={{@pojoResource}}
-            @authSchema={{@authSchema}}
-            @actionButtons={{@actionButtons}}
-            @onPressCancel={{@onPressCancel}}
-        />
-    </div>
+    <SheetHead @icon="box" @title={{@resource.tracking}} @meta={{this.meta}} @pills={{this.sheetPills}} @header={{this.args}} />
 {{else}}
     <div class="px-4 py-2">
         <div class="flex flex-1 flex-row items-start justify-between">

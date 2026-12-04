@@ -36,13 +36,13 @@ module('Integration | Component | order/panel-header', function (hooks) {
         };
         await render(hbs`<Order::PanelHeader @resource={{this.order}} />`);
 
-        assert.dom('[data-test-order-sheet-title]').hasText('FLE8980852752SG');
-        assert.dom('[data-test-order-sheet-meta]').hasText('Transport · Nov 26, 2026 15:54');
-        assert.dom('[data-test-order-sheet-pill="status"]').hasText('● Driver Enroute').hasClass('is-info');
-        assert.dom('[data-test-order-sheet-pill="driver"]').hasText('Driver · Amara Chen').hasClass('is-info');
-        assert.dom('[data-test-order-sheet-pill="dispatched"]').hasText('Dispatched Nov 26, 16:00');
+        assert.dom('[data-test-sheet-title]').hasText('FLE8980852752SG');
+        assert.dom('[data-test-sheet-meta]').hasText('Transport · Nov 26, 2026 15:54');
+        assert.dom('[data-test-sheet-pill="status"]').hasText('● Driver Enroute').hasClass('is-info');
+        assert.dom('[data-test-sheet-pill="driver"]').hasText('Driver · Amara Chen').hasClass('is-info');
+        assert.dom('[data-test-sheet-pill="dispatched"]').hasText('Dispatched Nov 26, 16:00');
         assert.dom('img').doesNotExist('no QR code on the canvas');
-        assert.dom('[data-test-order-sheet-head] [data-test-header-actions]').exists('the actions sit in the header row');
+        assert.dom('[data-test-sheet-head] [data-test-header-actions]').exists('the actions sit in the header row');
     });
 
     test('canvas status tones, driver name fallback and no driver', async function (assert) {
@@ -50,19 +50,19 @@ module('Integration | Component | order/panel-header', function (hooks) {
         this.order = { tracking: 'FLE1', status: 'completed', driver_name: 'Ben Ong' };
         await render(hbs`<Order::PanelHeader @resource={{this.order}} />`);
 
-        assert.dom('[data-test-order-sheet-pill="status"]').hasClass('is-ok');
-        assert.dom('[data-test-order-sheet-pill="driver"]').hasText('Driver · Ben Ong');
-        assert.dom('[data-test-order-sheet-meta]').doesNotExist('no meta line without a type or date');
+        assert.dom('[data-test-sheet-pill="status"]').hasClass('is-ok');
+        assert.dom('[data-test-sheet-pill="driver"]').hasText('Driver · Ben Ong');
+        assert.dom('[data-test-sheet-meta]').doesNotExist('no meta line without a type or date');
 
         this.set('order', { tracking: 'FLE2', status: 'canceled' });
-        assert.dom('[data-test-order-sheet-pill="status"]').hasClass('is-critical');
-        assert.dom('[data-test-order-sheet-pill="driver"]').hasText('No driver').hasClass('is-warn');
+        assert.dom('[data-test-sheet-pill="status"]').hasClass('is-critical');
+        assert.dom('[data-test-sheet-pill="driver"]').hasText('No driver').hasClass('is-warn');
 
         this.set('order', { tracking: 'FLE3', status: 'created' });
-        assert.dom('[data-test-order-sheet-pill="status"]').hasClass('is-neutral');
+        assert.dom('[data-test-sheet-pill="status"]').hasClass('is-neutral');
 
         this.set('order', { tracking: 'FLE4' });
-        assert.dom('[data-test-order-sheet-pill="status"]').doesNotExist();
+        assert.dom('[data-test-sheet-pill="status"]').doesNotExist();
     });
 
     test('the classic layout keeps the QR code header', async function (assert) {
@@ -70,7 +70,7 @@ module('Integration | Component | order/panel-header', function (hooks) {
         this.order = { tracking: 'FLE8980852752SG', public_id: 'order_abc', status: 'created', tracking_number: { qr_code: 'AAAA' } };
         await render(hbs`<Order::PanelHeader @resource={{this.order}} />`);
 
-        assert.dom('[data-test-order-sheet-head]').doesNotExist();
+        assert.dom('[data-test-sheet-head]').doesNotExist();
         assert.dom('img').hasAttribute('alt', 'order_abc');
         assert.dom(this.element).includesText('FLE8980852752SG');
     });

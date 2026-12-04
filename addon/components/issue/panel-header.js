@@ -1,6 +1,7 @@
-import Component from '@glimmer/component';
+import SheetPanelHeaderComponent from '../../utils/sheet-panel-header';
+import { metaLine, pills, priorityPill, statusPill } from '../../utils/sheet-pills';
 
-export default class IssuePanelHeaderComponent extends Component {
+export default class IssuePanelHeaderComponent extends SheetPanelHeaderComponent {
     get resource() {
         return this.args.resource;
     }
@@ -18,5 +19,15 @@ export default class IssuePanelHeaderComponent extends Component {
             .filter(Boolean)
             .map((value) => value.replace(/[-_]/g, ' '))
             .join(' / ');
+    }
+
+    get sheetMeta() {
+        const r = this.args.resource;
+        return metaLine(r?.public_id, this.subtitle);
+    }
+
+    get sheetPills() {
+        const r = this.args.resource;
+        return pills(priorityPill(r?.priority), statusPill(r?.status));
     }
 }

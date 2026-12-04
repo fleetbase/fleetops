@@ -1,0 +1,36 @@
+<div class="fleetops-sheet-head" data-test-sheet-head {{did-insert this.nameRecordCrumb}} {{did-update this.nameRecordCrumb @title}} ...attributes>
+    <span class="fleetops-sheet-head-tile" aria-hidden="true" data-test-sheet-tile>
+        {{#if @photoUrl}}
+            <img src={{@photoUrl}} alt="" />
+        {{else}}
+            <FaIcon @icon={{or @icon "file-lines"}} />
+        {{/if}}
+    </span>
+    <div class="fleetops-sheet-head-main">
+        <div class="fleetops-sheet-head-title">
+            <strong data-test-sheet-title>{{@title}}</strong>
+            {{#if @meta}}
+                <span class="fleetops-sheet-head-meta" data-test-sheet-meta>{{@meta}}</span>
+            {{/if}}
+        </div>
+        {{#if @pills.length}}
+            <div class="fleetops-sheet-pills">
+                {{#each @pills as |pill|}}
+                    <span class="fleetops-sheet-pill is-{{or pill.tone 'neutral'}}" data-test-sheet-pill={{pill.key}}>{{pill.label}}</span>
+                {{/each}}
+            </div>
+        {{/if}}
+    </div>
+    <Layout::Resource::Panel::HeaderActions
+        @resource={{@header.resource}}
+        @saveTask={{@header.saveTask}}
+        @saveOptions={{@header.saveOptions}}
+        @saveDisabled={{@header.saveDisabled}}
+        @pojoResource={{@header.pojoResource}}
+        @authSchema={{@header.authSchema}}
+        @actionButtons={{@header.actionButtons}}
+        @onPressCancel={{@header.onPressCancel}}
+    >
+        {{yield}}
+    </Layout::Resource::Panel::HeaderActions>
+</div>

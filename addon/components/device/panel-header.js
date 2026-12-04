@@ -1,7 +1,9 @@
-import Component from '@glimmer/component';
+import SheetPanelHeaderComponent from '../../utils/sheet-panel-header';
+import { metaLine, pills, relationPill, statusPill } from '../../utils/sheet-pills';
+import { humanizeStatus } from '../../utils/orders-canvas-context';
 import { get } from '@ember/object';
 
-export default class DevicePanelHeaderComponent extends Component {
+export default class DevicePanelHeaderComponent extends SheetPanelHeaderComponent {
     get resource() {
         return this.args.resource ?? {};
     }
@@ -43,5 +45,13 @@ export default class DevicePanelHeaderComponent extends Component {
 
     get lastOnlineAt() {
         return get(this.resource, 'last_online_at') ?? get(this.resource, 'lastOnlineAt');
+    }
+
+    get sheetMeta() {
+        return metaLine(humanizeStatus(this.type), this.identifier, this.provider);
+    }
+
+    get sheetPills() {
+        return pills(statusPill(this.connectionStatus, { quiet: [] }), relationPill('attached', 'Attached to', this.attachedVehicle, { missing: null }));
     }
 }

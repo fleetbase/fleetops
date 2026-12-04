@@ -1,44 +1,14 @@
 {{#if this.isCanvas}}
-    <div class="fleetops-sheet-head" data-test-vehicle-sheet-head>
-        <span class="fleetops-sheet-head-tile" aria-hidden="true" data-test-vehicle-sheet-tile>
-            {{#if @resource.photo_uuid}}
-                <img src={{@resource.photo_url}} alt="" />
-            {{else}}
-                <FaIcon @icon="truck" />
-            {{/if}}
-        </span>
-        <div class="fleetops-sheet-head-main">
-            <div class="fleetops-sheet-head-title">
-                <strong data-test-vehicle-sheet-title>{{@resource.displayName}}</strong>
-                {{#if this.meta}}
-                    <span class="fleetops-sheet-head-meta" data-test-vehicle-sheet-meta>{{this.meta}}</span>
-                {{/if}}
-            </div>
-            <div class="fleetops-sheet-pills">
-                <span class="fleetops-sheet-pill {{if @resource.online 'is-ok' 'is-neutral'}}" data-test-vehicle-sheet-pill="online">{{this.onlineLabel}}</span>
-                {{#if this.driverName}}
-                    <span class="fleetops-sheet-pill is-info" data-test-vehicle-sheet-pill="driver">Driver · {{this.driverName}}</span>
-                {{else}}
-                    <span class="fleetops-sheet-pill is-warn" data-test-vehicle-sheet-pill="driver">No driver</span>
-                {{/if}}
-                {{#if this.status}}
-                    <span class="fleetops-sheet-pill is-{{this.status.tone}}" data-test-vehicle-sheet-pill="status">{{this.status.label}}</span>
-                {{/if}}
-            </div>
-        </div>
-        <Layout::Resource::Panel::HeaderActions
-            @resource={{@resource}}
-            @saveTask={{@saveTask}}
-            @saveOptions={{@saveOptions}}
-            @saveDisabled={{@saveDisabled}}
-            @pojoResource={{@pojoResource}}
-            @authSchema={{@authSchema}}
-            @actionButtons={{@actionButtons}}
-            @onPressCancel={{@onPressCancel}}
-        >
-            {{yield}}
-        </Layout::Resource::Panel::HeaderActions>
-    </div>
+    <SheetHead
+        @icon="truck"
+        @photoUrl={{if @resource.photo_uuid @resource.photo_url}}
+        @title={{@resource.displayName}}
+        @meta={{this.sheetMeta}}
+        @pills={{this.sheetPills}}
+        @header={{this.args}}
+    >
+        {{yield}}
+    </SheetHead>
 {{else}}
     <div class="px-4 py-2">
         <div class="flex flex-1 flex-row items-start justify-between">
