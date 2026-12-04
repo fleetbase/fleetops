@@ -158,6 +158,7 @@ export default class OperationsOrdersIndexController extends Controller {
     }
 
     /** bulk actions */
+    /** Assign driver and Dispatch sit on the canvas selection bar; the rest go under More. */
     get bulkActions() {
         return [
             {
@@ -177,18 +178,20 @@ export default class OperationsOrdersIndexController extends Controller {
             },
             { separator: true },
             {
-                id: 'bulk-dispatch',
-                label: this.intl.t('common.dispatch-orders'),
-                icon: 'rocket',
-                fn: this.orderActions.bulkDispatch,
-                permission: 'fleet-ops dispatch order',
-            },
-            {
                 id: 'bulk-assign-driver',
                 label: this.intl.t('common.assign-drivers'),
                 icon: 'user-plus',
                 fn: this.orderActions.bulkAssignDriver,
                 permission: 'fleet-ops assign-driver-for order',
+                inline: true,
+            },
+            {
+                id: 'bulk-dispatch',
+                label: this.intl.t('common.dispatch-orders'),
+                icon: 'rocket',
+                fn: this.orderActions.bulkDispatch,
+                permission: 'fleet-ops dispatch order',
+                inline: true,
             },
         ];
     }
