@@ -18104,6 +18104,27 @@ body[data-theme='dark'] .driver-panel-preview {
     min-width: 0;
 }
 
+/* B2: a 52px tile for the resource (its photo, or its kind as an icon). */
+.fleetops-sheet-head-tile {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    overflow: hidden;
+    border-radius: 14px;
+    background-color: var(--fb-info-subtle);
+    color: var(--fb-info);
+    font-size: 22px;
+}
+
+.fleetops-sheet-head-tile img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
 .fleetops-sheet-head-main {
     display: flex;
     flex: 1;
