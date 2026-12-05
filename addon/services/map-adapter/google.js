@@ -1330,6 +1330,26 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         }
 
         actionSection.style.display = config.allowEdit || config.allowDelete ? '' : 'none';
+
+        // A text "Cancel" ends the drawing session when the caller can (E1).
+        this._drawControlEl.__cancelSection?.remove();
+        this._drawControlEl.__cancelSection = null;
+        if (typeof config.onCancel === 'function') {
+            const cancelSection = document.createElement('div');
+            cancelSection.className = 'fleetops-google-draw-section fleetops-google-draw-cancel-section';
+            const cancel = document.createElement('button');
+            cancel.type = 'button';
+            cancel.className = 'fleetops-google-draw-cancel';
+            cancel.textContent = config.cancelText ?? 'Cancel';
+            cancel.addEventListener('click', (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                config.onCancel();
+            });
+            cancelSection.appendChild(cancel);
+            this._drawControlEl.appendChild(cancelSection);
+            this._drawControlEl.__cancelSection = cancelSection;
+        }
     }
 
     #createToolbarButton(icon, label, className, onClick) {

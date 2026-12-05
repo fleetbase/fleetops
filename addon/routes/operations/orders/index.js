@@ -3,6 +3,7 @@ import { inject as service } from '@ember/service';
 
 export default class OperationsOrdersIndexRoute extends Route {
     @service store;
+    @service geofence;
 
     queryParams = {
         page: { refreshModel: true },
@@ -43,5 +44,6 @@ export default class OperationsOrdersIndexRoute extends Route {
     deactivate() {
         super.deactivate(...arguments);
         this.controllerFor('operations.orders.index').releaseCanvas?.();
+        this.geofence.closePanel();
     }
 }

@@ -20,6 +20,7 @@ export default class OperationsOrdersIndexController extends Controller {
     @service fetch;
     @service intl;
     @service canvasShell;
+    @service geofence;
     @service abilities;
     @service hostRouter;
 

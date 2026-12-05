@@ -7,6 +7,7 @@
  */
 import Service, { inject as service } from '@ember/service';
 import { action } from '@ember/object';
+import { tracked } from '@glimmer/tracking';
 import { debug } from '@ember/debug';
 import { dasherize } from '@ember/string';
 import { later } from '@ember/runloop';
@@ -23,6 +24,44 @@ export default class GeofenceService extends Service {
     @service intl;
     _draftSession = null;
     _draftCreatedHandler = null;
+
+    /** Whether the canvas "Service areas" panel (E1) is open. */
+    @tracked isPanelOpen = false;
+
+    /** Ids of the service areas and zones hidden on the map, so the panel can show their state. */
+    @tracked hiddenIds = [];
+
+    @action openPanel() {
+        this.isPanelOpen = true;
+    }
+
+    @action closePanel() {
+        this.isPanelOpen = false;
+    }
+
+    @action togglePanel() {
+        this.isPanelOpen = !this.isPanelOpen;
+    }
+
+    isHidden(model) {
+        return Boolean(model?.id) && this.hiddenIds.includes(model.id);
+    }
+
+    @action toggleServiceAreaVisibility(serviceArea) {
+        if (this.isHidden(serviceArea)) {
+            this.#showServiceArea(serviceArea);
+        } else {
+            this.#hideServiceArea(serviceArea);
+        }
+    }
+
+    @action toggleZoneVisibility(zone) {
+        if (this.isHidden(zone)) {
+            this.#showZone(zone);
+        } else {
+            this.#hideZone(zone);
+        }
+    }
 
     @action createServiceArea() {
         this.notifications.info(this.intl.t('geofence.prompts.use-draw-controls-create-service-area'));
@@ -146,6 +185,8 @@ export default class GeofenceService extends Service {
             allowEdit: true,
             allowDelete: true,
             defaultMode: null,
+            cancelText: this.intl.t('common.cancel'),
+            onCancel: () => this.#resetDraftSession({ hideControl: true, removeDraft: true }),
         });
 
         this._draftCreatedHandler = (payload) => {
@@ -303,7 +344,27 @@ export default class GeofenceService extends Service {
         return this.mapManager.editPolygon(originalLayer, { focusBounds });
     }
 
+    #markHidden(models, hidden) {
+        const ids = models.map((model) => model?.id).filter(Boolean);
+        const rest = this.hiddenIds.filter((id) => !ids.includes(id));
+        this.hiddenIds = hidden ? [...rest, ...ids] : rest;
+    }
+
+    #hideZone(zone) {
+        const overlay = this.mapManager.getOverlay(zone.id);
+        const layer = zone?.leafletLayer;
+        this.#setLayerPinned(layer ?? overlay, false);
+        if (overlay) {
+            this.mapManager.hidePolygon(zone.id);
+        }
+        if (layer && layer !== overlay) {
+            this.mapManager.hideLayer?.(layer);
+        }
+        this.#markHidden([zone], true);
+    }
+
     #showZone(zone, { pin = false } = {}) {
+        this.#markHidden([zone], false);
         const overlay = this.mapManager.getOverlay(zone.id);
         const layer = overlay ?? zone?.leafletLayer ?? null;
         this.#setLayerPinned(layer, pin);
@@ -430,6 +491,7 @@ export default class GeofenceService extends Service {
     }
 
     #showServiceArea(serviceArea, { pin = false } = {}) {
+        this.#markHidden([serviceArea, ...(serviceArea.zones ?? [])], false);
         [serviceArea, ...(serviceArea.zones ?? [])].forEach((model) => {
             const overlay = this.mapManager.getOverlay(model.id);
             const layer = overlay ?? model?.leafletLayer ?? null;
@@ -443,6 +505,7 @@ export default class GeofenceService extends Service {
     }
 
     #hideServiceArea(serviceArea) {
+        this.#markHidden([serviceArea, ...(serviceArea.zones ?? [])], true);
         [serviceArea, ...(serviceArea.zones ?? [])].forEach((model) => {
             const overlay = this.mapManager.getOverlay(model.id);
             const layer = model?.leafletLayer;

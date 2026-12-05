@@ -55,19 +55,42 @@
             </button>
         {{/let}}
         {{#let (cannot "fleet-ops list service-area") as |unauthorized|}}
-            <BasicDropdown id="map-toolbar-service-areas-button" @horizontalPosition="right" @calculatePosition={{this.calculatePosition}} @renderInPlace={{true}} as |dd|>
-                <dd.Trigger class="toolbar-button {{if unauthorized 'unauthorized'}}">
+            {{#if this.canvasShell.isCanvas}}
+                {{! E1: on the canvas the button opens the floating "Service areas" panel. }}
+                <button
+                    type="button"
+                    id="map-toolbar-service-areas-button"
+                    class="toolbar-button {{if unauthorized 'unauthorized'}} {{if this.geofence.isPanelOpen 'active'}}"
+                    aria-pressed={{if this.geofence.isPanelOpen "true" "false"}}
+                    disabled={{unauthorized}}
+                    data-test-map-toolbar-service-areas
+                    {{on "click" this.geofence.togglePanel}}
+                >
                     <FaIcon @icon="map-marked-alt" />
                     <Attach::Tooltip @class="clean" @animation="scale" @placement="right">
                         {{#let (if unauthorized (concat (t "common.unauthorized-to") " " (t "map.toolbar.view-service-area")) (t "map.toolbar.view-service-area")) as |unauthorizedMessage|}}
-                            <InputInfo @text={{unauthorizedMessage}} @iconClass="hidden" class="{{if dd.isOpen 'hidden'}} py-1 px-2 bg-gray-900 -mt-1" />
+                            <InputInfo @text={{unauthorizedMessage}} @iconClass="hidden" class="py-1 px-2 bg-gray-900 -mt-1" />
                         {{/let}}
                     </Attach::Tooltip>
-                </dd.Trigger>
-                <dd.Content>
-                    <Map::Toolbar::ZonesPanel @dd={{dd}} />
-                </dd.Content>
-            </BasicDropdown>
+                </button>
+            {{else}}
+                <BasicDropdown id="map-toolbar-service-areas-button" @horizontalPosition="right" @calculatePosition={{this.calculatePosition}} @renderInPlace={{true}} as |dd|>
+                    <dd.Trigger class="toolbar-button {{if unauthorized 'unauthorized'}}">
+                        <FaIcon @icon="map-marked-alt" />
+                        <Attach::Tooltip @class="clean" @animation="scale" @placement="right">
+                            {{#let
+                                (if unauthorized (concat (t "common.unauthorized-to") " " (t "map.toolbar.view-service-area")) (t "map.toolbar.view-service-area"))
+                                as |unauthorizedMessage|
+                            }}
+                                <InputInfo @text={{unauthorizedMessage}} @iconClass="hidden" class="{{if dd.isOpen 'hidden'}} py-1 px-2 bg-gray-900 -mt-1" />
+                            {{/let}}
+                        </Attach::Tooltip>
+                    </dd.Trigger>
+                    <dd.Content>
+                        <Map::Toolbar::ZonesPanel @dd={{dd}} />
+                    </dd.Content>
+                </BasicDropdown>
+            {{/if}}
         {{/let}}
         <BasicDropdown id="map-toolbar-visibility-controls-button" @horizontalPosition="right" @calculatePosition={{this.calculatePosition}} @renderInPlace={{true}} as |dd|>
             <dd.Trigger class="toolbar-button">
