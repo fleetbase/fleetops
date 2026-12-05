@@ -20,7 +20,9 @@ export function dotColor(code) {
  * `fleet-ops/analytics/dashboard-activity`.
  */
 export default class WidgetActivityFeedComponent extends DashboardCardComponent {
-    endpoint = 'dashboard-activity';
+    get endpoint() {
+        return 'dashboard-activity';
+    }
 
     get items() {
         return (this.data?.items ?? []).map((item) => ({

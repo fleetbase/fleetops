@@ -8,7 +8,9 @@ import DashboardCardComponent from '../../utils/dashboard-card';
  * `fleet-ops/analytics/dashboard-schedule`.
  */
 export default class WidgetTodaysScheduleComponent extends DashboardCardComponent {
-    endpoint = 'dashboard-schedule';
+    get endpoint() {
+        return 'dashboard-schedule';
+    }
 
     get items() {
         return (this.data?.items ?? []).map((item) => ({ ...item, time: time(item.scheduled_at), detail: [item.id, item.route].filter(Boolean).join(' · ') }));

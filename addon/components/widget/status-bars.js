@@ -9,8 +9,13 @@ export const BAR_COLORS = { created: '#60A5FA', dispatched: '#818CF8', en_route:
  * from `fleet-ops/analytics/dashboard-status`. Follows the dashboard's period.
  */
 export default class WidgetStatusBarsComponent extends DashboardCardComponent {
-    endpoint = 'dashboard-status';
-    followsPeriod = true;
+    get endpoint() {
+        return 'dashboard-status';
+    }
+
+    get followsPeriod() {
+        return true;
+    }
 
     get total() {
         return this.data?.total ?? 0;

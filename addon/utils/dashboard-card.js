@@ -17,11 +17,18 @@ export default class DashboardCardComponent extends Component {
     @tracked data = null;
     @tracked error = null;
 
-    /** The analytics endpoint, under `fleet-ops/analytics/`. */
-    endpoint = null;
+    /**
+     * The analytics endpoint, under `fleet-ops/analytics/`. Subclasses override these as
+     * getters: the constructor starts the load, before a subclass's class fields are set.
+     */
+    get endpoint() {
+        return null;
+    }
 
     /** Whether the card's figures follow the dashboard's period. */
-    followsPeriod = false;
+    get followsPeriod() {
+        return false;
+    }
 
     constructor() {
         super(...arguments);

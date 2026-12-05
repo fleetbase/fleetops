@@ -15,7 +15,9 @@ const KINDS = {
  * `fleet-ops/analytics/dashboard-attention`.
  */
 export default class WidgetNeedsAttentionComponent extends DashboardCardComponent {
-    endpoint = 'dashboard-attention';
+    get endpoint() {
+        return 'dashboard-attention';
+    }
 
     get count() {
         return this.data?.count ?? 0;
