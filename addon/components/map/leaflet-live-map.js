@@ -252,6 +252,32 @@ export default class MapLeafletLiveMapComponent extends Component {
      *
      * @return {Boolean} whether the view was fitted
      */
+    /**
+     * K10: with drivers loaded and none of them online, one chip over the map
+     * says so (the map stays) and offers to fit the map to where they were last seen.
+     */
+    get offlineFleet() {
+        if (!this.load.isIdle || this.drivers.length === 0 || this.drivers.some((driver) => driver.online)) {
+            return null;
+        }
+
+        return { offline: this.drivers.length };
+    }
+
+    @action showLastKnownPositions() {
+        const bounds = positionedBounds(this.drivers);
+        if (!bounds) return false;
+
+        const options = { maxZoom: FIT_VEHICLES_MAX_ZOOM, padding: [40, 40] };
+        if (typeof this.mapManager.fitBounds === 'function' && this.mapManager.adapter) {
+            this.mapManager.fitBounds(bounds, options);
+        } else {
+            this.map?.fitBounds?.(bounds, options);
+        }
+
+        return true;
+    }
+
     @task *fitToPositionedVehicles() {
         if (!this.mapSettings.fitMapToVehicles || this.abilities.cannot('fleet-ops list vehicle')) {
             return false;

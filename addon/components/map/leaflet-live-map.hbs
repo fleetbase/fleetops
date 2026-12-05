@@ -14,6 +14,12 @@
 }}
 
 <div class="live-map-component {{@wrapperClass}}" {{did-update this.syncServiceAreaContextMenus this.serviceAreaActions.serviceAreas this.serviceAreaActions.serviceAreas.length}}>
+    {{#if this.offlineFleet}}
+        <div class="fb-map-chip" role="status" data-test-live-map-offline>
+            <span class="fb-map-chip-text">No drivers online · {{this.offlineFleet.offline}} offline</span>
+            <button type="button" class="fb-map-chip-action" data-test-live-map-last-known {{on "click" this.showLastKnownPositions}}>Show last known positions</button>
+        </div>
+    {{/if}}
 
     {{#if this.shouldUseGoogleMaps}}
         {{! ─── Google Maps branch ──────────────────────────────────────────── }}

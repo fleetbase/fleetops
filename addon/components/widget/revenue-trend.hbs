@@ -17,6 +17,8 @@
             <div class="flex items-center justify-center h-full"><Spinner /></div>
         {{else if this.error}}
             <div class="flex items-center justify-center h-full text-xs text-red-500">{{this.error}}</div>
+        {{else if this.isEmpty}}
+            <ChartPlaceholder @message={{t "widget.revenue-trend.empty"}} data-test-revenue-trend-empty />
         {{else if this.data}}
             <div class="flex items-baseline gap-2 mb-1.5">
                 <span class="text-base font-bold text-black dark:text-gray-100 leading-none">

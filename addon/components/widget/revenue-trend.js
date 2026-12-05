@@ -24,6 +24,14 @@ export default class WidgetRevenueTrendComponent extends Component {
         this.load.perform();
     }
 
+    /** Loaded, with no revenue in the period: a ghost chart instead of a flat line (K10). */
+    get isEmpty() {
+        if (!this.data) return false;
+
+        const values = (this.data.datasets ?? []).filter((dataset) => this.isRevenueDataset(dataset)).flatMap((dataset) => dataset.data ?? []);
+        return !Number(this.data.summary?.total) && values.every((value) => !Number(value));
+    }
+
     get currencyCode() {
         return this.data?.summary?.currency ?? 'USD';
     }
