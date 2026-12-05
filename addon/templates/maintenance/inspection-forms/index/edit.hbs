@@ -1,6 +1,7 @@
 <Layout::Resource::Panel
     @resource={{@model}}
     @controller={{this}}
+    @sheetWidth="xl"
     @headerTitle={{t "common.edit-resource-name" resourceName=@model.name}}
     @saveTask={{this.save}}
     @onPressCancel={{this.cancel}}

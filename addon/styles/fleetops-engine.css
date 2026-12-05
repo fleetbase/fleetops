@@ -18616,3 +18616,526 @@ body[data-theme='dark'] .fleetops-schedule-time {
     font-size: 12px;
     cursor: pointer;
 }
+
+/* E1: the "Service areas" panel, a floating card beside the map tools (272px,
+   16px radius, 12px padding) listing service areas with their zones beneath. */
+.fleetops-service-areas-panel {
+    position: absolute;
+    top: 16px;
+    left: 64px;
+    z-index: 21;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 272px;
+    max-height: calc(100% - 120px);
+    padding: 12px;
+    border: 1px solid var(--fb-chrome-border);
+    border-radius: 16px;
+    background-color: var(--fb-chrome);
+    box-shadow: var(--fb-shadow-chrome);
+    backdrop-filter: blur(14px);
+    color: var(--fb-text);
+    font-size: 13px;
+    pointer-events: auto;
+}
+
+.fleetops-service-areas-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 4px;
+}
+
+.fleetops-service-areas-panel-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.fleetops-service-areas-panel-add {
+    height: 26px;
+    padding: 0 8px;
+    border: 1px solid var(--fb-border);
+    border-radius: 7px;
+    background: transparent;
+    color: var(--fb-text);
+    font-size: 12px;
+}
+
+.fleetops-service-areas-panel-add:hover,
+.fleetops-service-areas-panel-close:hover,
+.fleetops-service-areas-panel-icon:hover {
+    background-color: var(--fb-subtle);
+}
+
+.fleetops-service-areas-panel-close,
+.fleetops-service-areas-panel-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--fb-muted);
+    font-size: 11px;
+}
+
+.fleetops-service-areas-panel-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.fleetops-service-areas-panel-row {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-height: 34px;
+    padding: 0 4px 0 0;
+    border-radius: 9px;
+}
+
+.fleetops-service-areas-panel-row:hover,
+.fleetops-service-areas-panel-row:focus-within {
+    background-color: var(--fb-subtle);
+}
+
+.fleetops-service-areas-panel-focus {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    min-height: 34px;
+    padding: 0 4px 0 8px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+}
+
+.fleetops-service-areas-panel-focus:focus-visible {
+    outline: 2px solid var(--fb-focus);
+    outline-offset: -2px;
+}
+
+.fleetops-service-areas-panel-row.is-area .fleetops-service-areas-panel-name {
+    font-weight: 700;
+}
+
+.fleetops-service-areas-panel-row.is-zone {
+    margin-left: 16px;
+}
+
+.fleetops-service-areas-panel-swatch {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--swatch);
+    border-radius: 3px;
+    background-color: color-mix(in srgb, var(--swatch) 25%, transparent);
+}
+
+.fleetops-service-areas-panel-row.is-area .fleetops-service-areas-panel-swatch {
+    background-color: transparent;
+}
+
+.fleetops-service-areas-panel-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-service-areas-panel-meta {
+    flex: none;
+    color: var(--fb-muted);
+    font-size: 11.5px;
+}
+
+.fleetops-service-areas-panel-row.is-hidden-layer .fleetops-service-areas-panel-name,
+.fleetops-service-areas-panel-row.is-hidden-layer .fleetops-service-areas-panel-swatch {
+    opacity: 0.5;
+}
+
+.fleetops-service-areas-panel-empty {
+    display: flex;
+    justify-content: center;
+    padding: 16px 8px;
+    color: var(--fb-muted);
+    font-size: 12px;
+    text-align: center;
+}
+
+.fleetops-service-areas-panel-hint {
+    margin: 0;
+    padding: 6px 4px 0;
+    color: var(--fb-muted);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+/* E1: on the canvas the drawing tools are one horizontal glass bar, centred
+   under the top row (48px tall, 14px radius, 36px tools), instead of a column
+   in the top-right corner, where the search bar would cover it. The adapter
+   positions the bar inline, hence the !important on its offsets. */
+body .fb-canvas .next-google-container-map .fleetops-google-draw {
+    top: 64px !important;
+    right: auto !important;
+    left: 50% !important;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 48px;
+    padding: 0 6px;
+    transform: translateX(-50%);
+    border: 1px solid var(--fb-chrome-border);
+    border-radius: 14px;
+    background-color: var(--fb-chrome);
+    box-shadow: var(--fb-shadow-chrome);
+    backdrop-filter: blur(14px);
+    pointer-events: auto;
+}
+
+body .fb-canvas .next-google-container-map .fleetops-google-draw > .fleetops-google-draw-section {
+    display: flex;
+    align-items: center;
+    margin: 0;
+}
+
+body .fb-canvas .next-google-container-map .fleetops-google-draw > .fleetops-google-draw-section + .fleetops-google-draw-section {
+    padding-left: 5px;
+    border-left: 1px solid var(--fb-border);
+}
+
+body .fb-canvas .next-google-container-map .fleetops-google-draw > .fleetops-google-draw-section > .fleetops-google-draw-toolbar {
+    flex-direction: row;
+    gap: 4px;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+body .fb-canvas .next-google-container-map .fleetops-google-draw > .fleetops-google-draw-section > .fleetops-google-draw-toolbar > a {
+    width: 36px;
+    height: 36px;
+    margin: 0;
+    padding: 3px;
+    border-radius: 10px;
+    background-color: transparent;
+}
+
+body .fb-canvas .next-google-container-map .fleetops-google-draw > .fleetops-google-draw-section > .fleetops-google-draw-toolbar > a:hover {
+    background-color: var(--fb-subtle);
+}
+
+.next-google-container-map .fleetops-google-draw-cancel {
+    height: 30px;
+    padding: 0 12px;
+    border: 1px solid #e5e7eb;
+    border-radius: 9999px;
+    background: #fff;
+    color: #111827;
+    font-size: 12px;
+    pointer-events: auto;
+}
+
+body[data-theme='dark'] .next-google-container-map .fleetops-google-draw-cancel {
+    border-color: #374151;
+    background: #111827;
+    color: #f9fafb;
+}
+
+body .fb-canvas .next-google-container-map .fleetops-google-draw .fleetops-google-draw-cancel {
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--fb-border);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--fb-text);
+    font-size: 13px;
+}
+
+body .fb-canvas .next-google-container-map .fleetops-google-draw .fleetops-google-draw-cancel:hover {
+    background-color: var(--fb-subtle);
+}
+
+body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-container-layout-map .next-map-container-toolbar-container .toolbar-button.active {
+    background-color: var(--fb-subtle);
+    color: var(--fb-accent);
+}
+
+/* H3: the maintenance calendar on the canvas, one card: a 248px "Needs
+   scheduling" rail beside the calendar, with a 52px toolbar and a legend. */
+.fleetops-maintenance-board {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    overflow: hidden;
+    border: 1px solid var(--fb-border);
+    border-radius: 16px;
+    background-color: var(--fb-surface);
+    box-shadow: var(--fb-shadow-pane);
+    color: var(--fb-text);
+    font-size: 13px;
+}
+
+.fleetops-maintenance-board-rail {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    width: 248px;
+    border-right: 1px solid var(--fb-border);
+}
+
+.fleetops-maintenance-board-rail-header,
+.fleetops-maintenance-board-toolbar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    height: 52px;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.fleetops-maintenance-board-rail-header strong {
+    flex: 1;
+}
+
+.fleetops-maintenance-board-count {
+    padding: 2px 7px;
+    border-radius: 99px;
+    background-color: var(--fb-subtle);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.fleetops-maintenance-board-rail-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+    padding: 12px;
+    overflow-y: auto;
+}
+
+.fleetops-maintenance-board-heading {
+    margin-top: 6px;
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.fleetops-maintenance-board-heading:first-child {
+    margin-top: 0;
+}
+
+.fleetops-maintenance-board-card {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 9px 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: 10px;
+    background-color: var(--fb-subtle);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+}
+
+.fleetops-maintenance-board-card:hover {
+    border-color: var(--fb-accent);
+}
+
+.fleetops-maintenance-board-card > span {
+    font-size: 12px;
+}
+
+.fleetops-maintenance-board-card-detail {
+    color: var(--fb-muted);
+}
+
+.fleetops-maintenance-board-card.is-overdue {
+    border-color: color-mix(in srgb, var(--fb-critical) 55%, transparent);
+    box-shadow: inset 3px 0 0 var(--fb-critical);
+}
+
+.fleetops-maintenance-board-card.is-overdue .fleetops-maintenance-board-card-detail {
+    color: var(--fb-critical);
+}
+
+.fleetops-maintenance-board-hint {
+    margin: 0;
+    padding: 4px 2px;
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.fleetops-maintenance-board-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.fleetops-maintenance-board-button {
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--fb-text);
+    white-space: nowrap;
+}
+
+.fleetops-maintenance-board-button.is-icon {
+    width: 30px;
+    padding: 0;
+}
+
+.fleetops-maintenance-board-button:hover {
+    background-color: var(--fb-subtle);
+}
+
+.fleetops-maintenance-board-title {
+    margin-left: 4px;
+    font-size: 15px;
+}
+
+.fleetops-maintenance-board-spacer {
+    flex: 1;
+}
+
+.fleetops-maintenance-board-primary {
+    height: 32px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 9px;
+    background-color: var(--fb-accent);
+    color: var(--fb-accent-fg, #fff);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.fleetops-maintenance-board-calendar {
+    flex: 1;
+    min-height: 0;
+    padding: 0;
+}
+
+.fleetops-maintenance-board-calendar .fleetbase-full-calendar {
+    --fc-border-color: var(--fb-border);
+    --fc-page-bg-color: transparent;
+    --fc-neutral-bg-color: var(--fb-subtle);
+    --fc-today-bg-color: color-mix(in srgb, var(--fb-accent) 10%, transparent);
+    --fc-event-text-color: #fff;
+
+    height: 100%;
+}
+
+.fleetops-maintenance-board-calendar .fc .fc-col-header-cell-cushion,
+.fleetops-maintenance-board-calendar .fc .fc-daygrid-day-number {
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.fleetops-maintenance-board-calendar .fc .fc-day-today .fc-daygrid-day-number {
+    color: var(--fb-accent);
+    font-weight: 700;
+}
+
+.fleetops-maintenance-board-calendar .fc .fc-scrollgrid {
+    border-right: 0;
+    border-left: 0;
+}
+
+.fleetops-maintenance-board-calendar .fc .fc-daygrid-event {
+    padding: 2px 6px;
+    border-radius: 6px;
+    font-size: 12px;
+}
+
+/* H4: on the canvas the inspection form builder puts an "Add a field" palette
+   beside its groups; choosing a type adds that field to the last group. */
+.inspection-form-builder.is-canvas {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+}
+
+.inspection-form-builder-palette {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px;
+    border: 1px solid var(--fb-border);
+    border-radius: 14px;
+    background-color: var(--fb-surface);
+}
+
+.inspection-form-builder-palette-title {
+    padding: 2px 2px 4px;
+    font-size: 13px;
+}
+
+.inspection-form-builder-palette-heading {
+    padding: 8px 2px 2px;
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.inspection-form-builder-palette-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: 9px;
+    background-color: var(--fb-surface);
+    color: var(--fb-text);
+    font-size: 13px;
+    text-align: left;
+}
+
+.inspection-form-builder-palette-item:hover:not(:disabled) {
+    border-color: var(--fb-accent);
+}
+
+.inspection-form-builder-palette-item:disabled {
+    opacity: 0.5;
+}
+
+.inspection-form-builder-palette-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+    font-size: 11px;
+}

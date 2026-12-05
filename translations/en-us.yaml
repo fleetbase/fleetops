@@ -684,6 +684,21 @@ map:
         show-vehicles: Show All Vehicles
         show-online-vehicles: Only Show Online Vehicles
         show-offline-vehicles: Only Show Offline Vehicles
+    service-areas-panel:
+        title: Service areas
+        add-area: Area
+        add-zone: >-
+            Draw a zone inside {name}
+        show: >-
+            Show {name}
+        hide: >-
+            Hide {name}
+        hidden: hidden
+        close: Close service areas
+        zone-count: >-
+            {count, plural, =1 {1 zone} other {# zones}}
+        empty: No service areas yet. Draw one to group your zones.
+        hint: Areas group zones. Choose one to focus it on the map; draw zones inside an area with +.
     zones-panel:
         title: Service Areas
         create-service: Create new Service Area
@@ -3623,6 +3638,7 @@ widget:
         title: Operations Pulse
     revenue-trend:
         title: Revenue Trend
+        empty: Shows once the first order is paid in this period.
     orders-by-status:
         title: Order Volume by Status
     on-time-delivery:
@@ -3708,8 +3724,8 @@ integrated-order-details:
 
 geofence:
     prompts:
-        use-draw-controls-create-service-area: Use drawing controls to the right to draw a service area, complete point connections to save service area.
-        use-draw-controls-create-zone: Use drawing controls to the right to draw a zone within the service area, complete point connections to save zone.
+        use-draw-controls-create-service-area: Use the drawing tools to draw a service area; close the shape to save it.
+        use-draw-controls-create-zone: Use the drawing tools to draw a zone inside the service area; close the shape to save it.
         no-layer-found-for-resource: No layer found for this {resource}.
         editing-enabled: Editing enabled — adjust vertices then click the edit check to apply.
         resource-boundaries-updated: >-
@@ -4084,6 +4100,26 @@ settings:
         template-deleted: Template deleted successfully.
         settings-saved: Scheduling settings saved.
 maintenance-schedule:
+    calendar:
+        title: Maintenance calendar
+        needs-scheduling: Needs scheduling
+        overdue: Overdue
+        due-soon: Due soon
+        all-scheduled: Nothing is overdue or due in the next two weeks.
+        overdue-by: >-
+            {count, plural, =0 {Overdue} =1 {Overdue 1 day} other {Overdue # days}}
+        due-today: Due today
+        due-in: >-
+            {count, plural, =1 {Due tomorrow} other {Due in # days}}
+        at-odometer: >-
+            at {odometer} km
+        today: Today
+        previous: Previous
+        next: Next
+        range: Range
+        week: Week
+        month: Month
+        new: Schedule
     actions:
         trigger-now: Trigger Work Order Now
         pause: Pause Schedule
@@ -4403,6 +4439,11 @@ inspection:
         delete-group-body: Deleting this group deletes every field inside it. This cannot be undone once the form is saved.
         delete-field-title: Delete this field?
         delete-field-body: Deleting this field also deletes every answer already filed against it. This cannot be undone once the form is saved.
+        add-a-field: Add a field
+        palette-checks: Checks
+        palette-capture: Capture
+        palette-text: Text
+        palette-layout: Layout
     field:
         label: Field label
         label-placeholder: Brake lights

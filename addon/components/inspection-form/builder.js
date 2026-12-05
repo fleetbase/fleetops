@@ -5,6 +5,31 @@ import { next } from '@ember/runloop';
 import { task } from 'ember-concurrency';
 import inlineTask from '@fleetbase/ember-core/utils/inline-task';
 import { createField, createFieldGroup } from '../../utils/inspection-form-structure';
+import { shellState } from '@fleetbase/ember-ui/services/shell';
+
+/**
+ * The canvas palette (H4): the field types, grouped the way an author thinks
+ * of them. Every type here is one `INSPECTION_FIELD_TYPES` allows.
+ */
+export const PALETTE = [
+    { key: 'checks', types: ['pass-fail', 'boolean', 'radio-button', 'select'] },
+    { key: 'capture', types: ['file-upload', 'signature', 'number', 'date-picker', 'date-time-input'] },
+    { key: 'text', types: ['input', 'textarea'] },
+];
+
+export const PALETTE_ICONS = {
+    'pass-fail': 'circle-check',
+    boolean: 'toggle-on',
+    'radio-button': 'circle-dot',
+    select: 'list',
+    'file-upload': 'camera',
+    signature: 'signature',
+    number: 'hashtag',
+    'date-picker': 'calendar',
+    'date-time-input': 'clock',
+    input: 'font',
+    textarea: 'align-left',
+};
 
 /**
  * The form builder: field groups, each with a grid size and its own typed
@@ -34,6 +59,12 @@ export default class InspectionFormBuilderComponent extends Component {
     @service intl;
 
     gridSizeOptions = [1, 2, 3];
+    palette = PALETTE.map((section) => ({ ...section, items: section.types.map((type) => ({ type, icon: PALETTE_ICONS[type] })) }));
+
+    /** On the canvas the builder shows its palette beside the groups (H4). */
+    get isCanvas() {
+        return this.args.isCanvas ?? shellState.isCanvas;
+    }
 
     /** The draft, owned by the controller so it survives a panel collapse. */
     get groups() {
@@ -138,6 +169,20 @@ export default class InspectionFormBuilderComponent extends Component {
                 modal.done();
             },
         });
+    }
+
+    /**
+     * From the palette: a field of `type` in the last group, which is made
+     * first when there is none, then its editor opens.
+     */
+    @action addFieldOfType(type) {
+        let group = this.groups[this.groups.length - 1];
+        if (!group) {
+            group = createFieldGroup({ name: this.intl.t('inspection.builder.untitled-group'), order: 1 });
+            this.write([group]);
+        }
+
+        this.editField(group, createField(type, { label: this.intl.t(`inspection.field-type.${type}`), order: (group.fields?.length ?? 0) + 1 }), true);
     }
 
     @action addField(group) {
