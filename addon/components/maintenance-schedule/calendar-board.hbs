@@ -1,0 +1,84 @@
+<div class="fleetops-maintenance-board" data-test-maintenance-board ...attributes>
+    <aside class="fleetops-maintenance-board-rail" aria-label={{t "maintenance-schedule.calendar.needs-scheduling"}}>
+        <div class="fleetops-maintenance-board-rail-header">
+            <strong>{{t "maintenance-schedule.calendar.needs-scheduling"}}</strong>
+            <span class="fleetops-maintenance-board-count" data-test-maintenance-rail-count>{{this.rail.count}}</span>
+        </div>
+        <div class="fleetops-maintenance-board-rail-body">
+            {{#if this.rail.overdue.length}}
+                <span class="fleetops-maintenance-board-heading">{{t "maintenance-schedule.calendar.overdue"}}</span>
+                {{#each this.rail.overdue as |card|}}
+                    <button type="button" class="fleetops-maintenance-board-card is-overdue" data-test-maintenance-rail-card="overdue" {{on "click" (fn this.select card.schedule)}}>
+                        <strong>{{card.subject}}</strong>
+                        {{#if card.title}}<span>{{card.title}}</span>{{/if}}
+                        <span class="fleetops-maintenance-board-card-detail">{{card.detail}}</span>
+                    </button>
+                {{/each}}
+            {{/if}}
+            {{#if this.rail.dueSoon.length}}
+                <span class="fleetops-maintenance-board-heading">{{t "maintenance-schedule.calendar.due-soon"}}</span>
+                {{#each this.rail.dueSoon as |card|}}
+                    <button type="button" class="fleetops-maintenance-board-card" data-test-maintenance-rail-card="due-soon" {{on "click" (fn this.select card.schedule)}}>
+                        <strong>{{card.subject}}</strong>
+                        {{#if card.title}}<span>{{card.title}}</span>{{/if}}
+                        <span class="fleetops-maintenance-board-card-detail">{{card.detail}}</span>
+                    </button>
+                {{/each}}
+            {{/if}}
+            {{#unless this.rail.count}}
+                <p class="fleetops-maintenance-board-hint" data-test-maintenance-rail-empty>{{t "maintenance-schedule.calendar.all-scheduled"}}</p>
+            {{/unless}}
+        </div>
+    </aside>
+
+    <section class="fleetops-maintenance-board-main" aria-label={{or this.title (t "maintenance-schedule.calendar.title")}}>
+        <div class="fleetops-maintenance-board-toolbar">
+            <button type="button" class="fleetops-maintenance-board-button" data-test-maintenance-today {{on "click" this.today}}>{{t "maintenance-schedule.calendar.today"}}</button>
+            <button
+                type="button"
+                class="fleetops-maintenance-board-button is-icon"
+                aria-label={{t "maintenance-schedule.calendar.previous"}}
+                data-test-maintenance-prev
+                {{on "click" this.prev}}
+            >‹</button>
+            <button
+                type="button"
+                class="fleetops-maintenance-board-button is-icon"
+                aria-label={{t "maintenance-schedule.calendar.next"}}
+                data-test-maintenance-next
+                {{on "click" this.next}}
+            >›</button>
+            <strong class="fleetops-maintenance-board-title" data-test-maintenance-title>{{this.title}}</strong>
+            <span class="fleetops-maintenance-board-spacer"></span>
+            {{#if @onList}}
+                <button type="button" class="fleetops-maintenance-board-button" data-test-maintenance-list {{on "click" @onList}}>{{t "common.table-view"}}</button>
+            {{/if}}
+            <div class="fb-segmented" role="radiogroup" aria-label={{t "maintenance-schedule.calendar.range"}}>
+                {{#each this.views as |range|}}
+                    <button
+                        type="button"
+                        role="radio"
+                        aria-checked={{if range.selected "true" "false"}}
+                        data-test-maintenance-view={{range.key}}
+                        {{on "click" (fn this.changeView range.id)}}
+                    >{{range.label}}</button>
+                {{/each}}
+            </div>
+            {{#if @onCreate}}
+                <button type="button" class="fleetops-maintenance-board-primary" data-test-maintenance-create {{on "click" @onCreate}}>+ {{t "maintenance-schedule.calendar.new"}}</button>
+            {{/if}}
+        </div>
+        <div class="fleetops-maintenance-board-calendar">
+            <FullCalendar
+                @events={{@events}}
+                @onEventClick={{@onEventClick}}
+                @onInit={{this.setup}}
+                @initialView={{this.initialView}}
+                @headerToolbar={{false}}
+                @height="100%"
+                @firstDay={{1}}
+                @editable={{false}}
+            />
+        </div>
+    </section>
+</div>

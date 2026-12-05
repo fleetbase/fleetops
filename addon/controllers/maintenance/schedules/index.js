@@ -27,6 +27,7 @@ export default class MaintenanceSchedulesIndexController extends Controller {
     @service intl;
     @service appCache;
     @service notifications;
+    @service canvasShell;
 
     /** Alias used by the tabular layout template (@onSearch={{perform this.scheduleActions.controllerSearchTask this}}) */
     get scheduleActions() {

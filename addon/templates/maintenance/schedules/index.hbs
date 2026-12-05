@@ -1,4 +1,15 @@
-{{#if (eq this.layout "calendar")}}
+{{#if (and (eq this.layout "calendar") this.canvasShell.isCanvas)}}
+    {{! H3: on the canvas the calendar is one card, with the schedules that need a slot beside it. }}
+    <MaintenanceSchedule::CalendarBoard
+        @events={{this.calendarEventSource}}
+        @schedules={{@model}}
+        @onInit={{this.setCalendarApi}}
+        @onEventClick={{this.onCalendarEventClick}}
+        @onSelect={{this.maintenanceScheduleActions.transition.view}}
+        @onCreate={{if (can "fleet-ops create maintenance-schedule") this.maintenanceScheduleActions.transition.create}}
+        @onList={{this.setLayoutList}}
+    />
+{{else if (eq this.layout "calendar")}}
     {{! ===== CALENDAR VIEW ===== }}
     {{! @events receives a function (fetchInfo, successCallback, failureCallback) — }}
     {{! FullCalendar v6 calls it automatically on render and navigation. }}
