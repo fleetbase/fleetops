@@ -88,6 +88,17 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
                 label: 'Overview',
                 icon: 'folder-open',
             },
+            // K1: on the canvas, the order's changes and comments in one feed.
+            ...(this.canvasShell.isCanvas
+                ? [
+                      {
+                          route: 'operations.orders.index.details.activity',
+                          model: this.model?.public_id,
+                          label: 'Activity',
+                          icon: 'comments',
+                      },
+                  ]
+                : []),
             ...(isArray(registeredTabs) ? registeredTabs : []),
         ];
     }
