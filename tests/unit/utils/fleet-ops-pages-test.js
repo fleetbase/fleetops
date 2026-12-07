@@ -1,5 +1,12 @@
 import { module, test } from 'qunit';
-import { CANVAS_PAGES_FLAG, FLEET_OPS_PAGES_REGISTRY, FLEET_OPS_PAGE_SECTIONS, buildFleetOpsPagePanels, registerFleetOpsPages } from '@fleetbase/fleetops-engine/utils/fleet-ops-pages';
+import {
+    CANVAS_PAGES_FLAG,
+    FLEET_OPS_PAGES_REGISTRY,
+    FLEET_OPS_PAGE_COUNTS,
+    FLEET_OPS_PAGE_SECTIONS,
+    buildFleetOpsPagePanels,
+    registerFleetOpsPages,
+} from '@fleetbase/fleetops-engine/utils/fleet-ops-pages';
 
 module('Unit | Utility | fleet-ops-pages', function () {
     test('it builds one flagged panel per section with full route names', function (assert) {
@@ -61,5 +68,23 @@ module('Unit | Utility | fleet-ops-pages', function () {
         assert.strictEqual(registered[0][3], panels[0]);
         assert.deepEqual(registerFleetOpsPages(null), [], 'no registry service');
         assert.deepEqual(registerFleetOpsPages({}), [], 'registry service without register');
+    });
+
+    test('a page that lists one model names it, so the flyout can count its records', function (assert) {
+        const routes = FLEET_OPS_PAGE_SECTIONS.flatMap((section) => section.items.map(([, , route]) => route));
+        assert.deepEqual(
+            Object.keys(FLEET_OPS_PAGE_COUNTS).filter((route) => !routes.includes(route)),
+            [],
+            'every counted route is a page'
+        );
+
+        const items = buildFleetOpsPagePanels().flatMap((panel) => panel.items);
+        const item = (route) => items.find((page) => page.route === `console.fleet-ops.${route}`);
+        assert.strictEqual(item('operations.orders').countModel, 'order');
+        assert.strictEqual(item('operations.orders').countsUrl, 'fleet-ops/page-counts', 'all from one endpoint');
+        assert.strictEqual(item('management.drivers').countModel, 'driver');
+        assert.strictEqual(item('operations.orchestrator').countModel, undefined, 'the orchestrator lists no one model');
+        assert.strictEqual(item('settings.navigator-app').countModel, undefined);
+        assert.strictEqual(item('settings.navigator-app').countsUrl, undefined, 'and asks for none');
     });
 });

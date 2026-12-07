@@ -1089,6 +1089,7 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                         $router->post('telematics-retention/run', 'SettingController@runTelematicsRetention');
                                     }
                                 );
+                                $router->get('page-counts', 'PageCountController@index');
                                 $router->group(
                                     ['prefix' => 'metrics'],
                                     function ($router) {

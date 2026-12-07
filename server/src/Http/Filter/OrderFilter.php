@@ -18,15 +18,14 @@ class OrderFilter extends Filter
 {
     use ResolvesPublicRelationUuids;
 
-    public function queryForInternal()
+    /**
+     * The orders the console lists: those with a routed payload and tracking.
+     * Shared with the menu's page counts (Support\PageCounts), so both agree.
+     */
+    public static function listable($builder)
     {
-        $companyUuid = $this->request->session()->get('company');
-
-        // apply company scope first for indexed filtering
-        $this->builder->where('orders.company_uuid', $companyUuid);
-
         // replace ambiguous whereRelation with qualified whereHas to avoid alias clashes
-        $this->builder->whereHas('payload', function ($payloadQuery) {
+        $builder->whereHas('payload', function ($payloadQuery) {
             $payloadQuery->where(function ($q) {
                 $q->whereHas('waypoints', function ($w) {
                     $w->whereNotNull('waypoints.uuid');
@@ -41,13 +40,25 @@ class OrderFilter extends Filter
         });
 
         // ensure associated tracking data exists
-        $this->builder->whereHas('trackingNumber', function ($q) {
+        $builder->whereHas('trackingNumber', function ($q) {
             $q->select('uuid');
         });
 
-        $this->builder->whereHas('trackingStatuses', function ($q) {
+        $builder->whereHas('trackingStatuses', function ($q) {
             $q->select('uuid');
         });
+
+        return $builder;
+    }
+
+    public function queryForInternal()
+    {
+        $companyUuid = $this->request->session()->get('company');
+
+        // apply company scope first for indexed filtering
+        $this->builder->where('orders.company_uuid', $companyUuid);
+
+        static::listable($this->builder);
 
         // eager load main relationships to reduce N+1 overhead
         $this->builder->with([

@@ -147,6 +147,43 @@ function translate(t, key) {
  * @param {Function} [t] Translate function, e.g. `(key) => intl.t(key)`
  * @returns {Array<Object>}
  */
+/**
+ * The model each page lists, so the dock flyout can show how many records it
+ * holds (C2_Nav). The counts come in one request to FLEET_OPS_COUNTS_URL,
+ * which the server answers from a per-company cache (Support\PageCounts).
+ * Pages that list no single model (the orchestrator, the scheduler,
+ * analytics, settings) have none.
+ */
+export const FLEET_OPS_COUNTS_URL = 'fleet-ops/page-counts';
+
+export const FLEET_OPS_PAGE_COUNTS = {
+    'operations.orders': 'order',
+    'operations.order-config': 'order-config',
+    'operations.service-rates': 'service-rate',
+    'management.drivers': 'driver',
+    'management.vehicles': 'vehicle',
+    'management.trailers': 'trailer',
+    'management.fleets': 'fleet',
+    'management.vendors': 'vendor',
+    'management.contacts': 'contact',
+    'management.places': 'place',
+    'management.fuel-reports': 'fuel-report',
+    'management.fuel-transactions': 'fuel-provider-transaction',
+    'management.issues': 'issue',
+    'maintenance.inspection-forms': 'inspection-form',
+    'maintenance.inspection-submissions': 'inspection-submission',
+    'maintenance.schedules': 'maintenance-schedule',
+    'maintenance.work-orders': 'work-order',
+    'maintenance.maintenances': 'maintenance',
+    'maintenance.equipment': 'equipment',
+    'maintenance.parts': 'part',
+    'connectivity.telematics': 'telematic',
+    'connectivity.fuel-providers': 'fuel-provider-connection',
+    'connectivity.devices': 'device',
+    'connectivity.sensors': 'sensor',
+    'connectivity.events': 'device-event',
+};
+
 export function buildFleetOpsPagePanels(t) {
     return FLEET_OPS_PAGE_SECTIONS.map((section, sectionIndex) => ({
         title: translate(t, section.title),
@@ -162,6 +199,7 @@ export function buildFleetOpsPagePanels(t) {
             icon,
             route: `${ROUTE_PREFIX}${route}`,
             permission,
+            ...(FLEET_OPS_PAGE_COUNTS[route] ? { countModel: FLEET_OPS_PAGE_COUNTS[route], countsUrl: FLEET_OPS_COUNTS_URL } : {}),
             priority: index,
             section: section.slug,
             _isPanelItem: true,
