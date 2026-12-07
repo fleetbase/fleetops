@@ -18099,7 +18099,7 @@ body[data-theme='dark'] .driver-panel-preview {
 /* Order sheet header on the canvas (B2): title + meta line, then status pills. */
 .fleetops-sheet-head {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 14px;
     min-width: 0;
 }
