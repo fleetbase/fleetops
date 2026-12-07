@@ -5,8 +5,6 @@ use Fleetbase\FleetOps\Http\Controllers\Internal\v1\PositionController;
 use Fleetbase\FleetOps\Models\Equipment;
 use Fleetbase\FleetOps\Models\Maintenance;
 use Fleetbase\FleetOps\Models\WorkOrder;
-use Fleetbase\FleetOps\Support\Radar\RadarAgenda;
-use Fleetbase\FleetOps\Support\Radar\RadarRules;
 use Fleetbase\LaravelMysqlSpatial\Types\Point;
 use Illuminate\Support\Carbon;
 
@@ -22,35 +20,6 @@ beforeEach(function () {
 
 afterEach(function () {
     Carbon::setTestNow();
-});
-
-test('overdue words stay positive whole units', function () {
-    $now = Carbon::parse('2026-09-15 12:00:30', 'UTC');
-
-    expect(RadarRules::overdueWords($now->copy()->subSeconds(90), $now))->toBe('1m overdue')
-        ->and(RadarRules::overdueWords($now->copy()->subMinutes(150), $now))->toBe('2h overdue')
-        ->and(RadarRules::overdueWords($now->copy()->subHours(60), $now))->toBe('2d overdue');
-});
-
-test('due words count whole days forward', function () {
-    $now = Carbon::parse('2026-09-15 12:00:00', 'UTC');
-
-    expect(RadarRules::dueInWords($now->copy()->addDays(3)->addHours(6), $now))->toBe('in 3 days');
-});
-
-test('ago words clamp a future time and keep whole minutes', function () {
-    $now = Carbon::parse('2026-09-15 12:00:00', 'UTC');
-
-    expect(RadarRules::agoWords($now->copy()->addMinutes(5), $now))->toBe('1m ago')
-        ->and(RadarRules::agoWords($now->copy()->subSeconds(150), $now))->toBe('2m ago');
-});
-
-test('agenda percentages use whole minutes and whole hours', function () {
-    $start = Carbon::parse('2026-09-15 08:00:00', 'UTC');
-    $pct   = new ReflectionMethod(RadarAgenda::class, 'pct');
-
-    expect($pct->invoke(null, $start->copy()->addSeconds(5430), $start, 10))->toBe(15.0)
-        ->and($pct->invoke(null, $start->copy()->subHour(), $start, 10))->toBe(0.0);
 });
 
 test('replay delay is a whole absolute number of seconds', function () {

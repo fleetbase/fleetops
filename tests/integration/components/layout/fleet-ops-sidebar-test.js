@@ -182,7 +182,7 @@ module('Integration | Component | layout/fleet-ops-sidebar', function (hooks) {
 
         assert.dom('.next-sidebar-navigator-back').includesText('Resources');
         assert.dom('.next-sidebar-navigator-view-in .next-sidebar-navigator-item').includesText('Vehicles');
-        assert.dom('.next-sidebar-navigator-view-in .next-sidebar-navigator-item:nth-of-type(3)').hasClass('is-active');
+        assert.dom('.next-sidebar-navigator-view-in .next-sidebar-navigator-item:nth-of-type(2)').hasClass('is-active');
 
         router.currentRouteName = 'console.fleet-ops.connectivity.telematics.index';
         router.currentURL = '/fleet-ops/connectivity/telematics';
@@ -256,8 +256,10 @@ module('Integration | Component | layout/fleet-ops-sidebar', function (hooks) {
         assert.dom('.next-sidebar-navigator-search-result').doesNotExist('denied FleetOps items are excluded from search results');
     });
 
-    test('it hides hub-only FleetOps sections when every real child is denied', async function (assert) {
+    test('it hides a FleetOps section when every child is denied', async function (assert) {
         const abilities = this.owner.lookup('service:abilities');
+        abilities.denied.add('fleet-ops see inspection-form');
+        abilities.denied.add('fleet-ops see inspection-submission');
         abilities.denied.add('fleet-ops see maintenance-schedule');
         abilities.denied.add('fleet-ops see work-order');
         abilities.denied.add('fleet-ops see maintenance');
@@ -270,12 +272,12 @@ module('Integration | Component | layout/fleet-ops-sidebar', function (hooks) {
 
         assert.dom('.next-sidebar-navigator-view-in').doesNotIncludeText('Maintenance');
 
-        await fillIn('.next-sidebar-navigator-search input', 'maintenance hub');
+        await fillIn('.next-sidebar-navigator-search input', 'work orders');
 
-        assert.dom('.next-sidebar-navigator-search-result').doesNotExist('hidden hub-only sections are excluded from search');
+        assert.dom('.next-sidebar-navigator-search-result').doesNotExist('hidden sections are excluded from search');
     });
 
-    test('it keeps section hubs visible when at least one real child is visible', async function (assert) {
+    test('it keeps a section visible when at least one child is visible', async function (assert) {
         const abilities = this.owner.lookup('service:abilities');
         abilities.denied.add('fleet-ops see maintenance-schedule');
         abilities.denied.add('fleet-ops see maintenance');
@@ -289,16 +291,15 @@ module('Integration | Component | layout/fleet-ops-sidebar', function (hooks) {
         await click('.next-sidebar-navigator-view-in .next-sidebar-navigator-item:nth-of-type(3)');
 
         assert.dom('.next-sidebar-navigator-back').includesText('Maintenance');
-        assert.dom('.next-sidebar-navigator-view-in .next-sidebar-navigator-item:first-of-type').includesText('Maintenance Hub');
+        assert.dom('.next-sidebar-navigator').doesNotIncludeText('Maintenance Hub');
         assert.dom('.next-sidebar-navigator').includesText('Work Orders');
         assert.dom('.next-sidebar-navigator').doesNotIncludeText('Schedules');
         assert.dom('.next-sidebar-navigator').doesNotIncludeText('Equipment');
         assert.dom('.next-sidebar-navigator').doesNotIncludeText('Parts');
     });
 
-    test('it hides Resources when Radar is the only visible child', async function (assert) {
+    test('it hides Resources when every child is denied', async function (assert) {
         const abilities = this.owner.lookup('service:abilities');
-        // Every real child of Resources, so only the hub item would remain.
         abilities.denied.add('fleet-ops see driver');
         abilities.denied.add('fleet-ops see vehicle');
         abilities.denied.add('fleet-ops see trailer');
@@ -307,16 +308,16 @@ module('Integration | Component | layout/fleet-ops-sidebar', function (hooks) {
         abilities.denied.add('fleet-ops see contact');
         abilities.denied.add('fleet-ops see place');
         abilities.denied.add('fleet-ops see fuel-report');
-        abilities.denied.add('fleet-ops see fuel-report');
+        abilities.denied.add('fleet-ops see fuel-provider-transaction');
         abilities.denied.add('fleet-ops see issue');
 
         await render(hbs`<Layout::FleetOpsSidebar />`);
 
         assert.dom('.next-sidebar-navigator-view-in').doesNotIncludeText('Resources');
 
-        await fillIn('.next-sidebar-navigator-search input', 'radar');
+        await fillIn('.next-sidebar-navigator-search input', 'vendors');
 
-        assert.dom('.next-sidebar-navigator-search-result').doesNotExist('Radar is not searchable when Resources has no real visible children');
+        assert.dom('.next-sidebar-navigator-search-result').doesNotExist('Resources pages are not searchable when none is visible');
     });
 
     test('it hides Connectivity when Telematics is the only visible child', async function (assert) {
@@ -355,17 +356,17 @@ module('Integration | Component | layout/fleet-ops-sidebar', function (hooks) {
         assert.dom('.next-sidebar-navigator').doesNotIncludeText('Events');
     });
 
-    test('it routes nested branches to hub defaults', async function (assert) {
+    test('it routes nested branches to their default pages', async function (assert) {
         await render(hbs`<Layout::FleetOpsSidebar />`);
 
         const router = this.owner.lookup('service:router');
 
         await click('.next-sidebar-navigator-view-in .next-sidebar-navigator-item:nth-of-type(2)');
-        assert.strictEqual(router.transitions.at(-1).route, 'console.fleet-ops.management.index');
+        assert.strictEqual(router.transitions.at(-1).route, 'console.fleet-ops.management.drivers');
 
         await click('.next-sidebar-navigator-back');
         await click('.next-sidebar-navigator-view-in .next-sidebar-navigator-item:nth-of-type(3)');
-        assert.strictEqual(router.transitions.at(-1).route, 'console.fleet-ops.maintenance.index');
+        assert.strictEqual(router.transitions.at(-1).route, 'console.fleet-ops.maintenance.inspection-forms');
 
         await click('.next-sidebar-navigator-back');
         await click('.next-sidebar-navigator-view-in .next-sidebar-navigator-item:nth-of-type(4)');
@@ -377,20 +378,19 @@ module('Integration | Component | layout/fleet-ops-sidebar', function (hooks) {
 
         await click('.next-sidebar-navigator-back');
         await click('.next-sidebar-navigator-view-in .next-sidebar-navigator-item:nth-of-type(6)');
-        assert.strictEqual(router.transitions.at(-1).route, 'console.fleet-ops.settings.index');
+        assert.strictEqual(router.transitions.at(-1).route, 'console.fleet-ops.settings.navigator-app');
     });
 
-    test('it exposes section hubs as first nested menu items', async function (assert) {
+    test('it exposes the analytics dashboard as the first nested menu item and no removed hubs', async function (assert) {
         await render(hbs`<Layout::FleetOpsSidebar />`);
 
         await click('.next-sidebar-navigator-view-in .next-sidebar-navigator-item:nth-of-type(2)');
-        assert.dom('.next-sidebar-navigator-view-in .next-sidebar-navigator-item:first-of-type').includesText('Radar');
-        assert.dom('.next-sidebar-navigator-view-in .next-sidebar-navigator-item:first-of-type svg[data-icon="crosshairs"]').exists();
+        assert.dom('.next-sidebar-navigator-view-in .next-sidebar-navigator-item:first-of-type').includesText('Drivers');
+        assert.dom('.next-sidebar-navigator').doesNotIncludeText('Radar');
 
         await click('.next-sidebar-navigator-back');
         await click('.next-sidebar-navigator-view-in .next-sidebar-navigator-item:nth-of-type(3)');
-        assert.dom('.next-sidebar-navigator-view-in .next-sidebar-navigator-item:first-of-type').includesText('Maintenance Hub');
-        assert.dom('.next-sidebar-navigator-view-in .next-sidebar-navigator-item:first-of-type svg[data-icon="wrench"]').exists();
+        assert.dom('.next-sidebar-navigator').doesNotIncludeText('Maintenance Hub');
 
         await click('.next-sidebar-navigator-back');
         await click('.next-sidebar-navigator-view-in .next-sidebar-navigator-item:nth-of-type(5)');
@@ -399,9 +399,7 @@ module('Integration | Component | layout/fleet-ops-sidebar', function (hooks) {
 
         await click('.next-sidebar-navigator-back');
         await click('.next-sidebar-navigator-view-in .next-sidebar-navigator-item:nth-of-type(6)');
-        assert.dom('.next-sidebar-navigator-view-in .next-sidebar-navigator-item:first-of-type').includesText('Settings Hub');
-        assert.dom('.next-sidebar-navigator-view-in .next-sidebar-navigator-item:first-of-type svg[data-icon="sliders"]').exists();
-        assert.dom('.next-sidebar-navigator-view-in .next-sidebar-navigator-item:first-of-type svg[data-icon="table-cells-large"]').doesNotExist();
+        assert.dom('.next-sidebar-navigator').doesNotIncludeText('Settings Hub');
     });
 
     test('it preserves registered item priority, virtual metadata, and nested active state', async function (assert) {
@@ -472,12 +470,12 @@ module('Integration | Component | layout/fleet-ops-sidebar', function (hooks) {
 
         const labels = [...this.element.querySelectorAll('.next-sidebar-navigator-view-in .next-sidebar-navigator-item-label')].map((element) => element.textContent.trim());
 
-        assert.deepEqual(labels.slice(0, 5), ['Radar', 'Contracts', 'Drivers', 'Permits', 'Vehicles'], 'hub items stay first while registered section items sort by priority');
+        assert.deepEqual(labels.slice(0, 5), ['Contracts', 'Drivers', 'Permits', 'Vehicles', 'Trailers'], 'registered section items sort by priority among the built-in ones');
 
-        await click('.next-sidebar-navigator-view-in .next-sidebar-navigator-item:nth-of-type(2)');
+        await click('.next-sidebar-navigator-view-in .next-sidebar-navigator-item:first-of-type');
 
         assert.dom('.next-sidebar-navigator-back').includesText('Resources');
-        assert.dom('.next-sidebar-navigator-view-in .next-sidebar-navigator-item:nth-of-type(2)').hasClass('is-active');
+        assert.dom('.next-sidebar-navigator-view-in .next-sidebar-navigator-item:first-of-type').hasClass('is-active');
     });
 
     test('it opens registry item nested context on initial virtual route entry', async function (assert) {
@@ -510,8 +508,8 @@ module('Integration | Component | layout/fleet-ops-sidebar', function (hooks) {
         await render(hbs`<Layout::FleetOpsSidebar />`);
 
         assert.dom('.next-sidebar-navigator-back').includesText('Resources');
-        assert.dom('.next-sidebar-navigator-view-in .next-sidebar-navigator-item:nth-of-type(2)').includesText('Contracts');
-        assert.dom('.next-sidebar-navigator-view-in .next-sidebar-navigator-item:nth-of-type(2)').hasClass('is-active');
+        assert.dom('.next-sidebar-navigator-view-in .next-sidebar-navigator-item:first-of-type').includesText('Contracts');
+        assert.dom('.next-sidebar-navigator-view-in .next-sidebar-navigator-item:first-of-type').hasClass('is-active');
     });
 
     test('it keeps block usage backwards compatible', async function (assert) {

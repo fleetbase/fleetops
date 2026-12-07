@@ -24,8 +24,13 @@ module('Unit | Utility | fleet-ops-pages', function () {
         assert.true(orders._isPanelItem);
         assert.true(orders[CANVAS_PAGES_FLAG]);
 
-        const maintenanceHub = panels[2].items[0];
-        assert.strictEqual(maintenanceHub.title, 'Maintenance Hub', 'plain labels are not translated');
+        const analyticsDashboard = panels[4].items[0];
+        assert.strictEqual(analyticsDashboard.title, 'Dashboard', 'plain labels are not translated');
+
+        const routes = panels.flatMap((panel) => panel.items.map((item) => item.route));
+        assert.notOk(routes.includes('console.fleet-ops.management.index'), 'no Radar page');
+        assert.notOk(routes.includes('console.fleet-ops.maintenance.index'), 'no Maintenance Hub page');
+        assert.notOk(routes.includes('console.fleet-ops.settings.index'), 'no Settings Hub page');
     });
 
     test('it falls back to the key when there is no translation', function (assert) {

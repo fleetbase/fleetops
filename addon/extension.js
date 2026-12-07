@@ -50,7 +50,6 @@ export const FLEET_OPS_PAGE_SECTIONS = [
         title: 'menu.resources',
         icon: 'truck',
         items: [
-            ['menu.radar', 'satellite-dish', 'management.index', 'fleet-ops list driver'],
             ['menu.drivers', 'id-card', 'management.drivers', 'fleet-ops list driver'],
             ['menu.vehicles', 'truck', 'management.vehicles', 'fleet-ops list vehicle'],
             ['menu.trailers', 'trailer', 'management.trailers', 'fleet-ops list trailer'],
@@ -68,7 +67,6 @@ export const FLEET_OPS_PAGE_SECTIONS = [
         title: 'menu.maintenance',
         icon: 'cog',
         items: [
-            ['Maintenance Hub', 'wrench', 'maintenance.index', 'fleet-ops list work-order'],
             ['menu.inspection-forms', 'clipboard-check', 'maintenance.inspection-forms', 'fleet-ops list inspection-form'],
             ['menu.inspections', 'list-check', 'maintenance.inspection-submissions', 'fleet-ops list inspection-submission'],
             ['menu.schedules', 'calendar-alt', 'maintenance.schedules', 'fleet-ops list maintenance-schedule'],
@@ -104,7 +102,6 @@ export const FLEET_OPS_PAGE_SECTIONS = [
         title: 'menu.settings',
         icon: 'gear',
         items: [
-            ['Settings Hub', 'sliders', 'settings.index', null],
             ['menu.navigator-app', 'location-arrow', 'settings.navigator-app', 'fleet-ops view navigator-settings'],
             ['menu.customer-apps', 'mobile-screen-button', 'settings.customer-apps', 'fleet-ops view customer-app-settings'],
             ['menu.map', 'map', 'settings.map', 'fleet-ops view map-settings'],
@@ -206,13 +203,6 @@ export default {
             priority: 0,
             description: 'Dispatch, fleet management, driver tracking, and logistics operations.',
             shortcuts: [
-                {
-                    title: 'Radar',
-                    description: 'Everything across resources, maintenance and staffing that needs a decision today.',
-                    icon: 'satellite-dish',
-                    route: 'console.fleet-ops.management.index',
-                    permission: 'fleet-ops list driver',
-                },
                 {
                     title: 'Orders',
                     description: 'Create, dispatch, and track delivery orders in real time.',
@@ -568,18 +558,6 @@ export default {
                 category: 'KPI Tiles',
                 order: 40,
                 // In the KPI strip now; still offered on its own.
-                default: false,
-            }),
-            new Widget({
-                id: 'fleet-ops-radar-widget',
-                name: 'Radar',
-                description: 'What needs a decision across the fleet right now: open, overdue and snoozed items, linking to Radar.',
-                icon: 'satellite-dish',
-                component: new ExtensionComponent('@fleetbase/fleetops-engine', 'widget/radar'),
-                grid_options: { w: 3, h: 4, minW: 3, minH: 4 },
-                category: 'KPI Tiles',
-                order: 10,
-                // Needs attention (S2) takes its place on the dashboard.
                 default: false,
             }),
             new Widget({

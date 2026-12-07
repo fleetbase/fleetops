@@ -78,22 +78,6 @@ function fleetopsDelegationBoot(array $tables = []): SQLiteConnection
     return $connection;
 }
 
-test('hub counts scope to a company only when one is given', function () {
-    $connection = fleetopsDelegationBoot([
-        'vehicles' => ['uuid', 'public_id', 'company_uuid', 'name'],
-    ]);
-    $connection->table('vehicles')->insert([
-        ['uuid' => 'veh-hub-1', 'company_uuid' => 'company-hub-1', 'name' => 'One'],
-        ['uuid' => 'veh-hub-2', 'company_uuid' => 'company-hub-2', 'name' => 'Two'],
-    ]);
-
-    $controller = (new ReflectionClass(Fleetbase\FleetOps\Http\Controllers\Internal\v1\HubController::class))->newInstanceWithoutConstructor();
-
-    // A company uuid narrows the count; a null company counts everything
-    expect(fleetopsDelegationInvoke($controller, 'count', Vehicle::query(), 'company-hub-1'))->toBe(1)
-        ->and(fleetopsDelegationInvoke($controller, 'count', Vehicle::query(), null))->toBe(2);
-});
-
 test('customer user provisioning seams propagate provisioning failures', function () {
     fleetopsDelegationBoot([
         'contacts' => ['uuid', 'public_id', 'company_uuid', 'name', 'email', 'phone', 'type', 'user_uuid', '_key'],
