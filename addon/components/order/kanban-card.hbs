@@ -1,8 +1,10 @@
 {{#if this.isCompact}}
-    <div class="fleetops-kanban-tile" data-test-kanban-tile>
+    <div class="fleetops-kanban-tile {{if this.isAlert 'is-alert'}}" data-test-kanban-tile>
         <div class="fleetops-kanban-tile-head">
             <strong class="fleetops-kanban-tile-id">{{@card.tracking}}</strong>
-            {{#if @card.tracker_data.insights.is_location_stale}}
+            {{#if this.isFailed}}
+                <span class="fleetops-kanban-tile-tag is-critical" data-test-kanban-tile-tag>{{if (eq @card.status "canceled") "Canceled" "Failed"}}</span>
+            {{else if @card.tracker_data.insights.is_location_stale}}
                 <span class="fleetops-kanban-tile-tag is-warn" data-test-kanban-tile-tag>Stale GPS</span>
             {{/if}}
             <button
@@ -27,7 +29,7 @@
                 <span class="fleetops-kanban-tile-driver" data-test-kanban-tile-driver>{{@card.driver_assigned.name}}</span>
             {{else}}
                 <span class="fleetops-kanban-tile-avatar is-unassigned" aria-hidden="true">?</span>
-                <span class="fleetops-kanban-tile-driver is-unassigned" data-test-kanban-tile-driver>No driver</span>
+                <span class="fleetops-kanban-tile-driver is-unassigned" data-test-kanban-tile-driver>Unassigned</span>
                 <button
                     type="button"
                     class="fleetops-kanban-tile-action"
@@ -38,6 +40,7 @@
                     <FaIcon @icon="user-plus" @size="xs" />
                 </button>
             {{/if}}
+            <span class="fleetops-kanban-tile-time {{if this.isAlert 'is-alert'}}" data-test-kanban-tile-time>{{this.timeLabel}}</span>
         </div>
     </div>
 {{else}}

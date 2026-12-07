@@ -15603,6 +15603,151 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
     --fb-column-color: #f87171;
 }
 
+/*
+ * The board on the canvas (J1_Kanban): no panel behind it, the map shows
+ * between its columns. Each column is frosted glass with its status colour as
+ * a 3px rule on top; its cards are compact tiles. Dragging a card dims it
+ * where it was, rings the column it is over and opens a dashed slot.
+ */
+.fb-canvas .fleetops-canvas-card-board .kanban-board {
+    background: transparent;
+}
+
+.fb-canvas .fleetops-canvas-card-board .kanban-board-content {
+    overflow: visible;
+}
+
+.fb-canvas .fleetops-canvas-card-board .kanban-columns-container {
+    gap: 12px;
+    padding: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+}
+
+.fb-canvas .fleetops-canvas-card-board .kanban-column {
+    flex: 1 1 0;
+    align-self: stretch;
+    min-width: 248px;
+    max-width: none;
+    height: auto;
+    overflow: hidden;
+    border: 1px solid var(--fb-border);
+    border-radius: 16px;
+    background-color: color-mix(in srgb, var(--fb-surface) 72%, transparent);
+    box-shadow: var(--fb-shadow-chrome);
+    backdrop-filter: blur(12px);
+    transition:
+        background-color 140ms ease,
+        box-shadow 140ms ease;
+}
+
+.fb-canvas .fleetops-canvas-card-board .kanban-column-header {
+    flex: none;
+    gap: 8px;
+    height: 48px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--fb-border);
+    box-shadow: inset 0 3px 0 var(--fb-column-color, var(--fb-accent));
+}
+
+.fb-canvas .fleetops-canvas-card-board .kanban-column-title {
+    color: var(--fb-text);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.fb-canvas .fleetops-canvas-card-board .kanban-column-count {
+    margin-right: auto;
+    padding: 2px 7px;
+    border-radius: 99px;
+    background-color: var(--fb-border);
+    color: var(--fb-text);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.fb-canvas .fleetops-canvas-card-board .kanban-column-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    scrollbar-width: thin;
+}
+
+.fb-canvas .fleetops-canvas-card-board .kanban-column-body > * {
+    margin: 0;
+}
+
+.fb-canvas .fleetops-canvas-card-board .kanban-column-empty {
+    height: 96px;
+}
+
+.fb-canvas .fleetops-canvas-card-board .kanban-empty-text {
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.fb-canvas .fleetops-canvas-card-board .kanban-card {
+    flex: none;
+    border: 1px solid var(--fb-border);
+    border-radius: 12px;
+    background-color: var(--fb-subtle);
+    box-shadow: none;
+    transition:
+        border-color 120ms ease,
+        background-color 120ms ease,
+        opacity 120ms ease;
+}
+
+.fb-canvas .fleetops-canvas-card-board .kanban-card:hover {
+    border-color: color-mix(in srgb, var(--fb-text) 22%, var(--fb-border));
+    background-color: color-mix(in srgb, var(--fb-text) 4%, var(--fb-subtle));
+    box-shadow: none;
+}
+
+.fb-canvas .fleetops-canvas-card-board .kanban-card:focus {
+    box-shadow: none;
+}
+
+.fb-canvas .fleetops-canvas-card-board .kanban-card:focus-visible {
+    outline: 2px solid var(--fb-accent);
+    outline-offset: 1px;
+}
+
+/* An order that needs action: a red edge (J1: stale GPS, failed). */
+.fb-canvas .fleetops-canvas-card-board .kanban-card:has(.fleetops-kanban-tile.is-alert) {
+    border-color: color-mix(in srgb, #ef4444 45%, var(--fb-border));
+    box-shadow: inset 3px 0 0 #ef4444;
+}
+
+/* Where the dragged card came from: a ghost of it. */
+.fb-canvas .fleetops-canvas-card-board .kanban-card.dragging {
+    opacity: 0.45;
+    transform: none;
+    box-shadow: none;
+}
+
+/* The column under the card: ringed in the accent. */
+.fb-canvas .fleetops-canvas-card-board .kanban-column.drag-over {
+    border: 1px solid var(--fb-border) !important;
+    background-color: color-mix(in srgb, var(--fb-accent) 14%, color-mix(in srgb, var(--fb-surface) 72%, transparent)) !important;
+    box-shadow:
+        0 0 0 2px var(--fb-accent),
+        var(--fb-shadow-chrome);
+}
+
+/* Where it will land: a dashed slot the size of a card. */
+.fb-canvas .fleetops-canvas-card-board .kanban-drop-indicator {
+    flex: none;
+    height: 64px !important;
+    margin: 0 !important;
+    border: 1px dashed var(--fb-accent);
+    border-radius: 12px !important;
+    background: color-mix(in srgb, var(--fb-accent) 10%, transparent) !important;
+}
+
 /* The compact order tile on the canvas board (J1): id and tag, route, driver. */
 .fleetops-kanban-tile {
     display: flex;
@@ -15645,10 +15790,27 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
     color: var(--fb-warn);
 }
 
+.fleetops-kanban-tile-tag.is-critical {
+    background-color: var(--fb-critical-subtle);
+    color: var(--fb-critical);
+}
+
+/* The right-hand time: the ETA, or when it was done (J1). */
+.fleetops-kanban-tile-time {
+    flex: none;
+    margin-left: auto;
+    color: var(--fb-muted);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.fleetops-kanban-tile-time.is-alert {
+    color: #fca5a5;
+}
+
 .fleetops-kanban-tile-route {
     overflow: hidden;
-    color: var(--fb-text);
-    opacity: 0.85;
+    color: color-mix(in srgb, var(--fb-text) 78%, var(--fb-muted));
     text-overflow: ellipsis;
     white-space: nowrap;
 }
