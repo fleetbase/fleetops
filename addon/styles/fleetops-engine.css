@@ -15620,8 +15620,7 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
 .fb-canvas .fleetops-canvas-card-board .kanban-columns-container {
     gap: 12px;
     padding: 0;
-    overflow-x: auto;
-    overflow-y: hidden;
+    overflow: auto hidden;
     scrollbar-width: thin;
 }
 
