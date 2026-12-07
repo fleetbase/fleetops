@@ -1,6 +1,7 @@
 import Route from '@ember/routing/route';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
+import cachedRecord from '../../../../utils/cached-record';
 
 export default class ManagementPlacesIndexDetailsRoute extends Route {
     @service store;
@@ -24,6 +25,6 @@ export default class ManagementPlacesIndexDetailsRoute extends Route {
     }
 
     model({ public_id }) {
-        return this.store.findRecord('place', public_id);
+        return cachedRecord(this.store, 'place', public_id, () => this.store.findRecord('place', public_id));
     }
 }

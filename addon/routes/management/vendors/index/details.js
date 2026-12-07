@@ -1,6 +1,7 @@
 import Route from '@ember/routing/route';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
+import cachedRecord from '../../../../utils/cached-record';
 
 export default class ManagementVendorsIndexDetailsRoute extends Route {
     @service store;
@@ -29,6 +30,7 @@ export default class ManagementVendorsIndexDetailsRoute extends Route {
 
     model({ public_id }) {
         const isIntegratedVendor = typeof public_id === 'string' && public_id.startsWith('integrated_vendor_');
-        return this.store.findRecord(isIntegratedVendor ? 'integrated-vendor' : 'vendor', public_id);
+        const modelName = isIntegratedVendor ? 'integrated-vendor' : 'vendor';
+        return cachedRecord(this.store, modelName, public_id, () => this.store.findRecord(modelName, public_id));
     }
 }

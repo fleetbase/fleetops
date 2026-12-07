@@ -1,6 +1,7 @@
 import Route from '@ember/routing/route';
 import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
+import cachedRecord from '../../../utils/cached-record';
 
 export default class ConnectivityEventsDetailsRoute extends Route {
     @service abilities;
@@ -23,6 +24,6 @@ export default class ConnectivityEventsDetailsRoute extends Route {
     }
 
     model({ public_id }) {
-        return this.store.findRecord('device-event', public_id);
+        return cachedRecord(this.store, 'device-event', public_id, () => this.store.findRecord('device-event', public_id));
     }
 }

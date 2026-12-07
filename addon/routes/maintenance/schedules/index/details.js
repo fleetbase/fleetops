@@ -1,6 +1,7 @@
 import Route from '@ember/routing/route';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
+import cachedRecord from '../../../../utils/cached-record';
 export default class MaintenanceSchedulesIndexDetailsRoute extends Route {
     @service store;
     @service notifications;
@@ -20,6 +21,6 @@ export default class MaintenanceSchedulesIndexDetailsRoute extends Route {
         }
     }
     model({ public_id }) {
-        return this.store.findRecord('maintenance-schedule', public_id);
+        return cachedRecord(this.store, 'maintenance-schedule', public_id, () => this.store.findRecord('maintenance-schedule', public_id));
     }
 }

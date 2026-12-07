@@ -2,6 +2,7 @@ import Route from '@ember/routing/route';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
 import { ORDERS_INDEX_ROUTE } from '../../../../utils/orders-canvas-context';
+import cachedRecord from '../../../../utils/cached-record';
 
 export default class OperationsOrdersIndexDetailsRoute extends Route {
     @service notifications;
@@ -64,6 +65,10 @@ export default class OperationsOrdersIndexDetailsRoute extends Route {
     }
 
     model({ public_id }) {
+        return cachedRecord(this.store, 'order', public_id, () => this.loadOrder(public_id));
+    }
+
+    loadOrder(public_id) {
         return this.store.queryRecord('order', {
             public_id,
             single: true,
