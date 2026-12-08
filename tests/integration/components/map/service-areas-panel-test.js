@@ -44,6 +44,7 @@ module('Integration | Component | map/service-areas-panel (E1)', function (hooks
     hooks.beforeEach(function () {
         this.owner.register('service:abilities', AbilitiesStub);
         this.owner.register('service:geofence', GeofenceStub);
+        this.owner.lookup('service:intl').setLocale(['en-us']);
         this.owner.register(
             'service:service-area-actions',
             class extends Service {

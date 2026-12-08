@@ -1,0 +1,79 @@
+<div class="fleetops-map-controls" data-test-map-controls ...attributes>
+    <div class="fleetops-map-controls-column" role="toolbar" aria-orientation="vertical" aria-label={{t "map.control-column.label"}}>
+        <button
+            type="button"
+            class="fleetops-map-control {{if this.isOrdersOpen 'is-pressed'}}"
+            aria-label={{t "map.control-column.orders"}}
+            aria-pressed={{if this.isOrdersOpen "true" "false"}}
+            aria-keyshortcuts="O"
+            title={{t "map.control-column.orders-hint"}}
+            data-test-map-control="orders"
+            {{on "click" this.toggleOrders}}
+        >
+            <FaIcon @icon="list-ul" />
+            {{#if this.orderCount}}
+                <span class="fleetops-map-control-badge" data-test-map-control-badge>{{this.orderCount}}</span>
+            {{/if}}
+        </button>
+        <button
+            type="button"
+            class="fleetops-map-control {{if this.isScopeOpen 'is-pressed'}}"
+            aria-label={{t "map.control-column.scope"}}
+            aria-pressed={{if this.isScopeOpen "true" "false"}}
+            aria-keyshortcuts="L"
+            title={{t "map.control-column.scope-hint"}}
+            data-test-map-control="scope"
+            {{on "click" this.toggleScope}}
+        >
+            <FaIcon @icon="table-list" />
+        </button>
+        <button
+            type="button"
+            class="fleetops-map-control {{if this.isLayersOpen 'is-pressed'}}"
+            aria-label={{t "map.control-column.layers"}}
+            aria-pressed={{if this.isLayersOpen "true" "false"}}
+            aria-expanded={{if this.isLayersOpen "true" "false"}}
+            aria-keyshortcuts="Shift+L"
+            title={{t "map.control-column.layers-hint"}}
+            data-test-map-control="layers"
+            {{on "click" this.toggleLayers}}
+        >
+            <FaIcon @icon="layer-group" />
+        </button>
+        <span class="fleetops-map-controls-rule" aria-hidden="true"></span>
+        <button
+            type="button"
+            class="fleetops-map-control"
+            aria-label={{t "map.control-column.fit"}}
+            title={{t "map.control-column.fit"}}
+            data-test-map-control="fit"
+            {{on "click" this.fitAll}}
+        >
+            <FaIcon @icon="expand" />
+        </button>
+        <button
+            type="button"
+            class="fleetops-map-control"
+            aria-label={{t "map.control-column.zoom-in"}}
+            title={{t "map.control-column.zoom-in"}}
+            data-test-map-control="zoom-in"
+            {{on "click" this.zoomIn}}
+        >
+            <FaIcon @icon="plus" />
+        </button>
+        <button
+            type="button"
+            class="fleetops-map-control"
+            aria-label={{t "map.control-column.zoom-out"}}
+            title={{t "map.control-column.zoom-out"}}
+            data-test-map-control="zoom-out"
+            {{on "click" this.zoomOut}}
+        >
+            <FaIcon @icon="minus" />
+        </button>
+    </div>
+
+    {{#if this.isLayersOpen}}
+        <Map::LayersPanel @onClose={{this.closeLayers}} />
+    {{/if}}
+</div>

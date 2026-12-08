@@ -173,6 +173,21 @@ export default class OrderListOverlayService extends Service {
         }
     }
 
+    /**
+     * Only the orders, for the canvas active orders panel: it lists no fleets, so it
+     * skips their drivers and jobs, the heaviest of the three requests.
+     */
+    @task *loadOrders() {
+        const excludeIds = this.store.peekAll('order').map((o) => o.public_id);
+
+        try {
+            yield Promise.all([this.loadUnassignedOrders(excludeIds), this.loadActiveOrders(excludeIds)]);
+            this.loaded = true;
+        } catch (err) {
+            debug(`OrderListOverlayService.loadOrders: ${err?.message ?? err}`);
+        }
+    }
+
     #peekOrders(filterFn) {
         const records = this.store.peekAll('order');
         const predicate = typeof filterFn === 'function' ? filterFn : () => true;

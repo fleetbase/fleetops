@@ -11,6 +11,8 @@ export default class MapDrawerComponent extends Component {
     get tabs() {
         const registeredTabs = this.menuService.getMenuItems('fleet-ops:component:map:drawer');
         return [
+            // Every route of the day, stop by stop (fleetbase/fleetbase#377).
+            this.universe._createMenuItem('Routes', null, { icon: 'route', component: 'map/drawer/route-listing' }),
             this.universe._createMenuItem('Vehicles', null, { icon: 'car', component: 'map/drawer/vehicle-listing' }),
             this.universe._createMenuItem('Drivers', null, { icon: 'id-card', component: 'map/drawer/driver-listing' }),
             this.universe._createMenuItem('Places', null, { icon: 'building', component: 'map/drawer/place-listing' }),

@@ -16079,3 +16079,828 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
     color: var(--fb-muted);
     font-size: 11px;
 }
+
+/* The map's section hides what overflows it, but focus could still scroll it (the closed
+   order list sits past its right edge), shifting every map tool off its corner: clip it. */
+.fb-canvas .next-view-section-container:has(> .fleetops-canvas-map-chrome) {
+    overflow: clip;
+}
+
+/* Q1/Q2: the live map's control column, bottom right above the taskbar. Active orders,
+   Scope and Layers toggle their panels and stay pressed while open; then fit and zoom. */
+.fleetops-map-controls {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    z-index: 22;
+    pointer-events: none;
+}
+
+.fleetops-map-controls-column {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    width: 44px;
+    padding: 4px;
+    border: 1px solid var(--fb-chrome-border);
+    border-radius: 12px;
+    background-color: var(--fb-chrome);
+    box-shadow: var(--fb-shadow-chrome);
+    backdrop-filter: blur(14px);
+    pointer-events: auto;
+}
+
+.fleetops-map-control {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 34px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--fb-text);
+    font-size: 14px;
+    transition:
+        background-color 120ms ease,
+        color 120ms ease;
+}
+
+.fleetops-map-control:hover {
+    background-color: var(--fb-subtle);
+}
+
+.fleetops-map-control:focus-visible {
+    outline: 2px solid var(--fb-focus);
+    outline-offset: -2px;
+}
+
+.fleetops-map-control.is-pressed {
+    background-color: color-mix(in srgb, #3b82f6 25%, transparent);
+    color: var(--fb-text-strong, var(--fb-text));
+}
+
+.fleetops-map-control-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border: 2px solid var(--fb-chrome-solid, #0f1726);
+    border-radius: 9px;
+    background-color: #2563eb;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.fleetops-map-controls-rule {
+    width: 24px;
+    height: 1px;
+    margin: 3px 0;
+    background-color: var(--fb-border);
+}
+
+/* Layers (Q1): opens beside the column, its bottom level with the column's. */
+.fleetops-layers-panel {
+    position: absolute;
+    right: 52px;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    width: 336px;
+    max-height: calc(100vh - 220px);
+    padding: 4px;
+    overflow-y: auto;
+    border: 1px solid var(--fb-chrome-border);
+    border-radius: 12px;
+    background-color: var(--fb-chrome);
+    box-shadow: var(--fb-shadow-chrome);
+    backdrop-filter: blur(14px);
+    color: var(--fb-text);
+    font-size: 13px;
+    pointer-events: auto;
+}
+
+.fleetops-layers-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 32px;
+    padding: 4px 8px;
+}
+
+.fleetops-layers-panel-link {
+    height: 22px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: #60a5fa;
+    font-size: 12px;
+}
+
+.fleetops-layers-panel-link:hover {
+    background-color: var(--fb-subtle);
+}
+
+.fleetops-layers-panel-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 8px 4px;
+    color: var(--fb-muted);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.fleetops-layers-panel-label .fleetops-layers-panel-link {
+    letter-spacing: normal;
+    text-transform: none;
+}
+
+.fleetops-layers-panel-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding: 0 8px;
+    border-radius: 6px;
+}
+
+.fleetops-layers-panel-row.is-off .fleetops-layers-panel-name,
+.fleetops-layers-panel-row.is-off .fleetops-layers-panel-icon {
+    color: var(--fb-muted);
+}
+
+.fleetops-layers-panel-icon {
+    width: 16px;
+    color: var(--fb-muted);
+    font-size: 12px;
+    text-align: center;
+}
+
+.fleetops-layers-panel-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-layers-panel-count {
+    min-width: 20px;
+    color: var(--fb-muted);
+    font-size: 11.5px;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.fleetops-layers-panel-segment,
+.fleetops-route-listing-segment {
+    display: flex;
+    padding: 2px;
+    border: 1px solid var(--fb-border);
+    border-radius: 7px;
+    background-color: var(--fb-field, transparent);
+}
+
+.fleetops-layers-panel-segment > button,
+.fleetops-route-listing-segment > button {
+    height: 22px;
+    padding: 0 7px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--fb-muted);
+    font-size: 11.5px;
+    white-space: nowrap;
+}
+
+.fleetops-layers-panel-segment > button[aria-pressed='true'],
+.fleetops-route-listing-segment > button[aria-pressed='true'] {
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+    font-weight: 600;
+}
+
+.fleetops-layers-panel-switch {
+    position: relative;
+    flex: none;
+    width: 28px;
+    height: 16px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background-color: var(--fb-border);
+    transition: background-color 120ms ease;
+}
+
+.fleetops-layers-panel-switch > span {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 6px;
+    background-color: #fff;
+    transition: transform 120ms ease;
+}
+
+.fleetops-layers-panel-switch[aria-checked='true'] {
+    background-color: #2563eb;
+}
+
+.fleetops-layers-panel-switch[aria-checked='true'] > span {
+    transform: translateX(12px);
+}
+
+.fleetops-layers-panel-switch:focus-visible,
+.fleetops-layers-panel-segment > button:focus-visible,
+.fleetops-route-listing-segment > button:focus-visible {
+    outline: 2px solid var(--fb-focus);
+    outline-offset: 1px;
+}
+
+.fleetops-layers-panel-rule {
+    height: 1px;
+    margin: 4px -4px;
+    background-color: var(--fb-border);
+}
+
+.fleetops-layers-panel-areas {
+    margin: 0;
+    padding: 0 0 4px;
+    list-style: none;
+}
+
+.fleetops-layers-panel-area {
+    display: flex;
+    align-items: center;
+    border-radius: 6px;
+}
+
+.fleetops-layers-panel-area:hover {
+    background-color: var(--fb-subtle);
+}
+
+.fleetops-layers-panel-area.is-zone {
+    padding-left: 18px;
+}
+
+.fleetops-layers-panel-area.is-area .fleetops-layers-panel-name {
+    font-weight: 600;
+}
+
+.fleetops-layers-panel-area.is-off .fleetops-layers-panel-name {
+    color: var(--fb-muted);
+}
+
+.fleetops-layers-panel-area-focus {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    min-height: 30px;
+    padding: 0 4px 0 8px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+}
+
+.fleetops-layers-panel-swatch {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--swatch);
+    border-radius: 3px;
+}
+
+.fleetops-layers-panel-eye {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    margin-right: 4px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--fb-muted);
+    font-size: 11px;
+}
+
+.fleetops-layers-panel-eye:hover {
+    color: var(--fb-text);
+}
+
+.fleetops-layers-panel-empty {
+    padding: 8px;
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+/* Scope › Routes (Q2, fleetbase#377): each route with a square per stop. */
+.fleetops-route-listing {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    color: var(--fb-text);
+    font-size: 12.5px;
+}
+
+.fleetops-route-listing-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.fleetops-route-listing-search {
+    width: 200px;
+}
+
+.fleetops-route-listing-muted {
+    color: var(--fb-muted);
+}
+
+.fleetops-route-listing-body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+}
+
+.fleetops-route-listing-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.fleetops-route-listing-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    height: 28px;
+    padding: 0 10px;
+    border-bottom: 1px solid var(--fb-border);
+    background-color: var(--fb-chrome-solid, var(--fb-chrome));
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 600;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.fleetops-route-listing-table td {
+    height: 38px;
+    padding: 0 10px;
+    border-bottom: 1px solid var(--fb-border);
+    white-space: nowrap;
+}
+
+.fleetops-route-listing-table th.is-wide,
+.fleetops-route-listing-table td.is-wide {
+    width: 100%;
+}
+
+.fleetops-route-listing-table tbody tr {
+    cursor: pointer;
+}
+
+.fleetops-route-listing-table tbody tr:hover {
+    background-color: var(--fb-subtle);
+}
+
+.fleetops-route-listing-table tbody tr.is-selected {
+    background-color: color-mix(in srgb, #3b82f6 14%, transparent);
+    box-shadow: inset 3px 0 0 #60a5fa;
+}
+
+.fleetops-route-listing-table td.is-strong {
+    font-weight: 600;
+}
+
+.fleetops-route-listing-table td.is-late {
+    color: #f87171;
+}
+
+.fleetops-route-listing-open {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--fb-muted);
+    font-size: 11px;
+}
+
+.fleetops-route-listing-open:hover {
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+.fleetops-route-state {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 6px;
+    background-color: var(--fb-subtle);
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+.fleetops-route-state.is-in_progress {
+    background-color: color-mix(in srgb, #3b82f6 18%, transparent);
+    color: #93c5fd;
+}
+
+.fleetops-route-state.is-delayed {
+    background-color: color-mix(in srgb, #fbbf24 16%, transparent);
+    color: #fcd34d;
+}
+
+.fleetops-route-state.is-completed {
+    background-color: color-mix(in srgb, #22c55e 16%, transparent);
+    color: #86efac;
+}
+
+body[data-theme='light'] .fleetops-route-state.is-in_progress {
+    color: #1d4ed8;
+}
+
+body[data-theme='light'] .fleetops-route-state.is-delayed {
+    color: #92400e;
+}
+
+body[data-theme='light'] .fleetops-route-state.is-completed {
+    color: #166534;
+}
+
+.fleetops-route-stops {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px;
+}
+
+.fleetops-route-stop {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    border: 1px solid var(--fb-border);
+    border-radius: 5px;
+    background: transparent;
+    color: var(--fb-muted);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.fleetops-route-stop.is-on_time {
+    border-color: #22c55e;
+    background-color: color-mix(in srgb, #22c55e 22%, transparent);
+    color: #86efac;
+}
+
+.fleetops-route-stop.is-delayed {
+    border-color: #fbbf24;
+    background-color: color-mix(in srgb, #fbbf24 20%, transparent);
+    color: #fde68a;
+}
+
+.fleetops-route-stop.is-not_visited {
+    border-color: #f87171;
+    background-color: color-mix(in srgb, #f87171 20%, transparent);
+    color: #fca5a5;
+}
+
+.fleetops-route-stop.is-current {
+    border-color: #93c5fd;
+    background-color: #2563eb;
+    box-shadow: 0 0 0 3px color-mix(in srgb, #3b82f6 30%, transparent);
+}
+
+body[data-theme='light'] .fleetops-route-stop.is-on_time {
+    color: #166534;
+}
+
+body[data-theme='light'] .fleetops-route-stop.is-delayed {
+    color: #92400e;
+}
+
+body[data-theme='light'] .fleetops-route-stop.is-not_visited {
+    color: #991b1b;
+}
+
+button.fleetops-route-stop:hover {
+    transform: scale(1.15);
+}
+
+.fleetops-route-listing-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    padding: 6px 12px;
+    border-top: 1px solid var(--fb-border);
+    color: var(--fb-muted);
+    font-size: 11.5px;
+}
+
+.fleetops-route-listing-legend > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.fleetops-route-listing-legend .fleetops-route-stop {
+    width: 12px;
+    height: 12px;
+    font-size: 8px;
+}
+
+.fleetops-route-listing-hint {
+    margin-left: auto;
+}
+
+.fleetops-route-listing-loading {
+    display: flex;
+    justify-content: center;
+    padding: 24px;
+}
+
+/* Q2: Scope is a bottom sheet on the canvas. It opens from the control column and stops
+   short of it (64px from the right), 10px in from the dock; minimized, it is gone. */
+.fb-canvas .fleetops-canvas-map-chrome .next-drawer.drawer-is-minimized {
+    visibility: hidden;
+}
+
+.fb-canvas .fleetops-canvas-map-chrome .next-drawer > .next-drawer-panel-container {
+    right: 64px;
+    left: 10px;
+    overflow: hidden;
+    border: 1px solid var(--fb-chrome-border);
+    border-radius: 14px 14px 12px 12px;
+    background-color: var(--fb-chrome);
+    box-shadow: var(--fb-shadow-chrome);
+    backdrop-filter: blur(14px);
+}
+
+body .fb-canvas .fleetops-canvas-map-chrome .next-drawer > .next-drawer-panel-container > .next-drawer-panel {
+    background-color: transparent;
+}
+
+/* The resize gutter becomes a slim grab handle at the top of the sheet. */
+.fb-canvas .fleetops-canvas-map-chrome .next-drawer > .next-drawer-panel-container > .gutter {
+    height: 12px;
+    border: 0;
+    background-color: transparent;
+}
+
+.fb-canvas .fleetops-canvas-map-chrome .next-drawer > .next-drawer-panel-container > .gutter > .notch {
+    width: 36px;
+    height: 4px;
+    margin-top: 5px;
+    padding: 0;
+    border: 0;
+    border-radius: 2px;
+    background-color: var(--fb-border);
+    box-shadow: none;
+    filter: none;
+}
+
+.fb-canvas .fleetops-canvas-map-chrome .next-drawer > .next-drawer-panel-container > .gutter > .notch > .bar {
+    display: none;
+}
+
+.fb-canvas .fleetops-canvas-map-chrome .next-drawer > .next-drawer-panel-container > .gutter:hover > .notch {
+    background-color: #60a5fa;
+}
+
+/* Q2: active orders, beside the control column. */
+.fleetops-active-orders-panel {
+    position: absolute;
+    top: 0;
+    right: 64px;
+    z-index: 22;
+    display: flex;
+    flex-direction: column;
+    width: 300px;
+    height: min(440px, calc(100% - 12px));
+    overflow: hidden;
+    border: 1px solid var(--fb-chrome-border);
+    border-radius: 12px;
+    background-color: var(--fb-chrome);
+    box-shadow: var(--fb-shadow-chrome);
+    backdrop-filter: blur(14px);
+    color: var(--fb-text);
+    font-size: 13px;
+    pointer-events: auto;
+}
+
+.fleetops-active-orders-panel-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 8px 8px 12px;
+}
+
+.fleetops-active-orders-panel-header > strong {
+    flex: 1;
+}
+
+.fleetops-active-orders-panel-count {
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.fleetops-active-orders-panel-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--fb-muted);
+}
+
+.fleetops-active-orders-panel-close:hover {
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+.fleetops-active-orders-panel-tools {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0 10px 8px;
+}
+
+.fleetops-active-orders-panel-groups {
+    display: flex;
+    gap: 4px;
+}
+
+.fleetops-active-orders-panel-groups > button {
+    flex: none;
+    height: 24px;
+    padding: 0 7px;
+    white-space: nowrap;
+    border: 1px solid var(--fb-border);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--fb-muted);
+    font-size: 11.5px;
+}
+
+.fleetops-active-orders-panel-groups > button[aria-selected='true'] {
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+    font-weight: 600;
+}
+
+.fleetops-active-orders-panel-groups > button > span {
+    opacity: 0.7;
+}
+
+.fleetops-active-orders-panel-list {
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    border-top: 1px solid var(--fb-border);
+    list-style: none;
+}
+
+.fleetops-active-orders-panel-row {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+    padding: 9px 12px;
+    border: 0;
+    border-bottom: 1px solid var(--fb-border);
+    background: transparent;
+    color: inherit;
+    text-align: left;
+}
+
+.fleetops-active-orders-panel-row:hover {
+    background-color: var(--fb-subtle);
+}
+
+.fleetops-active-orders-panel-row:focus-visible {
+    outline: 2px solid var(--fb-focus);
+    outline-offset: -2px;
+}
+
+.fleetops-active-orders-panel-bar {
+    flex: none;
+    width: 3px;
+    border-radius: 2px;
+    background-color: #60a5fa;
+}
+
+.fleetops-active-orders-panel-row.is-late .fleetops-active-orders-panel-bar {
+    background-color: #f87171;
+}
+
+.fleetops-active-orders-panel-row.is-unassigned .fleetops-active-orders-panel-bar {
+    background-color: #fbbf24;
+}
+
+.fleetops-active-orders-panel-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.fleetops-active-orders-panel-title {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+}
+
+.fleetops-active-orders-panel-title > strong {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-active-orders-panel-status {
+    flex: none;
+    color: #93c5fd;
+    font-size: 11px;
+}
+
+.fleetops-active-orders-panel-row.is-late .fleetops-active-orders-panel-status {
+    color: #fca5a5;
+}
+
+.fleetops-active-orders-panel-row.is-unassigned .fleetops-active-orders-panel-status {
+    color: #fcd34d;
+}
+
+body[data-theme='light'] .fleetops-active-orders-panel-status {
+    color: #1d4ed8;
+}
+
+body[data-theme='light'] .fleetops-active-orders-panel-row.is-late .fleetops-active-orders-panel-status {
+    color: #b91c1c;
+}
+
+body[data-theme='light'] .fleetops-active-orders-panel-row.is-unassigned .fleetops-active-orders-panel-status {
+    color: #92400e;
+}
+
+.fleetops-active-orders-panel-line {
+    overflow: hidden;
+    color: var(--fb-muted);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-active-orders-panel-due {
+    flex: none;
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.fleetops-active-orders-panel-row.is-late .fleetops-active-orders-panel-due {
+    color: #f87171;
+}
+
+.fleetops-active-orders-panel-empty {
+    display: flex;
+    justify-content: center;
+    padding: 20px 12px;
+    color: var(--fb-muted);
+    font-size: 12px;
+}

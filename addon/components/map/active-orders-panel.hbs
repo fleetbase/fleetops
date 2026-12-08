@@ -1,0 +1,55 @@
+<aside class="fleetops-active-orders-panel" aria-label={{t "map.active-orders-panel.title"}} data-test-active-orders-panel ...attributes>
+    <header class="fleetops-active-orders-panel-header">
+        <strong>{{t "map.active-orders-panel.title"}}</strong>
+        <span class="fleetops-active-orders-panel-count">{{this.total}}</span>
+        <button
+            type="button"
+            class="fleetops-active-orders-panel-close"
+            aria-label={{t "map.active-orders-panel.close"}}
+            data-test-active-orders-close
+            {{on "click" this.orderListOverlay.close}}
+        ><FaIcon @icon="xmark" /></button>
+    </header>
+    <div class="fleetops-active-orders-panel-tools">
+        <div class="fleetops-active-orders-panel-groups" role="tablist" aria-label={{t "map.active-orders-panel.groups"}}>
+            {{#each this.groups as |entry|}}
+                <button
+                    type="button"
+                    role="tab"
+                    aria-selected={{if entry.selected "true" "false"}}
+                    data-test-active-orders-group={{entry.group}}
+                    {{on "click" (fn this.setGroup entry.group)}}
+                >{{entry.label}} <span>{{entry.count}}</span></button>
+            {{/each}}
+        </div>
+        <input
+            type="search"
+            class="form-input form-input-sm"
+            aria-label={{t "map.active-orders-panel.search"}}
+            placeholder={{t "map.active-orders-panel.search"}}
+            value={{this.query}}
+            data-test-active-orders-search
+            {{on "input" this.setQuery}}
+        />
+    </div>
+    <ul class="fleetops-active-orders-panel-list">
+        {{#if this.isLoading}}
+            <li class="fleetops-active-orders-panel-empty"><Spinner /></li>
+        {{else}}
+            {{#each this.rows as |row|}}
+                <li>
+                    <button type="button" class="fleetops-active-orders-panel-row is-{{row.tone}}" data-test-active-order={{row.id}} {{on "click" (fn this.open row)}}>
+                        <span class="fleetops-active-orders-panel-bar" aria-hidden="true"></span>
+                        <span class="fleetops-active-orders-panel-main">
+                            <span class="fleetops-active-orders-panel-title"><strong>{{row.id}}</strong><span class="fleetops-active-orders-panel-status">{{row.status}}</span></span>
+                            {{#if row.line}}<span class="fleetops-active-orders-panel-line">{{row.line}}</span>{{/if}}
+                        </span>
+                        {{#if row.due}}<span class="fleetops-active-orders-panel-due">{{row.due}}</span>{{/if}}
+                    </button>
+                </li>
+            {{else}}
+                <li class="fleetops-active-orders-panel-empty" data-test-active-orders-empty>{{t "map.active-orders-panel.empty"}}</li>
+            {{/each}}
+        {{/if}}
+    </ul>
+</aside>

@@ -683,6 +683,44 @@ map:
         show-vehicles: Show All Vehicles
         show-online-vehicles: Only Show Online Vehicles
         show-offline-vehicles: Only Show Offline Vehicles
+    control-column:
+        label: Map controls
+        orders: Active orders
+        orders-hint: Active orders (O)
+        scope: Scope
+        scope-hint: Scope (L)
+        layers: Layers
+        layers-hint: Layers (Shift+L)
+        fit: Fit everything in view
+        zoom-in: Zoom in
+        zoom-out: Zoom out
+    active-orders-panel:
+        title: Active orders
+        close: Close active orders
+        groups: Order groups
+        search: Search orders
+        empty: No orders in this group
+        group:
+            all: All
+            late: Late
+            unassigned: Unassigned
+            en_route: En route
+    layers-panel:
+        title: Layers
+        reset: Reset
+        fleet: Fleet
+        drivers: Drivers
+        vehicles: Vehicles
+        places: Places
+        all: All
+        online: Online
+        offline: Offline
+        filter: >-
+            Which {layer} to show
+        show: >-
+            Show {name}
+        service-areas: Service areas
+        edit-areas: Edit areas
     service-areas-panel:
         title: Service areas
         add-area: Area
@@ -2750,6 +2788,46 @@ cell:
         not-assigned: No driver assigned
 
 live-map-drawer:
+    route-listing:
+        filter-label: Which routes to show
+        filter:
+            active: Active
+            scheduled: Scheduled
+            delayed: Delayed
+            completed: Completed
+        state:
+            in_progress: In progress
+            delayed: Delayed
+            scheduled: Scheduled
+            completed: Completed
+        timing:
+            on_time: On time
+            delayed: Delayed
+            not_visited: Not visited
+            current: Current stop
+            upcoming: Upcoming
+        column:
+            route: Route
+            status: Status
+            driver: Driver · vehicle
+            stops: Stops
+            stop-by-stop: Stop by stop
+            next: Next stop
+            finish: Finish
+            open: Open
+        search: Search routes
+        no-driver: No driver
+        min: min
+        stop-title: >-
+            Stop {number} · {name} · {timing}
+        strip-label: >-
+            {done} of {total} stops done, {delayed} delayed, {missed} not visited
+        open: >-
+            Open {id} on the Routes page
+        empty: No routes in this view today
+        empty-search: No routes match this search
+        empty-description: Routes appear here once drivers have manifests for the day.
+        hint: Choose a route to fit it in view · choose a stop to fly to it
     driver-listing:
         location: Location
         current-job: Current Job

@@ -14,6 +14,7 @@ use Fleetbase\FleetOps\Support\Manifests\ManifestRevert;
 use Fleetbase\FleetOps\Support\Manifests\ManifestSequencer;
 use Fleetbase\FleetOps\Support\Manifests\ManifestStops;
 use Fleetbase\FleetOps\Support\Manifests\ManifestStopSync;
+use Fleetbase\FleetOps\Support\Manifests\ManifestTiming;
 use Fleetbase\FleetOps\Support\NavigatorSettings;
 use Fleetbase\FleetOps\Tracking\ManifestRouteService;
 use Fleetbase\FleetOps\Traits\AuthorizesMethods;
@@ -102,15 +103,23 @@ class ManifestDispatchController extends Controller
         $rows = $manifests->map(function (Manifest $manifest) use ($pending, $geometry, $routes, $date) {
             $row = $this->summary($manifest, $pending[$manifest->uuid] ?? 0);
             $row['carried_over'] = $manifest->scheduled_date && $manifest->scheduled_date->toDateString() < $date;
-            $row['stops'] = $manifest->stops->map(fn (ManifestStop $stop) => [
-                'id'       => $stop->public_id,
-                'sequence' => (int) $stop->sequence,
-                'status'   => $stop->status,
-                'kind'     => $stop->kind,
-                'role'     => $stop->role,
-                'name'     => ManifestPins::nameOf($stop),
-                'location' => $this->locationOf($stop),
-            ])->values()->all();
+            // Each stop against its plan, and the route as a whole (Scope › Routes, fleetbase#377).
+            $timing        = ManifestTiming::of($manifest->stops, $manifest->status);
+            $row['state']  = $timing['state'];
+            $row['late_s'] = $timing['late_s'];
+            $row['stops']  = $manifest->stops->values()->map(fn (ManifestStop $stop, int $index) => [
+                'id'                => $stop->public_id,
+                'sequence'          => (int) $stop->sequence,
+                'status'            => $stop->status,
+                'kind'              => $stop->kind,
+                'role'              => $stop->role,
+                'name'              => ManifestPins::nameOf($stop),
+                'location'          => $this->locationOf($stop),
+                'estimated_arrival' => $stop->estimated_arrival?->toISOString(),
+                'actual_arrival'    => $stop->actual_arrival?->toISOString(),
+                'timing'            => $timing['stops'][$index]['timing'] ?? null,
+                'late_s'            => $timing['stops'][$index]['late_s'] ?? 0,
+            ])->all();
             $row['route'] = null;
             if ($geometry && $manifest->stops->count() >= 2) {
                 try {

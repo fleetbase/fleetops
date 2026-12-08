@@ -39,9 +39,12 @@
     {{#if this.canvasShell.usesBackdrop}}
         {{! Canvas: the live map is the console backdrop (Map::BackdropLiveMap); only its floating tools render here. }}
         <div class="next-map-container next-map-container-layout-map fleetops-canvas-map-chrome fb-canvas-passthrough" data-test-orders-map-chrome>
-            <Map::Toolbar />
+            {{! Q1/Q2: one control column, bottom right; its buttons toggle active orders, Scope and Layers. }}
+            <Map::ControlColumn />
             <Map::Search />
-            <Map::OrderListOverlay />
+            {{#if this.orderListOverlay.isOpen}}
+                <Map::ActiveOrdersPanel />
+            {{/if}}
             {{#if this.geofence.isPanelOpen}}
                 <Map::ServiceAreasPanel />
             {{/if}}
