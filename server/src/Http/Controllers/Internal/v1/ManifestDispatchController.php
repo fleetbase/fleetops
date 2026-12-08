@@ -29,7 +29,8 @@ use Illuminate\Support\Facades\Log;
  *
  *   GET    manifests/day?date=                     the day's routes: driver, vehicle, status,
  *                                                  progress, finish, revision, pending proposals,
- *                                                  road geometry for the map (`geometry=0` leaves it out)
+ *                                                  road geometry for the map (`geometry=0` leaves it out);
+ *                                                  `manifest=` narrows it to that one route
  *   GET    manifests/{id}/plan                     the panel: stops in order (role/kind, status,
  *                                                  arrival estimate, window, locks), proposals
  *   GET    manifests/{id}/events                   the history, newest first, paged, with summaries
@@ -85,6 +86,8 @@ class ManifestDispatchController extends Controller
          */
         $carryOver = $date >= now()->subDay()->toDateString() && $date <= now()->addDay()->toDateString();
         $manifests = Manifest::where('company_uuid', session('company'))
+            // One route only (`manifest=`): Scope draws the chosen route without the day's geometry.
+            ->when($request->filled('manifest'), fn ($query) => $query->where('public_id', $request->input('manifest')))
             ->where(function ($query) use ($date, $carryOver) {
                 $query->whereDate('scheduled_date', $date);
                 if ($carryOver) {

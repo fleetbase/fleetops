@@ -1,12 +1,48 @@
 <Drawer
     @onResizeEnd={{this.mapDrawer.handleResizeEnd}}
-    @onResizeStart={{@onResizeStart}}
+    @onResizeStart={{this.onResizeStart}}
     @isMinimized={{this.mapDrawer.isMinimized}}
     @isOpen={{@isOpen}}
     @notchEnabled={{true}}
     @onLoad={{this.setDrawerContext}}
 >
-    <TabNavigation @tabs={{this.tabs}} @activeTabId={{this.mapDrawer.activeTabId}} @onTabChange={{this.mapDrawer.setActiveTab}} as |activeTab|>
-        {{component (lazy-engine-component activeTab.component)}}
-    </TabNavigation>
+    {{#if this.isCanvas}}
+        <TabNavigation
+            @tabs={{this.tabs}}
+            @activeTabId={{this.activeTabId}}
+            @onTabChange={{this.mapDrawer.setActiveTab}}
+            @containerClass="fleetops-scope-tabs"
+            @tabActionsWrapperClass="fleetops-scope-actions"
+        >
+            <:actions>
+                {{! The open tab's filters and search render here (Map::Drawer::RouteListing). }}
+                <div class="fleetops-scope-toolbar" data-test-scope-toolbar {{did-insert this.mapDrawer.setToolbarSlot}} {{will-destroy this.mapDrawer.clearToolbarSlot}}></div>
+                {{#if this.activePage}}
+                    <button
+                        type="button"
+                        class="fleetops-scope-action"
+                        aria-label={{t "live-map-drawer.open-window" name=this.activeTab.title}}
+                        title={{t "live-map-drawer.open-window" name=this.activeTab.title}}
+                        data-test-scope-open-window
+                        {{on "click" this.openAsWindow}}
+                    ><FaIcon @icon="arrow-up-right-from-square" /></button>
+                {{/if}}
+                <button
+                    type="button"
+                    class="fleetops-scope-action"
+                    aria-label={{t "live-map-drawer.close"}}
+                    title={{t "live-map-drawer.close"}}
+                    data-test-scope-close
+                    {{on "click" this.close}}
+                ><FaIcon @icon="xmark" /></button>
+            </:actions>
+            <:default as |activeTab|>
+                {{component (lazy-engine-component activeTab.component)}}
+            </:default>
+        </TabNavigation>
+    {{else}}
+        <TabNavigation @tabs={{this.tabs}} @activeTabId={{this.activeTabId}} @onTabChange={{this.mapDrawer.setActiveTab}} as |activeTab|>
+            {{component (lazy-engine-component activeTab.component)}}
+        </TabNavigation>
+    {{/if}}
 </Drawer>

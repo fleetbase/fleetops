@@ -25,6 +25,9 @@ export function isShown(record, state) {
     return Boolean(record?.online) === (state.filter === 'online');
 }
 
+/** Where the control column's auto-hide choice is kept. */
+export const AUTOHIDE_KEY = 'map:controls:autohide';
+
 function defaultState() {
     return {
         drivers: { visible: true, filter: 'all' },
@@ -44,8 +47,12 @@ function defaultState() {
 export default class MapLayersService extends Service {
     @service mapManager;
     @service leafletLayerVisibilityManager;
+    @service appCache;
 
     @tracked state = defaultState();
+
+    /** The control column hides at the map's edge until the pointer reaches its corner. */
+    @tracked autohideControls = Boolean(this.appCache?.get?.(AUTOHIDE_KEY, false));
 
     get livemap() {
         return this.mapManager.livemap ?? {};
@@ -79,6 +86,11 @@ export default class MapLayersService extends Service {
         }
         // Choosing who to show shows the layer.
         this.#update(layer, { filter, visible: true });
+    }
+
+    @action setAutohideControls(autohide) {
+        this.autohideControls = Boolean(autohide);
+        this.appCache?.set?.(AUTOHIDE_KEY, this.autohideControls);
     }
 
     @action reset() {

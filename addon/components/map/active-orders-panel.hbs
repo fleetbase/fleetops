@@ -1,4 +1,10 @@
-<aside class="fleetops-active-orders-panel" aria-label={{t "map.active-orders-panel.title"}} data-test-active-orders-panel ...attributes>
+<aside
+    class="fleetops-active-orders-panel {{if this.isSelecting 'is-selecting'}}"
+    aria-label={{t "map.active-orders-panel.title"}}
+    data-test-active-orders-panel
+    {{did-insert this.registerPanel}}
+    ...attributes
+>
     <header class="fleetops-active-orders-panel-header">
         <strong>{{t "map.active-orders-panel.title"}}</strong>
         <span class="fleetops-active-orders-panel-count">{{this.total}}</span>
@@ -22,34 +28,111 @@
                 >{{entry.label}} <span>{{entry.count}}</span></button>
             {{/each}}
         </div>
-        <input
-            type="search"
-            class="form-input form-input-sm"
-            aria-label={{t "map.active-orders-panel.search"}}
-            placeholder={{t "map.active-orders-panel.search"}}
-            value={{this.query}}
-            data-test-active-orders-search
-            {{on "input" this.setQuery}}
-        />
+        <div class="fleetops-active-orders-panel-find">
+            <input
+                type="checkbox"
+                class="fleetops-active-orders-panel-check"
+                checked={{this.allSelected}}
+                aria-label={{t "map.active-orders-panel.select-all"}}
+                title={{t "map.active-orders-panel.select-all"}}
+                data-test-active-orders-select-all
+                {{on "change" this.toggleAll}}
+            />
+            <input
+                type="search"
+                class="form-input form-input-sm"
+                aria-label={{t "map.active-orders-panel.search"}}
+                placeholder={{t "map.active-orders-panel.search"}}
+                value={{this.query}}
+                data-test-active-orders-search
+                {{on "input" this.setQuery}}
+            />
+        </div>
     </div>
     <ul class="fleetops-active-orders-panel-list">
         {{#if this.isLoading}}
             <li class="fleetops-active-orders-panel-empty"><Spinner /></li>
         {{else}}
             {{#each this.rows as |row|}}
-                <li>
-                    <button type="button" class="fleetops-active-orders-panel-row is-{{row.tone}}" data-test-active-order={{row.id}} {{on "click" (fn this.open row)}}>
-                        <span class="fleetops-active-orders-panel-bar" aria-hidden="true"></span>
-                        <span class="fleetops-active-orders-panel-main">
-                            <span class="fleetops-active-orders-panel-title"><strong>{{row.id}}</strong><span class="fleetops-active-orders-panel-status">{{row.status}}</span></span>
-                            {{#if row.line}}<span class="fleetops-active-orders-panel-line">{{row.line}}</span>{{/if}}
+                <li class="fleetops-active-orders-panel-row is-{{row.tone}} {{if row.selected 'is-selected'}}" data-test-active-order={{row.id}}>
+                    <span class="fleetops-active-orders-panel-bar" aria-hidden="true"></span>
+                    <input
+                        type="checkbox"
+                        class="fleetops-active-orders-panel-check"
+                        checked={{row.selected}}
+                        aria-label={{t "map.active-orders-panel.select" id=row.id}}
+                        data-test-active-order-select
+                        {{on "change" (fn this.toggleSelect row)}}
+                    />
+                    <button type="button" class="fleetops-active-orders-panel-main" data-test-active-order-open {{on "click" (fn this.open row)}}>
+                        <span class="fleetops-active-orders-panel-title"><strong>{{row.id}}</strong><span class="fleetops-active-orders-panel-status">{{row.status}}</span></span>
+                        <span class="fleetops-active-orders-panel-driver {{unless row.driver 'is-none'}}" data-test-active-order-driver>
+                            <FaIcon @icon="id-card" @size="xs" aria-hidden="true" />
+                            {{or row.driver (t "map.active-orders-panel.unassigned")}}
                         </span>
-                        {{#if row.due}}<span class="fleetops-active-orders-panel-due">{{row.due}}</span>{{/if}}
+                        {{#if row.route}}<span class="fleetops-active-orders-panel-line">{{row.route}}</span>{{/if}}
                     </button>
+                    <span class="fleetops-active-orders-panel-side">
+                        {{#if row.due}}<span class="fleetops-active-orders-panel-due">{{row.due}}</span>{{/if}}
+                        <span class="fleetops-active-orders-panel-quick">
+                            {{#each row.quick as |quick|}}
+                                <button
+                                    type="button"
+                                    class="fleetops-active-orders-panel-icon"
+                                    aria-label={{quick.label}}
+                                    title={{quick.label}}
+                                    data-test-active-order-quick={{quick.id}}
+                                    {{on "click" (fn this.runAction quick.item row.order)}}
+                                ><FaIcon @icon={{quick.icon}} /></button>
+                            {{/each}}
+                            <button
+                                type="button"
+                                class="fleetops-active-orders-panel-icon"
+                                aria-label={{t "map.active-orders-panel.actions" id=row.id}}
+                                title={{t "map.active-orders-panel.actions" id=row.id}}
+                                aria-haspopup="menu"
+                                aria-expanded={{if (eq this.menu.row.key row.key) "true" "false"}}
+                                data-test-active-order-menu
+                                {{on "click" (fn this.openMenu row)}}
+                            ><FaIcon @icon="ellipsis" /></button>
+                        </span>
+                    </span>
                 </li>
             {{else}}
                 <li class="fleetops-active-orders-panel-empty" data-test-active-orders-empty>{{t "map.active-orders-panel.empty"}}</li>
             {{/each}}
         {{/if}}
     </ul>
+
+    {{#if this.menu}}
+        <ul
+            class="fleetops-active-orders-panel-menu fb-chrome-popover"
+            role="menu"
+            aria-label={{t "map.active-orders-panel.actions" id=this.menu.row.id}}
+            style={{this.menuStyle}}
+            data-test-active-order-actions
+            {{did-insert this.focusMenu}}
+        >
+            {{#each this.menuItems as |entry|}}
+                {{#if entry.separator}}
+                    <li class="fb-chrome-menu-separator" role="separator"></li>
+                {{else}}
+                    <li role="none">
+                        <button
+                            type="button"
+                            class="fb-chrome-menu-item"
+                            role="menuitem"
+                            data-test-active-order-action={{entry.id}}
+                            {{on "click" (fn this.runAction entry.item this.menu.row.order)}}
+                        >
+                            {{#if entry.icon}}<FaIcon @icon={{entry.icon}} @fixedWidth={{true}} aria-hidden="true" />{{/if}}
+                            <span class="fb-chrome-menu-item-text"><span>{{entry.label}}</span></span>
+                        </button>
+                    </li>
+                {{/if}}
+            {{/each}}
+        </ul>
+    {{/if}}
+
+    <Layout::Resource::SelectionBar class="fleetops-active-orders-panel-selection" @table={{this.selectionTable}} @actions={{this.bulkItems}} />
 </aside>

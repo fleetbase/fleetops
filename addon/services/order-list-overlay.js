@@ -195,7 +195,10 @@ export default class OrderListOverlayService extends Service {
     }
 
     #peekUnassignedOrders() {
-        return this.#peekOrders((order) => !order.driver_assigned_uuid);
+        // A record loaded elsewhere may have its driver by name or flag only, without the uuid;
+        // and an order that is done is not waiting for anyone.
+        const FINISHED = ['completed', 'canceled', 'expired', 'order_canceled', 'returned'];
+        return this.#peekOrders((order) => !order.driver_assigned_uuid && !order.driver_assigned && !order.has_driver_assigned && !order.driver_name && !FINISHED.includes(order.status));
     }
 
     #peekActiveOrders() {

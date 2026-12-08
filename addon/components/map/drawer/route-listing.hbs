@@ -1,26 +1,35 @@
 <div class="fleetops-route-listing" data-test-route-listing>
-    <div class="fleetops-route-listing-toolbar">
-        <span class="fleetops-route-listing-segment" role="group" aria-label={{t "live-map-drawer.route-listing.filter-label"}}>
-            {{#each this.filters as |option|}}
-                <button
-                    type="button"
-                    aria-pressed={{if option.pressed "true" "false"}}
-                    data-test-route-filter={{option.filter}}
-                    {{on "click" (fn this.setFilter option.filter)}}
-                >{{option.label}} <span class="fleetops-route-listing-muted">{{option.count}}</span></button>
-            {{/each}}
-        </span>
-        <input
-            type="search"
-            class="form-input form-input-sm fleetops-route-listing-search"
-            aria-label={{t "live-map-drawer.route-listing.search"}}
-            placeholder={{t "live-map-drawer.route-listing.search"}}
-            value={{this.query}}
-            data-test-route-search
-            {{on "input" this.setQuery}}
-        />
-        {{#if this.load.isRunning}}<Spinner />{{/if}}
-    </div>
+    {{! On the canvas the filters and search sit in the Scope header; elsewhere on their own row. }}
+    {{#unless this.inHeader}}
+        <div class="fleetops-route-listing-toolbar" {{did-insert this.setInlineToolbar}}></div>
+    {{/unless}}
+    {{#if this.toolbarTarget}}
+        {{#in-element this.toolbarTarget insertBefore=null}}
+            <span class="fleetops-route-listing-segment" role="group" aria-label={{t "live-map-drawer.route-listing.filter-label"}}>
+                {{#each this.filters as |option|}}
+                    <button
+                        type="button"
+                        aria-pressed={{if option.pressed "true" "false"}}
+                        title={{t "live-map-drawer.route-listing.filter-count" label=option.label count=option.count}}
+                        data-test-route-filter={{option.filter}}
+                        data-count={{option.count}}
+                        {{on "click" (fn this.setFilter option.filter)}}
+                    >{{option.label}}</button>
+                {{/each}}
+            </span>
+            <label class="fleetops-route-listing-search">
+                <FaIcon @icon="magnifying-glass" aria-hidden="true" />
+                <input
+                    type="search"
+                    aria-label={{t "live-map-drawer.route-listing.search"}}
+                    placeholder={{t "live-map-drawer.route-listing.search"}}
+                    value={{this.query}}
+                    data-test-route-search
+                    {{on "input" this.setQuery}}
+                />
+            </label>
+        {{/in-element}}
+    {{/if}}
 
     <div class="fleetops-route-listing-body">
         {{#if this.rows.length}}
@@ -34,7 +43,6 @@
                         <th class="is-wide">{{t "live-map-drawer.route-listing.column.stop-by-stop"}}</th>
                         <th>{{t "live-map-drawer.route-listing.column.next"}}</th>
                         <th>{{t "live-map-drawer.route-listing.column.finish"}}</th>
-                        <th><span class="sr-only">{{t "live-map-drawer.route-listing.column.open"}}</span></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -69,11 +77,9 @@
                                     <span class="fleetops-route-listing-muted">—</span>
                                 {{/if}}
                             </td>
-                            <td class="{{if row.late 'is-late'}}">
+                            <td class="fleetops-route-listing-finish {{if row.late 'is-late'}}">
                                 {{or row.finish "—"}}
                                 {{#if row.late}}<span data-test-route-late> (+{{row.late}} {{t "live-map-drawer.route-listing.min"}})</span>{{/if}}
-                            </td>
-                            <td>
                                 <button
                                     type="button"
                                     class="fleetops-route-listing-open"

@@ -1,5 +1,5 @@
 import { module, test } from 'qunit';
-import { PANEL_KEYS, boundsOf, panelForKey } from '@fleetbase/fleetops-engine/components/map/control-column';
+import { PANEL_KEYS, boundsOf, panelForKey, sheetInset } from '@fleetbase/fleetops-engine/components/map/control-column';
 
 const key = (k, extra = {}) => ({ key: k, target: { tagName: 'DIV' }, ...extra });
 
@@ -32,5 +32,45 @@ module('Unit | Component | map/control-column', function () {
         ]);
         assert.strictEqual(boundsOf([{ location: { coordinates: [0, 0] } }]), null);
         assert.strictEqual(boundsOf(), null);
+    });
+});
+
+module('Unit | Component | map/control-column · sheet inset', function (hooks) {
+    hooks.beforeEach(function () {
+        this.container = document.createElement('div');
+        Object.assign(this.container.style, { position: 'fixed', left: '0px', top: '0px', width: '1000px', height: '600px' });
+        document.body.appendChild(this.container);
+    });
+
+    hooks.afterEach(function () {
+        this.container.remove();
+    });
+
+    const sheet = (container, width, classes = '') => {
+        const element = document.createElement('section');
+        element.className = `fb-sheet is-right ${classes}`;
+        Object.assign(element.style, { position: 'absolute', top: '0px', right: '12px', width: `${width}px`, height: '100px' });
+        container.appendChild(element);
+        return element;
+    };
+
+    test('a right-hand sheet pushes the panels in by its width and margin', function (assert) {
+        assert.strictEqual(sheetInset(this.container), 0, 'no sheet, no inset');
+
+        sheet(this.container, 500);
+        assert.strictEqual(sheetInset(this.container), 512);
+
+        sheet(this.container, 300);
+        assert.strictEqual(sheetInset(this.container), 512, 'the widest sheet counts');
+    });
+
+    test('a hidden sheet, or one nested deeper, does not count', function (assert) {
+        sheet(this.container, 500, 'is-hidden');
+        const inner = document.createElement('div');
+        this.container.appendChild(inner);
+        sheet(inner, 400);
+
+        assert.strictEqual(sheetInset(this.container), 0);
+        assert.strictEqual(sheetInset(null), 0);
     });
 });

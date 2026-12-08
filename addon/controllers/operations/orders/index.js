@@ -158,6 +158,68 @@ export default class OperationsOrdersIndexController extends Controller {
         ];
     }
 
+    /** An order's actions: the table's row menu and the canvas active orders panel (Q2). */
+    get rowActions() {
+        return this.withPresentationProfile([
+            {
+                id: 'view',
+                label: this.intl.t('common.view-resource', { resource: this.intl.t('resource.order') }),
+                icon: 'eye',
+                fn: this.orderActions.transition.view,
+                permission: 'fleet-ops view order',
+            },
+            {
+                id: 'dispatch',
+                label: this.intl.t('common.dispatch-order'),
+                icon: 'paper-plane',
+                fn: this.orderActions.dispatch,
+                permission: 'fleet-ops dispatch order',
+                isVisible: (order) => this.orderActions.canQuickDispatch(order),
+            },
+            {
+                id: 'offer-again',
+                label: this.intl.t('order.actions.offer-again'),
+                icon: 'arrows-rotate',
+                fn: this.orderActions.offerAgain,
+                permission: 'fleet-ops dispatch order',
+                isVisible: (order) => this.orderActions.canOfferAgain(order),
+            },
+            {
+                id: 'assign-driver',
+                label: this.intl.t('common.assign-driver'),
+                icon: 'edit',
+                fn: this.orderActions.assignDriver,
+                permission: 'fleet-ops update order',
+                isVisible: (order) => !order.has_driver_assigned,
+            },
+            {
+                id: 'unassign-driver',
+                label: this.intl.t('common.unassign-driver'),
+                icon: 'edit',
+                fn: this.orderActions.unassignDriver,
+                permission: 'fleet-ops update order',
+                isVisible: (order) => order.has_driver_assigned,
+            },
+            {
+                id: 'cancel',
+                label: this.intl.t('common.cancel-resource', { resource: this.intl.t('resource.order') }),
+                icon: 'ban',
+                fn: this.orderActions.cancel,
+                permission: 'fleet-ops cancel order',
+            },
+            {
+                separator: true,
+            },
+            {
+                id: 'delete',
+                label: this.intl.t('common.delete-resource', { resource: this.intl.t('resource.order') }),
+                icon: 'trash',
+                fn: this.orderActions.delete,
+                permission: 'fleet-ops delete order',
+            },
+        ]);
+    }
+
     /** bulk actions */
     /** Assign driver and Dispatch sit on the canvas selection bar; the rest go under More. */
     get bulkActions() {
@@ -487,64 +549,7 @@ export default class OperationsOrdersIndexController extends Controller {
                 wrapperClass: 'flex items-center justify-end mx-2',
                 sticky: 'right',
                 width: 60,
-                actions: this.withPresentationProfile([
-                    {
-                        id: 'view',
-                        label: this.intl.t('common.view-resource', { resource: this.intl.t('resource.order') }),
-                        icon: 'eye',
-                        fn: this.orderActions.transition.view,
-                        permission: 'fleet-ops view order',
-                    },
-                    {
-                        id: 'dispatch',
-                        label: this.intl.t('common.dispatch-order'),
-                        icon: 'paper-plane',
-                        fn: this.orderActions.dispatch,
-                        permission: 'fleet-ops dispatch order',
-                        isVisible: (order) => this.orderActions.canQuickDispatch(order),
-                    },
-                    {
-                        id: 'offer-again',
-                        label: this.intl.t('order.actions.offer-again'),
-                        icon: 'arrows-rotate',
-                        fn: this.orderActions.offerAgain,
-                        permission: 'fleet-ops dispatch order',
-                        isVisible: (order) => this.orderActions.canOfferAgain(order),
-                    },
-                    {
-                        id: 'assign-driver',
-                        label: this.intl.t('common.assign-driver'),
-                        icon: 'edit',
-                        fn: this.orderActions.assignDriver,
-                        permission: 'fleet-ops update order',
-                        isVisible: (order) => !order.has_driver_assigned,
-                    },
-                    {
-                        id: 'unassign-driver',
-                        label: this.intl.t('common.unassign-driver'),
-                        icon: 'edit',
-                        fn: this.orderActions.unassignDriver,
-                        permission: 'fleet-ops update order',
-                        isVisible: (order) => order.has_driver_assigned,
-                    },
-                    {
-                        id: 'cancel',
-                        label: this.intl.t('common.cancel-resource', { resource: this.intl.t('resource.order') }),
-                        icon: 'ban',
-                        fn: this.orderActions.cancel,
-                        permission: 'fleet-ops cancel order',
-                    },
-                    {
-                        separator: true,
-                    },
-                    {
-                        id: 'delete',
-                        label: this.intl.t('common.delete-resource', { resource: this.intl.t('resource.order') }),
-                        icon: 'trash',
-                        fn: this.orderActions.delete,
-                        permission: 'fleet-ops delete order',
-                    },
-                ]),
+                actions: this.rowActions,
                 sortable: false,
                 filterable: false,
                 resizable: false,

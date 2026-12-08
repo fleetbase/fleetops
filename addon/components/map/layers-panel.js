@@ -42,4 +42,8 @@ export default class MapLayersPanelComponent extends MapServiceAreasPanelCompone
         this.geofence.openPanel();
         this.args.onClose?.();
     }
+
+    @action toggleAutohide() {
+        this.mapLayers.setAutohideControls(!this.mapLayers.autohideControls);
+    }
 }

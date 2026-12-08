@@ -700,6 +700,12 @@ map:
         groups: Order groups
         search: Search orders
         empty: No orders in this group
+        unassigned: Unassigned
+        select-all: Select every order shown
+        select: >-
+            Select {id}
+        actions: >-
+            Actions for {id}
         group:
             all: All
             late: Late
@@ -721,6 +727,9 @@ map:
             Show {name}
         service-areas: Service areas
         edit-areas: Edit areas
+        controls: Map controls
+        autohide: Auto-hide controls
+        autohide-hint: Hide the controls at the map's edge; point at the bottom right corner to show them
     service-areas-panel:
         title: Service areas
         add-area: Area
@@ -2788,8 +2797,13 @@ cell:
         not-assigned: No driver assigned
 
 live-map-drawer:
+    open-window: >-
+        Open {name} as a window
+    close: Close scope
     route-listing:
         filter-label: Which routes to show
+        filter-count: >-
+            {label}: {count, plural, =1 {1 route} other {# routes}}
         filter:
             active: Active
             scheduled: Scheduled
@@ -2827,7 +2841,7 @@ live-map-drawer:
         empty: No routes in this view today
         empty-search: No routes match this search
         empty-description: Routes appear here once drivers have manifests for the day.
-        hint: Choose a route to fit it in view · choose a stop to fly to it
+        hint: Click a route to draw it on the map · click a stop to fly to it
     driver-listing:
         location: Location
         current-job: Current Job

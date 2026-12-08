@@ -66,4 +66,21 @@
             {{/each}}
         </ul>
     {{/if}}
+
+    <div class="fleetops-layers-panel-rule"></div>
+    <div class="fleetops-layers-panel-label">{{t "map.layers-panel.controls"}}</div>
+    <div class="fleetops-layers-panel-row" data-test-layers-row="autohide">
+        <span class="fleetops-layers-panel-icon"><FaIcon @icon="eye-slash" /></span>
+        <span class="fleetops-layers-panel-name">{{t "map.layers-panel.autohide"}}</span>
+        <button
+            type="button"
+            class="fleetops-layers-panel-switch"
+            role="switch"
+            aria-checked={{if this.mapLayers.autohideControls "true" "false"}}
+            aria-label={{t "map.layers-panel.autohide"}}
+            title={{t "map.layers-panel.autohide-hint"}}
+            data-test-layers-autohide
+            {{on "click" this.toggleAutohide}}
+        ><span></span></button>
+    </div>
 </section>

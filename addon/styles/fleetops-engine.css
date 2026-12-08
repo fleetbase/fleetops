@@ -16090,10 +16090,11 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
    Scope and Layers toggle their panels and stay pressed while open; then fit and zoom. */
 .fleetops-map-controls {
     position: absolute;
-    right: 12px;
+    right: calc(12px + var(--fleetops-sheet-inset, 0px));
     bottom: 12px;
     z-index: 22;
     pointer-events: none;
+    transition: right 200ms ease;
 }
 
 .fleetops-map-controls-column {
@@ -16109,6 +16110,9 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
     box-shadow: var(--fb-shadow-chrome);
     backdrop-filter: blur(14px);
     pointer-events: auto;
+    transition:
+        transform 180ms ease,
+        opacity 180ms ease;
 }
 
 .fleetops-map-control {
@@ -16429,10 +16433,6 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
     border-bottom: 1px solid var(--fb-border);
 }
 
-.fleetops-route-listing-search {
-    width: 200px;
-}
-
 .fleetops-route-listing-muted {
     color: var(--fb-muted);
 }
@@ -16656,7 +16656,7 @@ button.fleetops-route-stop:hover {
 }
 
 .fb-canvas .fleetops-canvas-map-chrome .next-drawer > .next-drawer-panel-container {
-    right: 64px;
+    right: calc(64px + var(--fleetops-sheet-inset, 0px));
     left: 10px;
     overflow: hidden;
     border: 1px solid var(--fb-chrome-border);
@@ -16664,6 +16664,9 @@ button.fleetops-route-stop:hover {
     background-color: var(--fb-chrome);
     box-shadow: var(--fb-shadow-chrome);
     backdrop-filter: blur(14px);
+    transition:
+        right 200ms ease,
+        transform 500ms ease-in-out;
 }
 
 body .fb-canvas .fleetops-canvas-map-chrome .next-drawer > .next-drawer-panel-container > .next-drawer-panel {
@@ -16701,7 +16704,7 @@ body .fb-canvas .fleetops-canvas-map-chrome .next-drawer > .next-drawer-panel-co
 .fleetops-active-orders-panel {
     position: absolute;
     top: 0;
-    right: 64px;
+    right: calc(64px + var(--fleetops-sheet-inset, 0px));
     z-index: 22;
     display: flex;
     flex-direction: column;
@@ -16716,6 +16719,7 @@ body .fb-canvas .fleetops-canvas-map-chrome .next-drawer > .next-drawer-panel-co
     color: var(--fb-text);
     font-size: 13px;
     pointer-events: auto;
+    transition: right 200ms ease;
 }
 
 .fleetops-active-orders-panel-header {
@@ -16796,24 +16800,49 @@ body .fb-canvas .fleetops-canvas-map-chrome .next-drawer > .next-drawer-panel-co
 }
 
 .fleetops-active-orders-panel-row {
+    position: relative;
     display: flex;
-    gap: 10px;
-    width: 100%;
-    padding: 9px 12px;
-    border: 0;
+    align-items: stretch;
+    gap: 8px;
+    padding: 8px 8px 8px 12px;
     border-bottom: 1px solid var(--fb-border);
-    background: transparent;
-    color: inherit;
-    text-align: left;
 }
 
-.fleetops-active-orders-panel-row:hover {
+.fleetops-active-orders-panel-row:hover,
+.fleetops-active-orders-panel-row:focus-within {
     background-color: var(--fb-subtle);
 }
 
-.fleetops-active-orders-panel-row:focus-visible {
-    outline: 2px solid var(--fb-focus);
-    outline-offset: -2px;
+.fleetops-active-orders-panel-row.is-selected {
+    background-color: color-mix(in srgb, #3b82f6 12%, transparent);
+}
+
+/* The checkbox takes the tone bar's place under the pointer, or once anything is checked. */
+.fleetops-active-orders-panel-check {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    margin: 2px 0 0;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.fleetops-active-orders-panel-row > .fleetops-active-orders-panel-check {
+    position: absolute;
+    top: 9px;
+    left: 6px;
+    opacity: 0;
+}
+
+.fleetops-active-orders-panel-row:hover > .fleetops-active-orders-panel-check,
+.fleetops-active-orders-panel-row > .fleetops-active-orders-panel-check:focus-visible,
+.fleetops-active-orders-panel.is-selecting .fleetops-active-orders-panel-row > .fleetops-active-orders-panel-check {
+    opacity: 1;
+}
+
+.fleetops-active-orders-panel-row:hover > .fleetops-active-orders-panel-bar,
+.fleetops-active-orders-panel.is-selecting .fleetops-active-orders-panel-bar {
+    visibility: hidden;
 }
 
 .fleetops-active-orders-panel-bar {
@@ -16837,6 +16866,140 @@ body .fb-canvas .fleetops-canvas-map-chrome .next-drawer > .next-drawer-panel-co
     flex-direction: column;
     gap: 3px;
     min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+}
+
+.fleetops-active-orders-panel-main:focus-visible {
+    border-radius: 4px;
+    outline: 2px solid var(--fb-focus);
+    outline-offset: 2px;
+}
+
+.fleetops-active-orders-panel-driver {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--fb-text);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.fleetops-active-orders-panel-driver > svg {
+    color: var(--fb-muted);
+}
+
+.fleetops-active-orders-panel-driver.is-none {
+    color: #fbbf24;
+}
+
+body[data-theme='light'] .fleetops-active-orders-panel-driver.is-none {
+    color: #b45309;
+}
+
+.fleetops-active-orders-panel-side {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 4px;
+}
+
+/* Quick actions and the menu: there under the pointer or keyboard, else out of the way. */
+.fleetops-active-orders-panel-quick {
+    display: flex;
+    gap: 2px;
+    opacity: 0;
+}
+
+.fleetops-active-orders-panel-row:hover .fleetops-active-orders-panel-quick,
+.fleetops-active-orders-panel-row:focus-within .fleetops-active-orders-panel-quick,
+.fleetops-active-orders-panel-quick:has([aria-expanded='true']) {
+    opacity: 1;
+}
+
+.fleetops-active-orders-panel-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--fb-muted);
+    font-size: 11px;
+}
+
+.fleetops-active-orders-panel-icon:hover,
+.fleetops-active-orders-panel-icon[aria-expanded='true'] {
+    background-color: var(--fb-chrome-border);
+    color: var(--fb-text);
+}
+
+.fleetops-active-orders-panel-icon:focus-visible {
+    outline: 2px solid var(--fb-focus);
+    outline-offset: -2px;
+}
+
+.fleetops-active-orders-panel-find {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-left: 2px;
+}
+
+.fleetops-active-orders-panel-find > input[type='search'] {
+    flex: 1;
+    min-width: 0;
+}
+
+/* A row's actions, under its ⋯, inside the panel so the list's scroll cannot clip it. */
+.fleetops-active-orders-panel-menu {
+    position: absolute;
+    right: 8px;
+    z-index: 3;
+    width: max-content;
+    min-width: 180px;
+    margin: 0;
+    list-style: none;
+}
+
+.fleetops-active-orders-panel-menu .fb-chrome-menu-item {
+    justify-content: flex-start;
+    gap: 8px;
+}
+
+.fleetops-active-orders-panel-menu .fb-chrome-menu-item > svg {
+    flex: none;
+    color: var(--fb-muted);
+}
+
+.fleetops-active-orders-panel-menu .fb-chrome-menu-item-text {
+    flex: 1;
+    text-align: left;
+}
+
+.fleetops-active-orders-panel-selection {
+    flex-wrap: wrap;
+    align-self: stretch;
+    justify-content: flex-start;
+    row-gap: 2px;
+    height: auto;
+    min-height: 32px;
+    margin: 8px;
+    padding: 4px 4px 4px 10px;
+    white-space: normal;
+}
+
+.fleetops-active-orders-panel-selection .fb-selection-count {
+    margin-right: auto;
 }
 
 .fleetops-active-orders-panel-title {
@@ -16903,4 +17066,230 @@ body[data-theme='light'] .fleetops-active-orders-panel-row.is-unassigned .fleeto
     padding: 20px 12px;
     color: var(--fb-muted);
     font-size: 12px;
+}
+
+/* ── Map-Canvas+ round 2 ──────────────────────────────────────────────────
+   A sheet open on the right (a new order, an order) pushes the map's floating panels in
+   beside it: Map::ControlColumn measures it into --fleetops-sheet-inset on the map chrome. */
+
+/* Auto-hide (Layers › Map controls): the column waits past the map's edge; pointing at
+   the corner strip, or moving into the column, or tabbing into it brings it back. It
+   stays while a panel of its is open (is-revealed). */
+.fleetops-map-controls-hotzone {
+    position: absolute;
+    top: -16px;
+    right: -12px;
+    bottom: -12px;
+    width: 36px;
+    pointer-events: auto;
+}
+
+.fleetops-map-controls-hotzone > span {
+    position: absolute;
+    top: 50%;
+    right: 4px;
+    width: 4px;
+    height: 40px;
+    margin-top: -20px;
+    border-radius: 2px;
+    background-color: var(--fb-chrome-border);
+    box-shadow: var(--fb-shadow-chrome);
+    opacity: 0;
+    transition: opacity 180ms ease;
+}
+
+.fleetops-map-controls.is-autohide:not(.is-revealed, :focus-within, :has(.fleetops-map-controls-hotzone:hover), :has(.fleetops-map-controls-column:hover)) .fleetops-map-controls-column {
+    transform: translateX(calc(100% + 18px));
+    opacity: 0;
+    pointer-events: none;
+    transition-delay: 350ms;
+}
+
+.fleetops-map-controls.is-autohide:not(.is-revealed, :focus-within, :has(.fleetops-map-controls-hotzone:hover), :has(.fleetops-map-controls-column:hover))
+    .fleetops-map-controls-hotzone
+    > span {
+    opacity: 1;
+    transition-delay: 350ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fleetops-map-controls,
+    .fleetops-map-controls-column,
+    .fleetops-active-orders-panel,
+    .fb-canvas .fleetops-canvas-map-chrome .next-drawer > .next-drawer-panel-container {
+        transition: none;
+    }
+}
+
+/* Scope's header (Q2): one row, the tabs as pills with their counts, then the open tab's
+   filters and search, ↗ and ×. */
+body .fb-canvas .fleetops-canvas-map-chrome .tab-navigation.fleetops-scope-tabs > .tab-list {
+    align-items: center;
+    gap: 8px;
+    padding: 2px 8px 8px 10px;
+    border-bottom: 1px solid var(--fb-border);
+    background-color: transparent;
+}
+
+body .fb-canvas .fleetops-canvas-map-chrome .tab-navigation.fleetops-scope-tabs .tab-items {
+    gap: 2px;
+}
+
+body .fb-canvas .fleetops-canvas-map-chrome .tab-navigation.fleetops-scope-tabs .tab-item {
+    gap: 6px;
+    height: 28px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 7px;
+    background-color: transparent;
+    color: var(--fb-muted);
+    font-size: 13px;
+    font-weight: 400;
+}
+
+body .fb-canvas .fleetops-canvas-map-chrome .tab-navigation.fleetops-scope-tabs .tab-item:hover:not(.tab-item--active) {
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+body .fb-canvas .fleetops-canvas-map-chrome .tab-navigation.fleetops-scope-tabs .tab-item--active {
+    background-color: var(--fb-chrome-border);
+    color: var(--fb-text) !important;
+    font-weight: 600;
+}
+
+body .fb-canvas .fleetops-canvas-map-chrome .tab-navigation.fleetops-scope-tabs .tab-item:focus-visible {
+    outline: 2px solid var(--fb-focus);
+    outline-offset: -2px;
+}
+
+body .fb-canvas .fleetops-canvas-map-chrome .tab-navigation.fleetops-scope-tabs .tab-ico {
+    display: none;
+}
+
+body .fb-canvas .fleetops-canvas-map-chrome .tab-navigation.fleetops-scope-tabs .tab-badge {
+    min-width: 0;
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--fb-subtle-text, #7c8aa3);
+    font-size: 11px;
+    font-weight: 400;
+}
+
+.fleetops-scope-actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 2px;
+}
+
+.fleetops-scope-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-right: 4px;
+}
+
+.fleetops-scope-toolbar:empty {
+    display: none;
+}
+
+.fleetops-scope-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.fleetops-scope-action:hover {
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+.fleetops-scope-action:focus-visible {
+    outline: 2px solid var(--fb-focus);
+    outline-offset: -2px;
+}
+
+/* The routes search, a field with its glyph, as in the mockup. */
+.fleetops-route-listing-search {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 180px;
+    height: 28px;
+    margin: 0;
+    padding: 0 8px;
+    border: 1px solid var(--fb-border);
+    border-radius: 7px;
+    background-color: var(--fb-field, transparent);
+    color: var(--fb-muted);
+    font-size: 11px;
+}
+
+.fleetops-route-listing-search:focus-within {
+    border-color: var(--fb-focus);
+}
+
+.fleetops-route-listing-search > input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--fb-text);
+    font-size: 12px;
+    box-shadow: none;
+    outline: none;
+}
+
+.fleetops-route-listing-toolbar:empty {
+    display: none;
+}
+
+/* A route's ↗ sits at the end of its row, there under the pointer. */
+.fleetops-route-listing-finish {
+    position: relative;
+    padding-right: 36px !important;
+}
+
+.fleetops-route-listing-finish > .fleetops-route-listing-open {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    margin-top: -13px;
+    opacity: 0;
+}
+
+.fleetops-route-listing-table tbody tr:hover .fleetops-route-listing-open,
+.fleetops-route-listing-table tbody tr.is-selected .fleetops-route-listing-open,
+.fleetops-route-listing-open:focus-visible {
+    opacity: 1;
+}
+
+/* Scope opens with a short rise. */
+@keyframes fleetops-scope-rise {
+    from {
+        transform: translateY(14px);
+        opacity: 0;
+    }
+}
+
+.fb-canvas .fleetops-canvas-map-chrome .next-drawer:not(.drawer-is-minimized) > .next-drawer-panel-container {
+    animation: fleetops-scope-rise 180ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fb-canvas .fleetops-canvas-map-chrome .next-drawer:not(.drawer-is-minimized) > .next-drawer-panel-container {
+        animation: none;
+    }
 }

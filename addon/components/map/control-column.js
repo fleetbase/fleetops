@@ -65,6 +65,31 @@ export function boundsOf(records = []) {
 }
 
 /**
+ * How far in from the right edge of `container` its open right-hand sheets reach: the
+ * distance from its right edge to the leftmost sheet's left edge, or 0 with none open.
+ * The map's floating panels (this column, Active orders, Scope) sit that much further in,
+ * beside the sheet instead of over it.
+ *
+ * @param {HTMLElement} container The view section container the sheets open in
+ * @returns {Number}
+ */
+export function sheetInset(container) {
+    if (!container?.getBoundingClientRect) {
+        return 0;
+    }
+
+    const right = container.getBoundingClientRect().right;
+    let inset = 0;
+    for (const sheet of container.querySelectorAll(':scope > .fb-sheet.is-right')) {
+        if (sheet.classList.contains('is-hidden') || !sheet.offsetWidth) {
+            continue;
+        }
+        inset = Math.max(inset, right - sheet.getBoundingClientRect().left);
+    }
+    return Math.max(0, Math.round(inset));
+}
+
+/**
  * `Map::ControlColumn` — the live map's controls on the canvas (Q1, Q2).
  *
  * One vertical column, bottom right above the taskbar: Active orders (with the live
@@ -72,6 +97,11 @@ export function boundsOf(records = []) {
  * its panel and stays pressed while it is open; O, L and Shift+L do the same.
  * Active orders and Layers open beside the column, Scope as the bottom sheet.
  * It replaces the legacy left toolbar on the canvas; the classic layout keeps that.
+ *
+ * While a sheet (a new order, an order) is open on the right, the column and its panels
+ * move in beside it (`--fleetops-sheet-inset` on the map chrome). With auto-hide on
+ * (Layers › Map controls) the column waits off the map's edge until the pointer reaches
+ * the bottom right corner, and stays while a panel of its is open.
  */
 export default class MapControlColumnComponent extends Component {
     @service mapManager;
@@ -79,20 +109,102 @@ export default class MapControlColumnComponent extends Component {
     @service orderListOverlay;
     @service fetch;
     @service intl;
+    @service mapLayers;
 
     @tracked isLayersOpen = false;
     @tracked activeOrderCount = 0;
 
+    #container = null;
+    #chrome = null;
+    #frame = null;
+    #childObserver = null;
+    #sheetObserver = null;
+    #resizeObserver = null;
+
     constructor() {
         super(...arguments);
         this.loadActiveOrderCount.perform();
-        document.addEventListener('keydown', this.onKeydown);
+        // Capture: Escape closes Layers before anything else open (a sheet) hears it.
+        document.addEventListener('keydown', this.onKeydown, true);
     }
 
     willDestroy() {
         super.willDestroy(...arguments);
-        document.removeEventListener('keydown', this.onKeydown);
+        document.removeEventListener('keydown', this.onKeydown, true);
+        this.unwatchSheets();
     }
+
+    get isAutohide() {
+        return Boolean(this.mapLayers.autohideControls);
+    }
+
+    /** Hidden or not, the column shows while a panel it opened beside it is open. */
+    get isRevealed() {
+        return this.isLayersOpen || this.isOrdersOpen;
+    }
+
+    /**
+     * Watch the sheets that open over this map: one observer for sheets coming and going
+     * (the container's children only), and per sheet its class and size. A frame later the
+     * inset is measured once, however many changes came in between.
+     */
+    @action watchSheets(element) {
+        this.#container = element.closest('.next-view-section-container');
+        this.#chrome = element.closest('.fleetops-canvas-map-chrome') ?? element.parentElement;
+        if (!this.#container || typeof MutationObserver === 'undefined') {
+            return;
+        }
+
+        this.#sheetObserver = new MutationObserver(this.scheduleInset);
+        this.#resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(this.scheduleInset);
+        this.#childObserver = new MutationObserver(this.observeSheets);
+        this.#childObserver.observe(this.#container, { childList: true });
+        // A sheet slides in: measure again once it has arrived.
+        this.#container.addEventListener('transitionend', this.onSheetMotion);
+        this.#container.addEventListener('animationend', this.onSheetMotion);
+        this.observeSheets();
+    }
+
+    unwatchSheets() {
+        this.#childObserver?.disconnect();
+        this.#sheetObserver?.disconnect();
+        this.#resizeObserver?.disconnect();
+        this.#container?.removeEventListener('transitionend', this.onSheetMotion);
+        this.#container?.removeEventListener('animationend', this.onSheetMotion);
+        if (this.#frame) {
+            cancelAnimationFrame(this.#frame);
+        }
+        this.#chrome?.style.removeProperty('--fleetops-sheet-inset');
+        this.#container = this.#chrome = this.#frame = null;
+    }
+
+    observeSheets = () => {
+        this.#sheetObserver.disconnect();
+        this.#resizeObserver?.disconnect();
+        for (const sheet of this.#container.querySelectorAll(':scope > .fb-sheet')) {
+            this.#sheetObserver.observe(sheet, { attributes: true, attributeFilter: ['class', 'style'] });
+            this.#resizeObserver?.observe(sheet);
+        }
+        this.scheduleInset();
+    };
+
+    onSheetMotion = (event) => {
+        if (event.target?.parentElement === this.#container) {
+            this.scheduleInset();
+        }
+    };
+
+    scheduleInset = () => {
+        if (this.#frame || !this.#container) {
+            return;
+        }
+        this.#frame = requestAnimationFrame(() => {
+            this.#frame = null;
+            if (this.#chrome && this.#container) {
+                this.#chrome.style.setProperty('--fleetops-sheet-inset', `${sheetInset(this.#container)}px`);
+            }
+        });
+    };
 
     get isOrdersOpen() {
         return Boolean(this.orderListOverlay.isOpen);
@@ -119,7 +231,11 @@ export default class MapControlColumnComponent extends Component {
         }
     }
 
+    /** Active orders and Layers open in the same place beside the column: one at a time. */
     @action toggleOrders() {
+        if (!this.isOrdersOpen) {
+            this.isLayersOpen = false;
+        }
         this.orderListOverlay.toggle();
     }
 
@@ -131,6 +247,9 @@ export default class MapControlColumnComponent extends Component {
 
     @action toggleLayers() {
         this.isLayersOpen = !this.isLayersOpen;
+        if (this.isLayersOpen && this.isOrdersOpen) {
+            this.orderListOverlay.close();
+        }
     }
 
     @action closeLayers() {
@@ -156,6 +275,7 @@ export default class MapControlColumnComponent extends Component {
 
     onKeydown = (event) => {
         if (event.key === 'Escape' && this.isLayersOpen) {
+            event.stopPropagation();
             this.isLayersOpen = false;
             return;
         }

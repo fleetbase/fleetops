@@ -1,4 +1,8 @@
-<div class="fleetops-map-controls" data-test-map-controls ...attributes>
+<div class="fleetops-map-controls {{if this.isAutohide 'is-autohide'}} {{if this.isRevealed 'is-revealed'}}" data-test-map-controls {{did-insert this.watchSheets}} ...attributes>
+    {{#if this.isAutohide}}
+        {{! The corner the hidden column waits behind: pointing at it brings the column back. }}
+        <div class="fleetops-map-controls-hotzone" aria-hidden="true" data-test-map-controls-hotzone><span></span></div>
+    {{/if}}
     <div class="fleetops-map-controls-column" role="toolbar" aria-orientation="vertical" aria-label={{t "map.control-column.label"}}>
         <button
             type="button"
