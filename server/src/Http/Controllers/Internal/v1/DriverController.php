@@ -35,6 +35,14 @@ use Maatwebsite\Excel\Facades\Excel;
 class DriverController extends FleetOpsController
 {
     use Traits\DriverSchedulingTrait;
+
+    /**
+     * Columns the server works out itself (Support\DriverRatings), so a create or update
+     * never takes them from the request. A client that does not have them sends null,
+     * and `rating_count` is NOT NULL.
+     */
+    public const SERVER_MANAGED_ATTRIBUTES = ['rating_average', 'rating_count'];
+
     /**
      * Permissions for methods AuthorizationGuard cannot map to a schema action (see FleetOpsController).
      *
@@ -108,7 +116,7 @@ class DriverController extends FleetOpsController
 
                     // Prepare input
                     $input = $input
-                            ->except(['name', 'password', 'email', 'phone', 'meta', 'avatar_uuid', 'photo_uuid', 'status', 'user_uuid', 'user'])
+                            ->except(['name', 'password', 'email', 'phone', 'meta', 'avatar_uuid', 'photo_uuid', 'status', 'user_uuid', 'user', ...self::SERVER_MANAGED_ATTRIBUTES])
                             ->filter()
                             ->toArray();
 
@@ -177,7 +185,7 @@ class DriverController extends FleetOpsController
                     if (isset($input['photo_uuid']) && Str::isUuid($input['photo_uuid'])) {
                         $userInput['avatar_uuid'] = $input['photo_uuid'];
                     }
-                    $input     = $input->except(['name', 'password', 'email', 'phone', 'meta', 'avatar_uuid', 'photo_uuid', 'user_uuid', 'user'])->toArray();
+                    $input     = $input->except(['name', 'password', 'email', 'phone', 'meta', 'avatar_uuid', 'photo_uuid', 'user_uuid', 'user', ...self::SERVER_MANAGED_ATTRIBUTES])->toArray();
 
                     // Update the driver's login account through its proxy fields
                     ProfileAccountManager::syncProxyFields($driver->getUser(), $userInput, $driver->company_uuid);
