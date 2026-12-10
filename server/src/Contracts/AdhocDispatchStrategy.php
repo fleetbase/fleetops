@@ -50,7 +50,9 @@ interface AdhocDispatchStrategy
 
     /**
      * The driver accepts the order. False when this strategy doesn't let them, for example
-     * because it is offered to someone else. Called before the order is claimed.
+     * because it is offered to someone else. The native start endpoint calls this
+     * with the order locked, inside the transaction that claims and starts it.
+     * Use the order's connection for writes and defer external side effects until commit.
      */
     public function accept(Order $order, Driver $driver): bool;
 
