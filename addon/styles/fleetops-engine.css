@@ -16086,6 +16086,13 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
     overflow: clip;
 }
 
+/* The map clips its own tools too: the auto-hidden column waits past its right edge, and
+   must never widen the canvas into a scrollbar, wherever the map is mounted. The edge strip
+   is fixed, so it still reaches the screen's edge. */
+.fb-canvas .fleetops-canvas-map-chrome {
+    overflow: clip;
+}
+
 /* Q1/Q2: the live map's control column, bottom right above the taskbar. Active orders,
    Scope and Layers toggle their panels and stay pressed while open; then fit and zoom. */
 .fleetops-map-controls {
