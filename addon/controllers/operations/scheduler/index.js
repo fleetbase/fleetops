@@ -79,6 +79,41 @@ const SOCKET_SUBSCRIBE_SETTLE_MS = 500;
  *   onCalendarDrop uses calendar.dateFromPoint(x, y) to resolve the target
  *   date and resource, then delegates to SchedulingService.assignOrder().
  */
+/** A stop's name, unless the payload has none for it. */
+function knownName(name) {
+    return name && name !== 'None' ? name : null;
+}
+
+/** What an order is called on a card: its tracking number, else its id. */
+export function orderTitleOf(order) {
+    return order?.tracking || order?.public_id || '';
+}
+
+/** "Customer · Vehicle", with whichever of the two the order has. */
+export function partiesOf(order) {
+    const customer = order?.customer_name || order?.customer?.name || null;
+    const vehicle = order?.vehicle_assigned?.displayName || order?.vehicle_assigned?.plate_number || null;
+    return [customer, vehicle].filter(Boolean).join(' · ');
+}
+
+/**
+ * An order's stops as one line: "Pickup → Dropoff", or for a multi-drop order
+ * its first and last stop with how many lie between, "A → +3 stops → F".
+ */
+export function routeLabelOf(order, intl) {
+    const waypoints = order?.payload?.isMultiDrop ? (order.payload.waypoints?.toArray?.() ?? order.payload.waypoints ?? []) : [];
+    if (waypoints.length > 0) {
+        const names = waypoints.map((stop) => knownName(stop?.name ?? stop?.street1)).filter(Boolean);
+        if (names.length <= 2) {
+            return names.join(' → ');
+        }
+        const between = names.length - 2;
+        const more = intl?.t ? intl.t('scheduler.canvas.more-stops', { count: between }) : `+${between} stops`;
+        return [names[0], more, names[names.length - 1]].join(' → ');
+    }
+    return [knownName(order?.pickupName), knownName(order?.dropoffName)].filter(Boolean).join(' → ');
+}
+
 export default class OperationsSchedulerIndexController extends Controller {
     @service scheduling;
     @service socket;
@@ -307,8 +342,17 @@ export default class OperationsSchedulerIndexController extends Controller {
 
     /** An unscheduled row's route, "Pickup → Dropoff", with what is known of it. */
     @action routeOf(order) {
-        const known = (name) => (name && name !== 'None' ? name : null);
-        return [known(order?.pickupName), known(order?.dropoffName)].filter(Boolean).join(' → ');
+        return routeLabelOf(order, this.intl);
+    }
+
+    /** What an order is called: its tracking number, else its id. */
+    @action titleOf(order) {
+        return orderTitleOf(order);
+    }
+
+    /** Who an order is for and what carries it: "Acme Ltd · Truck 4", with what is known. */
+    @action partiesOf(order) {
+        return partiesOf(order);
     }
 
     /** An unscheduled row's time window, "09:00–12:00", or ''. */
@@ -359,15 +403,16 @@ export default class OperationsSchedulerIndexController extends Controller {
     @action renderEventContent({ event }) {
         if (event.display === 'background') return null;
         const { order, status } = event.extendedProps ?? {};
-        const tracking = event.title ?? order?.tracking ?? order?.public_id ?? '';
+        const tracking = orderTitleOf(order) || event.title || '';
         const driverName = order?.driver_assigned?.name ?? order?.get?.('driver_assigned.name') ?? '';
         const destination = order?.pickupName ?? order?.get?.('pickupName') ?? '';
         // The tile's own start is on the user's clock; the model's time is the browser's.
         const scheduledTime = event.start instanceof Date && isValidDate(event.start) ? formatDate(event.start, 'HH:mm') : '';
         if (this.isCanvas) {
-            const meta = [scheduledTime, destination].filter(Boolean).map(escapeHtml).join(' · ');
+            const meta = [scheduledTime, partiesOf(order)].filter(Boolean).join(' · ');
+            const route = routeLabelOf(order, this.intl);
             return {
-                html: `<div class="fleetops-scheduler-event"><strong>${escapeHtml(order?.public_id ?? tracking)}</strong>${meta ? `<span>${meta}</span>` : ''}</div>`,
+                html: `<div class="fleetops-scheduler-event"><strong>${escapeHtml(tracking)}</strong>${meta ? `<span>${escapeHtml(meta)}</span>` : ''}${route ? `<span>${escapeHtml(route)}</span>` : ''}</div>`,
             };
         }
         const statusLabel = status ? status.charAt(0).toUpperCase() + status.slice(1) : '';

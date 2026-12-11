@@ -85,6 +85,7 @@
                     <label class="fleetops-scheduler-list-count">
                         <input
                             type="checkbox"
+                            class="form-checkbox fleetbase-checkbox"
                             checked={{this.allSelected}}
                             disabled={{not this.unscheduledOrders.length}}
                             aria-label={{t "scheduler.select-all"}}
@@ -104,21 +105,24 @@
                         >
                             <input
                                 type="checkbox"
+                                class="form-checkbox fleetbase-checkbox"
                                 checked={{this.isOrderSelected order.id}}
-                                aria-label={{t "scheduler.canvas.select-order" id=order.public_id}}
+                                aria-label={{t "scheduler.canvas.select-order" id=(this.titleOf order)}}
                                 {{on "change" (fn this.toggleOrderSelection order.id)}}
                             />
                             <button type="button" class="fleetops-scheduler-row-main" {{on "click" (fn this.viewEvent order)}}>
                                 <span class="fleetops-scheduler-row-top">
-                                    <strong>{{order.public_id}}</strong>
+                                    <strong data-test-scheduler-row-title>{{this.titleOf order}}</strong>
                                     <span class="fleetops-scheduler-status is-{{order.status}}">{{smart-humanize order.status}}</span>
                                 </span>
-                                <span class="fleetops-scheduler-row-line">{{or (this.routeOf order) (t "scheduler.canvas.no-destination")}}</span>
-                                {{#let (this.timeWindowOf order) as |window|}}
-                                    {{#if window}}
-                                        <span class="fleetops-scheduler-row-window"><FaIcon @icon="clock" @size="xs" />{{window}}</span>
-                                    {{/if}}
-                                {{/let}}
+                                {{! Every row has the same lines, so every row is the same height: an empty line keeps its place. }}
+                                <span class="fleetops-scheduler-row-line is-parties" data-test-scheduler-row-parties>{{this.partiesOf order}}</span>
+                                <span class="fleetops-scheduler-row-line" data-test-scheduler-row-route>{{or (this.routeOf order) (t "scheduler.canvas.no-destination")}}</span>
+                                <span class="fleetops-scheduler-row-window">
+                                    {{#let (this.timeWindowOf order) as |window|}}
+                                        {{#if window}}<FaIcon @icon="clock" @size="xs" />{{window}}{{/if}}
+                                    {{/let}}
+                                </span>
                             </button>
                         </li>
                     {{else}}

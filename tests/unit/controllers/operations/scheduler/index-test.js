@@ -2,7 +2,7 @@ import Service from '@ember/service';
 import { module, test } from 'qunit';
 import { settled } from '@ember/test-helpers';
 import { setupTest } from 'dummy/tests/helpers';
-import { rangeLabelOf } from '@fleetbase/fleetops-engine/controllers/operations/scheduler/index';
+import { rangeLabelOf, orderTitleOf, partiesOf, routeLabelOf } from '@fleetbase/fleetops-engine/controllers/operations/scheduler/index';
 import { toWallClock } from '@fleetbase/ember-ui/utils/zoned-time';
 
 class SocketStub extends Service {
@@ -214,7 +214,29 @@ module('Unit | Controller | operations/scheduler/index (canvas, R1)', function (
         const tile = this.controller.renderEventContent({
             event: { title: 'T1', start: new Date(2026, 4, 5, 9), extendedProps: { order: { public_id: 'order_1', scheduledAtTime: '17:00', pickupName: 'A & B' } } },
         });
-        assert.strictEqual(tile.html, '<div class="fleetops-scheduler-event"><strong>order_1</strong><span>09:00 · A &amp; B</span></div>');
+        assert.strictEqual(tile.html, '<div class="fleetops-scheduler-event"><strong>order_1</strong><span>09:00</span><span>A &amp; B</span></div>');
+
+        const full = this.controller.renderEventContent({
+            event: {
+                title: 'T3',
+                start: new Date(2026, 4, 5, 15),
+                extendedProps: {
+                    order: {
+                        public_id: 'order_2',
+                        tracking: 'FLB-1001',
+                        customer_name: 'Acme <Ltd>',
+                        vehicle_assigned: { displayName: 'WRK-03' },
+                        pickupName: 'Depot',
+                        dropoffName: '81 Beach Road',
+                    },
+                },
+            },
+        });
+        assert.strictEqual(
+            full.html,
+            '<div class="fleetops-scheduler-event"><strong>FLB-1001</strong><span>15:00 · Acme &lt;Ltd&gt; · WRK-03</span><span>Depot → 81 Beach Road</span></div>',
+            'the tracking number, who and what, and the stops'
+        );
         assert.strictEqual(this.controller.renderEventContent({ event: { title: 'T2', extendedProps: {} } }).html, '<div class="fleetops-scheduler-event"><strong>T2</strong></div>');
     });
 
@@ -223,6 +245,25 @@ module('Unit | Controller | operations/scheduler/index (canvas, R1)', function (
         assert.strictEqual(this.controller.routeOf({ pickupName: 'None', dropoffName: '81 Beach Road' }), '81 Beach Road');
         assert.strictEqual(this.controller.routeOf({ pickupName: 'None', dropoffName: 'None' }), '');
         assert.strictEqual(this.controller.routeOf(null), '');
+    });
+
+    test('a card names an order by its tracking number, with its customer, vehicle and stops', function (assert) {
+        assert.strictEqual(orderTitleOf({ tracking: 'FLB-1001', public_id: 'order_1' }), 'FLB-1001');
+        assert.strictEqual(orderTitleOf({ public_id: 'order_1' }), 'order_1');
+        assert.strictEqual(orderTitleOf(null), '');
+        assert.strictEqual(this.controller.titleOf({ tracking: 'FLB-1' }), 'FLB-1');
+
+        assert.strictEqual(partiesOf({ customer_name: 'Acme', vehicle_assigned: { displayName: 'WRK-03' } }), 'Acme · WRK-03');
+        assert.strictEqual(partiesOf({ customer: { name: 'Bo' }, vehicle_assigned: { plate_number: 'GBB-1' } }), 'Bo · GBB-1');
+        assert.strictEqual(partiesOf({}), '');
+        assert.strictEqual(this.controller.partiesOf({ customer_name: 'Acme' }), 'Acme');
+
+        const stops = (...names) => ({ payload: { isMultiDrop: true, waypoints: names.map((name) => (name.startsWith('#') ? { street1: name.slice(1) } : { name })) } });
+        assert.strictEqual(routeLabelOf(stops('A', '#2 Main St')), 'A → 2 Main St', 'two stops, by name or street');
+        assert.strictEqual(routeLabelOf(stops('A', 'B', 'C', 'D')), 'A → +2 stops → D', 'the first and last, and how many between');
+        assert.strictEqual(routeLabelOf(stops('A', 'B', 'C'), { t: (key, { count }) => `${key}:${count}` }), 'A → scheduler.canvas.more-stops:1 → C', 'translated');
+        assert.strictEqual(routeLabelOf({ payload: { isMultiDrop: true, waypoints: { toArray: () => [{ name: 'X' }, { name: 'None' }] } } }), 'X', 'a record array, and no unnamed stop');
+        assert.strictEqual(this.controller.routeOf(stops('A', 'B', 'C')), 'A → +1 stop → C');
     });
 
     test('an order shows its time window', function (assert) {

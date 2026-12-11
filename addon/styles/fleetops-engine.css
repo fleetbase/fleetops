@@ -17434,11 +17434,15 @@ body[data-theme='light'] .fleetops-scheduler-notice {
     list-style: none;
 }
 
+/* Every row the same height: a title, who and what, the stops, the time window. */
 .fleetops-scheduler-row {
     display: flex;
+    flex: none;
     align-items: flex-start;
     gap: 10px;
-    padding: 9px 12px;
+    height: 92px;
+    padding: 10px 12px;
+    overflow: hidden;
     border-bottom: 1px solid var(--fb-border);
     cursor: grab;
 }
@@ -17456,20 +17460,23 @@ body[data-theme='light'] .fleetops-scheduler-notice {
     cursor: grabbing;
 }
 
-.fleetops-scheduler-row > input,
-.fleetops-scheduler-list-count > input {
+/* The canvas's checkbox, as in its tables, on the title's line. */
+.fleetops-scheduler-row > input.form-checkbox,
+.fleetops-scheduler-list-count > input.form-checkbox {
     flex: none;
-    width: 14px;
-    height: 14px;
-    margin: 2px 0 0;
-    accent-color: var(--fb-accent);
+    width: 16px;
+    height: 16px;
+    margin: 1px 0 0;
+    cursor: pointer;
 }
 
 .fleetops-scheduler-row-main {
     display: flex;
     flex: 1;
     flex-direction: column;
-    gap: 3px;
+    gap: 2px;
+    align-self: stretch;
+    overflow: hidden;
     min-width: 0;
     padding: 0;
     border: 0;
@@ -17484,6 +17491,7 @@ body[data-theme='light'] .fleetops-scheduler-notice {
     display: flex;
     align-items: center;
     gap: 8px;
+    height: 18px;
 }
 
 .fleetops-scheduler-row-top strong {
@@ -17497,17 +17505,24 @@ body[data-theme='light'] .fleetops-scheduler-notice {
 }
 
 .fleetops-scheduler-row-line {
+    height: 16px;
     overflow: hidden;
     color: var(--fb-muted);
     font-size: 12px;
+    line-height: 16px;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
+.fleetops-scheduler-row-line.is-parties {
+    color: var(--fb-text);
+}
+
 .fleetops-scheduler-row-window {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     gap: 5px;
+    height: 16px;
     color: var(--fb-muted);
     font-size: 11px;
 }
@@ -17604,6 +17619,13 @@ body[data-theme='light'] .fleetops-scheduler-status.is-active {
 
 .fb-canvas #fleet-ops-scheduler-timeline.fleetops-scheduler-timeline .ec-sidebar {
     width: 200px;
+}
+
+/* The drivers stay put while the hours scroll: on the window's own fill, so no tile shows through. */
+.fb-canvas #fleet-ops-scheduler-timeline.fleetops-scheduler-timeline .ec-sidebar {
+    position: relative;
+    z-index: 3;
+    background: var(--fb-surface);
 }
 
 .fb-canvas #fleet-ops-scheduler-timeline.fleetops-scheduler-timeline .ec-col-head,

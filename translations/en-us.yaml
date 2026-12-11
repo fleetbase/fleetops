@@ -2990,6 +2990,7 @@ scheduler:
         unscheduled: '{count} unscheduled'
         select-order: Select {id}
         no-destination: No stops yet
+        more-stops: '+{count, plural, one {# stop} other {# stops}}'
         clear-search: Clear search
         show-list: Show unscheduled orders
         hide-list: Hide unscheduled orders
