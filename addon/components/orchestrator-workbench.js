@@ -1006,7 +1006,7 @@ export default class OrchestratorWorkbenchComponent extends Component {
 
     formatUnixTime(unix) {
         if (!unix) return '';
-        return new Date(unix * 1000).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+        return new Date(unix * 1000).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
     }
     /**
      * Format an ISO 8601 datetime string as a short HH:MM time.
@@ -1018,7 +1018,7 @@ export default class OrchestratorWorkbenchComponent extends Component {
     @action formatIsoTime(iso) {
         if (!iso) return '';
         try {
-            return new Date(iso).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+            return new Date(iso).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
         } catch {
             return '';
         }

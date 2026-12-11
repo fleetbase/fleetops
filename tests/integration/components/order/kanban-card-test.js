@@ -42,7 +42,7 @@ module('Integration | Component | order/kanban-card', function (hooks) {
 
     test('the time is the ETA, or when it was completed; a failed order is flagged', async function (assert) {
         const at = new Date(2026, 11, 7, 18, 42);
-        const clock = (date) => date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+        const clock = (date) => date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
         this.card = { tracking: 'FLE3', status: 'dispatched', payload: {}, tracker_data: { eta: { completion_at: at.toISOString() } } };
         await render(hbs`<Order::KanbanCard @card={{this.card}} />`);
         assert.dom('[data-test-kanban-tile-time]').hasText(`ETA ${clock(at)}`);

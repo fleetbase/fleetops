@@ -36,7 +36,7 @@ export default function formatWhen(value, intl, { withTime = true } = {}) {
     const locale = dateLocale(intl);
     const now = new Date();
     const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-    const time = format(date, locale, { hour: '2-digit', minute: '2-digit', hour12: false });
+    const time = format(date, locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
     let day;
     if (sameDay(date, now)) {

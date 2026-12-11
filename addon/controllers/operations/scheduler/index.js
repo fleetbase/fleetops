@@ -254,8 +254,8 @@ export default class OperationsSchedulerIndexController extends Controller {
             datesSet: this.onDatesSet,
             // Each order tile carries its status, which the canvas colours by.
             eventClassNames: ({ event }) => (event?.extendedProps?.status ? [`is-${event.extendedProps.status}`] : []),
-            slotLabelFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
-            eventTimeFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
+            slotLabelFormat: { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' },
+            eventTimeFormat: { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' },
             dayHeaderFormat: { weekday: 'short', month: 'numeric', day: 'numeric' },
         };
     }
