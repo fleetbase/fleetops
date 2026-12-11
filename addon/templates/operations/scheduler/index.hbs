@@ -1,159 +1,342 @@
-<Layout::Section::Header @title={{t "scheduler.orders-tab"}}>
-    <div class="flex items-center gap-2">
-        {{! View range toggle }}
-        <div class="flex rounded-md border border-gray-300 dark:border-gray-600 overflow-hidden">
+{{#if this.isCanvas}}
+    {{! The canvas (R1): the window bar holds the date, the range and undo; a list of what's
+        still to plan beside the drivers' lanes; a selection bar to assign many at once. }}
+    <Layout::Window::Controls @label={{t "scheduler.canvas.controls"}}>
+        <button
+            type="button"
+            class="fb-window-tool is-icon"
+            aria-label={{t "scheduler.canvas.previous"}}
+            title={{t "scheduler.canvas.previous"}}
+            data-test-scheduler-prev
+            {{on "click" this.goToPrev}}
+        ><FaIcon @icon="chevron-left" @size="xs" /></button>
+        <button type="button" class="fb-window-tool" data-test-scheduler-today {{on "click" this.goToToday}}>{{t "scheduler.today"}}</button>
+        <button
+            type="button"
+            class="fb-window-tool is-icon"
+            aria-label={{t "scheduler.canvas.next"}}
+            title={{t "scheduler.canvas.next"}}
+            data-test-scheduler-next
+            {{on "click" this.goToNext}}
+        ><FaIcon @icon="chevron-right" @size="xs" /></button>
+        <span class="fb-window-label" data-test-scheduler-range>{{this.rangeLabel}}</span>
+        <div class="fb-window-segment" role="radiogroup" aria-label={{t "scheduler.canvas.range"}}>
             <button
                 type="button"
-                class="px-3 py-1 text-xs font-medium transition-colors
-                    {{if (eq this.viewRange 'day') 'bg-indigo-600 text-white' 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'}}"
+                role="radio"
+                class="fb-window-segment-option"
+                aria-checked={{if (eq this.viewRange "day") "true" "false"}}
+                data-test-scheduler-range-day
                 {{on "click" (fn this.setViewRange "day")}}
-            >
-                {{t "scheduler.view-day"}}
-            </button>
+            >{{t "scheduler.view-day"}}</button>
             <button
                 type="button"
-                class="px-3 py-1 text-xs font-medium border-l border-gray-300 dark:border-gray-600 transition-colors
-                    {{if (eq this.viewRange 'week') 'bg-indigo-600 text-white' 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'}}"
+                role="radio"
+                class="fb-window-segment-option"
+                aria-checked={{if (eq this.viewRange "week") "true" "false"}}
+                data-test-scheduler-range-week
                 {{on "click" (fn this.setViewRange "week")}}
-            >
-                {{t "scheduler.view-week"}}
-            </button>
+            >{{t "scheduler.view-week"}}</button>
         </div>
+        <button
+            type="button"
+            class="fb-window-tool is-icon"
+            aria-label={{t "scheduler.canvas.undo"}}
+            title={{t "scheduler.canvas.undo"}}
+            disabled={{not this.scheduling.canUndo}}
+            data-test-scheduler-undo
+            {{on "click" this.undo}}
+        ><FaIcon @icon="rotate-left" @size="xs" /></button>
+        <button
+            type="button"
+            class="fb-window-tool is-icon"
+            aria-label={{t "scheduler.canvas.redo"}}
+            title={{t "scheduler.canvas.redo"}}
+            disabled={{not this.scheduling.canRedo}}
+            data-test-scheduler-redo
+            {{on "click" this.redo}}
+        ><FaIcon @icon="rotate-right" @size="xs" /></button>
+    </Layout::Window::Controls>
 
-        <div class="w-px h-5 bg-gray-300 dark:bg-gray-600 mx-1"></div>
-
-        {{! Calendar navigation }}
-        <Button @type="default" @icon="chevron-left" @size="sm" @onClick={{this.goToPrev}} />
-        <Button @type="default" @text={{t "scheduler.today"}} @size="sm" @onClick={{this.goToToday}} />
-        <Button @type="default" @icon="chevron-right" @size="sm" @onClick={{this.goToNext}} />
-
-        <div class="w-px h-5 bg-gray-300 dark:bg-gray-600 mx-1"></div>
-
-        {{! Undo / Redo }}
-        <Button @type="default" @icon="rotate-left" @size="sm" @disabled={{not this.scheduling.canUndo}} @onClick={{this.undo}} />
-        <Button @type="default" @icon="rotate-right" @size="sm" @disabled={{not this.scheduling.canRedo}} @onClick={{this.redo}} />
-
-        {{! Bulk assign (visible only when orders are selected) }}
+    <div class="fleetops-scheduler-board" data-test-scheduler-board>
+        {{#if (cannot "fleet-ops update order")}}
+            <div class="fleetops-scheduler-notice" role="status">
+                <FaIcon @icon="triangle-exclamation" @size="sm" />
+                <span>{{t "scheduler.unauthorized-to-schedule"}}</span>
+            </div>
+        {{/if}}
+        <div class="fleetops-scheduler-body">
+            <aside class="fleetops-scheduler-list {{if this.sidebarCollapsed 'is-collapsed'}}" aria-label={{t "scheduler.unscheduled-orders"}} data-test-scheduler-list>
+                <div class="fleetops-scheduler-list-head">
+                    <div class="fleetops-scheduler-search">
+                        <FaIcon @icon="magnifying-glass" @size="xs" />
+                        <input
+                            type="search"
+                            placeholder={{t "scheduler.search-orders"}}
+                            aria-label={{t "scheduler.search-orders"}}
+                            value={{this.searchQuery}}
+                            data-test-scheduler-search
+                            {{on "input" this.onSearchInput}}
+                        />
+                        {{#if this.searchQuery}}
+                            <button type="button" aria-label={{t "scheduler.canvas.clear-search"}} {{on "click" this.clearSearch}}><FaIcon @icon="xmark" @size="xs" /></button>
+                        {{/if}}
+                    </div>
+                    <label class="fleetops-scheduler-list-count">
+                        <input
+                            type="checkbox"
+                            checked={{this.allSelected}}
+                            disabled={{not this.unscheduledOrders.length}}
+                            aria-label={{t "scheduler.select-all"}}
+                            data-test-scheduler-select-all
+                            {{on "change" this.toggleAllOrders}}
+                        />
+                        <span>{{t "scheduler.canvas.unscheduled" count=this.unscheduledOrders.length}}</span>
+                    </label>
+                </div>
+                <ul class="fleetops-scheduler-rows">
+                    {{#each this.unscheduledOrders as |order|}}
+                        <li
+                            class="fleetops-scheduler-row {{if (this.isOrderSelected order.id) 'is-selected'}}"
+                            draggable={{if (cannot "fleet-ops update order") "false" "true"}}
+                            data-test-scheduler-row={{order.public_id}}
+                            {{on "dragstart" (fn this.onSidebarDragStart order)}}
+                        >
+                            <input
+                                type="checkbox"
+                                checked={{this.isOrderSelected order.id}}
+                                aria-label={{t "scheduler.canvas.select-order" id=order.public_id}}
+                                {{on "change" (fn this.toggleOrderSelection order.id)}}
+                            />
+                            <button type="button" class="fleetops-scheduler-row-main" {{on "click" (fn this.viewEvent order)}}>
+                                <span class="fleetops-scheduler-row-top">
+                                    <strong>{{order.public_id}}</strong>
+                                    <span class="fleetops-scheduler-status is-{{order.status}}">{{smart-humanize order.status}}</span>
+                                </span>
+                                <span class="fleetops-scheduler-row-line">{{or (this.routeOf order) (t "scheduler.canvas.no-destination")}}</span>
+                                {{#let (this.timeWindowOf order) as |window|}}
+                                    {{#if window}}
+                                        <span class="fleetops-scheduler-row-window"><FaIcon @icon="clock" @size="xs" />{{window}}</span>
+                                    {{/if}}
+                                {{/let}}
+                            </button>
+                        </li>
+                    {{else}}
+                        <li class="fleetops-scheduler-empty">
+                            <FaIcon @icon="calendar-check" />
+                            <span>{{t "scheduler.all-scheduled"}}</span>
+                        </li>
+                    {{/each}}
+                </ul>
+            </aside>
+            <button
+                type="button"
+                class="fleetops-scheduler-list-toggle"
+                aria-label={{if this.sidebarCollapsed (t "scheduler.canvas.show-list") (t "scheduler.canvas.hide-list")}}
+                aria-expanded={{if this.sidebarCollapsed "false" "true"}}
+                {{on "click" (fn (mut this.sidebarCollapsed) (not this.sidebarCollapsed))}}
+            >
+                <FaIcon @icon={{if this.sidebarCollapsed "chevron-right" "chevron-left"}} @size="xs" />
+            </button>
+            <div
+                id="fleet-ops-scheduler-timeline"
+                class="fleetops-scheduler-timeline"
+                {{on "dragover" this.onCalendarDragOver}}
+                {{on "dragleave" this.onCalendarDragLeave}}
+                {{on "drop" this.onCalendarDrop}}
+            >
+                <EventCalendar
+                    @view={{this.currentCalendarView}}
+                    @date={{this.viewDate}}
+                    @events={{this.allCalendarEvents}}
+                    @resources={{this.calendarResources}}
+                    @editable={{true}}
+                    @slotMinTime={{this.calendarSlotMinTime}}
+                    @slotMaxTime={{this.calendarSlotMaxTime}}
+                    @slotWidth={{80}}
+                    @height="100%"
+                    @headerToolbar={{this.calendarHeaderToolbar}}
+                    @resourceLabelContent={{this.renderResourceLabel}}
+                    @eventContent={{this.renderEventContent}}
+                    @onEventDrop={{this.rescheduleEventFromDrag}}
+                    @onEventClick={{this.viewOrderAsEvent}}
+                    @onCalendarReady={{this.setCalendarApi}}
+                    @options={{this.calendarOptions}}
+                />
+            </div>
+        </div>
         {{#if this.hasSelection}}
-            <div class="w-px h-5 bg-gray-300 dark:bg-gray-600 mx-1"></div>
-            <Button @type="primary" @text={{t "scheduler.bulk-assign" count=this.selectedOrderIds.size}} @icon="layer-group" @size="sm" @onClick={{this.openBulkAssignModal}} />
-            <Button @type="default" @icon="xmark" @size="sm" @onClick={{this.clearSelection}} />
+            <div class="fleetops-scheduler-selection" role="toolbar" aria-label={{t "scheduler.canvas.selection"}} data-test-scheduler-selection>
+                <strong>{{t "scheduler.canvas.selected" count=this.selectedOrderIds.size}}</strong>
+                <button type="button" class="fleetops-scheduler-selection-action" data-test-scheduler-bulk-assign {{on "click" this.openBulkAssignModal}}>
+                    <FaIcon @icon="id-card-alt" @size="xs" />{{t "scheduler.canvas.assign-driver"}}
+                </button>
+                <button type="button" class="fleetops-scheduler-selection-close" aria-label={{t "scheduler.canvas.clear-selection"}} {{on "click" this.clearSelection}}>×</button>
+            </div>
         {{/if}}
     </div>
-</Layout::Section::Header>
+{{else}}
+    <Layout::Section::Header @title={{t "scheduler.orders-tab"}}>
+        <div class="flex items-center gap-2">
+            {{! View range toggle }}
+            <div class="flex rounded-md border border-gray-300 dark:border-gray-600 overflow-hidden">
+                <button
+                    type="button"
+                    class="px-3 py-1 text-xs font-medium transition-colors
+                        {{if (eq this.viewRange 'day') 'bg-indigo-600 text-white' 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'}}"
+                    {{on "click" (fn this.setViewRange "day")}}
+                >
+                    {{t "scheduler.view-day"}}
+                </button>
+                <button
+                    type="button"
+                    class="px-3 py-1 text-xs font-medium border-l border-gray-300 dark:border-gray-600 transition-colors
+                        {{if (eq this.viewRange 'week') 'bg-indigo-600 text-white' 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'}}"
+                    {{on "click" (fn this.setViewRange "week")}}
+                >
+                    {{t "scheduler.view-week"}}
+                </button>
+            </div>
 
-<Layout::Section::Body>
-    {{#if (cannot "fleet-ops update order")}}
-        <div class="flex flex-row items-center text-xs bg-yellow-800 border border-yellow-600 px-3 py-2 rounded-md text-yellow-100 mx-4 mt-2 space-x-2">
-            <FaIcon @icon="triangle-exclamation" @size="sm" />
-            <div class="flex-1">{{t "scheduler.unauthorized-to-schedule"}}</div>
+            <div class="w-px h-5 bg-gray-300 dark:bg-gray-600 mx-1"></div>
+
+            {{! Calendar navigation }}
+            <Button @type="default" @icon="chevron-left" @size="sm" @onClick={{this.goToPrev}} />
+            <Button @type="default" @text={{t "scheduler.today"}} @size="sm" @onClick={{this.goToToday}} />
+            <Button @type="default" @icon="chevron-right" @size="sm" @onClick={{this.goToNext}} />
+
+            <div class="w-px h-5 bg-gray-300 dark:bg-gray-600 mx-1"></div>
+
+            {{! Undo / Redo }}
+            <Button @type="default" @icon="rotate-left" @size="sm" @disabled={{not this.scheduling.canUndo}} @onClick={{this.undo}} />
+            <Button @type="default" @icon="rotate-right" @size="sm" @disabled={{not this.scheduling.canRedo}} @onClick={{this.redo}} />
+
+            {{! Bulk assign (visible only when orders are selected) }}
+            {{#if this.hasSelection}}
+                <div class="w-px h-5 bg-gray-300 dark:bg-gray-600 mx-1"></div>
+                <Button @type="primary" @text={{t "scheduler.bulk-assign" count=this.selectedOrderIds.size}} @icon="layer-group" @size="sm" @onClick={{this.openBulkAssignModal}} />
+                <Button @type="default" @icon="xmark" @size="sm" @onClick={{this.clearSelection}} />
+            {{/if}}
         </div>
-    {{/if}}
+    </Layout::Section::Header>
 
-    <div id="fleet-ops-scheduler-container" class="flex h-full overflow-hidden">
+    <Layout::Section::Body>
+        {{#if (cannot "fleet-ops update order")}}
+            <div class="flex flex-row items-center text-xs bg-yellow-800 border border-yellow-600 px-3 py-2 rounded-md text-yellow-100 mx-4 mt-2 space-x-2">
+                <FaIcon @icon="triangle-exclamation" @size="sm" />
+                <div class="flex-1">{{t "scheduler.unauthorized-to-schedule"}}</div>
+            </div>
+        {{/if}}
 
-        {{! ── Sidebar ──────────────────────────────────────────────────── }}
-        <div
-            id="fleet-ops-scheduler-sidebar"
-            class="flex flex-col border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 transition-all duration-200
-                {{if this.sidebarCollapsed 'w-0 overflow-hidden' 'w-72 min-w-72'}}"
-        >
-            {{! Search }}
-            <div class="p-2 border-b border-gray-200 dark:border-gray-700">
-                <div class="relative">
-                    <span class="absolute inset-y-0 left-0 flex items-center justify-center pointer-events-none text-gray-400 w-8">
-                        <FaIcon @icon="magnifying-glass" @size="xs" class="block align-baseline" />
-                    </span>
-                    <input
-                        type="text"
-                        class="form-input form-input-sm w-full pl-7i pr-7"
-                        placeholder={{t "scheduler.search-orders"}}
-                        value={{this.searchQuery}}
-                        {{on "input" this.onSearchInput}}
-                    />
-                    {{#if this.searchQuery}}
-                        <button type="button" class="absolute right-2 top-2 text-gray-400 hover:text-gray-600" {{on "click" this.clearSearch}}>
-                            <FaIcon @icon="xmark" @size="xs" />
+        <div id="fleet-ops-scheduler-container" class="flex h-full overflow-hidden">
+
+            {{! ── Sidebar ──────────────────────────────────────────────────── }}
+            <div
+                id="fleet-ops-scheduler-sidebar"
+                class="flex flex-col border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 transition-all duration-200
+                    {{if this.sidebarCollapsed 'w-0 overflow-hidden' 'w-72 min-w-72'}}"
+            >
+                {{! Search }}
+                <div class="p-2 border-b border-gray-200 dark:border-gray-700">
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center justify-center pointer-events-none text-gray-400 w-8">
+                            <FaIcon @icon="magnifying-glass" @size="xs" class="block align-baseline" />
+                        </span>
+                        <input
+                            type="text"
+                            class="form-input form-input-sm w-full pl-7i pr-7"
+                            placeholder={{t "scheduler.search-orders"}}
+                            value={{this.searchQuery}}
+                            {{on "input" this.onSearchInput}}
+                        />
+                        {{#if this.searchQuery}}
+                            <button type="button" class="absolute right-2 top-2 text-gray-400 hover:text-gray-600" {{on "click" this.clearSearch}}>
+                                <FaIcon @icon="xmark" @size="xs" />
+                            </button>
+                        {{/if}}
+                    </div>
+                </div>
+
+                {{! Select all / count header }}
+                <div class="flex items-center justify-between px-3 py-1.5 border-b border-gray-200 dark:border-gray-700 text-xs text-gray-500 dark:text-gray-400">
+                    <span>{{t "scheduler.unscheduled-orders"}} ({{this.unscheduledOrders.length}})</span>
+                    {{#if this.unscheduledOrders.length}}
+                        <button type="button" class="text-indigo-500 hover:text-indigo-400 text-xs" {{on "click" this.selectAllOrders}}>
+                            {{t "scheduler.select-all"}}
                         </button>
                     {{/if}}
                 </div>
-            </div>
 
-            {{! Select all / count header }}
-            <div class="flex items-center justify-between px-3 py-1.5 border-b border-gray-200 dark:border-gray-700 text-xs text-gray-500 dark:text-gray-400">
-                <span>{{t "scheduler.unscheduled-orders"}} ({{this.unscheduledOrders.length}})</span>
-                {{#if this.unscheduledOrders.length}}
-                    <button type="button" class="text-indigo-500 hover:text-indigo-400 text-xs" {{on "click" this.selectAllOrders}}>
-                        {{t "scheduler.select-all"}}
-                    </button>
-                {{/if}}
-            </div>
-
-            {{! Unscheduled order list }}
-            {{! Cards are made natively draggable; onSidebarDragStart stores the order
+                {{! Unscheduled order list }}
+                {{! Cards are made natively draggable; onSidebarDragStart stores the order
                  reference so onCalendarDrop can retrieve it without any FullCalendar
                  Draggable wrapper (which required the premium scheduler plugin). }}
-            <div class="flex-1 overflow-y-auto p-2 space-y-1.5">
-                {{#each this.unscheduledOrders as |order|}}
-                    <div draggable={{if (cannot "fleet-ops update order") "false" "true"}} class="cursor-grab active:cursor-grabbing" {{on "dragstart" (fn this.onSidebarDragStart order)}}>
-                        <Order::ScheduleCard
-                            @order={{order}}
-                            @selectable={{true}}
-                            @selected={{this.isOrderSelected order.id}}
-                            @onSelect={{fn this.toggleOrderSelection order.id}}
-                            @onTitleClick={{fn this.viewEvent order}}
-                        />
-                    </div>
-                {{else}}
-                    <div class="flex flex-col items-center justify-center py-10 text-gray-400 dark:text-gray-600 text-sm">
-                        <FaIcon @icon="calendar-check" @size="2x" class="mb-2 opacity-40" />
-                        <span>{{t "scheduler.all-scheduled"}}</span>
-                    </div>
-                {{/each}}
+                <div class="flex-1 overflow-y-auto p-2 space-y-1.5">
+                    {{#each this.unscheduledOrders as |order|}}
+                        <div
+                            draggable={{if (cannot "fleet-ops update order") "false" "true"}}
+                            class="cursor-grab active:cursor-grabbing"
+                            {{on "dragstart" (fn this.onSidebarDragStart order)}}
+                        >
+                            <Order::ScheduleCard
+                                @order={{order}}
+                                @selectable={{true}}
+                                @selected={{this.isOrderSelected order.id}}
+                                @onSelect={{fn this.toggleOrderSelection order.id}}
+                                @onTitleClick={{fn this.viewEvent order}}
+                            />
+                        </div>
+                    {{else}}
+                        <div class="flex flex-col items-center justify-center py-10 text-gray-400 dark:text-gray-600 text-sm">
+                            <FaIcon @icon="calendar-check" @size="2x" class="mb-2 opacity-40" />
+                            <span>{{t "scheduler.all-scheduled"}}</span>
+                        </div>
+                    {{/each}}
+                </div>
             </div>
-        </div>
 
-        {{! Sidebar collapse toggle }}
-        <button
-            type="button"
-            class="flex items-center justify-center w-4 bg-gray-100 dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
-            {{on "click" (fn (mut this.sidebarCollapsed) (not this.sidebarCollapsed))}}
-        >
-            <FaIcon @icon={{if this.sidebarCollapsed "chevron-right" "chevron-left"}} @size="xs" class="text-gray-400" />
-        </button>
+            {{! Sidebar collapse toggle }}
+            <button
+                type="button"
+                class="flex items-center justify-center w-4 bg-gray-100 dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+                {{on "click" (fn (mut this.sidebarCollapsed) (not this.sidebarCollapsed))}}
+            >
+                <FaIcon @icon={{if this.sidebarCollapsed "chevron-right" "chevron-left"}} @size="xs" class="text-gray-400" />
+            </button>
 
-        {{! ── Timeline ─────────────────────────────────────────────────── }}
-        {{! EventCalendar uses @event-calendar/core (MIT licensed).
+            {{! ── Timeline ─────────────────────────────────────────────────── }}
+            {{! EventCalendar uses @event-calendar/core (MIT licensed).
              This replaces FullCalendar Premium resource-timeline plugins which
              are incompatible with Fleetbase's dual AGPL v3 / commercial license.
              External drag-and-drop is handled via native HTML5 dragover/drop
              events on this container, with dateFromPoint() used to resolve the
              target date and resource from the drop coordinates. }}
-        <div
-            id="fleet-ops-scheduler-timeline"
-            class="flex-1 overflow-hidden"
-            {{on "dragover" this.onCalendarDragOver}}
-            {{on "dragleave" this.onCalendarDragLeave}}
-            {{on "drop" this.onCalendarDrop}}
-        >
-            <EventCalendar
-                @view={{this.currentCalendarView}}
-                @date={{this.viewDate}}
-                @events={{this.allCalendarEvents}}
-                @resources={{this.calendarResources}}
-                @editable={{true}}
-                @slotMinTime={{this.calendarSlotMinTime}}
-                @slotMaxTime={{this.calendarSlotMaxTime}}
-                @slotWidth={{80}}
-                @height="100%"
-                @headerToolbar={{this.calendarHeaderToolbar}}
-                @resourceLabelContent={{this.renderResourceLabel}}
-                @eventContent={{this.renderEventContent}}
-                @onEventDrop={{this.rescheduleEventFromDrag}}
-                @onEventClick={{this.viewOrderAsEvent}}
-                @onCalendarReady={{this.setCalendarApi}}
-                @options={{this.calendarOptions}}
-            />
+            <div
+                id="fleet-ops-scheduler-timeline"
+                class="flex-1 overflow-hidden"
+                {{on "dragover" this.onCalendarDragOver}}
+                {{on "dragleave" this.onCalendarDragLeave}}
+                {{on "drop" this.onCalendarDrop}}
+            >
+                <EventCalendar
+                    @view={{this.currentCalendarView}}
+                    @date={{this.viewDate}}
+                    @events={{this.allCalendarEvents}}
+                    @resources={{this.calendarResources}}
+                    @editable={{true}}
+                    @slotMinTime={{this.calendarSlotMinTime}}
+                    @slotMaxTime={{this.calendarSlotMaxTime}}
+                    @slotWidth={{80}}
+                    @height="100%"
+                    @headerToolbar={{this.calendarHeaderToolbar}}
+                    @resourceLabelContent={{this.renderResourceLabel}}
+                    @eventContent={{this.renderEventContent}}
+                    @onEventDrop={{this.rescheduleEventFromDrag}}
+                    @onEventClick={{this.viewOrderAsEvent}}
+                    @onCalendarReady={{this.setCalendarApi}}
+                    @options={{this.calendarOptions}}
+                />
+            </div>
         </div>
-    </div>
-</Layout::Section::Body>
+    </Layout::Section::Body>
+{{/if}}

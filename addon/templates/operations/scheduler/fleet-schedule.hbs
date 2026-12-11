@@ -1,41 +1,135 @@
-<Layout::Section::Header @title={{t "scheduler.fleet-schedule-tab"}}>
-    <div class="flex items-center gap-2">
-        <Button @type="default" @icon="chevron-left" @size="sm" @onClick={{this.previousWeek}} />
-        <Button @type="default" @text={{t "scheduler.today"}} @size="sm" @onClick={{this.goToToday}} />
-        <Button @type="default" @icon="chevron-right" @size="sm" @onClick={{this.nextWeek}} />
-        <div class="w-px h-5 bg-gray-300 dark:bg-gray-600 mx-1"></div>
-        <Button @type="primary" @text={{t "scheduler.add-shift"}} @icon="plus" @size="sm" @onClick={{this.addShift}} @permission="fleet-ops update driver" />
-    </div>
-</Layout::Section::Header>
-
-<Layout::Section::Body class="h-full overflow-y-scroll">
-    <div id="fleet-ops-fleet-schedule-container" class="h-full p-4">
-        {{#if this.loadScheduleItems.isRunning}}
-            <div class="flex items-center justify-center h-64">
-                <Spinner @size="lg" />
-            </div>
-        {{else}}
-            <FullCalendar
-                @events={{this.events}}
-                @resources={{this.calendarResources}}
-                @initialView="resourceTimelineWeek"
-                @editable={{true}}
-                @droppable={{true}}
-                @onEventDrop={{this.onEventDrop}}
-                @onEventClick={{this.onEventClick}}
-                @onInit={{this.setCalendarApi}}
-                @schedulerLicenseKey="GPL-My-Project-Is-Open-Source"
-                @resourceAreaHeaderContent={{t "resource.driver"}}
-                @resourceAreaWidth="180px"
-                @slotMinTime="05:00:00"
-                @slotMaxTime="23:00:00"
-                @height="auto"
-                @nowIndicator={{true}}
-                @weekends={{true}}
-                @slotDuration="01:00:00"
-                @slotLabelInterval="02:00:00"
-            />
+{{#if this.isCanvas}}
+    {{! The canvas (R2): the week in the window bar; a driver per row, a day per column. }}
+    <Layout::Window::Controls @label={{t "scheduler.canvas.controls"}}>
+        <button
+            type="button"
+            class="fb-window-tool is-icon"
+            aria-label={{t "scheduler.canvas.previous-week"}}
+            title={{t "scheduler.canvas.previous-week"}}
+            data-test-fleet-schedule-prev
+            {{on "click" this.showPreviousWeek}}
+        ><FaIcon @icon="chevron-left" @size="xs" /></button>
+        <button type="button" class="fb-window-tool" disabled={{this.isThisWeek}} data-test-fleet-schedule-this-week {{on "click" this.showThisWeek}}>{{t
+                "scheduler.canvas.this-week"
+            }}</button>
+        <button
+            type="button"
+            class="fb-window-tool is-icon"
+            aria-label={{t "scheduler.canvas.next-week"}}
+            title={{t "scheduler.canvas.next-week"}}
+            data-test-fleet-schedule-next
+            {{on "click" this.showNextWeek}}
+        ><FaIcon @icon="chevron-right" @size="xs" /></button>
+        <span class="fb-window-label" data-test-fleet-schedule-range>{{this.weekLabel}}</span>
+        {{#if (can "fleet-ops update driver")}}
+            <button type="button" class="fb-window-tool is-primary" data-test-fleet-schedule-add-shift {{on "click" this.addShift}}><FaIcon @icon="plus" @size="xs" />{{t
+                    "scheduler.add-shift"
+                }}</button>
         {{/if}}
+    </Layout::Window::Controls>
+
+    <div class="fleetops-fleet-schedule {{if this.loadScheduleItems.isRunning 'is-loading'}}" aria-busy={{if this.loadScheduleItems.isRunning "true" "false"}} data-test-fleet-schedule>
+        <table class="fleetops-fleet-schedule-grid">
+            <thead>
+                <tr>
+                    <th scope="col" class="fleetops-fleet-schedule-driver-head">{{t "resource.driver"}}</th>
+                    {{#each this.days as |day|}}
+                        <th scope="col" class={{if day.isToday "is-today"}} aria-current={{if day.isToday "date"}}>
+                            <span>{{day.weekday}}</span>
+                            <strong>{{day.label}}</strong>
+                        </th>
+                    {{/each}}
+                </tr>
+            </thead>
+            <tbody>
+                {{#each this.rows as |row|}}
+                    <tr data-test-fleet-schedule-row={{row.driver.id}}>
+                        <th scope="row" class="fleetops-fleet-schedule-driver">
+                            <span class="fleetops-scheduler-avatar" aria-hidden="true">{{row.initials}}</span>
+                            <span class="fleetops-fleet-schedule-driver-text">
+                                <strong>{{row.driver.name}}</strong>
+                                <span>{{t "scheduler.canvas.hours" hours=row.hours}}</span>
+                            </span>
+                        </th>
+                        {{#each row.cells as |cell|}}
+                            <td
+                                class="{{if cell.day.isToday 'is-today'}} {{if cell.isOff 'is-off'}}"
+                                {{on "dragover" this.onCellDragOver}}
+                                {{on "drop" (fn this.onCellDrop row.driver cell.day)}}
+                            >
+                                {{#each cell.shifts as |shift|}}
+                                    <button
+                                        type="button"
+                                        class="fleetops-fleet-schedule-shift {{shift.tone}} is-{{shift.status}}"
+                                        draggable={{if (can "fleet-ops update driver") "true" "false"}}
+                                        title={{or shift.title shift.label}}
+                                        data-test-fleet-schedule-shift
+                                        {{on "dragstart" (fn this.onShiftDragStart shift.item)}}
+                                        {{on "click" (fn this.editShift shift.item)}}
+                                    >{{shift.label}}</button>
+                                {{/each}}
+                                {{#if cell.isOff}}
+                                    <span class="fleetops-fleet-schedule-off">{{t "scheduler.canvas.time-off"}}</span>
+                                {{/if}}
+                            </td>
+                        {{/each}}
+                    </tr>
+                {{else}}
+                    <tr>
+                        <td colspan="8" class="fleetops-fleet-schedule-empty">{{t "scheduler.canvas.no-drivers"}}</td>
+                    </tr>
+                {{/each}}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th scope="row">{{t "scheduler.canvas.on-shift"}}</th>
+                    {{#each this.coverage as |cover|}}
+                        <td class={{if cover.day.isToday "is-today"}}><strong>{{cover.count}}</strong></td>
+                    {{/each}}
+                </tr>
+            </tfoot>
+        </table>
     </div>
-    <Spacer @height="200px" />
-</Layout::Section::Body>
+{{else}}
+    <Layout::Section::Header @title={{t "scheduler.fleet-schedule-tab"}}>
+        <div class="flex items-center gap-2">
+            <Button @type="default" @icon="chevron-left" @size="sm" @onClick={{this.previousWeek}} />
+            <Button @type="default" @text={{t "scheduler.today"}} @size="sm" @onClick={{this.goToToday}} />
+            <Button @type="default" @icon="chevron-right" @size="sm" @onClick={{this.nextWeek}} />
+            <div class="w-px h-5 bg-gray-300 dark:bg-gray-600 mx-1"></div>
+            <Button @type="primary" @text={{t "scheduler.add-shift"}} @icon="plus" @size="sm" @onClick={{this.addShift}} @permission="fleet-ops update driver" />
+        </div>
+    </Layout::Section::Header>
+
+    <Layout::Section::Body class="h-full overflow-y-scroll">
+        <div id="fleet-ops-fleet-schedule-container" class="h-full p-4">
+            {{#if this.loadScheduleItems.isRunning}}
+                <div class="flex items-center justify-center h-64">
+                    <Spinner @size="lg" />
+                </div>
+            {{else}}
+                <FullCalendar
+                    @events={{this.events}}
+                    @resources={{this.calendarResources}}
+                    @initialView="resourceTimelineWeek"
+                    @editable={{true}}
+                    @droppable={{true}}
+                    @onEventDrop={{this.onEventDrop}}
+                    @onEventClick={{this.onEventClick}}
+                    @onInit={{this.setCalendarApi}}
+                    @schedulerLicenseKey="GPL-My-Project-Is-Open-Source"
+                    @resourceAreaHeaderContent={{t "resource.driver"}}
+                    @resourceAreaWidth="180px"
+                    @slotMinTime="05:00:00"
+                    @slotMaxTime="23:00:00"
+                    @height="auto"
+                    @nowIndicator={{true}}
+                    @weekends={{true}}
+                    @slotDuration="01:00:00"
+                    @slotLabelInterval="02:00:00"
+                />
+            {{/if}}
+        </div>
+        <Spacer @height="200px" />
+    </Layout::Section::Body>
+{{/if}}

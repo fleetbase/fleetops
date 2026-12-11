@@ -3,14 +3,40 @@ import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action, computed } from '@ember/object';
 import { isNone } from '@ember/utils';
-import { isValid as isValidDate } from 'date-fns';
-import { later } from '@ember/runloop';
+import { isValid as isValidDate, format as formatDate, subDays, isSameMonth } from 'date-fns';
+import { later, next } from '@ember/runloop';
 import { task } from 'ember-concurrency';
 import isObject from '@fleetbase/ember-core/utils/is-object';
 import isJson from '@fleetbase/ember-core/utils/is-json';
 import createFullCalendarEventFromOrder from '../../../utils/create-full-calendar-event-from-order';
 import createFullCalendarEventFromScheduleItem from '../../../utils/create-full-calendar-event-from-schedule-item';
 import toCalendarDate from '../../../utils/to-calendar-date';
+import initialsOf from '../../../utils/initials-of';
+
+/** HTML-escape a value for the calendar's html render hooks. */
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+}
+
+/**
+ * What the window bar says the calendar shows: a day ("Tue, May 5") or a
+ * week ("May 4 – 10, 2026", "Apr 27 – May 3, 2026"). `end` is exclusive.
+ *
+ * @param {Date} start
+ * @param {Date} end
+ * @param {String} range 'day' or 'week'
+ * @returns {String}
+ */
+export function rangeLabelOf(start, end, range) {
+    if (!(start instanceof Date) || Number.isNaN(start.getTime())) {
+        return '';
+    }
+    if (range === 'day' || !(end instanceof Date)) {
+        return formatDate(start, 'EEE, MMM d');
+    }
+    const last = subDays(end, 1);
+    return `${formatDate(start, 'MMM d')} – ${formatDate(last, isSameMonth(start, last) ? 'd' : 'MMM d')}, ${formatDate(last, 'yyyy')}`;
+}
 
 // The ember-core socket service subscribes ~300 ms after listen() is called.
 const SOCKET_SUBSCRIBE_SETTLE_MS = 500;
@@ -64,6 +90,7 @@ export default class OperationsSchedulerIndexController extends Controller {
     @service currentUser;
     @service intl;
     @service fetch;
+    @service canvasShell;
 
     // UI State
     @tracked calendar = null;
@@ -74,6 +101,8 @@ export default class OperationsSchedulerIndexController extends Controller {
     @tracked selectedOrderIds = new Set();
     @tracked drivers = [];
     @tracked sidebarCollapsed = false;
+    /** The dates the calendar shows, `{ start, end }` (end exclusive), as it reports them. */
+    @tracked visibleDates = null;
 
     // Holds the order being dragged from the sidebar so onCalendarDrop can access it.
     _draggedOrder = null;
@@ -113,10 +142,19 @@ export default class OperationsSchedulerIndexController extends Controller {
         return orders;
     }
 
-    @computed('allActiveOrders.@each.{scheduled_at,driver_assigned_uuid,status}', 'currentUser.company.timezone', 'companyTimezone')
+    @computed('allActiveOrders.@each.{driver_assigned_uuid,scheduled_at,status}', 'canvasShell.isCanvas', 'companyTimezone', 'currentUser.company.timezone', 'isCanvas')
     get calendarEvents() {
         const tz = this.companyTimezone;
-        return this.allActiveOrders.filter((o) => !isNone(o.scheduled_at) && isValidDate(new Date(o.scheduled_at))).map((o) => createFullCalendarEventFromOrder(o, tz));
+        const events = this.allActiveOrders.filter((o) => !isNone(o.scheduled_at) && isValidDate(new Date(o.scheduled_at))).map((o) => createFullCalendarEventFromOrder(o, tz));
+        // The canvas colours a tile by its status class (eventClassNames), not inline.
+        if (this.isCanvas) {
+            events.forEach((event) => {
+                delete event.backgroundColor;
+                delete event.borderColor;
+                delete event.textColor;
+            });
+        }
+        return events;
     }
 
     @computed('drivers.[]', 'allActiveOrders.@each.{scheduled_at,driver_assigned_uuid}')
@@ -177,7 +215,8 @@ export default class OperationsSchedulerIndexController extends Controller {
      * the duplicates here.
      */
     get calendarHeaderToolbar() {
-        return { start: '', center: 'title', end: '' };
+        // On the canvas the date is in the window bar (R1).
+        return this.isCanvas ? { start: '', center: '', end: '' } : { start: '', center: 'title', end: '' };
     }
 
     /**
@@ -198,9 +237,13 @@ export default class OperationsSchedulerIndexController extends Controller {
      *
      * @returns {object}
      */
-    @computed('currentUser.company.timezone')
+    @computed('currentUser.company.timezone', 'onDatesSet')
     get calendarOptions() {
         return {
+            // The window bar's date follows the calendar (R1); set after the calendar's own render.
+            datesSet: this.onDatesSet,
+            // Each order tile carries its status, which the canvas colours by.
+            eventClassNames: ({ event }) => (event?.extendedProps?.status ? [`is-${event.extendedProps.status}`] : []),
             slotLabelFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
             eventTimeFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
             dayHeaderFormat: { weekday: 'short', month: 'numeric', day: 'numeric' },
@@ -237,10 +280,52 @@ export default class OperationsSchedulerIndexController extends Controller {
      * Returns an HTML string that EventCalendar injects into the label cell.
      * Shows driver name and a full-width capacity bar.
      */
+    /** The calendar moved: the window bar's date follows, after the calendar's render. */
+    @action onDatesSet({ start, end }) {
+        next(() => {
+            if (!this.isDestroying && !this.isDestroyed) {
+                this.visibleDates = { start, end };
+            }
+        });
+    }
+
+    /** The window bar's date (R1). */
+    get rangeLabel() {
+        const { start, end } = this.visibleDates ?? {};
+        return rangeLabelOf(start ?? this.viewDate, end, this.viewRange);
+    }
+
+    /** An unscheduled row's route, "Pickup → Dropoff", with what is known of it. */
+    @action routeOf(order) {
+        const known = (name) => (name && name !== 'None' ? name : null);
+        return [known(order?.pickupName), known(order?.dropoffName)].filter(Boolean).join(' → ');
+    }
+
+    /** An unscheduled row's time window, "09:00–12:00", or ''. */
+    @action timeWindowOf(order) {
+        const start = order?.time_window_start ? new Date(order.time_window_start) : null;
+        const end = order?.time_window_end ? new Date(order.time_window_end) : null;
+        const time = (date) => (date && isValidDate(date) ? formatDate(date, 'HH:mm') : '');
+        return [time(start), time(end)].filter(Boolean).join('–');
+    }
+
+    get isCanvas() {
+        return Boolean(this.canvasShell?.isCanvas);
+    }
+
     @action renderResourceLabel({ resource }) {
         const { driver, workload } = resource.extendedProps ?? {};
         if (!driver) return resource.title ?? '';
         const { assigned = 0, capacity = 10, percentage = 0 } = workload ?? {};
+        if (this.isCanvas) {
+            const tone = percentage >= 90 ? 'is-full' : percentage >= 70 ? 'is-busy' : '';
+            return {
+                html: `<div class="fleetops-scheduler-driver ${tone}">
+                    <div class="fleetops-scheduler-driver-name"><span class="fleetops-scheduler-avatar" aria-hidden="true">${escapeHtml(initialsOf(driver.name))}</span><strong>${escapeHtml(driver.name)}</strong></div>
+                    <div class="fleetops-scheduler-driver-load"><span class="fleetops-scheduler-load-bar"><span style="width:${Number(percentage) || 0}%"></span></span><span>${Number(assigned) || 0}/${Number(capacity) || 0}</span></div>
+                </div>`,
+            };
+        }
         const barColour = percentage >= 90 ? '#ef4444' : percentage >= 70 ? '#f59e0b' : '#6366f1';
         return {
             html: `<div class="ec-resource-label-inner" style="width:100%;box-sizing:border-box;padding:4px 8px;">
@@ -268,6 +353,12 @@ export default class OperationsSchedulerIndexController extends Controller {
         const driverName = order?.driver_assigned?.name ?? order?.get?.('driver_assigned.name') ?? '';
         const destination = order?.pickupName ?? order?.get?.('pickupName') ?? '';
         const scheduledTime = order?.scheduledAtTime ?? order?.get?.('scheduledAtTime') ?? '';
+        if (this.isCanvas) {
+            const meta = [scheduledTime, destination].filter(Boolean).map(escapeHtml).join(' · ');
+            return {
+                html: `<div class="fleetops-scheduler-event"><strong>${escapeHtml(order?.public_id ?? tracking)}</strong>${meta ? `<span>${meta}</span>` : ''}</div>`,
+            };
+        }
         const statusLabel = status ? status.charAt(0).toUpperCase() + status.slice(1) : '';
         const metaLine = [scheduledTime, driverName].filter(Boolean).join(' · ');
         return {
@@ -303,6 +394,14 @@ export default class OperationsSchedulerIndexController extends Controller {
         const next = new Set(this.selectedOrderIds);
         next.has(orderId) ? next.delete(orderId) : next.add(orderId);
         this.selectedOrderIds = next;
+    }
+
+    get allSelected() {
+        return this.unscheduledOrders.length > 0 && this.unscheduledOrders.every((o) => this.selectedOrderIds.has(o.id));
+    }
+
+    @action toggleAllOrders() {
+        return this.allSelected ? this.clearSelection() : this.selectAllOrders();
     }
 
     @action selectAllOrders() {

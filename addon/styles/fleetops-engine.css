@@ -17315,3 +17315,663 @@ body .fb-canvas .fleetops-canvas-map-chrome .tab-navigation.fleetops-scope-tabs 
         animation: none;
     }
 }
+
+/* ── Scheduler on the canvas (R1, R2) ───────────────────────────────────
+   The window bar holds the date and range (Layout::Window::Controls); the page is an
+   unscheduled list beside the drivers' lanes (Orders) or a driver-by-day grid (Fleet
+   schedule), in the canvas's own surfaces, rules and type. */
+.fleetops-scheduler {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+}
+
+.fleetops-scheduler-board {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    color: var(--fb-text);
+    font-size: 13px;
+}
+
+.fleetops-scheduler-notice {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--fb-border);
+    color: #fcd34d;
+    font-size: 12px;
+}
+
+body[data-theme='light'] .fleetops-scheduler-notice {
+    color: #92400e;
+}
+
+.fleetops-scheduler-body {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+}
+
+.fleetops-scheduler-list {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    width: 300px;
+    min-height: 0;
+    border-right: 1px solid var(--fb-border);
+}
+
+.fleetops-scheduler-list.is-collapsed {
+    display: none;
+}
+
+.fleetops-scheduler-list-head {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px 8px;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.fleetops-scheduler-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: 8px;
+    background: var(--fb-surface);
+    color: var(--fb-muted);
+}
+
+.fleetops-scheduler-search:focus-within {
+    border-color: var(--fb-focus, var(--fb-accent));
+}
+
+.fleetops-scheduler-search input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--fb-text);
+    font-size: 12px;
+    outline: none;
+    box-shadow: none;
+}
+
+.fleetops-scheduler-search button {
+    border: 0;
+    background: transparent;
+    color: var(--fb-muted);
+    cursor: pointer;
+}
+
+.fleetops-scheduler-list-count {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--fb-muted);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.fleetops-scheduler-rows {
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.fleetops-scheduler-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--fb-border);
+    cursor: grab;
+}
+
+.fleetops-scheduler-row:hover,
+.fleetops-scheduler-row.is-selected {
+    background: var(--fb-subtle);
+}
+
+.fleetops-scheduler-row.is-selected {
+    box-shadow: inset 2px 0 0 var(--fb-accent);
+}
+
+.fleetops-scheduler-row:active {
+    cursor: grabbing;
+}
+
+.fleetops-scheduler-row > input,
+.fleetops-scheduler-list-count > input {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    margin: 2px 0 0;
+    accent-color: var(--fb-accent);
+}
+
+.fleetops-scheduler-row-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: inherit;
+}
+
+.fleetops-scheduler-row-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.fleetops-scheduler-row-top strong {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 12px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-scheduler-row-line {
+    overflow: hidden;
+    color: var(--fb-muted);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-scheduler-row-window {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--fb-muted);
+    font-size: 11px;
+}
+
+.fleetops-scheduler-status {
+    flex: none;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(99, 102, 241, 0.16);
+    color: #a5b4fc;
+    font-size: 11px;
+}
+
+.fleetops-scheduler-status.is-dispatched {
+    background: rgba(59, 130, 246, 0.16);
+    color: #93c5fd;
+}
+
+.fleetops-scheduler-status.is-active {
+    background: rgba(34, 197, 94, 0.16);
+    color: #86efac;
+}
+
+body[data-theme='light'] .fleetops-scheduler-status {
+    color: #4338ca;
+}
+
+body[data-theme='light'] .fleetops-scheduler-status.is-dispatched {
+    color: #1d4ed8;
+}
+
+body[data-theme='light'] .fleetops-scheduler-status.is-active {
+    color: #15803d;
+}
+
+.fleetops-scheduler-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 32px 12px;
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.fleetops-scheduler-list-toggle {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    padding: 0;
+    border: 0;
+    border-right: 1px solid var(--fb-border);
+    background: transparent;
+    color: var(--fb-muted);
+    cursor: pointer;
+}
+
+.fleetops-scheduler-list-toggle:hover {
+    background: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+.fleetops-scheduler-timeline {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+}
+
+/* The drivers' lanes: the calendar in the canvas's colours. */
+.fb-canvas #fleet-ops-scheduler-timeline.fleetops-scheduler-timeline .ec {
+    --ec-bg-color: transparent;
+    --ec-text-color: var(--fb-text);
+    --ec-border-color: var(--fb-border);
+    --ec-today-bg-color: transparent;
+    --ec-highlight-color: var(--fb-subtle);
+    --ec-now-indicator-color: #ef4444;
+
+    height: 100%;
+    font-size: 12px;
+}
+
+.fb-canvas #fleet-ops-scheduler-timeline.fleetops-scheduler-timeline .ec-toolbar {
+    display: none;
+}
+
+.fb-canvas #fleet-ops-scheduler-timeline.fleetops-scheduler-timeline .ec-sidebar,
+.fb-canvas #fleet-ops-scheduler-timeline.fleetops-scheduler-timeline .ec-col-head,
+.fb-canvas #fleet-ops-scheduler-timeline.fleetops-scheduler-timeline .ec-col-group,
+.fb-canvas #fleet-ops-scheduler-timeline.fleetops-scheduler-timeline .ec-day {
+    background: transparent;
+}
+
+.fb-canvas #fleet-ops-scheduler-timeline.fleetops-scheduler-timeline .ec-sidebar {
+    width: 200px;
+}
+
+.fb-canvas #fleet-ops-scheduler-timeline.fleetops-scheduler-timeline .ec-col-head,
+.fb-canvas #fleet-ops-scheduler-timeline.fleetops-scheduler-timeline .ec-col-group {
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 500;
+}
+
+/* A day's name starts its day and stays in sight, beside the drivers, while its hours scroll past. */
+.fb-canvas #fleet-ops-scheduler-timeline.fleetops-scheduler-timeline .ec-header .ec-col-head {
+    justify-content: flex-start;
+    text-align: left;
+}
+
+.fb-canvas #fleet-ops-scheduler-timeline.fleetops-scheduler-timeline .ec-header .ec-col-head > time {
+    position: sticky;
+    left: 208px;
+    padding: 0 8px;
+    color: var(--fb-text);
+    font-weight: 600;
+}
+
+.fb-canvas #fleet-ops-scheduler-timeline.fleetops-scheduler-timeline .ec-event {
+    --fleetops-tone: #6366f1;
+
+    border: 0;
+    border-left: 3px solid var(--fleetops-tone);
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--fleetops-tone) 22%, var(--fb-surface));
+    color: var(--fb-text);
+    box-shadow: none;
+}
+
+.fb-canvas #fleet-ops-scheduler-timeline.fleetops-scheduler-timeline .ec-event.is-dispatched {
+    --fleetops-tone: #3b82f6;
+}
+
+.fb-canvas #fleet-ops-scheduler-timeline.fleetops-scheduler-timeline .ec-event.is-active {
+    --fleetops-tone: #22c55e;
+}
+
+.fb-canvas #fleet-ops-scheduler-timeline.fleetops-scheduler-timeline .ec-event.is-completed {
+    --fleetops-tone: #9ca3af;
+}
+
+.fleetops-scheduler-event {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    padding: 2px 2px 2px 4px;
+    overflow: hidden;
+    line-height: 1.3;
+}
+
+.fleetops-scheduler-event strong,
+.fleetops-scheduler-event span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-scheduler-event strong {
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.fleetops-scheduler-event span {
+    color: var(--fb-muted);
+    font-size: 11px;
+}
+
+.fleetops-scheduler-driver {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    width: 100%;
+    padding: 6px 10px;
+}
+
+.fleetops-scheduler-driver-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.fleetops-scheduler-driver-name strong {
+    overflow: hidden;
+    font-size: 12px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-scheduler-avatar {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--fb-subtle);
+    color: var(--fb-muted);
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.fleetops-scheduler-driver-load {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-left: 32px;
+    color: var(--fb-muted);
+    font-size: 10px;
+}
+
+.fleetops-scheduler-load-bar {
+    flex: 1;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--fb-subtle);
+    overflow: hidden;
+}
+
+.fleetops-scheduler-load-bar > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--fb-accent, #6366f1);
+}
+
+.fleetops-scheduler-driver.is-busy .fleetops-scheduler-load-bar > span {
+    background: #f59e0b;
+}
+
+.fleetops-scheduler-driver.is-full .fleetops-scheduler-load-bar > span {
+    background: #ef4444;
+}
+
+/* Many selected: one bar to assign them, floating over the lanes. */
+.fleetops-scheduler-selection {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 6px 5px 14px;
+    border: 1px solid var(--fb-border);
+    border-radius: 999px;
+    background: var(--fb-surface);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    font-size: 12px;
+    transform: translateX(-50%);
+    z-index: 5;
+}
+
+.fleetops-scheduler-selection strong {
+    margin-right: 6px;
+    font-weight: 600;
+}
+
+.fleetops-scheduler-selection-action,
+.fleetops-scheduler-selection-close {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--fb-text);
+    font: inherit;
+    cursor: pointer;
+}
+
+.fleetops-scheduler-selection-action {
+    background: var(--fb-text);
+    color: var(--fb-surface);
+    font-weight: 600;
+}
+
+.fleetops-scheduler-selection-close {
+    width: 28px;
+    padding: 0;
+    justify-content: center;
+    color: var(--fb-muted);
+    font-size: 15px;
+}
+
+.fleetops-scheduler-selection-close:hover {
+    background: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+/* Fleet schedule: a driver per row, a day per column, the coverage at the foot. */
+.fleetops-fleet-schedule {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    color: var(--fb-text);
+    font-size: 12px;
+    transition: opacity 120ms ease;
+}
+
+.fleetops-fleet-schedule.is-loading {
+    opacity: 0.6;
+}
+
+.fleetops-fleet-schedule-grid {
+    width: 100%;
+    min-width: 760px;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+}
+
+.fleetops-fleet-schedule-grid th,
+.fleetops-fleet-schedule-grid td {
+    padding: 6px 8px;
+    border-right: 1px solid var(--fb-border);
+    border-bottom: 1px solid var(--fb-border);
+    text-align: left;
+    vertical-align: top;
+}
+
+.fleetops-fleet-schedule-grid tr > :last-child {
+    border-right: 0;
+}
+
+.fleetops-fleet-schedule-grid thead th {
+    position: sticky;
+    top: 0;
+    background: var(--fb-surface);
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 500;
+    z-index: 1;
+}
+
+.fleetops-fleet-schedule-grid thead th strong {
+    margin-left: 4px;
+    color: var(--fb-text);
+    font-size: 12px;
+}
+
+.fleetops-fleet-schedule-grid thead th.is-today strong {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    border-radius: 999px;
+    background: var(--fb-accent, #6366f1);
+    color: #fff;
+}
+
+.fleetops-fleet-schedule-grid td.is-today {
+    background: color-mix(in srgb, var(--fb-accent, #6366f1) 6%, transparent);
+}
+
+.fleetops-fleet-schedule-driver-head,
+.fleetops-fleet-schedule-grid tbody th,
+.fleetops-fleet-schedule-grid tfoot th {
+    width: 220px;
+}
+
+.fleetops-fleet-schedule-driver {
+    font-weight: 400;
+}
+
+.fleetops-fleet-schedule-driver > .fleetops-scheduler-avatar {
+    float: left;
+    margin: 2px 8px 0 0;
+}
+
+.fleetops-fleet-schedule-driver-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.fleetops-fleet-schedule-driver-text strong {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-fleet-schedule-driver-text span {
+    color: var(--fb-muted);
+    font-size: 11px;
+}
+
+.fleetops-fleet-schedule-grid tbody td {
+    height: 52px;
+}
+
+.fleetops-fleet-schedule-shift {
+    --fleetops-tone: #14b8a6;
+
+    display: block;
+    width: 100%;
+    margin-bottom: 4px;
+    padding: 3px 6px;
+    border: 0;
+    border-left: 3px solid var(--fleetops-tone);
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--fleetops-tone) 18%, transparent);
+    color: var(--fb-text);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+
+.fleetops-fleet-schedule-shift.is-late {
+    --fleetops-tone: #6366f1;
+}
+
+.fleetops-fleet-schedule-shift.is-night {
+    --fleetops-tone: #a855f7;
+}
+
+.fleetops-fleet-schedule-shift.is-completed {
+    opacity: 0.6;
+}
+
+.fleetops-fleet-schedule-shift:hover {
+    background: color-mix(in srgb, var(--fleetops-tone) 28%, transparent);
+}
+
+.fleetops-fleet-schedule-shift:focus-visible {
+    outline: 2px solid var(--fb-focus, var(--fb-accent));
+    outline-offset: 1px;
+}
+
+.fleetops-fleet-schedule-off {
+    display: block;
+    padding: 3px 6px;
+    border-radius: 6px;
+    background: repeating-linear-gradient(135deg, var(--fb-subtle) 0 6px, transparent 6px 12px);
+    color: var(--fb-muted);
+    font-size: 11px;
+}
+
+.fleetops-fleet-schedule-grid tfoot th,
+.fleetops-fleet-schedule-grid tfoot td {
+    position: sticky;
+    bottom: 0;
+    background: var(--fb-surface);
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.fleetops-fleet-schedule-grid tfoot td strong {
+    color: var(--fb-text);
+    font-size: 12px;
+}
+
+.fleetops-fleet-schedule-empty {
+    padding: 32px 12px;
+    color: var(--fb-muted);
+    text-align: center;
+}

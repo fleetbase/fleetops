@@ -2978,6 +2978,32 @@ scheduler:
     frequency-monthly: Monthly
     today: Today
     orders-tab: Order Schedule
+    canvas:
+        orders-view: Orders
+        fleet-view: Fleet schedule
+        controls: Schedule
+        previous: Previous
+        next: Next
+        range: Range
+        undo: Undo
+        redo: Redo
+        unscheduled: '{count} unscheduled'
+        select-order: Select {id}
+        no-destination: No stops yet
+        clear-search: Clear search
+        show-list: Show unscheduled orders
+        hide-list: Hide unscheduled orders
+        selection: Selected orders
+        selected: '{count} selected'
+        assign-driver: Assign driver…
+        clear-selection: Clear selection
+        previous-week: Previous week
+        next-week: Next week
+        this-week: This week
+        hours: '{hours}h this week'
+        time-off: Time off
+        on-shift: On shift
+        no-drivers: No drivers yet.
     fleet-schedule-tab: Fleet Schedule
     break-start: Break Start
     break-end: Break End

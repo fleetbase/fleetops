@@ -1,7 +1,27 @@
-<div class="w-full h-full" {{constrain-view-section-width}} {{window-claim}}>
-    <TabNavigation @containerClass="fleet-ops-scheduler-tab-nav" @tabs={{this.tabs}} @size="lg" @tablistClass="next-view-section-subheader-fixed-height pl-2">
-        <:default>
-            {{outlet}}
-        </:default>
-    </TabNavigation>
-</div>
+{{#if this.canvasShell.isCanvas}}
+    {{#if this.canvasShell.hasViewSwitch}}
+        {{! The canvas (R1, R2): the two tabs are the view switch, level with the bars. }}
+        <Layout::Canvas::CenterSlot>
+            <div class="fleetops-canvas-view-switch" data-test-scheduler-view-switch>
+                <Layout::ViewSwitch
+                    @label={{t "scheduler.title"}}
+                    @views={{this.canvasViews}}
+                    @selected={{this.activeView}}
+                    @onChange={{this.changeView}}
+                    @primaryAction={{this.canvasPrimaryAction}}
+                />
+            </div>
+        </Layout::Canvas::CenterSlot>
+    {{/if}}
+    <div class="fleetops-scheduler" {{window-claim}}>
+        {{outlet}}
+    </div>
+{{else}}
+    <div class="w-full h-full" {{constrain-view-section-width}} {{window-claim}}>
+        <TabNavigation @containerClass="fleet-ops-scheduler-tab-nav" @tabs={{this.tabs}} @size="lg" @tablistClass="next-view-section-subheader-fixed-height pl-2">
+            <:default>
+                {{outlet}}
+            </:default>
+        </TabNavigation>
+    </div>
+{{/if}}
