@@ -10,8 +10,8 @@ import isObject from '@fleetbase/ember-core/utils/is-object';
 import isJson from '@fleetbase/ember-core/utils/is-json';
 import createFullCalendarEventFromOrder from '../../../utils/create-full-calendar-event-from-order';
 import createFullCalendarEventFromScheduleItem from '../../../utils/create-full-calendar-event-from-schedule-item';
-import toCalendarDate from '../../../utils/to-calendar-date';
 import initialsOf from '../../../utils/initials-of';
+import { fromWallClock, toWallClock, userTimezone } from '@fleetbase/ember-ui/utils/zoned-time';
 
 /** HTML-escape a value for the calendar's html render hooks. */
 function escapeHtml(value) {
@@ -58,16 +58,14 @@ const SOCKET_SUBSCRIBE_SETTLE_MS = 500;
  * https://github.com/vkurko/calendar/issues/576).
  *
  * The solution (as recommended by the maintainer) is to convert all UTC dates
- * to "fake local" Dates whose local fields equal the company wall-clock time
- * before passing them to the calendar.  This is done via `toCalendarDate()`.
- *
- * The same conversion is applied to:
- *   - Event start/end (order events and shift background blocks)
- *   - The `now` option (current-time indicator position)
- *   - The `date` option (which day is highlighted as "today")
+ * to "wall-clock" Dates whose local fields equal the time on the user's clock
+ * (`toCalendarDate()` / `toWallClock()`), in the zone the user sees dates in
+ * (`timezone`: their pick in the account menu, else their profile's, else the
+ * browser's). EventCalendar's `@timeZone` then moves the now line and today
+ * into that zone too.
  *
  * When the user drops or drags an event, the calendar returns a Date whose
- * local fields equal the visible wall-clock time.  `_reinterpretDateInTimezone`
+ * local fields equal the visible wall-clock time.  `fromWallClock`
  * converts that back to a true UTC instant for the API.
  *
  * Data flow:
@@ -94,7 +92,8 @@ export default class OperationsSchedulerIndexController extends Controller {
 
     // UI State
     @tracked calendar = null;
-    @tracked viewDate = new Date();
+    /** The day the calendar opens on: today, on the user's clock (a wall-clock Date). */
+    @tracked viewDate = toWallClock(new Date(), userTimezone(this.currentUser));
     @tracked viewRange = 'week';
     @tracked searchQuery = '';
     @tracked activeFilters = [];
@@ -142,9 +141,9 @@ export default class OperationsSchedulerIndexController extends Controller {
         return orders;
     }
 
-    @computed('allActiveOrders.@each.{driver_assigned_uuid,scheduled_at,status}', 'canvasShell.isCanvas', 'companyTimezone', 'currentUser.company.timezone', 'isCanvas')
+    @computed('allActiveOrders.@each.{driver_assigned_uuid,scheduled_at,status}', 'canvasShell.isCanvas', 'isCanvas', 'timezone')
     get calendarEvents() {
-        const tz = this.companyTimezone;
+        const tz = this.timezone;
         const events = this.allActiveOrders.filter((o) => !isNone(o.scheduled_at) && isValidDate(new Date(o.scheduled_at))).map((o) => createFullCalendarEventFromOrder(o, tz));
         // The canvas colours a tile by its status class (eventClassNames), not inline.
         if (this.isCanvas) {
@@ -174,9 +173,9 @@ export default class OperationsSchedulerIndexController extends Controller {
         });
     }
 
-    @computed('drivers.@each.currentShift', 'currentUser.company.timezone', 'companyTimezone')
+    @computed('drivers.@each.currentShift', 'timezone')
     get backgroundEvents() {
-        const tz = this.companyTimezone;
+        const tz = this.timezone;
         const events = [];
         this.drivers.forEach((driver) => {
             const shift = driver.currentShift;
@@ -231,6 +230,17 @@ export default class OperationsSchedulerIndexController extends Controller {
     }
 
     /**
+     * The zone the board shows: the one the user picked (account menu), else
+     * their profile's, else the browser's. Every date on the board, the
+     * calendar's now line and today included, is in it.
+     *
+     * @returns {string}
+     */
+    get timezone() {
+        return userTimezone(this.currentUser);
+    }
+
+    /**
      * Options passed to the EventCalendar @options arg.
      * These control display formatting only — timezone conversion is handled
      * by toCalendarDate() before events reach the calendar.
@@ -257,9 +267,9 @@ export default class OperationsSchedulerIndexController extends Controller {
      *
      * @returns {Date}
      */
-    @computed('currentUser.company.timezone', 'companyTimezone')
+    @computed('timezone')
     get calendarNow() {
-        return toCalendarDate(new Date(), this.companyTimezone);
+        return toWallClock(new Date(), this.timezone);
     }
 
     /** Full 24-hour day visible on the timeline. */
@@ -305,7 +315,7 @@ export default class OperationsSchedulerIndexController extends Controller {
     @action timeWindowOf(order) {
         const start = order?.time_window_start ? new Date(order.time_window_start) : null;
         const end = order?.time_window_end ? new Date(order.time_window_end) : null;
-        const time = (date) => (date && isValidDate(date) ? formatDate(date, 'HH:mm') : '');
+        const time = (date) => (date && isValidDate(date) ? formatDate(toWallClock(date, this.timezone), 'HH:mm') : '');
         return [time(start), time(end)].filter(Boolean).join('–');
     }
 
@@ -352,7 +362,8 @@ export default class OperationsSchedulerIndexController extends Controller {
         const tracking = event.title ?? order?.tracking ?? order?.public_id ?? '';
         const driverName = order?.driver_assigned?.name ?? order?.get?.('driver_assigned.name') ?? '';
         const destination = order?.pickupName ?? order?.get?.('pickupName') ?? '';
-        const scheduledTime = order?.scheduledAtTime ?? order?.get?.('scheduledAtTime') ?? '';
+        // The tile's own start is on the user's clock; the model's time is the browser's.
+        const scheduledTime = event.start instanceof Date && isValidDate(event.start) ? formatDate(event.start, 'HH:mm') : '';
         if (this.isCanvas) {
             const meta = [scheduledTime, destination].filter(Boolean).map(escapeHtml).join(' · ');
             return {
@@ -535,7 +546,7 @@ export default class OperationsSchedulerIndexController extends Controller {
 
         // dateFromPoint() returns a Date whose local fields equal the wall-clock
         // time visible on screen.  Convert to a true UTC instant for the API.
-        const scheduledAt = date ? this._reinterpretDateInTimezone(date, this.companyTimezone) : new Date();
+        const scheduledAt = date ? fromWallClock(date, this.timezone) : new Date();
 
         const result = await this.scheduling.assignOrder(order, driverId, scheduledAt);
 
@@ -571,14 +582,14 @@ export default class OperationsSchedulerIndexController extends Controller {
     @action async rescheduleEventFromDrag(info) {
         const { event, revert } = info;
         const { start, end, extendedProps } = event;
-        const tz = this.companyTimezone;
+        const tz = this.timezone;
         if (extendedProps?.scheduleItem) {
             // Shift block drag — update the ScheduleItem record directly.
             const scheduleItem = extendedProps.scheduleItem;
             const newResourceId = event.resourceIds?.[0];
             try {
-                scheduleItem.set('start_at', this._reinterpretDateInTimezone(start, tz));
-                scheduleItem.set('end_at', this._reinterpretDateInTimezone(end ?? start, tz));
+                scheduleItem.set('start_at', fromWallClock(start, tz));
+                scheduleItem.set('end_at', fromWallClock(end ?? start, tz));
                 if (newResourceId) scheduleItem.set('assignee_uuid', newResourceId);
                 await scheduleItem.save();
                 this.notifications.success(this.intl.t('scheduler.shift-updated'));
@@ -592,8 +603,8 @@ export default class OperationsSchedulerIndexController extends Controller {
         const order = this.store.peekRecord('order', event.id);
         if (!order) return;
         const newDriverId = event.resourceIds?.[0] ?? order.driver_assigned_uuid;
-        const result = await this.scheduling.assignOrder(order, newDriverId, this._reinterpretDateInTimezone(start, tz));
-        const tzStart = this._reinterpretDateInTimezone(start, tz);
+        const result = await this.scheduling.assignOrder(order, newDriverId, fromWallClock(start, tz));
+        const tzStart = fromWallClock(start, tz);
         if (result.hasConflict) {
             revert();
             this._showConflictModal(order, newDriverId, tzStart, result.conflicts);
@@ -660,6 +671,7 @@ export default class OperationsSchedulerIndexController extends Controller {
             title: driver ? `${driver.name} — ${this.intl.t('scheduler.shift')}` : this.intl.t('scheduler.shift'),
             scheduleItem,
             driver,
+            timeZone: this.timezone,
             confirm: async (modalsManager, done) => {
                 modalsManager.startLoading();
                 try {
@@ -695,6 +707,7 @@ export default class OperationsSchedulerIndexController extends Controller {
             acceptButtonText: this.intl.t('scheduler.create-shift'),
             acceptButtonIcon: 'plus',
             drivers: this.drivers,
+            timeZone: this.timezone,
             confirm: async (modalsManager, done) => {
                 modalsManager.startLoading();
                 const options = modalsManager.getOptions();
@@ -899,7 +912,7 @@ export default class OperationsSchedulerIndexController extends Controller {
      */
     @action goToToday() {
         // Use the company-local "today" so the calendar highlights the correct day.
-        this.viewDate = toCalendarDate(new Date(), this.companyTimezone);
+        this.viewDate = toWallClock(new Date(), this.timezone);
         this.calendar?.setOption('date', this.viewDate);
     }
 
@@ -973,67 +986,5 @@ export default class OperationsSchedulerIndexController extends Controller {
             return true;
         }
         return false;
-    }
-
-    // -------------------------------------------------------------------------
-    // Timezone Utilities
-    // -------------------------------------------------------------------------
-
-    /**
-     * Converts a Date whose **local** fields represent a wall-clock time back
-     * into the correct UTC instant for that moment in the given timezone.
-     *
-     * This is the inverse of toCalendarDate().
-     *
-     * When the calendar returns a Date from dateFromPoint() or an eventDrop
-     * callback, its local fields equal the wall-clock time the user sees on
-     * screen (because we passed "fake local" Dates in and the library echoes
-     * them back the same way).  We must convert those local fields to a true
-     * UTC instant before sending to the API.
-     *
-     * Example: user drops at 22:30 on Apr 6 (visible on screen, SGT)
-     *   date.getHours() === 22, date.getDate() === 6
-     *   → returns a Date whose getUTCHours() === 14 (22:30 SGT = 14:30 UTC)
-     *
-     * @param {Date}   date      The Date returned by dateFromPoint() or eventDrop.
-     * @param {string} timezone  IANA timezone string, e.g. 'Asia/Singapore'.
-     * @returns {Date}
-     */
-    _reinterpretDateInTimezone(date, timezone) {
-        try {
-            // Read the local fields — these hold the wall-clock time the user
-            // sees on screen.
-            const y = date.getFullYear();
-            const mo = date.getMonth() + 1;
-            const d = date.getDate();
-            const h = date.getHours();
-            const mi = date.getMinutes();
-            const s = date.getSeconds();
-
-            // Build a UTC probe at the same wall-clock instant and ask Intl
-            // what offset the target timezone applies at that moment.
-            const wallClock = `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}T${String(h).padStart(2, '0')}:${String(mi).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-            const probe = new Date(`${wallClock}Z`);
-            const parts = new Intl.DateTimeFormat('en-US', {
-                timeZone: timezone,
-                year: 'numeric',
-                month: '2-digit',
-                day: '2-digit',
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit',
-                hour12: false,
-            }).formatToParts(probe);
-
-            const get = (type) => parseInt(parts.find((p) => p.type === type)?.value ?? '0', 10);
-            const tzHour = get('hour') % 24;
-            const probeLocal = Date.UTC(get('year'), get('month') - 1, get('day'), tzHour, get('minute'), get('second'));
-            const offsetMs = probe.getTime() - probeLocal;
-
-            const wallMs = Date.UTC(y, mo - 1, d, h, mi, s);
-            return new Date(wallMs + offsetMs);
-        } catch {
-            return date;
-        }
     }
 }

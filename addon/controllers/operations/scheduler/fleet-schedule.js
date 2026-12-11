@@ -6,6 +6,7 @@ import { task } from 'ember-concurrency';
 import { format, startOfWeek, endOfWeek, addWeeks, addDays, formatISO, startOfDay, isSameDay, isSameMonth, differenceInMinutes, isValid } from 'date-fns';
 import { Tooltip } from '@fleetbase/ember-ui/utils/floating';
 import initialsOf from '../../../utils/initials-of';
+import { fromWallClock, toWallClock, userTimezone } from '@fleetbase/ember-ui/utils/zoned-time';
 
 /** How many weeks one load covers, from its first week. */
 const LOADED_WEEKS = 5;
@@ -19,6 +20,11 @@ const asDate = (value) => {
 export function shiftTone(start) {
     const hour = start.getHours();
     return hour >= 5 && hour < 12 ? 'is-morning' : hour >= 12 && hour < 19 ? 'is-late' : 'is-night';
+}
+
+/** This week's Monday, on a clock in `timezone`. */
+function thisWeekIn(timezone) {
+    return startOfWeek(toWallClock(new Date(), timezone), { weekStartsOn: 1 });
 }
 
 /** Whether [start, end) overlaps the day starting at `day`. */
@@ -52,21 +58,48 @@ export default class OperationsSchedulerFleetScheduleController extends Controll
     @tracked exceptions = [];
     @tracked calendarApi = null;
     @service canvasShell;
+    @service currentUser;
 
-    /** The canvas grid's week (its Monday), and the first week of what is loaded. */
-    @tracked weekStart = startOfWeek(new Date(), { weekStartsOn: 1 });
-    @tracked loadedFrom = startOfWeek(new Date(), { weekStartsOn: 1 });
+    /**
+     * The canvas grid's week (its Monday), and the first week of what is loaded:
+     * wall-clock Dates on the user's clock, like every date the grid works with.
+     */
+    @tracked weekStart = thisWeekIn(userTimezone(this.currentUser));
+    @tracked loadedFrom = thisWeekIn(userTimezone(this.currentUser));
     /** The shift being dragged to another cell. */
     #draggedItem = null;
+
+    // ── Time zone ─────────────────────────────────────────────────────────────
+
+    /**
+     * The zone the schedule is shown in: the one the user picked (account
+     * menu), else their profile's, else the browser's. The grid works in
+     * wall-clock Dates on that clock (`toWallClock`) and turns them back into
+     * instants (`fromWallClock`) only to load and save.
+     */
+    get timezone() {
+        return userTimezone(this.currentUser);
+    }
+
+    /** Now on the user's clock. */
+    #now() {
+        return toWallClock(new Date(), this.timezone);
+    }
+
+    /** An instant from the API, on the user's clock. */
+    #onClock(value) {
+        const date = asDate(value);
+        return date && toWallClock(date, this.timezone);
+    }
 
     // ── Calendar window ───────────────────────────────────────────────────────
 
     get windowStart() {
-        return formatISO(this.loadedFrom);
+        return formatISO(fromWallClock(this.loadedFrom, this.timezone));
     }
 
     get windowEnd() {
-        return formatISO(addWeeks(endOfWeek(this.loadedFrom, { weekStartsOn: 1 }), LOADED_WEEKS - 1));
+        return formatISO(fromWallClock(addWeeks(endOfWeek(this.loadedFrom, { weekStartsOn: 1 }), LOADED_WEEKS - 1), this.timezone));
     }
 
     // ── Canvas week grid (R2) ────────────────────────────────────────────────
@@ -77,7 +110,7 @@ export default class OperationsSchedulerFleetScheduleController extends Controll
 
     /** The week's seven days: `{ date, key, weekday, label, isToday }`. */
     get days() {
-        const today = new Date();
+        const today = this.#now();
         return Array.from({ length: 7 }, (_, i) => {
             const date = addDays(this.weekStart, i);
             return { date, key: format(date, 'yyyy-MM-dd'), weekday: format(date, 'EEE'), label: format(date, 'd'), isToday: isSameDay(date, today) };
@@ -91,7 +124,7 @@ export default class OperationsSchedulerFleetScheduleController extends Controll
     }
 
     get isThisWeek() {
-        return isSameDay(this.weekStart, startOfWeek(new Date(), { weekStartsOn: 1 }));
+        return isSameDay(this.weekStart, thisWeekIn(this.timezone));
     }
 
     /**
@@ -101,9 +134,9 @@ export default class OperationsSchedulerFleetScheduleController extends Controll
     get rows() {
         const byDriver = new Map();
         for (const item of this.scheduleItems) {
-            const start = asDate(item.start_at);
+            const start = this.#onClock(item.start_at);
             if (!start || item.status === 'cancelled') continue;
-            const end = asDate(item.end_at) ?? start;
+            const end = this.#onClock(item.end_at) ?? start;
             const list = byDriver.get(item.assignee_uuid) ?? [];
             list.push({ item, start, end });
             byDriver.set(item.assignee_uuid, list);
@@ -111,10 +144,10 @@ export default class OperationsSchedulerFleetScheduleController extends Controll
         const timeOff = new Map();
         for (const exception of this.exceptions) {
             if (exception.status !== 'approved') continue;
-            const start = asDate(exception.start_at);
+            const start = this.#onClock(exception.start_at);
             if (!start) continue;
             const list = timeOff.get(exception.subject_uuid) ?? [];
-            list.push({ exception, start, end: asDate(exception.end_at) ?? start });
+            list.push({ exception, start, end: this.#onClock(exception.end_at) ?? start });
             timeOff.set(exception.subject_uuid, list);
         }
 
@@ -161,7 +194,7 @@ export default class OperationsSchedulerFleetScheduleController extends Controll
     }
 
     @action showThisWeek() {
-        this.#showWeek(startOfWeek(new Date(), { weekStartsOn: 1 }));
+        this.#showWeek(thisWeekIn(this.timezone));
     }
 
     @action onShiftDragStart(item, event) {
@@ -177,21 +210,22 @@ export default class OperationsSchedulerFleetScheduleController extends Controll
         }
     }
 
-    /** A shift dropped on another cell moves there, same hours, that driver. */
+    /** A shift dropped on another cell moves there, same hours on the user's clock, that driver. */
     @action async onCellDrop(driver, day, event) {
         const item = this.#draggedItem;
         this.#draggedItem = null;
         if (!item) return;
         event.preventDefault();
 
-        const start = asDate(item.start_at);
+        const start = this.#onClock(item.start_at);
         if (!start) return;
-        const end = asDate(item.end_at) ?? start;
+        const end = this.#onClock(item.end_at) ?? start;
         const shift = Math.round((day.date - startOfDay(start)) / 86400000);
         if (shift === 0 && item.assignee_uuid === driver.id) return;
 
         const previous = { start_at: item.start_at, end_at: item.end_at, assignee_uuid: item.assignee_uuid };
-        item.setProperties({ start_at: addDays(start, shift).toISOString(), end_at: addDays(end, shift).toISOString(), assignee_uuid: driver.id });
+        const moved = (date) => fromWallClock(addDays(date, shift), this.timezone).toISOString();
+        item.setProperties({ start_at: moved(start), end_at: moved(end), assignee_uuid: driver.id });
         this.scheduleItems = [...this.scheduleItems];
         try {
             await item.save();
@@ -221,7 +255,7 @@ export default class OperationsSchedulerFleetScheduleController extends Controll
      * Transform schedule items and approved exceptions into FullCalendar event objects.
      * Approved exceptions are rendered as red background blocks.
      */
-    @computed('scheduleItems.[]', 'exceptions.[]', 'drivers.[]')
+    @computed('scheduleItems.[]', 'exceptions.[]', 'drivers.[]', 'timezone')
     get events() {
         const shiftEvents = this.scheduleItems.map((item) => {
             const driver = this.drivers.find((d) => d.id === item.assignee_uuid);
@@ -229,8 +263,8 @@ export default class OperationsSchedulerFleetScheduleController extends Controll
                 id: item.id,
                 resourceId: item.assignee_uuid,
                 title: item.title || (driver ? `${driver.name} — Shift` : 'Shift'),
-                start: item.start_at,
-                end: item.end_at,
+                start: this.#onClock(item.start_at),
+                end: this.#onClock(item.end_at),
                 backgroundColor: this.getShiftColor(item),
                 borderColor: this.getShiftColor(item),
                 extendedProps: { scheduleItem: item, driver },
@@ -242,8 +276,8 @@ export default class OperationsSchedulerFleetScheduleController extends Controll
             .map((exception) => ({
                 id: `exc-${exception.id}`,
                 resourceId: exception.subject_uuid,
-                start: exception.start_at,
-                end: exception.end_at,
+                start: this.#onClock(exception.start_at),
+                end: this.#onClock(exception.end_at),
                 display: 'background',
                 backgroundColor: '#FCA5A5', // red-300
                 extendedProps: { exception },
@@ -316,7 +350,11 @@ export default class OperationsSchedulerFleetScheduleController extends Controll
             if (!info.event.extendedProps.scheduleItem) return;
             const item = info.event.extendedProps.scheduleItem;
             const driver = info.event.extendedProps.driver;
-            const tooltip = `${driver?.name || 'Driver'}\n${format(new Date(item.start_at), 'HH:mm')}–${format(new Date(item.end_at), 'HH:mm')}`;
+            const time = (value) => {
+                const date = this.#onClock(value);
+                return date ? format(date, 'HH:mm') : '';
+            };
+            const tooltip = `${driver?.name || 'Driver'}\n${time(item.start_at)}–${time(item.end_at)}`;
             info.tooltip = new Tooltip(info.el, { text: tooltip });
         });
 
@@ -345,6 +383,7 @@ export default class OperationsSchedulerFleetScheduleController extends Controll
             acceptButtonText: this.intl.t('common.save-changes'),
             acceptButtonIcon: 'save',
             item: scheduleItem,
+            timeZone: this.timezone,
             confirm: async (modal) => {
                 modal.startLoading();
                 const options = modal.getOptions();
@@ -380,8 +419,9 @@ export default class OperationsSchedulerFleetScheduleController extends Controll
 
         try {
             scheduleItem.setProperties({
-                start_at: info.event.start.toISOString(),
-                end_at: info.event.end?.toISOString() || scheduleItem.end_at,
+                // The calendar's dates are on the user's clock.
+                start_at: fromWallClock(info.event.start, this.timezone).toISOString(),
+                end_at: info.event.end ? fromWallClock(info.event.end, this.timezone).toISOString() : scheduleItem.end_at,
                 assignee_uuid: info.newResource?.id || scheduleItem.assignee_uuid, // newResource.id is driver.id (see calendarResources)
             });
             await scheduleItem.save();
@@ -405,6 +445,7 @@ export default class OperationsSchedulerFleetScheduleController extends Controll
             acceptButtonIcon: 'plus',
             drivers: this.drivers,
             selectedDriver: driver,
+            timeZone: this.timezone,
             confirm: async (modal) => {
                 modal.startLoading();
                 const options = modal.getOptions();
@@ -440,7 +481,7 @@ export default class OperationsSchedulerFleetScheduleController extends Controll
                                     subject_type: 'fleet-ops:driver',
                                     subject_uuid: targetDriver.id,
                                     name: `${targetDriver.name} Schedule`,
-                                    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+                                    timezone: this.timezone,
                                     status: 'draft',
                                 })
                                 .save();

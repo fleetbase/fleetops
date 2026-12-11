@@ -3,8 +3,19 @@ import { module, test } from 'qunit';
 import { setupTest } from 'dummy/tests/helpers';
 import { addDays, startOfWeek } from 'date-fns';
 import FleetScheduleController, { shiftTone } from '@fleetbase/fleetops-engine/controllers/operations/scheduler/fleet-schedule';
+import { fromWallClock, toWallClock } from '@fleetbase/ember-ui/utils/zoned-time';
 
-const at = (day, hour) => new Date(2026, 4, 4 + day, hour).toISOString();
+/** The user's zone in these tests: not the browser's, and a quarter hour off any whole-hour one. */
+const ZONE = 'Asia/Kathmandu';
+
+/** The instant `hour` o'clock on day `day` of the week of May 4, on the user's clock. */
+const at = (day, hour) => fromWallClock(new Date(2026, 4, 4 + day, hour), ZONE).toISOString();
+
+class CurrentUserStub extends Service {
+    getOption(key) {
+        return { timezone: ZONE }[key];
+    }
+}
 
 class StoreStub extends Service {
     queries = [];
@@ -67,6 +78,7 @@ module('Unit | Controller | operations/scheduler/fleet-schedule (canvas, R2)', f
     hooks.beforeEach(function () {
         this.owner.register('service:store', StoreStub);
         this.owner.register('service:notifications', NotificationsStub);
+        this.owner.register('service:current-user', CurrentUserStub);
         this.store = this.owner.lookup('service:store');
         this.notifications = this.owner.lookup('service:notifications');
         this.owner.register('controller:fleet-schedule', FleetScheduleController);
@@ -98,7 +110,7 @@ module('Unit | Controller | operations/scheduler/fleet-schedule (canvas, R2)', f
         this.controller.weekStart = new Date(2026, 3, 27);
         assert.strictEqual(this.controller.weekLabel, 'Apr 27 – May 3, 2026', 'across months');
 
-        this.controller.weekStart = startOfWeek(new Date(), { weekStartsOn: 1 });
+        this.controller.weekStart = startOfWeek(toWallClock(new Date(), ZONE), { weekStartsOn: 1 });
         assert.true(this.controller.isThisWeek);
         assert.true(this.controller.days.some((day) => day.isToday));
     });
@@ -195,6 +207,32 @@ module('Unit | Controller | operations/scheduler/fleet-schedule (canvas, R2)', f
         this.controller.onShiftDragStart(item, dragEvent());
         await this.controller.onCellDrop({ id: 'ken' }, wed, dragEvent());
         assert.strictEqual(item.saved, 1, 'dropped where it was');
+    });
+
+    test("the grid is on the user's clock: its weeks load as that zone's instants, and a new driver schedule is in it", function (assert) {
+        assert.strictEqual(this.controller.timezone, ZONE);
+        assert.strictEqual(new Date(this.controller.windowStart).toISOString(), '2026-05-03T18:15:00.000Z', 'Monday midnight in Kathmandu');
+        this.controller.loadedFrom = this.controller.weekStart = startOfWeek(toWallClock(new Date(), ZONE), { weekStartsOn: 1 });
+        assert.true(this.controller.isThisWeek, "this week is the user's");
+    });
+
+    test("the classic calendar shows shifts and time off on the user's clock, and a drop there is that instant", async function (assert) {
+        const item = shift({ id: 's1', assignee_uuid: 'ava', start_at: at(0, 6), end_at: at(0, 14) });
+        this.controller.scheduleItems = [item];
+        this.controller.exceptions = [{ id: 'e', status: 'approved', subject_uuid: 'ava', start_at: at(1, 0), end_at: at(2, 0) }];
+        const [shiftEvent, offEvent] = this.controller.events;
+        assert.deepEqual(shiftEvent.start, new Date(2026, 4, 4, 6));
+        assert.deepEqual(shiftEvent.end, new Date(2026, 4, 4, 14));
+        assert.deepEqual(offEvent.start, new Date(2026, 4, 5));
+
+        await this.controller.onEventDrop({
+            event: { start: new Date(2026, 4, 6, 8), end: new Date(2026, 4, 6, 16), extendedProps: { scheduleItem: item } },
+            newResource: { id: 'ken' },
+            revert() {},
+        });
+        assert.strictEqual(item.start_at, at(2, 8));
+        assert.strictEqual(item.end_at, at(2, 16));
+        assert.strictEqual(item.assignee_uuid, 'ken');
     });
 
     test('a move that fails to save goes back', async function (assert) {

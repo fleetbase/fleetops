@@ -4,6 +4,7 @@ import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
 import { addMinutes } from 'date-fns';
 import toCalendarDate from '../../utils/to-calendar-date';
+import { fromWallClock, toWallClock, userTimezone } from '@fleetbase/ember-ui/utils/zoned-time';
 
 /**
  * Orchestrator::PlanViewer
@@ -98,11 +99,11 @@ export default class OrchestratorPlanViewerComponent extends Component {
     // ── EventCalendar ─────────────────────────────────────────────────────────
 
     /**
-     * Returns the IANA timezone string for the current organisation.
-     * Falls back to the browser's local timezone.
+     * The zone the plan is shown in: the one the user picked (account menu),
+     * else their profile's, else the browser's.
      */
-    get companyTimezone() {
-        return this.currentUser?.company?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+    get timezone() {
+        return userTimezone(this.currentUser);
     }
 
     /**
@@ -128,8 +129,8 @@ export default class OrchestratorPlanViewerComponent extends Component {
             }
         }
         if (earliest === null) return new Date();
-        // Convert the UTC unix timestamp to a wall-clock Date in the company timezone.
-        return toCalendarDate(new Date(earliest * 1000), this.companyTimezone);
+        // Convert the UTC unix timestamp to a wall-clock Date in the user's zone.
+        return toCalendarDate(new Date(earliest * 1000), this.timezone);
     }
 
     /**
@@ -155,7 +156,7 @@ export default class OrchestratorPlanViewerComponent extends Component {
      * Uses the vehicle's routeColor for consistent color coding.
      */
     get calendarEvents() {
-        const tz = this.companyTimezone;
+        const tz = this.timezone;
         const events = [];
         const DURATION_MIN = 30; // default slot duration when no estimate available
 
@@ -174,11 +175,11 @@ export default class OrchestratorPlanViewerComponent extends Component {
                     startMs = stopTimeSec * 1000;
                     cursorMs = startMs + DURATION_MIN * 60 * 1000;
                 } else {
-                    // No time known — use cursor or default to 08:00 today
+                    // No time known — use cursor or default to 08:00 today, on the user's clock
                     if (cursorMs === null) {
-                        const today = new Date();
+                        const today = toWallClock(new Date(), tz);
                         today.setHours(8, 0, 0, 0);
-                        cursorMs = today.getTime();
+                        cursorMs = fromWallClock(today, tz).getTime();
                     }
                     startMs = cursorMs;
                     cursorMs = startMs + DURATION_MIN * 60 * 1000;
@@ -259,7 +260,7 @@ export default class OrchestratorPlanViewerComponent extends Component {
 
         const fmt = (d) => {
             if (!d) return '';
-            return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+            return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: this.timezone });
         };
 
         const title = sequence != null ? `${sequence}. ${tracking}` : tracking;

@@ -34,7 +34,7 @@
                     {{#each day.shifts as |shift|}}
                         <div class="driver-schedule-shift-chip">
                             <span class="shift-chip-time">
-                                {{format-date-fns shift.start_at "HH:mm"}}–{{format-date-fns shift.end_at "HH:mm"}}
+                                {{format-date-fns (this.onClock shift.start_at) "HH:mm"}}–{{format-date-fns (this.onClock shift.end_at) "HH:mm"}}
                             </span>
                             <div class="shift-chip-actions">
                                 <button type="button" class="shift-chip-action-btn edit" title={{t "scheduler.edit-shift"}} {{on "click" (fn this.editShift shift)}}>
@@ -133,9 +133,9 @@
                                     {{/if}}
                                 </div>
                                 <div class="text-gray-500 dark:text-gray-400">
-                                    {{format-date-fns exception.start_at "MMM d"}}
+                                    {{format-date-fns (this.onClock exception.start_at) "MMM d"}}
                                     –
-                                    {{format-date-fns exception.end_at "MMM d, yyyy"}}
+                                    {{format-date-fns (this.onClock exception.end_at) "MMM d, yyyy"}}
                                 </div>
                             </div>
                         </div>

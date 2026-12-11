@@ -3,6 +3,7 @@ import { module, test } from 'qunit';
 import { settled } from '@ember/test-helpers';
 import { setupTest } from 'dummy/tests/helpers';
 import { rangeLabelOf } from '@fleetbase/fleetops-engine/controllers/operations/scheduler/index';
+import { toWallClock } from '@fleetbase/ember-ui/utils/zoned-time';
 
 class SocketStub extends Service {
     listened = [];
@@ -147,12 +148,31 @@ module('Unit | Controller | operations/scheduler/index (canvas, R1)', function (
     hooks.beforeEach(function () {
         this.owner.register('service:store', PlanningStoreStub);
         this.owner.register(
+            'service:current-user',
+            class extends Service {
+                timezone = 'Asia/Singapore';
+                company = { timezone: 'Europe/London' };
+                getOption(key) {
+                    return { timezone: 'Asia/Kathmandu' }[key];
+                }
+            }
+        );
+        this.owner.register(
             'service:canvas-shell',
             class extends Service {
                 isCanvas = true;
             }
         );
         this.controller = this.owner.lookup('controller:operations/scheduler/index');
+    });
+
+    test("the board is in the zone the user picked, not the company's or the browser's", function (assert) {
+        assert.strictEqual(this.controller.timezone, 'Asia/Kathmandu');
+        assert.strictEqual(this.controller.companyTimezone, 'Europe/London', 'kept for the schedules a driver gets');
+        const now = this.controller.calendarNow;
+        const expected = toWallClock(new Date(), 'Asia/Kathmandu');
+        assert.true(Math.abs(now - expected) < 5000);
+        assert.strictEqual(this.controller.viewDate.getDate(), expected.getDate(), "it opens on today in the user's zone");
     });
 
     test('the window bar names the day or the week the calendar shows', function (assert) {
@@ -191,7 +211,9 @@ module('Unit | Controller | operations/scheduler/index (canvas, R1)', function (
         assert.true(this.controller.renderResourceLabel({ resource: { extendedProps: { driver: { name: 'Ken' }, workload: { percentage: 75 } } } }).html.includes('is-busy'));
         assert.true(this.controller.renderResourceLabel({ resource: { extendedProps: { driver: { name: 'Ken' } } } }).html.includes('0/10'));
 
-        const tile = this.controller.renderEventContent({ event: { title: 'T1', extendedProps: { order: { public_id: 'order_1', scheduledAtTime: '09:00', pickupName: 'A & B' } } } });
+        const tile = this.controller.renderEventContent({
+            event: { title: 'T1', start: new Date(2026, 4, 5, 9), extendedProps: { order: { public_id: 'order_1', scheduledAtTime: '17:00', pickupName: 'A & B' } } },
+        });
         assert.strictEqual(tile.html, '<div class="fleetops-scheduler-event"><strong>order_1</strong><span>09:00 · A &amp; B</span></div>');
         assert.strictEqual(this.controller.renderEventContent({ event: { title: 'T2', extendedProps: {} } }).html, '<div class="fleetops-scheduler-event"><strong>T2</strong></div>');
     });
@@ -204,8 +226,12 @@ module('Unit | Controller | operations/scheduler/index (canvas, R1)', function (
     });
 
     test('an order shows its time window', function (assert) {
-        assert.strictEqual(this.controller.timeWindowOf({ time_window_start: new Date(2026, 4, 5, 9), time_window_end: new Date(2026, 4, 5, 12, 30) }), '09:00–12:30');
-        assert.strictEqual(this.controller.timeWindowOf({ time_window_start: new Date(2026, 4, 5, 9) }), '09:00');
+        assert.strictEqual(
+            this.controller.timeWindowOf({ time_window_start: new Date('2026-05-05T03:15:00Z'), time_window_end: new Date('2026-05-05T06:45:00Z') }),
+            '09:00–12:30',
+            "on the user's clock (Kathmandu, +05:45)"
+        );
+        assert.strictEqual(this.controller.timeWindowOf({ time_window_start: '2026-05-05T03:15:00Z' }), '09:00');
         assert.strictEqual(this.controller.timeWindowOf({ time_window_end: 'nope' }), '');
         assert.strictEqual(this.controller.timeWindowOf(null), '');
     });

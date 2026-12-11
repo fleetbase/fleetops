@@ -11,13 +11,25 @@
             {{! Start Date/Time }}
             <div class="input-group">
                 <label>{{t "scheduler.shift-start"}}</label>
-                <DateTimeInput @value={{@options.startAt}} @onChange={{this.updateStartAt}} placeholder={{t "scheduler.select-start-datetime"}} class="w-full form-input" />
+                <DateTimeInput
+                    @value={{@options.startAt}}
+                    @timeZone={{@options.timeZone}}
+                    @onChange={{this.updateStartAt}}
+                    placeholder={{t "scheduler.select-start-datetime"}}
+                    class="w-full form-input"
+                />
             </div>
 
             {{! End Date/Time }}
             <div class="input-group">
                 <label>{{t "scheduler.shift-end"}}</label>
-                <DateTimeInput @value={{@options.endAt}} @onChange={{this.updateEndAt}} placeholder={{t "scheduler.select-end-datetime"}} class="w-full form-input" />
+                <DateTimeInput
+                    @value={{@options.endAt}}
+                    @timeZone={{@options.timeZone}}
+                    @onChange={{this.updateEndAt}}
+                    placeholder={{t "scheduler.select-end-datetime"}}
+                    class="w-full form-input"
+                />
             </div>
 
             {{! Break Window (optional) }}
