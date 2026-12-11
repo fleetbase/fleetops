@@ -71,10 +71,14 @@ export default class ManagementVehiclesIndexController extends Controller {
                 id: 'more',
                 component: 'dropdown-button',
                 icon: 'display',
+                layoutSwitch: true,
+                selected: `${this.layout}-view`,
                 size: 'xs',
                 items: [
                     {
+                        id: 'table-view',
                         label: this.intl.t('common.table-view'),
+                        viewLabel: this.intl.t('common.table'),
                         icon: 'table-list',
                         onClick: () => {
                             this.layout = 'table';
@@ -82,7 +86,9 @@ export default class ManagementVehiclesIndexController extends Controller {
                         },
                     },
                     {
+                        id: 'grid-view',
                         label: this.intl.t('common.grid-view'),
+                        viewLabel: this.intl.t('common.grid'),
                         icon: 'grip',
                         onClick: () => {
                             this.layout = 'grid';

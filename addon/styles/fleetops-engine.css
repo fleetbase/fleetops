@@ -17621,9 +17621,8 @@ body[data-theme='light'] .fleetops-scheduler-status.is-active {
     width: 200px;
 }
 
-/* The drivers stay put while the hours scroll: on the window's own fill, so no tile shows through. */
+/* The drivers stay put while the hours scroll (the calendar's own sticky column, raised over the tiles): on the window's own fill, so no tile shows through. */
 .fb-canvas #fleet-ops-scheduler-timeline.fleetops-scheduler-timeline .ec-sidebar {
-    position: relative;
     z-index: 3;
     background: var(--fb-surface);
 }

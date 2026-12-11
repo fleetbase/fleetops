@@ -7,8 +7,9 @@
         @onEventClick={{this.onCalendarEventClick}}
         @onSelect={{this.maintenanceScheduleActions.transition.view}}
         @onCreate={{if (can "fleet-ops create maintenance-schedule") this.maintenanceScheduleActions.transition.create}}
-        @onList={{this.setLayoutList}}
     />
+    {{! The table and calendar switch floats in the canvas' top row, as on the table. }}
+    <Layout::Resource::LayoutSwitch @button={{this.layoutSwitchButton}} @enabled={{true}} />
 {{else if (eq this.layout "calendar")}}
     {{! ===== CALENDAR VIEW ===== }}
     {{! @events receives a function (fetchInfo, successCallback, failureCallback) — }}

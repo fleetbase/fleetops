@@ -78,17 +78,21 @@ export default class ManagementDriversIndexController extends Controller {
                 id: 'more',
                 component: 'dropdown-button',
                 icon: 'display',
+                layoutSwitch: true,
+                selected: `${this.layout}-view`,
                 size: 'xs',
                 items: [
                     {
                         id: 'table-view',
                         label: this.intl.t('common.table-view'),
+                        viewLabel: this.intl.t('common.table'),
                         icon: 'table-list',
                         onClick: () => this.changeLayout('table'),
                     },
                     {
                         id: 'grid-view',
                         label: this.intl.t('common.grid-view'),
+                        viewLabel: this.intl.t('common.grid'),
                         icon: 'grip',
                         onClick: () => this.changeLayout('grid'),
                     },

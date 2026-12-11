@@ -17,7 +17,7 @@ export default class IntegratedVendorActionsService extends ResourceActionServic
             const integratedVendor = this.createNewInstance(attributes);
             return this.resourceContextPanel.open({
                 content: 'integrated-vendor/form',
-                title: this.intl.t('common.create-a-new-resource', { resource: this.intl.t('resource.Integrated Vendor')?.toLowerCase() }),
+                title: this.intl.t('common.create-a-new-resource', { resource: this.intl.t('resource.integrated-vendor')?.toLowerCase() }),
                 useDefaultSaveTask: true,
                 saveOptions: {
                     callback: this.refresh,
@@ -55,7 +55,7 @@ export default class IntegratedVendorActionsService extends ResourceActionServic
             const integratedVendor = this.createNewInstance(attributes);
             return this.modalsManager.show('modals/resource', {
                 resource: integratedVendor,
-                title: this.intl.t('common.create-a-new-resource', { resource: this.intl.t('resource.Integrated Vendor')?.toLowerCase() }),
+                title: this.intl.t('common.create-a-new-resource', { resource: this.intl.t('resource.integrated-vendor')?.toLowerCase() }),
                 acceptButtonText: this.intl.t('common.create-resource', { resource: this.intl.t('resource.customer') }),
                 component: 'integrated-vendor/form',
                 confirm: (modal) => this.modalTask.perform(modal, 'saveTask', integratedVendor, { refresh: true, ...saveOptions }),

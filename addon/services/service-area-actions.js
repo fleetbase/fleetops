@@ -23,7 +23,7 @@ export default class ServiceAreaActionsService extends ResourceActionService {
             const serviceArea = this.createNewInstance(attributes);
             return this.resourceContextPanel.open({
                 content: 'service-area/form',
-                title: this.intl.t('common.create-a-new-resource', { resource: this.intl.t('resource.service area')?.toLowerCase() }),
+                title: this.intl.t('common.create-a-new-resource', { resource: this.intl.t('resource.service-area')?.toLowerCase() }),
                 useDefaultSaveTask: true,
                 saveOptions: {
                     callback: this.refresh,
