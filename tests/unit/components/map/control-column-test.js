@@ -1,5 +1,5 @@
 import { module, test } from 'qunit';
-import { PANEL_KEYS, boundsOf, panelForKey, sheetInset } from '@fleetbase/fleetops-engine/components/map/control-column';
+import { PANEL_KEYS, boundsOf, edgeStrip, panelForKey, sheetInset } from '@fleetbase/fleetops-engine/components/map/control-column';
 
 const key = (k, extra = {}) => ({ key: k, target: { tagName: 'DIV' }, ...extra });
 
@@ -72,5 +72,13 @@ module('Unit | Component | map/control-column · sheet inset', function (hooks) 
 
         assert.strictEqual(sheetInset(this.container), 0);
         assert.strictEqual(sheetInset(null), 0);
+    });
+
+    test('edgeStrip reaches the screen edge across the canvas gutter', function (assert) {
+        const controls = { top: 588, bottom: 837, right: 955 };
+        assert.deepEqual(edgeStrip(controls, { right: 967 }, 979, 900, 0), { top: 572, bottom: 51, width: 48, gap: 12 }, 'from 24px inside the column out to the edge');
+        assert.strictEqual(edgeStrip(controls, { right: 979 }, 979, 900, 0), null, 'the map already ends at the edge');
+        assert.strictEqual(edgeStrip(controls, { right: 600 }, 979, 900, 0), null, 'the map ends well inside the screen');
+        assert.strictEqual(edgeStrip(controls, { right: 967 }, 979, 900, 400), null, 'a sheet stands between the column and the edge');
     });
 });

@@ -17084,6 +17084,21 @@ body[data-theme='light'] .fleetops-active-orders-panel-row.is-unassigned .fleeto
     pointer-events: auto;
 }
 
+/* The map stops just short of the screen's edge (the canvas gutter): the strip leaves the
+   map's clip and reaches the edge itself (Map::ControlColumn measures it). */
+.fleetops-map-controls[data-edge-strip] .fleetops-map-controls-hotzone {
+    position: fixed;
+    top: var(--fleetops-strip-top);
+    right: 0;
+    bottom: var(--fleetops-strip-bottom);
+    width: var(--fleetops-strip-width);
+}
+
+/* Its handle stays on the map. */
+.fleetops-map-controls[data-edge-strip] .fleetops-map-controls-hotzone > span {
+    right: calc(var(--fleetops-strip-gap) + 4px);
+}
+
 .fleetops-map-controls-hotzone > span {
     position: absolute;
     top: 50%;

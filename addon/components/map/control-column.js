@@ -89,6 +89,35 @@ export function sheetInset(container) {
     return Math.max(0, Math.round(inset));
 }
 
+/** The widest gap between the map and the screen's right edge the auto-hide strip spans. */
+export const EDGE_GAP = 24;
+
+/**
+ * Where the auto-hide strip goes when the map stops just short of the screen's right edge
+ * (the canvas keeps a gutter round its windows): from 24px inside the column out to the
+ * screen edge, so pushing the pointer into the corner finds it. Null while the map ends
+ * at the edge, well inside the screen, or behind a sheet; the strip then stays inside the map.
+ *
+ * @param {DOMRect} controls The column's box
+ * @param {DOMRect} chrome The map's box
+ * @param {Number} viewportWidth
+ * @param {Number} viewportHeight
+ * @param {Number} inset What sheetInset measured
+ * @returns {{top: Number, bottom: Number, width: Number, gap: Number}|null}
+ */
+export function edgeStrip(controls, chrome, viewportWidth, viewportHeight, inset = 0) {
+    const gap = viewportWidth - chrome.right;
+    if (inset > 0 || gap <= 0 || gap > EDGE_GAP) {
+        return null;
+    }
+    return {
+        top: Math.round(controls.top - 16),
+        bottom: Math.round(viewportHeight - controls.bottom - 12),
+        width: Math.round(viewportWidth - controls.right + 24),
+        gap: Math.round(gap),
+    };
+}
+
 /**
  * `Map::ControlColumn` — the live map's controls on the canvas (Q1, Q2).
  *
@@ -116,6 +145,7 @@ export default class MapControlColumnComponent extends Component {
 
     #container = null;
     #chrome = null;
+    #controls = null;
     #frame = null;
     #childObserver = null;
     #sheetObserver = null;
@@ -149,11 +179,15 @@ export default class MapControlColumnComponent extends Component {
      * inset is measured once, however many changes came in between.
      */
     @action watchSheets(element) {
+        this.#controls = element;
         this.#container = element.closest('.next-view-section-container');
         this.#chrome = element.closest('.fleetops-canvas-map-chrome') ?? element.parentElement;
         if (!this.#container || typeof MutationObserver === 'undefined') {
             return;
         }
+
+        // The map resizing (a split, the screen) moves the auto-hide strip's edge.
+        window.addEventListener('resize', this.scheduleInset);
 
         this.#sheetObserver = new MutationObserver(this.scheduleInset);
         this.#resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(this.scheduleInset);
@@ -171,11 +205,13 @@ export default class MapControlColumnComponent extends Component {
         this.#resizeObserver?.disconnect();
         this.#container?.removeEventListener('transitionend', this.onSheetMotion);
         this.#container?.removeEventListener('animationend', this.onSheetMotion);
+        window.removeEventListener('resize', this.scheduleInset);
         if (this.#frame) {
             cancelAnimationFrame(this.#frame);
         }
         this.#chrome?.style.removeProperty('--fleetops-sheet-inset');
-        this.#container = this.#chrome = this.#frame = null;
+        this.#controls?.removeAttribute('data-edge-strip');
+        this.#container = this.#chrome = this.#controls = this.#frame = null;
     }
 
     observeSheets = () => {
@@ -184,6 +220,9 @@ export default class MapControlColumnComponent extends Component {
         for (const sheet of this.#container.querySelectorAll(':scope > .fb-sheet')) {
             this.#sheetObserver.observe(sheet, { attributes: true, attributeFilter: ['class', 'style'] });
             this.#resizeObserver?.observe(sheet);
+        }
+        if (this.#chrome) {
+            this.#resizeObserver?.observe(this.#chrome);
         }
         this.scheduleInset();
     };
@@ -201,10 +240,29 @@ export default class MapControlColumnComponent extends Component {
         this.#frame = requestAnimationFrame(() => {
             this.#frame = null;
             if (this.#chrome && this.#container) {
-                this.#chrome.style.setProperty('--fleetops-sheet-inset', `${sheetInset(this.#container)}px`);
+                const inset = sheetInset(this.#container);
+                this.#chrome.style.setProperty('--fleetops-sheet-inset', `${inset}px`);
+                this.placeEdgeStrip(inset);
             }
         });
     };
+
+    /** Let the auto-hide strip out to the screen's edge when the map stops just short of it. */
+    placeEdgeStrip(inset) {
+        const controls = this.#controls;
+        if (!controls) {
+            return;
+        }
+        const root = document.documentElement;
+        const strip = edgeStrip(controls.getBoundingClientRect(), this.#chrome.getBoundingClientRect(), root.clientWidth, root.clientHeight, inset);
+        controls.toggleAttribute('data-edge-strip', Boolean(strip));
+        if (strip) {
+            controls.style.setProperty('--fleetops-strip-top', `${strip.top}px`);
+            controls.style.setProperty('--fleetops-strip-bottom', `${strip.bottom}px`);
+            controls.style.setProperty('--fleetops-strip-width', `${strip.width}px`);
+            controls.style.setProperty('--fleetops-strip-gap', `${strip.gap}px`);
+        }
+    }
 
     get isOrdersOpen() {
         return Boolean(this.orderListOverlay.isOpen);
