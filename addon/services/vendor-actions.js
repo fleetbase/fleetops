@@ -2,9 +2,10 @@ import ResourceActionService from '@fleetbase/ember-core/services/resource-actio
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
 import { normalizeProvider, buildIntegrationPayload } from '../utils/vendor-integration';
-import { PANEL_DEFAULTS, closePanelsThen } from '../utils/context-panel';
+import { PANEL_DEFAULTS, closePanelsThen, registeredPanelTabs } from '../utils/context-panel';
 
 export default class VendorActionsService extends ResourceActionService {
+    @service('universe/menu-service') menuService;
     @service placeActions;
 
     constructor() {
@@ -51,6 +52,7 @@ export default class VendorActionsService extends ResourceActionService {
                 tabs: [
                     { key: 'overview', id: 'overview', label: this.intl.t('common.overview'), component: 'vendor/details' },
                     { key: 'personnel', id: 'personnel', label: 'Personnel', component: 'vendor/personnel-tab' },
+                    ...registeredPanelTabs(this.menuService, 'fleet-ops:component:vendor:details'),
                 ],
                 ...PANEL_DEFAULTS,
                 ...options,

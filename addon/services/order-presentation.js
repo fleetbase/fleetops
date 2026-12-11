@@ -21,13 +21,14 @@ import { isArray } from '@ember/array';
  *   });
  *
  * Native section names — form: details, route, payload, service-rate, notes, documents,
- * orchestrator-constraints, metadata, custom-fields. Details: activity, detail, custom-fields,
- * purchase-rate, tracking, proof, notes, integrated-vendor-details, route, payload,
+ * orchestrator-constraints, metadata, custom-fields. Details: activity, delivery-attempts, detail,
+ * custom-fields, purchase-rate, tracking, proof, notes, integrated-vendor-details, route, payload,
  * documents, comments, metadata.
  *
  * `hidden.actions` takes built-in action ids, the same ids the order table and details use in
- * the resource view registries: dispatch, assign-driver, unassign-driver, edit-order-details,
- * update-activity, view-label, listen-to-socket-channel, view-metadata, cancel, delete.
+ * the resource view registries: dispatch, assign-driver, unassign-driver, offer-again,
+ * edit-order-details, update-activity, view-label, listen-to-socket-channel, view-metadata,
+ * cancel, delete.
  */
 export const ORDER_PRESENTATION_REGISTRY = 'fleet-ops:order-presentation';
 
