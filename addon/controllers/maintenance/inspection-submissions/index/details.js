@@ -1,19 +1,24 @@
 import Controller from '@ember/controller';
 import { inject as service } from '@ember/service';
+import { isArray } from '@ember/array';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 
 export default class MaintenanceInspectionSubmissionsIndexDetailsController extends Controller {
     @service inspectionSubmissionActions;
     @service hostRouter;
+    @service('universe/menu-service') menuService;
     @service intl;
     @tracked overlay;
 
     get tabs() {
+        const registeredTabs = this.menuService.getMenuItems('fleet-ops:component:inspection-submission:details');
+
         return [
             { route: 'maintenance.inspection-submissions.index.details.index', label: this.intl.t('inspection.record.overview') },
             { route: 'maintenance.inspection-submissions.index.details.photos', label: this.intl.t('inspection.record.photos') },
             { route: 'maintenance.inspection-submissions.index.details.audit', label: this.intl.t('inspection.record.audit') },
+            ...(isArray(registeredTabs) ? registeredTabs : []),
         ];
     }
 
