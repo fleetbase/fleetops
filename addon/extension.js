@@ -235,6 +235,12 @@ export default {
         const widgetService = universe.getService('widget');
         const intlService = app.lookup('service:intl');
 
+        // The orders map is every workspace's home tab: first, pinned, never closed.
+        const workspace = app.lookup('service:workspace');
+        if (typeof workspace?.registerHome === 'function') {
+            workspace.registerHome('console.fleet-ops', { title: 'Orders · Map', within: 'console.fleet-ops.operations.orders' });
+        }
+
         // Register header navigation
         menuService.registerHeaderMenuItem('Fleet-Ops', 'console.fleet-ops', {
             icon: 'route',

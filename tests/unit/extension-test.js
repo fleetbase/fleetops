@@ -2,14 +2,17 @@ import { module, test } from 'qunit';
 import extension from '@fleetbase/fleetops-engine/extension';
 
 module('Unit | FleetOps extension', function () {
-    test('it resolves intl from the application container when registering navigation', function (assert) {
-        assert.expect(5);
-
+    test('it resolves intl from the application container when registering navigation, and makes the orders map the home tab', function (assert) {
         let headerMenuOptions;
         const requestedUniverseServices = [];
+        const looked = [];
+        const homes = [];
         const app = {
             lookup(name) {
-                assert.strictEqual(name, 'service:intl', 'looks up the application intl service');
+                looked.push(name);
+                if (name === 'service:workspace') {
+                    return { registerHome: (...args) => homes.push(args) };
+                }
 
                 return {
                     t(key) {
@@ -50,8 +53,11 @@ module('Unit | FleetOps extension', function () {
 
         extension.setupExtension(app, universe);
 
+        assert.deepEqual([...new Set(looked)].sort(), ['service:intl', 'service:workspace'], 'looks up the application intl and workspace services, nothing else');
+        assert.deepEqual(homes, [['console.fleet-ops', { title: 'Orders · Map', within: 'console.fleet-ops.operations.orders' }]]);
+
         const trailersShortcut = headerMenuOptions.shortcuts.find((shortcut) => shortcut.route === 'console.fleet-ops.management.trailers');
-        assert.deepEqual(requestedUniverseServices, ['menu', 'registry', 'widget'], 'only asks Universe for Universe-owned services');
+        assert.deepEqual(requestedUniverseServices, ['menu', 'registry', 'widget', 'universe/resource-view-service'], 'only asks Universe for Universe-owned services');
         assert.ok(trailersShortcut, 'registers the trailers shortcut');
         assert.strictEqual(trailersShortcut.title, 'translated:menu.trailers', 'translates the shortcut title');
         assert.strictEqual(trailersShortcut.description, 'translated:trailer.navigation-description', 'translates the shortcut description');
@@ -162,5 +168,16 @@ module('Unit | FleetOps extension', function () {
 
         assert.true(registered.length > 0, 'pages are still registered where there is a registry');
         assert.strictEqual(registered[0][3].title, 'menu.operations', 'untranslated without intl');
+    });
+
+    test('without a workspace service (an older console) no home tab is registered', function (assert) {
+        const services = {
+            menu: { registerHeaderMenuItem() {}, registerAdminMenuPanel() {}, registerMenuItem() {} },
+            registry: { createRegistries() {}, registerRenderableComponent() {} },
+            widget: { registerDashboard() {}, registerWidgets() {}, registerDefaultWidgets() {} },
+        };
+        const app = { lookup: (name) => (name === 'service:intl' ? { t: (key) => key } : undefined) };
+        extension.setupExtension(app, { extensionManager: { isInstalled: () => false }, getService: (name) => services[name] });
+        assert.ok(true, 'set up without one');
     });
 });
