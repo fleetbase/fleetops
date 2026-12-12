@@ -54,7 +54,7 @@ module('Unit | FleetOps extension', function () {
         extension.setupExtension(app, universe);
 
         assert.deepEqual([...new Set(looked)].sort(), ['service:intl', 'service:workspace'], 'looks up the application intl and workspace services, nothing else');
-        assert.deepEqual(homes, [['console.fleet-ops', { title: 'Orders · Map', within: 'console.fleet-ops.operations.orders' }]]);
+        assert.deepEqual(homes, [['console.fleet-ops', { title: 'Orders · Map', within: 'console.fleet-ops.operations.orders', query: { layout: 'map' } }]]);
 
         const trailersShortcut = headerMenuOptions.shortcuts.find((shortcut) => shortcut.route === 'console.fleet-ops.management.trailers');
         assert.deepEqual(requestedUniverseServices, ['menu', 'registry', 'widget', 'universe/resource-view-service'], 'only asks Universe for Universe-owned services');

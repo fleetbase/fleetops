@@ -235,10 +235,11 @@ export default {
         const widgetService = universe.getService('widget');
         const intlService = app.lookup('service:intl');
 
-        // The orders map is every workspace's home tab: first, pinned, never closed.
+        // The orders map is every workspace's home tab: first, pinned, never closed. The
+        // orders table and board are other pages: they open in tabs of their own.
         const workspace = app.lookup('service:workspace');
         if (typeof workspace?.registerHome === 'function') {
-            workspace.registerHome('console.fleet-ops', { title: 'Orders · Map', within: 'console.fleet-ops.operations.orders' });
+            workspace.registerHome('console.fleet-ops', { title: 'Orders · Map', within: 'console.fleet-ops.operations.orders', query: { layout: 'map' } });
         }
 
         // Register header navigation

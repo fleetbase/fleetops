@@ -23,6 +23,7 @@ export default class OperationsOrdersIndexController extends Controller {
     @service geofence;
     @service abilities;
     @service hostRouter;
+    @service workspace;
 
     /** query params */
     @tracked queryParams = this.orderActions.queryParamsFor([
@@ -583,6 +584,10 @@ export default class OperationsOrdersIndexController extends Controller {
     }
 
     @action changeLayout(mode) {
+        if (this.#changeLayoutInTabs(mode)) {
+            return;
+        }
+
         this.layout = mode;
 
         if (mode === 'table') {
@@ -590,6 +595,37 @@ export default class OperationsOrdersIndexController extends Controller {
         }
 
         this.syncCanvas();
+    }
+
+    /**
+     * On the canvas the map is the home tab's, which stays on it: the table or board
+     * chosen there opens in a tab of its own (or the one already on it), and the map
+     * chosen in another tab goes back to the home tab. Each tab keeps its view.
+     *
+     * @param {String} mode
+     * @returns {Boolean} Whether the change went to another tab
+     */
+    #changeLayoutInTabs(mode) {
+        const workspace = this.workspace;
+        if (!this.canvasShell.isCanvas || typeof workspace?.isHomeTab !== 'function') {
+            return false;
+        }
+
+        const tab = workspace.activeTab;
+        const home = workspace.tabs?.find((open) => workspace.isHomeTab(open));
+        if (!tab || !home) {
+            return false;
+        }
+
+        if (tab === home && mode !== 'map') {
+            return Boolean(workspace.openTab(ORDERS_INDEX_ROUTE, { query: { layout: mode } }));
+        }
+
+        if (tab !== home && mode === 'map' && this.layout !== 'map') {
+            return Boolean(workspace.focusTab(home.id));
+        }
+
+        return false;
     }
 
     /** Views for the canvas shell's floating view switch (`Layout::ViewSwitch`). */
