@@ -21,8 +21,16 @@ export default class OperationsOrdersIndexNewController extends Controller {
     @service orderValidation;
     @service events;
     @service sidebar;
-    @tracked order = this.orderCreation.newOrder();
+    @tracked order;
     @tracked overlay;
+
+    constructor() {
+        super(...arguments);
+        // The draft is made with the controller, before anything renders: a tracked field's
+        // initializer runs on its first read, which is mid-render, and adding a record to the
+        // store there would change the order list the map's panels have already read.
+        this.order = this.orderCreation.newOrder();
+    }
 
     /** action buttons */
     get actionButtons() {
