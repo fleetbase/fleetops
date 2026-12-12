@@ -7,6 +7,7 @@ import { isArray } from '@ember/array';
 import { debug } from '@ember/debug';
 import { guidFor } from '@ember/object/internals';
 import { buildDriverLiveMapContent, buildPlaceInfoWindowContent, buildPlaceTooltipContent, buildVehicleLiveMapContent } from '../../utils/live-map-card-content';
+import placeMarkerIcon from '../../utils/place-marker-icon';
 
 export default class MapGoogleLiveMapComponent extends Component {
     @service mapManager;
@@ -119,8 +120,7 @@ export default class MapGoogleLiveMapComponent extends Component {
             const marker = this.mapManager.getMarker(place.id);
             if (!marker) {
                 const createdMarker = await this.mapManager.addMarker(place.id, coords.lat, coords.lng, {
-                    iconUrl: place.avatar_url ?? '/engines-dist/images/building-marker.png',
-                    iconSize: [16, 16],
+                    ...placeMarkerIcon(place),
                     title: place.address,
                     tooltip: buildPlaceTooltipContent(place),
                     tooltipOptions: { html: true },

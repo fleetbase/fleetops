@@ -13,12 +13,14 @@ import { next } from '@ember/runloop';
 import getModelName from '@fleetbase/ember-core/utils/get-model-name';
 import ensureLeafletPluginsReady, { hasLeafletPluginsReady } from '../../utils/leaflet-plugin-loader';
 import { FIT_VEHICLES_MAX_ZOOM, isZoom, positionedBounds } from '../../utils/map-default-view';
+import { FLEET_LAYERS } from '../../services/map-layers';
 
 export default class MapLeafletLiveMapComponent extends Component {
     liveViewportReloadDebounceMs = 300;
     liveViewportResourceLimit = 500;
 
     @service mapManager;
+    @service mapLayers;
     @service mapSettings;
     @service leafletMapManager;
     @service leafletLayerVisibilityManager;
@@ -585,8 +587,10 @@ export default class MapLeafletLiveMapComponent extends Component {
     }
 
     #setResourceLayer(model, layer, options = {}) {
-        const { hidden = false } = options;
         const type = getModelName(model);
+        // A marker added while its layer is hidden or filtered (Layers panel) starts hidden.
+        const fleetLayer = FLEET_LAYERS.includes(pluralize(type)) ? pluralize(type) : null;
+        const hidden = options.hidden ?? (fleetLayer ? !this.mapLayers.shows(fleetLayer, model) : false);
         // Leaflet backward-compat: keep leafletLayer for existing code
         set(model, 'leafletLayer', layer);
         set(layer, 'record_id', model.id);
@@ -597,6 +601,10 @@ export default class MapLeafletLiveMapComponent extends Component {
             this.mapManager.registerPolygon?.(model.id, layer, { type, hidden });
         } else {
             this.mapManager.registerMarker?.(model.id, layer, { type, hidden });
+            // The leaflet visibility manager above only reaches a Leaflet map; this hides it on any.
+            if (fleetLayer && hidden) {
+                this.mapManager.hideLayer?.(layer);
+            }
         }
     }
 

@@ -42,11 +42,11 @@ function defaultState() {
  * Each fleet layer (drivers, vehicles, places) is shown or hidden, and drivers and
  * vehicles can be narrowed to those online or offline. The state lives here, not in
  * the panel, so closing and reopening the panel keeps it; applying it shows or hides
- * each record's marker through the leaflet layer visibility manager.
+ * each record's marker through the map manager, so it works on Leaflet and Google Maps
+ * alike. Markers added later (a record loaded as the map pans) ask `shows` first.
  */
 export default class MapLayersService extends Service {
     @service mapManager;
-    @service leafletLayerVisibilityManager;
     @service appCache;
 
     @tracked state = defaultState();
@@ -98,19 +98,43 @@ export default class MapLayersService extends Service {
         FLEET_LAYERS.forEach((layer) => this.apply(layer));
     }
 
+    /**
+     * Whether a record of a fleet layer shows on the map; true for anything else.
+     *
+     * @param {String} layer drivers, vehicles or places
+     * @param {Object} record
+     * @returns {Boolean}
+     */
+    shows(layer, record) {
+        const state = this.state[layer];
+        return state ? isShown(record, state) : true;
+    }
+
     /** Show or hide each of the layer's markers to match its state. */
     @action apply(layer) {
         const state = this.state[layer];
-        const manager = this.leafletLayerVisibilityManager;
+        const manager = this.mapManager;
         if (!state || !manager) {
             return;
         }
 
         for (const record of this.recordsOf(layer)) {
-            if (isShown(record, state)) {
-                manager.showModelLayer?.(record);
+            const marker = record?.leafletLayer;
+            if (!marker) {
+                continue;
+            }
+
+            const shown = isShown(record, state);
+            // Only touch markers whose visibility changes: hiding is cheap, but
+            // re-showing every marker of a large layer re-adds it to the map.
+            if (shown === !marker.__hidden) {
+                continue;
+            }
+
+            if (shown) {
+                manager.showLayer(marker);
             } else {
-                manager.hideModelLayer?.(record);
+                manager.hideLayer(marker);
             }
         }
     }
