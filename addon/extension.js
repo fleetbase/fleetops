@@ -1,9 +1,10 @@
 import { MenuItem, Widget, ExtensionComponent } from '@fleetbase/ember-core/contracts';
+import { registerWindowSkeleton } from '@fleetbase/ember-ui/utils/window-loading';
 
 /*
  * IMPORTANT: the console's extensions generator copies this file verbatim into the host app
  * (`@fleetbase/console/extensions/<mount>`), where engines are not loaded yet. It may only
- * import host-available modules (e.g. `@fleetbase/ember-core/*`): no relative imports, no
+ * import host-available modules (e.g. `@fleetbase/ember-core/*`, `@fleetbase/ember-ui/*`): no relative imports, no
  * `@fleetbase/fleetops-engine/*`. Anything the engine shares with it is defined here and
  * re-exported from the engine's utils.
  */
@@ -241,6 +242,10 @@ export default {
         if (typeof workspace?.registerHome === 'function') {
             workspace.registerHome('console.fleet-ops', { title: 'Orders · Map', within: 'console.fleet-ops.operations.orders', query: { layout: 'map' } });
         }
+
+        // While a window goes to the scheduler it draws the scheduler's shape, not a table.
+        registerWindowSkeleton('console.fleet-ops.operations.scheduler.index', 'timeline');
+        registerWindowSkeleton('console.fleet-ops.operations.scheduler.fleet-schedule', 'week');
 
         // Register header navigation
         menuService.registerHeaderMenuItem('Fleet-Ops', 'console.fleet-ops', {
