@@ -45,7 +45,7 @@
             {{#if this.orderListOverlay.isOpen}}
                 <Map::ActiveOrdersPanel @rowActions={{this.rowActions}} @bulkActions={{this.bulkActions}} />
             {{/if}}
-            {{#if this.geofence.isPanelOpen}}
+            {{#if this.geofence.isDrawing}}
                 <Map::ServiceAreasPanel />
             {{/if}}
             <Map::Drawer />

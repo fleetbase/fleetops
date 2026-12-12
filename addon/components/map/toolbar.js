@@ -11,7 +11,6 @@ export default class MapToolbarComponent extends Component {
     @service mapDrawer;
     @service globalSearch;
     @service fetch;
-    @service geofence;
     @service canvasShell;
     @tracked activeOrderCount = 0;
 

@@ -2,7 +2,7 @@ import Service from '@ember/service';
 import { tracked } from '@glimmer/tracking';
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { render, click, findAll, triggerKeyEvent } from '@ember/test-helpers';
+import { render, click, findAll, triggerKeyEvent, settled } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 
 class AbilitiesStub extends Service {
@@ -17,6 +17,7 @@ class AbilitiesStub extends Service {
 
 class GeofenceStub extends Service {
     @tracked hiddenIds = [];
+    @tracked drawing = null;
     calls = [];
     isHidden(model) {
         return this.hiddenIds.includes(model.id);
@@ -28,7 +29,6 @@ class GeofenceStub extends Service {
     focusZone = (model) => this.record('focusZone', model);
     createServiceArea = () => this.record('createServiceArea');
     createZone = (model) => this.record('createZone', model);
-    closePanel = () => this.record('closePanel');
     toggleServiceAreaVisibility = (model) => {
         this.record('toggleServiceAreaVisibility', model);
         this.hiddenIds = this.isHidden(model) ? [] : [model.id];
@@ -102,18 +102,32 @@ module('Integration | Component | map/service-areas-panel (E1)', function (hooks
         assert.dom('[data-test-service-areas-toggle]').hasAttribute('aria-pressed', 'false');
     });
 
-    test('+ Area draws a service area, + on an area draws a zone in it, × closes', async function (assert) {
+    test('+ Area draws a service area, + on an area draws a zone in it', async function (assert) {
         await render(hbs`<Map::ServiceAreasPanel />`);
 
         await click('[data-test-service-areas-add]');
         await click('[data-test-service-areas-add-zone]');
-        await click('[data-test-service-areas-close]');
 
         assert.deepEqual(this.geofence.calls, [
             ['createServiceArea', null],
             ['createZone', 'sa1'],
-            ['closePanel', null],
         ]);
+        assert.dom('[data-test-service-areas-close]').doesNotExist('the drawing bar ends the drawing, and the panel with it');
+    });
+
+    test('while a zone is drawn its area is marked; while an area is drawn there is no + Area', async function (assert) {
+        const [central] = this.owner.lookup('service:service-area-actions').serviceAreas;
+        this.geofence.drawing = { mode: 'zone', serviceArea: central };
+        await render(hbs`<Map::ServiceAreasPanel />`);
+
+        assert.dom('[data-test-service-areas-row="area"]').hasClass('is-target');
+        assert.dom(findAll('[data-test-service-areas-row="area"]')[1]).doesNotHaveClass('is-target');
+        assert.dom('[data-test-service-areas-add]').exists('+ Area switches to drawing an area');
+
+        this.geofence.drawing = { mode: 'service-area', serviceArea: null };
+        await settled();
+        assert.dom('[data-test-service-areas-add]').doesNotExist();
+        assert.dom('.is-target').doesNotExist();
     });
 
     test('without permission there is no + Area; without areas it says so', async function (assert) {
@@ -183,7 +197,7 @@ module('Integration | Component | map/service-areas-panel (E1)', function (hooks
         assert.dom('[data-test-service-areas-actions]').doesNotExist('its button again');
 
         await click('[data-test-service-areas-menu]');
-        await click('[data-test-service-areas-close]');
+        await click('.fleetops-service-areas-panel-header strong');
         assert.dom('[data-test-service-areas-actions]').doesNotExist('outside it');
     });
 

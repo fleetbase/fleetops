@@ -727,7 +727,6 @@ map:
         show: >-
             Show {name}
         service-areas: Service areas
-        edit-areas: Edit areas
         controls: Map controls
         autohide: Auto-hide controls
         autohide-hint: Hide the controls at the map's edge; point at the bottom right corner to show them
@@ -741,7 +740,6 @@ map:
         hide: >-
             Hide {name}
         hidden: Hidden
-        close: Close service areas
         actions: >-
             Actions for {name}
         edit-details: Edit details

@@ -1,5 +1,5 @@
 import { module, test } from 'qunit';
-import { PANEL_KEYS, boundsOf, edgeStrip, panelForKey, sheetInset } from '@fleetbase/fleetops-engine/components/map/control-column';
+import { PANEL_KEYS, boundsOf, edgeStrip, escapeClosesLayers, panelForKey, sheetInset } from '@fleetbase/fleetops-engine/components/map/control-column';
 
 const key = (k, extra = {}) => ({ key: k, target: { tagName: 'DIV' }, ...extra });
 
@@ -21,6 +21,17 @@ module('Unit | Component | map/control-column', function () {
         assert.strictEqual(panelForKey(key('o', { altKey: true })), null);
         assert.strictEqual(panelForKey(key('o', { defaultPrevented: true })), null);
         assert.strictEqual(panelForKey(null), null);
+    });
+
+    test('Escape closes Layers, unless a menu or dialog over it has focus', function (assert) {
+        const within = (selector) => ({ closest: (owners) => (owners.split(', ').includes(selector) ? {} : null) });
+
+        assert.true(escapeClosesLayers({ key: 'Escape', target: within('nothing') }));
+        assert.true(escapeClosesLayers({ key: 'Escape', target: document.body }));
+        assert.false(escapeClosesLayers({ key: 'Escape', target: within('[role="menu"]') }), "a row's ⋯ menu");
+        assert.false(escapeClosesLayers({ key: 'Escape', target: within('.modal') }), 'Edit details');
+        assert.false(escapeClosesLayers({ key: 'Escape', target: within('[role="dialog"]') }));
+        assert.false(escapeClosesLayers({ key: 'Enter', target: document.body }));
     });
 
     test('fit all bounds every positioned record and skips 0,0', function (assert) {

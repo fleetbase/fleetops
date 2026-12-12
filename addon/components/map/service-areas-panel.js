@@ -2,19 +2,20 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
-import { htmlSafe } from '@ember/template';
 
 const DEFAULT_COLOR = '#3388ff';
+const MENU_GAP = 4;
 
 /**
  * `Map::ServiceAreasPanel` — the canvas "Service areas" panel (E1).
  *
- * A floating card over the live map that lists the company's service areas,
- * each with its zones indented beneath it. Choosing a row focuses it on the
- * map; the eye shows or hides it. "+ Area" draws a new service area and "+"
- * on an area draws a zone inside it, with the map's drawing toolbar. Each row's
- * ⋯ menu edits its details or its boundary, or deletes it. It opens from the
- * Layers panel's "Edit areas".
+ * A floating card in the map's bottom left corner, shown while a service area or
+ * zone is drawn, that lists the company's service areas, each with its zones
+ * indented beneath it; the area a zone is drawn inside is marked. Choosing a row
+ * focuses it on the map; the eye shows or hides it. "+ Area" draws a new service
+ * area and "+" on an area draws a zone inside it. Each row's ⋯ menu edits its
+ * details or its boundary, or deletes it. The Layers panel lists the same rows
+ * with the same menu, and is where drawing starts.
  */
 export default class MapServiceAreasPanelComponent extends Component {
     @service geofence;
@@ -22,10 +23,11 @@ export default class MapServiceAreasPanelComponent extends Component {
     @service abilities;
     @service intl;
 
-    /** The row whose ⋯ menu is open, and where the menu sits in the panel. */
+    /** The row whose ⋯ menu is open. */
     @tracked menu = null;
 
     #panel = null;
+    #menuAnchor = null;
 
     willDestroy() {
         super.willDestroy(...arguments);
@@ -34,6 +36,7 @@ export default class MapServiceAreasPanelComponent extends Component {
 
     get rows() {
         const rows = [];
+        const target = this.geofence.drawing?.serviceArea ?? null;
         for (const serviceArea of Array.from(this.serviceAreaActions.serviceAreas ?? [])) {
             const zones = Array.from(serviceArea.zones ?? []);
             const hidden = this.geofence.isHidden(serviceArea);
@@ -45,6 +48,7 @@ export default class MapServiceAreasPanelComponent extends Component {
                 meta: this.intl.t('map.service-areas-panel.zone-count', { count: zones.length }) + (hidden ? ` · ${this.intl.t('map.service-areas-panel.hidden')}` : ''),
                 color: serviceArea.stroke_color || serviceArea.color || DEFAULT_COLOR,
                 hidden,
+                target: target === serviceArea,
             });
 
             for (const zone of zones) {
@@ -63,6 +67,12 @@ export default class MapServiceAreasPanelComponent extends Component {
         }
 
         return rows;
+    }
+
+    /** While an area is drawn, "+ Area" would only start it over. */
+    get isDrawingArea() {
+        const mode = this.geofence.drawing?.mode;
+        return mode === 'service-area' || mode === 'generic';
     }
 
     get isLoading() {
@@ -92,10 +102,6 @@ export default class MapServiceAreasPanelComponent extends Component {
             allowed.splice(firstDanger, 0, { separator: true, id: 'separator' });
         }
         return allowed;
-    }
-
-    get menuStyle() {
-        return htmlSafe(`top: ${this.menu?.top ?? 0}px`);
     }
 
     focus = (row) => {
@@ -130,19 +136,35 @@ export default class MapServiceAreasPanelComponent extends Component {
             return this.closeMenu();
         }
 
-        const panel = this.#panel?.getBoundingClientRect();
-        const rect = event?.currentTarget?.getBoundingClientRect?.();
-        this.menu = { row, top: panel && rect ? Math.round(rect.bottom - panel.top + 4) : 0 };
+        this.#menuAnchor = event?.currentTarget ?? null;
+        this.menu = { row };
         document.addEventListener('mousedown', this.onOutside, true);
         document.addEventListener('keydown', this.onMenuKeydown);
     }
 
     @action closeMenu() {
-        this.menu = null;
+        if (this.menu) {
+            this.menu = null;
+        }
+        this.#menuAnchor = null;
         this.#unlistenMenu();
     }
 
-    @action focusMenu(element) {
+    /**
+     * Sets the menu under its ⋯, or over it when the room below (down to the taskbar)
+     * is too short and there is room above, then focuses its first item.
+     */
+    @action placeMenu(element) {
+        const panel = this.#panel?.getBoundingClientRect();
+        const anchor = this.#menuAnchor?.getBoundingClientRect?.();
+        if (panel && anchor) {
+            const height = element.offsetHeight;
+            const limit = bottomLimit();
+            const below = anchor.bottom + MENU_GAP;
+            const above = anchor.top - MENU_GAP - height;
+            const top = below + height > limit && above >= MENU_GAP ? above : below;
+            element.style.top = `${Math.round(top - panel.top)}px`;
+        }
         element.querySelector('[role="menuitem"]')?.focus();
     }
 
@@ -165,7 +187,7 @@ export default class MapServiceAreasPanelComponent extends Component {
     }
 
     onOutside = (event) => {
-        if (!event.target?.closest?.('[data-test-service-areas-actions], [data-test-service-areas-menu]')) {
+        if (!event.target?.closest?.('[data-test-service-areas-actions], [data-test-service-areas-menu], [data-test-layers-area-menu]')) {
             this.closeMenu();
         }
     };
@@ -181,6 +203,12 @@ export default class MapServiceAreasPanelComponent extends Component {
         document.removeEventListener('mousedown', this.onOutside, true);
         document.removeEventListener('keydown', this.onMenuKeydown);
     }
+}
+
+/** The lowest a menu may reach: the top of the canvas taskbar, or the window's bottom. */
+function bottomLimit() {
+    const taskbar = document.querySelector('.fb-taskbar')?.getBoundingClientRect();
+    return (taskbar?.height ? taskbar.top : window.innerHeight) - MENU_GAP;
 }
 
 function capitalize(text) {

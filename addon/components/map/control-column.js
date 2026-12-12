@@ -6,6 +6,14 @@ import { debug } from '@ember/debug';
 import { task } from 'ember-concurrency';
 
 /** The keys that toggle the column's panels; Shift+L is Layers, L alone Scope. */
+/** Where Escape belongs to what is open there, not to Layers. */
+const ESCAPE_OWNERS = '[role="menu"], [role="dialog"], .modal';
+
+/** Escape closes Layers, unless it comes from a menu or dialog over it (a row's ⋯, Edit details), which closes first. */
+export function escapeClosesLayers(event) {
+    return event?.key === 'Escape' && !event.target?.closest?.(ESCAPE_OWNERS);
+}
+
 export const PANEL_KEYS = { o: 'orders', l: 'scope', L: 'layers' };
 
 /**
@@ -332,7 +340,7 @@ export default class MapControlColumnComponent extends Component {
     }
 
     onKeydown = (event) => {
-        if (event.key === 'Escape' && this.isLayersOpen) {
+        if (this.isLayersOpen && escapeClosesLayers(event)) {
             event.stopPropagation();
             this.isLayersOpen = false;
             return;

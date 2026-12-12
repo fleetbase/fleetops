@@ -2,6 +2,9 @@ import MapServiceAreasPanelComponent from './service-areas-panel';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
 
+/** Menu actions that work on the map itself, so the panel steps out of their way. */
+const MAP_ACTIONS = ['boundary', 'zone'];
+
 /**
  * `Map::LayersPanel` — what the live map shows (Q1), opened from the control column's
  * Layers button. It replaces the legacy toolbar's visibility and service area menus.
@@ -9,8 +12,9 @@ import { action } from '@ember/object';
  * Fleet: drivers, vehicles and places, each shown or hidden; drivers and vehicles
  * narrowed to all, online or offline (the `map-layers` service keeps the choice).
  * Service areas: each area and its zones, focused on click and shown or hidden with
- * the eye, as in the service areas panel, whose rows it shares. "Edit areas" opens that
- * panel to draw and edit them.
+ * the eye, and edited from its ⋯ menu, as in the service areas panel, whose rows and
+ * menu it shares. "+ Area" draws a new one. What needs the map (drawing, a boundary
+ * edit) closes the panel first; what opens a dialog leaves it open.
  */
 export default class MapLayersPanelComponent extends MapServiceAreasPanelComponent {
     @service mapLayers;
@@ -38,9 +42,16 @@ export default class MapLayersPanelComponent extends MapServiceAreasPanelCompone
         });
     }
 
-    @action editAreas() {
-        this.geofence.openPanel();
+    @action addArea() {
         this.args.onClose?.();
+        this.geofence.createServiceArea();
+    }
+
+    @action runMenuItem(item) {
+        if (MAP_ACTIONS.includes(item?.id)) {
+            this.args.onClose?.();
+        }
+        return super.runMenuItem(item);
     }
 
     @action toggleAutohide() {

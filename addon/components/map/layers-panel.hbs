@@ -1,86 +1,104 @@
-<section class="fleetops-layers-panel" aria-label={{t "map.layers-panel.title"}} data-test-layers-panel ...attributes>
-    <header class="fleetops-layers-panel-header">
-        <strong>{{t "map.layers-panel.title"}}</strong>
-        {{#unless this.mapLayers.isDefault}}
-            <button type="button" class="fleetops-layers-panel-link" data-test-layers-reset {{on "click" this.mapLayers.reset}}>{{t "map.layers-panel.reset"}}</button>
-        {{/unless}}
-    </header>
+<section class="fleetops-layers-panel" aria-label={{t "map.layers-panel.title"}} data-test-layers-panel {{did-insert this.registerPanel}} ...attributes>
+    <div class="fleetops-layers-panel-body" {{on "scroll" this.closeMenu}}>
+        <header class="fleetops-layers-panel-header">
+            <strong>{{t "map.layers-panel.title"}}</strong>
+            {{#unless this.mapLayers.isDefault}}
+                <button type="button" class="fleetops-layers-panel-link" data-test-layers-reset {{on "click" this.mapLayers.reset}}>{{t "map.layers-panel.reset"}}</button>
+            {{/unless}}
+        </header>
 
-    <div class="fleetops-layers-panel-label">{{t "map.layers-panel.fleet"}}</div>
-    {{#each this.fleet as |row|}}
-        <div class="fleetops-layers-panel-row {{unless row.visible 'is-off'}}" data-test-layers-row={{row.layer}}>
-            <span class="fleetops-layers-panel-icon"><FaIcon @icon={{row.icon}} /></span>
-            <span class="fleetops-layers-panel-name">{{row.label}}</span>
-            {{#if row.filterable}}
-                <span class="fleetops-layers-panel-segment" role="group" aria-label={{t "map.layers-panel.filter" layer=row.label}}>
-                    {{#each row.filters as |option|}}
+        <div class="fleetops-layers-panel-label">{{t "map.layers-panel.fleet"}}</div>
+        {{#each this.fleet as |row|}}
+            <div class="fleetops-layers-panel-row {{unless row.visible 'is-off'}}" data-test-layers-row={{row.layer}}>
+                <span class="fleetops-layers-panel-icon"><FaIcon @icon={{row.icon}} /></span>
+                <span class="fleetops-layers-panel-name">{{row.label}}</span>
+                {{#if row.filterable}}
+                    <span class="fleetops-layers-panel-segment" role="group" aria-label={{t "map.layers-panel.filter" layer=row.label}}>
+                        {{#each row.filters as |option|}}
+                            <button
+                                type="button"
+                                aria-pressed={{if option.pressed "true" "false"}}
+                                data-test-layers-filter={{option.filter}}
+                                {{on "click" (fn this.mapLayers.setFilter row.layer option.filter)}}
+                            >{{option.label}}</button>
+                        {{/each}}
+                    </span>
+                {{/if}}
+                <span class="fleetops-layers-panel-count">{{row.count}}</span>
+                <button
+                    type="button"
+                    class="fleetops-layers-panel-switch"
+                    role="switch"
+                    aria-checked={{if row.visible "true" "false"}}
+                    aria-label={{t "map.layers-panel.show" name=row.label}}
+                    data-test-layers-switch={{row.layer}}
+                    {{on "click" (fn this.mapLayers.toggle row.layer)}}
+                ><span></span></button>
+            </div>
+        {{/each}}
+
+        <div class="fleetops-layers-panel-rule"></div>
+        <div class="fleetops-layers-panel-label">
+            <span>{{t "map.layers-panel.service-areas"}}</span>
+            {{#if (can "fleet-ops create service-area")}}
+                <button type="button" class="fleetops-layers-panel-link" data-test-layers-add-area {{on "click" this.addArea}}>+ {{t "map.service-areas-panel.add-area"}}</button>
+            {{/if}}
+        </div>
+        {{#if this.isLoading}}
+            <div class="fleetops-layers-panel-empty"><Spinner /></div>
+        {{else}}
+            <ul class="fleetops-layers-panel-areas">
+                {{#each this.rows as |row|}}
+                    <li class="fleetops-layers-panel-area is-{{row.kind}} {{if row.hidden 'is-off'}}" data-test-layers-area={{row.kind}}>
+                        <button type="button" class="fleetops-layers-panel-area-focus" {{on "click" (fn this.focus row)}}>
+                            <span class="fleetops-layers-panel-swatch" style={{html-safe (concat "--swatch:" row.color)}}></span>
+                            <span class="fleetops-layers-panel-name">{{row.name}}</span>
+                            <span class="fleetops-layers-panel-count">{{row.meta}}</span>
+                        </button>
                         <button
                             type="button"
-                            aria-pressed={{if option.pressed "true" "false"}}
-                            data-test-layers-filter={{option.filter}}
-                            {{on "click" (fn this.mapLayers.setFilter row.layer option.filter)}}
-                        >{{option.label}}</button>
-                    {{/each}}
-                </span>
-            {{/if}}
-            <span class="fleetops-layers-panel-count">{{row.count}}</span>
+                            class="fleetops-layers-panel-eye"
+                            aria-label={{if row.hidden (t "map.service-areas-panel.show" name=row.name) (t "map.service-areas-panel.hide" name=row.name)}}
+                            aria-pressed={{if row.hidden "false" "true"}}
+                            data-test-layers-area-toggle
+                            {{on "click" (fn this.toggle row)}}
+                        ><FaIcon @icon={{if row.hidden "eye-slash" "eye"}} /></button>
+                        <button
+                            type="button"
+                            class="fleetops-layers-panel-eye is-reveal"
+                            aria-label={{t "map.service-areas-panel.actions" name=row.name}}
+                            title={{t "map.service-areas-panel.actions" name=row.name}}
+                            aria-haspopup="menu"
+                            aria-expanded={{if (eq this.menu.row.key row.key) "true" "false"}}
+                            data-test-layers-area-menu
+                            {{on "click" (fn this.openMenu row)}}
+                        ><FaIcon @icon="ellipsis" /></button>
+                    </li>
+                {{else}}
+                    <li class="fleetops-layers-panel-empty">{{t "map.service-areas-panel.empty"}}</li>
+                {{/each}}
+            </ul>
+        {{/if}}
+
+        <div class="fleetops-layers-panel-rule"></div>
+        <div class="fleetops-layers-panel-label">{{t "map.layers-panel.controls"}}</div>
+        <div class="fleetops-layers-panel-row" data-test-layers-row="autohide">
+            <span class="fleetops-layers-panel-icon"><FaIcon @icon="eye-slash" /></span>
+            <span class="fleetops-layers-panel-name">{{t "map.layers-panel.autohide"}}</span>
             <button
                 type="button"
                 class="fleetops-layers-panel-switch"
                 role="switch"
-                aria-checked={{if row.visible "true" "false"}}
-                aria-label={{t "map.layers-panel.show" name=row.label}}
-                data-test-layers-switch={{row.layer}}
-                {{on "click" (fn this.mapLayers.toggle row.layer)}}
+                aria-checked={{if this.mapLayers.autohideControls "true" "false"}}
+                aria-label={{t "map.layers-panel.autohide"}}
+                title={{t "map.layers-panel.autohide-hint"}}
+                data-test-layers-autohide
+                {{on "click" this.toggleAutohide}}
             ><span></span></button>
         </div>
-    {{/each}}
-
-    <div class="fleetops-layers-panel-rule"></div>
-    <div class="fleetops-layers-panel-label">
-        <span>{{t "map.layers-panel.service-areas"}}</span>
-        <button type="button" class="fleetops-layers-panel-link" data-test-layers-edit-areas {{on "click" this.editAreas}}>{{t "map.layers-panel.edit-areas"}}</button>
     </div>
-    {{#if this.isLoading}}
-        <div class="fleetops-layers-panel-empty"><Spinner /></div>
-    {{else}}
-        <ul class="fleetops-layers-panel-areas">
-            {{#each this.rows as |row|}}
-                <li class="fleetops-layers-panel-area is-{{row.kind}} {{if row.hidden 'is-off'}}" data-test-layers-area={{row.kind}}>
-                    <button type="button" class="fleetops-layers-panel-area-focus" {{on "click" (fn this.focus row)}}>
-                        <span class="fleetops-layers-panel-swatch" style={{html-safe (concat "--swatch:" row.color)}}></span>
-                        <span class="fleetops-layers-panel-name">{{row.name}}</span>
-                        <span class="fleetops-layers-panel-count">{{row.meta}}</span>
-                    </button>
-                    <button
-                        type="button"
-                        class="fleetops-layers-panel-eye"
-                        aria-label={{if row.hidden (t "map.service-areas-panel.show" name=row.name) (t "map.service-areas-panel.hide" name=row.name)}}
-                        aria-pressed={{if row.hidden "false" "true"}}
-                        data-test-layers-area-toggle
-                        {{on "click" (fn this.toggle row)}}
-                    ><FaIcon @icon={{if row.hidden "eye-slash" "eye"}} /></button>
-                </li>
-            {{else}}
-                <li class="fleetops-layers-panel-empty">{{t "map.service-areas-panel.empty"}}</li>
-            {{/each}}
-        </ul>
+
+    {{#if this.menu}}
+        <Map::ServiceAreasPanel::Menu @row={{this.menu.row}} @items={{this.menuItems}} @onInsert={{this.placeMenu}} @onRun={{this.runMenuItem}} />
     {{/if}}
-
-    <div class="fleetops-layers-panel-rule"></div>
-    <div class="fleetops-layers-panel-label">{{t "map.layers-panel.controls"}}</div>
-    <div class="fleetops-layers-panel-row" data-test-layers-row="autohide">
-        <span class="fleetops-layers-panel-icon"><FaIcon @icon="eye-slash" /></span>
-        <span class="fleetops-layers-panel-name">{{t "map.layers-panel.autohide"}}</span>
-        <button
-            type="button"
-            class="fleetops-layers-panel-switch"
-            role="switch"
-            aria-checked={{if this.mapLayers.autohideControls "true" "false"}}
-            aria-label={{t "map.layers-panel.autohide"}}
-            title={{t "map.layers-panel.autohide-hint"}}
-            data-test-layers-autohide
-            {{on "click" this.toggleAutohide}}
-        ><span></span></button>
-    </div>
 </section>

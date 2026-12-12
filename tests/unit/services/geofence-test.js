@@ -134,6 +134,65 @@ module('Unit | Service | geofence', function (hooks) {
         assert.strictEqual(serviceAreaActions.createdAttrs.border.type, 'MultiPolygon');
     });
 
+    test('the drawing is known while an area or zone is drawn, and ends with it', function (assert) {
+        const service = this.owner.lookup('service:geofence');
+        const mapManager = this.owner.lookup('service:map-manager');
+        const serviceArea = { id: 'sa_1', name: 'Central' };
+        let hidden = 0;
+        mapManager.hideDrawControl = () => hidden++;
+
+        assert.false(service.isDrawing);
+
+        service.createServiceArea();
+        assert.deepEqual(service.drawing, { mode: 'service-area', serviceArea: null });
+
+        service.createZone(serviceArea);
+        assert.strictEqual(service.drawing.mode, 'zone', 'one drawing replaces another');
+        assert.strictEqual(service.drawing.serviceArea, serviceArea);
+
+        mapManager.shownConfig.onCancel();
+        assert.false(service.isDrawing, 'the bar cancels it');
+        assert.strictEqual(hidden, 1);
+
+        service.createServiceArea();
+        service.cancelDrawing();
+        assert.false(service.isDrawing, 'leaving the map cancels it');
+        assert.strictEqual(hidden, 2);
+        assert.strictEqual(mapManager.drawCreatedHandler, null);
+
+        service.cancelDrawing();
+        assert.strictEqual(hidden, 2, 'with nothing drawn there is nothing to cancel');
+    });
+
+    test('a drawing declined in its form ends; a boundary edit ends a drawing too', async function (assert) {
+        const service = this.owner.lookup('service:geofence');
+        const mapManager = this.owner.lookup('service:map-manager');
+        const serviceAreaActions = this.owner.lookup('service:service-area-actions');
+
+        service.createServiceArea();
+        mapManager.drawCreatedHandler({
+            layer: {},
+            geoJson: {
+                type: 'Polygon',
+                coordinates: [
+                    [
+                        [0, 0],
+                        [1, 0],
+                        [1, 1],
+                        [0, 0],
+                    ],
+                ],
+            },
+        });
+        assert.true(service.isDrawing, 'still drawing while its form is open');
+        serviceAreaActions.createOptions.decline({ done() {} });
+        assert.false(service.isDrawing);
+
+        service.createServiceArea();
+        await service.editServiceArea({ name: 'Gone', zones: [] });
+        assert.false(service.isDrawing);
+    });
+
     test('created service area reloads canonical records before it is shown', async function (assert) {
         const service = this.owner.lookup('service:geofence');
         const mapManager = this.owner.lookup('service:map-manager');

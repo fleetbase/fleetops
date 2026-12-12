@@ -15604,18 +15604,20 @@ body[data-theme='dark'] .fleetops-schedule-time {
     cursor: pointer;
 }
 
-/* E1: the "Service areas" panel, a floating card beside the map tools (272px,
-   16px radius, 12px padding) listing service areas with their zones beneath. */
+/* E1: the "Service areas" panel, shown while an area or zone is drawn: a floating
+   card in the map's bottom left corner (272px, 16px radius, 12px padding), its
+   bottom level with the control column's on the right, listing service areas with
+   their zones beneath. */
 .fleetops-service-areas-panel {
     position: absolute;
-    top: 16px;
-    left: 64px;
+    bottom: 12px;
+    left: 12px;
     z-index: 21;
     display: flex;
     flex-direction: column;
     gap: 8px;
     width: 272px;
-    max-height: calc(100% - 120px);
+    max-height: min(440px, calc(100% - 24px));
     padding: 12px;
     border: 1px solid var(--fb-chrome-border);
     border-radius: 16px;
@@ -15651,12 +15653,10 @@ body[data-theme='dark'] .fleetops-schedule-time {
 }
 
 .fleetops-service-areas-panel-add:hover,
-.fleetops-service-areas-panel-close:hover,
 .fleetops-service-areas-panel-icon:hover {
     background-color: var(--fb-subtle);
 }
 
-.fleetops-service-areas-panel-close,
 .fleetops-service-areas-panel-icon {
     display: inline-flex;
     align-items: center;
@@ -15749,6 +15749,22 @@ body[data-theme='dark'] .fleetops-schedule-time {
     flex: none;
     color: var(--fb-muted);
     font-size: 11.5px;
+}
+
+/* The area a zone is being drawn inside. */
+.fleetops-service-areas-panel-row.is-target,
+.fleetops-service-areas-panel-row.is-target:hover {
+    background-color: color-mix(in srgb, var(--fb-accent) 16%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fb-accent) 45%, transparent);
+}
+
+/* With a pointer that hovers, a row's + and ⋯ show on hover or focus, or while its
+   menu is open, so the name has the row's width the rest of the time. */
+@media (hover: hover) {
+    .fleetops-service-areas-panel-row:not(:hover, :focus-within) .is-reveal:not([aria-expanded='true']),
+    .fleetops-layers-panel-area:not(:hover, :focus-within) .is-reveal:not([aria-expanded='true']) {
+        display: none;
+    }
 }
 
 .fleetops-service-areas-panel-row.is-hidden-layer .fleetops-service-areas-panel-name,
@@ -16389,7 +16405,8 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
     background-color: var(--fb-border);
 }
 
-/* Layers (Q1): opens beside the column, its bottom level with the column's. */
+/* Layers (Q1): opens beside the column, its bottom level with the column's. Its body
+   scrolls, so a row's ⋯ menu, set on the panel itself, is not cut off by it. */
 .fleetops-layers-panel {
     position: absolute;
     right: 52px;
@@ -16398,8 +16415,6 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
     flex-direction: column;
     width: 336px;
     max-height: calc(100vh - 220px);
-    padding: 4px;
-    overflow-y: auto;
     border: 1px solid var(--fb-chrome-border);
     border-radius: 12px;
     background-color: var(--fb-chrome);
@@ -16408,6 +16423,15 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
     color: var(--fb-text);
     font-size: 13px;
     pointer-events: auto;
+}
+
+.fleetops-layers-panel-body {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 4px;
+    overflow-y: auto;
+    border-radius: inherit;
 }
 
 .fleetops-layers-panel-header {
@@ -16614,7 +16638,6 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
     justify-content: center;
     width: 24px;
     height: 24px;
-    margin-right: 4px;
     border: 0;
     border-radius: 5px;
     background: transparent;
@@ -16622,7 +16645,12 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
     font-size: 11px;
 }
 
-.fleetops-layers-panel-eye:hover {
+.fleetops-layers-panel-eye:last-child {
+    margin-right: 4px;
+}
+
+.fleetops-layers-panel-eye:hover,
+.fleetops-layers-panel-eye[aria-expanded='true'] {
     color: var(--fb-text);
 }
 

@@ -44,6 +44,6 @@ export default class OperationsOrdersIndexRoute extends Route {
     deactivate() {
         super.deactivate(...arguments);
         this.controllerFor('operations.orders.index').releaseCanvas?.();
-        this.geofence.closePanel();
+        this.geofence.cancelDrawing();
     }
 }

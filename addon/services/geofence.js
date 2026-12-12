@@ -35,22 +35,25 @@ export default class GeofenceService extends Service {
     /** Called with each deleted service area or zone, so a live map can drop its layers. */
     #removalListeners = new Set();
 
-    /** Whether the canvas "Service areas" panel (E1) is open. */
-    @tracked isPanelOpen = false;
+    /**
+     * What is being drawn, while a service area or zone is drawn: `{ mode, serviceArea }`,
+     * `serviceArea` being the area a zone is drawn inside. The canvas "Service areas"
+     * panel (E1) shows while it is set.
+     */
+    @tracked drawing = null;
 
     /** Ids of the service areas and zones hidden on the map, so the panel can show their state. */
     @tracked hiddenIds = [];
 
-    @action openPanel() {
-        this.isPanelOpen = true;
+    get isDrawing() {
+        return this.drawing !== null;
     }
 
-    @action closePanel() {
-        this.isPanelOpen = false;
-    }
-
-    @action togglePanel() {
-        this.isPanelOpen = !this.isPanelOpen;
+    /** Ends a drawing under way, the draft and drawing bar with it. */
+    @action cancelDrawing() {
+        if (this._draftSession) {
+            this.#resetDraftSession({ hideControl: true, removeDraft: true });
+        }
     }
 
     isHidden(model) {
@@ -208,6 +211,8 @@ export default class GeofenceService extends Service {
      * record's layer, and shows it pinned so a sync cannot hide it mid-edit.
      */
     async #prepareBoundaryEdit(model, resource) {
+        // A boundary edit takes the map from a drawing under way, as one drawing does from another.
+        this.cancelDrawing();
         await this.#showMap();
 
         const layer = await this.#waitForLayer(model);
@@ -374,6 +379,7 @@ export default class GeofenceService extends Service {
             serviceArea,
             draftLayer: null,
         };
+        this.drawing = { mode, serviceArea };
 
         this.mapManager.showDrawControl({
             tools: ['polygon', 'circle', 'rectangle'],
@@ -528,6 +534,9 @@ export default class GeofenceService extends Service {
         }
 
         this._draftSession = null;
+        if (this.drawing) {
+            this.drawing = null;
+        }
     }
 
     #finishDraftSave(callback) {
