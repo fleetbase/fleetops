@@ -218,6 +218,7 @@ export default class MapControlColumnComponent extends Component {
             cancelAnimationFrame(this.#frame);
         }
         this.#chrome?.style.removeProperty('--fleetops-sheet-inset');
+        this.#chrome?.style.removeProperty('--fleetops-map-controls-height');
         this.#controls?.removeAttribute('data-edge-strip');
         this.#container = this.#chrome = this.#controls = this.#frame = null;
     }
@@ -250,6 +251,9 @@ export default class MapControlColumnComponent extends Component {
             if (this.#chrome && this.#container) {
                 const inset = sheetInset(this.#container);
                 this.#chrome.style.setProperty('--fleetops-sheet-inset', `${inset}px`);
+                // Active orders open above the column, on the same edge: they stop short of it.
+                const column = this.#controls?.querySelector('.fleetops-map-controls-column');
+                this.#chrome.style.setProperty('--fleetops-map-controls-height', `${column?.offsetHeight ?? 0}px`);
                 this.placeEdgeStrip(inset);
             }
         });

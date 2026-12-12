@@ -1,4 +1,11 @@
-<aside class="fleetops-service-areas-panel" aria-label={{t "map.service-areas-panel.title"}} data-test-service-areas-panel {{did-insert this.registerPanel}} ...attributes>
+<aside
+    class="fleetops-service-areas-panel"
+    aria-label={{t "map.service-areas-panel.title"}}
+    data-test-service-areas-panel
+    {{did-insert this.registerPanel}}
+    {{did-insert this.clearDock}}
+    ...attributes
+>
     <div class="fleetops-service-areas-panel-header">
         <strong>{{t "map.service-areas-panel.title"}}</strong>
         {{#if (and (can "fleet-ops create service-area") (not this.isDrawingArea))}}

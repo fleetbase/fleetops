@@ -28,10 +28,15 @@ export default class MapServiceAreasPanelComponent extends Component {
 
     #panel = null;
     #menuAnchor = null;
+    #clearing = null;
 
     willDestroy() {
         super.willDestroy(...arguments);
         this.#unlistenMenu();
+        if (this.#clearing) {
+            window.removeEventListener('resize', this.measureDock);
+            this.#clearing = null;
+        }
     }
 
     get rows() {
@@ -129,6 +134,29 @@ export default class MapServiceAreasPanelComponent extends Component {
     @action registerPanel(element) {
         this.#panel = element;
     }
+
+    /**
+     * On the canvas the panel sits in the screen's bottom left corner, as far in as the
+     * dock: it keeps below the dock, however tall the dock is (`--fleetops-dock-clearance`).
+     */
+    @action clearDock(element) {
+        this.#clearing = element;
+        window.addEventListener('resize', this.measureDock);
+        this.measureDock();
+    }
+
+    measureDock = () => {
+        const element = this.#clearing;
+        if (!element) {
+            return;
+        }
+        const dock = document.querySelector('.fb-dock');
+        if (!dock || dock.classList.contains('is-right')) {
+            element.style.removeProperty('--fleetops-dock-clearance');
+            return;
+        }
+        element.style.setProperty('--fleetops-dock-clearance', `${Math.round(dock.getBoundingClientRect().bottom) + 12}px`);
+    };
 
     @action openMenu(row, event) {
         event?.stopPropagation();

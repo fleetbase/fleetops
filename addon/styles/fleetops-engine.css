@@ -15629,6 +15629,16 @@ body[data-theme='dark'] .fleetops-schedule-time {
     pointer-events: auto;
 }
 
+/* On the canvas it leaves the map's box for the screen's corner: as far in from the left
+   edge as the dock, below it, and level with the control column at the bottom. Fixed
+   rather than absolute, so the page's scrolling content box does not clip it. */
+.fb-canvas .fleetops-service-areas-panel {
+    position: fixed;
+    bottom: calc(var(--fb-inset-bottom) + 12px);
+    left: 12px;
+    max-height: min(440px, calc(100vh - var(--fb-inset-bottom) - 12px - var(--fleetops-dock-clearance, var(--fb-inset-top))));
+}
+
 .fleetops-service-areas-panel-header {
     display: flex;
     align-items: center;
@@ -16945,16 +16955,16 @@ body .fb-canvas .fleetops-canvas-map-chrome .next-drawer > .next-drawer-panel-co
     background-color: #60a5fa;
 }
 
-/* Q2: active orders, beside the control column. */
+/* Q2: active orders, on the map's right edge as the control column is, above it. */
 .fleetops-active-orders-panel {
     position: absolute;
     top: 0;
-    right: calc(64px + var(--fleetops-sheet-inset, 0px));
+    right: calc(12px + var(--fleetops-sheet-inset, 0px));
     z-index: 22;
     display: flex;
     flex-direction: column;
     width: 300px;
-    height: min(440px, calc(100% - 12px));
+    height: min(440px, calc(100% - var(--fleetops-map-controls-height, 0px) - 24px));
     overflow: hidden;
     border: 1px solid var(--fb-chrome-border);
     border-radius: 12px;
