@@ -1,7 +1,10 @@
 import ResourceActionService from '@fleetbase/ember-core/services/resource-action';
 import { PANEL_DEFAULTS, closePanelsThen } from '../utils/context-panel';
+import { inject as service } from '@ember/service';
 
 export default class ZoneActionsService extends ResourceActionService {
+    /** Boundary edits and deletes go through the geofence service, which keeps the map and its panels in step. */
+    @service geofence;
     constructor() {
         super(...arguments);
         this.initialize('zone');
@@ -50,7 +53,7 @@ export default class ZoneActionsService extends ResourceActionService {
                                 text: this.intl.t('zone.actions.edit-boundary'),
                                 icon: 'draw-polygon',
                                 permission: 'fleet-ops update zone',
-                                fn: () => closePanelsThen(this.resourceContextPanel, () => this.transition.edit(zone)),
+                                fn: () => closePanelsThen(this.resourceContextPanel, () => this.geofence.editZone(zone)),
                             },
                             { separator: true },
                             {
@@ -58,7 +61,7 @@ export default class ZoneActionsService extends ResourceActionService {
                                 icon: 'trash',
                                 class: 'text-red-500',
                                 permission: 'fleet-ops delete zone',
-                                fn: () => this.delete(zone, { onConfirm: () => this.resourceContextPanel.closeAll() }),
+                                fn: () => this.geofence.deleteZone(zone, { onConfirm: () => this.resourceContextPanel.closeAll() }),
                             },
                         ],
                     },

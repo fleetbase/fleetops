@@ -1,4 +1,4 @@
-<aside class="fleetops-service-areas-panel" aria-label={{t "map.service-areas-panel.title"}} data-test-service-areas-panel ...attributes>
+<aside class="fleetops-service-areas-panel" aria-label={{t "map.service-areas-panel.title"}} data-test-service-areas-panel {{did-insert this.registerPanel}} ...attributes>
     <div class="fleetops-service-areas-panel-header">
         <strong>{{t "map.service-areas-panel.title"}}</strong>
         <span class="fleetops-service-areas-panel-header-actions">
@@ -31,7 +31,7 @@
                         <span class="fleetops-service-areas-panel-name">{{row.name}}</span>
                         <span class="fleetops-service-areas-panel-meta">{{row.meta}}</span>
                     </button>
-                    {{#if (eq row.kind "area")}}
+                    {{#if (and (eq row.kind "area") (can "fleet-ops create zone"))}}
                         <button
                             type="button"
                             class="fleetops-service-areas-panel-icon"
@@ -49,9 +49,49 @@
                         data-test-service-areas-toggle
                         {{on "click" (fn this.toggle row)}}
                     ><FaIcon @icon={{if row.hidden "eye-slash" "eye"}} /></button>
+                    <button
+                        type="button"
+                        class="fleetops-service-areas-panel-icon"
+                        aria-label={{t "map.service-areas-panel.actions" name=row.name}}
+                        title={{t "map.service-areas-panel.actions" name=row.name}}
+                        aria-haspopup="menu"
+                        aria-expanded={{if (eq this.menu.row.key row.key) "true" "false"}}
+                        data-test-service-areas-menu
+                        {{on "click" (fn this.openMenu row)}}
+                    ><FaIcon @icon="ellipsis" /></button>
                 </li>
             {{else}}
                 <li class="fleetops-service-areas-panel-empty" data-test-service-areas-empty>{{t "map.service-areas-panel.empty"}}</li>
+            {{/each}}
+        </ul>
+    {{/if}}
+
+    {{#if this.menu}}
+        <ul
+            class="fleetops-service-areas-panel-menu fb-chrome-popover"
+            role="menu"
+            aria-label={{t "map.service-areas-panel.actions" name=this.menu.row.name}}
+            style={{this.menuStyle}}
+            data-test-service-areas-actions
+            {{did-insert this.focusMenu}}
+        >
+            {{#each this.menuItems as |item|}}
+                {{#if item.separator}}
+                    <li class="fb-chrome-menu-separator" role="separator"></li>
+                {{else}}
+                    <li role="none">
+                        <button
+                            type="button"
+                            class="fb-chrome-menu-item {{if item.danger 'is-danger'}}"
+                            role="menuitem"
+                            data-test-service-areas-action={{item.id}}
+                            {{on "click" (fn this.runMenuItem item)}}
+                        >
+                            <FaIcon @icon={{item.icon}} @fixedWidth={{true}} aria-hidden="true" />
+                            <span class="fb-chrome-menu-item-text"><span>{{item.label}}</span></span>
+                        </button>
+                    </li>
+                {{/if}}
             {{/each}}
         </ul>
     {{/if}}

@@ -740,12 +740,18 @@ map:
             Show {name}
         hide: >-
             Hide {name}
-        hidden: hidden
+        hidden: Hidden
         close: Close service areas
+        actions: >-
+            Actions for {name}
+        edit-details: Edit details
+        edit-boundary: Edit boundary
+        draw-zone: Draw a zone inside
+        delete: Delete
         zone-count: >-
             {count, plural, =1 {1 zone} other {# zones}}
         empty: No service areas yet. Draw one to group your zones.
-        hint: Areas group zones. Choose one to focus it on the map; draw zones inside an area with +.
+        hint: Areas group zones. Choose one to focus it on the map; draw zones inside an area with +, and edit or delete with ⋯.
     zones-panel:
         title: Service Areas
         create-service: Create new Service Area
@@ -3574,6 +3580,11 @@ geofence:
     prompts:
         use-draw-controls-create-service-area: Use the drawing tools to draw a service area; close the shape to save it.
         use-draw-controls-create-zone: Use the drawing tools to draw a zone inside the service area; close the shape to save it.
+        draw-service-area-hint: Draw a service area
+        draw-zone-hint: >-
+            Draw a zone inside {name}
+        edit-boundary-hint: >-
+            Drag the points to reshape {name}
         no-layer-found-for-resource: No layer found for this {resource}.
         editing-enabled: Editing enabled — adjust vertices then click the edit check to apply.
         resource-boundaries-updated: >-

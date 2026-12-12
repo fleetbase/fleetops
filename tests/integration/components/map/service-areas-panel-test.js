@@ -2,7 +2,7 @@ import Service from '@ember/service';
 import { tracked } from '@glimmer/tracking';
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { render, click, findAll } from '@ember/test-helpers';
+import { render, click, findAll, triggerKeyEvent } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 
 class AbilitiesStub extends Service {
@@ -34,6 +34,12 @@ class GeofenceStub extends Service {
         this.hiddenIds = this.isHidden(model) ? [] : [model.id];
     };
     toggleZoneVisibility = (model) => this.record('toggleZoneVisibility', model);
+    editServiceAreaDetails = (model) => this.record('editServiceAreaDetails', model);
+    editZoneDetails = (model) => this.record('editZoneDetails', model);
+    editServiceArea = (model) => this.record('editServiceArea', model);
+    editZone = (model) => this.record('editZone', model);
+    deleteServiceArea = (model) => this.record('deleteServiceArea', model);
+    deleteZone = (model) => this.record('deleteZone', model);
 }
 
 const zone = (id, name, status = 'active') => ({ id, name, status, color: '#2DD4BF' });
@@ -92,7 +98,7 @@ module('Integration | Component | map/service-areas-panel (E1)', function (hooks
         await click('[data-test-service-areas-toggle]');
         assert.deepEqual(this.geofence.calls, [['toggleServiceAreaVisibility', 'sa1']]);
         assert.dom('[data-test-service-areas-row="area"]').hasClass('is-hidden-layer');
-        assert.dom('[data-test-service-areas-row="area"]').includesText('2 zones · hidden');
+        assert.dom('[data-test-service-areas-row="area"]').includesText('2 zones · Hidden');
         assert.dom('[data-test-service-areas-toggle]').hasAttribute('aria-pressed', 'false');
     });
 
@@ -117,5 +123,88 @@ module('Integration | Component | map/service-areas-panel (E1)', function (hooks
 
         assert.dom('[data-test-service-areas-add]').doesNotExist();
         assert.dom('[data-test-service-areas-empty]').exists();
+    });
+
+    test("an area's ⋯ menu edits its details or boundary, draws a zone in it, or deletes it", async function (assert) {
+        await render(hbs`<Map::ServiceAreasPanel />`);
+
+        const menus = findAll('[data-test-service-areas-menu]');
+        assert.strictEqual(menus.length, 4, 'every row, area or zone, has a menu');
+
+        await click(menus[0]);
+        assert.dom('[data-test-service-areas-menu]').hasAttribute('aria-expanded', 'true');
+        assert.deepEqual(
+            findAll('[data-test-service-areas-action]').map((item) => item.getAttribute('data-test-service-areas-action')),
+            ['edit', 'boundary', 'zone', 'delete']
+        );
+        assert.dom('[data-test-service-areas-action="delete"]').hasClass('is-danger');
+        assert.dom('[data-test-service-areas-actions] .fb-chrome-menu-separator').exists({ count: 1 }, 'delete sits apart');
+        await click(menus[0]);
+        assert.dom('[data-test-service-areas-actions]').doesNotExist('its button closes it again');
+
+        for (const id of ['edit', 'boundary', 'zone', 'delete']) {
+            await click(findAll('[data-test-service-areas-menu]')[0]);
+            await click(`[data-test-service-areas-action="${id}"]`);
+            assert.dom('[data-test-service-areas-actions]').doesNotExist(`the menu closes after ${id}`);
+        }
+
+        assert.deepEqual(this.geofence.calls, [
+            ['editServiceAreaDetails', 'sa1'],
+            ['editServiceArea', 'sa1'],
+            ['createZone', 'sa1'],
+            ['deleteServiceArea', 'sa1'],
+        ]);
+    });
+
+    test("a zone's ⋯ menu edits its details or boundary, or deletes it", async function (assert) {
+        await render(hbs`<Map::ServiceAreasPanel />`);
+
+        for (const id of ['edit', 'boundary', 'delete']) {
+            await click(findAll('[data-test-service-areas-menu]')[1]);
+            await click(`[data-test-service-areas-action="${id}"]`);
+        }
+
+        assert.deepEqual(this.geofence.calls, [
+            ['editZoneDetails', 'z1'],
+            ['editZone', 'z1'],
+            ['deleteZone', 'z1'],
+        ]);
+    });
+
+    test('the ⋯ menu closes on Escape, on its button again, or outside it', async function (assert) {
+        await render(hbs`<Map::ServiceAreasPanel />`);
+
+        await click('[data-test-service-areas-menu]');
+        await triggerKeyEvent(document, 'keydown', 'Escape');
+        assert.dom('[data-test-service-areas-actions]').doesNotExist('Escape');
+
+        await click('[data-test-service-areas-menu]');
+        await click('[data-test-service-areas-menu]');
+        assert.dom('[data-test-service-areas-actions]').doesNotExist('its button again');
+
+        await click('[data-test-service-areas-menu]');
+        await click('[data-test-service-areas-close]');
+        assert.dom('[data-test-service-areas-actions]').doesNotExist('outside it');
+    });
+
+    test('without permission the ⋯ menu offers nothing it cannot do, and areas take no zone', async function (assert) {
+        this.owner.unregister('service:abilities');
+        this.owner.register(
+            'service:abilities',
+            class extends Service {
+                can(permission) {
+                    return permission.startsWith('fleet-ops update');
+                }
+            }
+        );
+        await render(hbs`<Map::ServiceAreasPanel />`);
+
+        assert.dom('[data-test-service-areas-add-zone]').doesNotExist();
+        await click('[data-test-service-areas-menu]');
+        assert.deepEqual(
+            findAll('[data-test-service-areas-action]').map((item) => item.getAttribute('data-test-service-areas-action')),
+            ['edit', 'boundary']
+        );
+        assert.dom('[data-test-service-areas-actions] .fb-chrome-menu-separator').doesNotExist();
     });
 });

@@ -25,7 +25,6 @@ export default class MapLeafletLiveMapComponent extends Component {
     @service leafletContextmenuManager;
     @service resourceContextPanel;
     @service serviceAreaActions;
-    @service zoneActions;
     @service placeActions;
     @service vehicleActions;
     @service driverActions;
@@ -89,6 +88,16 @@ export default class MapLeafletLiveMapComponent extends Component {
         if (!this.shouldUseGoogleMaps && !this.leafletPluginsReady) {
             this.prepareLeafletPlugins();
         }
+
+        // A service area or zone deleted anywhere (panel, details, this map's menu) leaves the map.
+        this._stopRemovalListener = this.geofence.onRemoved((record, zones) => {
+            if (this.geofence.isZone(record)) {
+                this.#removeZoneFromMapState(record);
+            } else {
+                this.#removeServiceAreaFromMapState(record, zones);
+            }
+            this.rebuildMapContextMenu();
+        });
     }
 
     willDestroy() {
@@ -111,6 +120,8 @@ export default class MapLeafletLiveMapComponent extends Component {
             this.universe.off('fleet-ops.geofence.exited', this._geofenceExitedHandler);
             this._geofenceExitedHandler = null;
         }
+        this._stopRemovalListener?.();
+        this._stopRemovalListener = null;
         if (this._viewportReloadHandler && this.map && typeof this.map.off === 'function') {
             this.map.off('moveend', this._viewportReloadHandler);
             this.map.off('zoomend', this._viewportReloadHandler);
@@ -223,11 +234,13 @@ export default class MapLeafletLiveMapComponent extends Component {
     @action onServiceAreaLayerAdded(serviceArea, { target: layer }) {
         this.#setResourceLayer(serviceArea, layer, { hidden: true });
         this.#createServiceAreaContextMenu(serviceArea, layer);
+        this.geofence.layerAdded(serviceArea, { hidden: true });
     }
 
     @action onZoneLayerAdd(zone, { target: layer }) {
         this.#setResourceLayer(zone, layer, { hidden: true });
         this.#createZoneContextMenu(zone, layer);
+        this.geofence.layerAdded(zone, { hidden: true });
     }
 
     @action rebuildMapContextMenu() {
@@ -645,20 +658,17 @@ export default class MapLeafletLiveMapComponent extends Component {
             },
             {
                 text: this.intl.t('live-map.edit-zone', { zoneName }),
-                callback: () => this.zoneActions.modal.edit(zone),
+                callback: () => this.geofence.editZoneDetails(zone),
+            },
+            {
+                text: this.intl.t('live-map.edit-boundaries', { resource: zoneName }),
+                callback: () => this.geofence.editZone(zone),
             },
             {
                 text: this.intl.t('live-map.delete-zone', { zoneName }),
-                callback: () => this.#deleteZone(zone),
+                callback: () => this.geofence.deleteZone(zone),
             },
         ];
-
-        if (!this.mapManager.isGoogleMaps) {
-            items.splice(2, 0, {
-                text: this.intl.t('live-map.edit-boundaries', { resource: zoneName }),
-                callback: () => this.geofence.editZone(zone),
-            });
-        }
 
         // create contextmenu registry
         const contextmenuRegistry = this.leafletContextmenuManager.createContextMenu(this.#resourceContextKey('zone', zone), layer, items, { zone });
@@ -683,20 +693,17 @@ export default class MapLeafletLiveMapComponent extends Component {
             },
             {
                 text: this.intl.t('live-map.edit-service', { serviceName }),
-                callback: () => this.serviceAreaActions.modal.edit(serviceArea),
+                callback: () => this.geofence.editServiceAreaDetails(serviceArea),
+            },
+            {
+                text: this.intl.t('live-map.edit-boundaries', { resource: serviceName }),
+                callback: () => this.geofence.editServiceArea(serviceArea),
             },
             {
                 text: this.intl.t('live-map.delete-service', { serviceName }),
-                callback: () => this.#deleteServiceArea(serviceArea),
+                callback: () => this.geofence.deleteServiceArea(serviceArea),
             },
         ];
-
-        if (!this.mapManager.isGoogleMaps) {
-            items.splice(4, 0, {
-                text: this.intl.t('live-map.edit-boundaries', { resource: serviceName }),
-                callback: () => this.geofence.editServiceArea(serviceArea),
-            });
-        }
 
         // create contextmenu registry
         const contextmenuRegistry = this.leafletContextmenuManager.createContextMenu(this.#resourceContextKey('service-area', serviceArea), layer, items, { serviceArea });
@@ -713,71 +720,19 @@ export default class MapLeafletLiveMapComponent extends Component {
         return resource?.get?.('name') || resource?.name || resource?.display_name || resource?.public_id || resource?.id || '';
     }
 
-    #deleteServiceArea(serviceArea) {
-        const zones = Array.from(serviceArea?.zones ?? []);
-
-        return this.serviceAreaActions.delete(
-            serviceArea,
-            {},
-            {
-                callback: () => {
-                    this.#removeServiceAreaFromMapState(serviceArea, zones);
-                    this.rebuildMapContextMenu();
-                },
-            }
-        );
-    }
-
-    #deleteZone(zone) {
-        return this.zoneActions.delete(
-            zone,
-            {},
-            {
-                callback: () => {
-                    this.#removeZoneFromMapState(zone);
-                    this.rebuildMapContextMenu();
-                },
-            }
-        );
-    }
-
     #removeServiceAreaFromMapState(serviceArea, zones = []) {
-        const serviceAreaId = serviceArea?.id;
         const serviceAreaKey = this.#resourceContextKey('service-area', serviceArea);
 
         zones.forEach((zone) => this.#removeZoneFromMapState(zone));
         this.#removeOverlay(serviceArea);
         this.leafletContextmenuManager.removeContextMenu(serviceAreaKey);
-
-        this.serviceAreaActions.serviceAreas = Array.from(this.serviceAreaActions.serviceAreas ?? []).filter((candidate) => candidate?.id !== serviceAreaId);
     }
 
     #removeZoneFromMapState(zone) {
-        const zoneId = zone?.id;
         const zoneKey = this.#resourceContextKey('zone', zone);
 
         this.#removeOverlay(zone);
         this.leafletContextmenuManager.removeContextMenu(zoneKey);
-
-        for (const serviceArea of Array.from(this.serviceAreaActions.serviceAreas ?? [])) {
-            const zones = serviceArea?.zones;
-            if (!zones) {
-                continue;
-            }
-
-            const currentZones = Array.from(zones);
-            const nextZones = currentZones.filter((candidate) => candidate?.id !== zoneId);
-            if (nextZones.length !== currentZones.length) {
-                if (typeof zones.removeObject === 'function') {
-                    zones.removeObject(zone);
-                } else {
-                    serviceArea.set?.('zones', nextZones);
-                }
-                break;
-            }
-        }
-
-        this.serviceAreaActions.serviceAreas = Array.from(this.serviceAreaActions.serviceAreas ?? []);
     }
 
     #removeOverlay(resource) {

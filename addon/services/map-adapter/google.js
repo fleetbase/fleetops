@@ -115,6 +115,9 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
     /** @type {HTMLElement|null} DOM element for the custom draw toolbar */
     _drawControlEl = null;
 
+    /** The draw and edit bars carry the caller's prompt (`hint`), so callers need no toast. */
+    supportsDrawHints = true;
+
     /** @type {google.maps.ImageMapType|null} */
     _customTileLayer = null;
 
@@ -1053,7 +1056,7 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         );
     }
 
-    editPolygon(layer, { focusBounds = null } = {}) {
+    editPolygon(layer, { focusBounds = null, hint = null, saveText = 'Save', cancelText = 'Cancel' } = {}) {
         if (!layer || typeof layer.setEditable !== 'function') {
             return Promise.resolve({ type: 'unsupported' });
         }
@@ -1073,6 +1076,9 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
 
         layer.setEditable(true);
         const cleanupActionBar = this.#showEditActionBar({
+            hint,
+            saveText,
+            cancelText,
             onSave: () => {
                 const geoJson = this.#geoJsonFromOverlay(layer);
                 finalize({
@@ -1331,6 +1337,16 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
 
         actionSection.style.display = config.allowEdit || config.allowDelete ? '' : 'none';
 
+        // The prompt leads the bar, so it says what to draw where the tools are (E1).
+        this._drawControlEl.__hintSection?.remove();
+        this._drawControlEl.__hintSection = null;
+        if (config.hint) {
+            const hintSection = this.#createHint(config.hint);
+            hintSection.classList.add('fleetops-google-draw-section');
+            this._drawControlEl.insertBefore(hintSection, this._drawControlEl.firstChild);
+            this._drawControlEl.__hintSection = hintSection;
+        }
+
         // A text "Cancel" ends the drawing session when the caller can (E1).
         this._drawControlEl.__cancelSection?.remove();
         this._drawControlEl.__cancelSection = null;
@@ -1370,7 +1386,7 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         return button;
     }
 
-    #showEditActionBar({ onSave, onCancel, onClearAll = null }) {
+    #showEditActionBar({ onSave, onCancel, onClearAll = null, hint = null, saveText = 'Save', cancelText = 'Cancel' }) {
         this._drawActionEl?.remove();
 
         const topOffset = this.#getToolbarTopOffset() + 90;
@@ -1384,24 +1400,48 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
             display:flex;
         `;
 
-        const save = this.#createActionButton('Save', onSave);
-        const cancel = this.#createActionButton('Cancel', onCancel);
+        if (hint) {
+            const hintItem = this.#createHint(hint, 'li');
+            actionBar.appendChild(hintItem);
+        }
+
+        const save = this.#createActionButton(saveText, onSave);
+        save.firstChild?.classList.add('is-primary');
+        const cancel = this.#createActionButton(cancelText, onCancel);
         const clearAll = typeof onClearAll === 'function' ? this.#createActionButton('Clear All', onClearAll) : null;
-        actionBar.appendChild(save);
         actionBar.appendChild(cancel);
         if (clearAll) {
             actionBar.appendChild(clearAll);
         }
+        actionBar.appendChild(save);
 
         this._drawActionEl = actionBar;
         this._map?.getDiv()?.appendChild(actionBar);
 
+        // Escape leaves the edit as Cancel does.
+        const onKeydown = (event) => {
+            if (event.key === 'Escape' && actionBar.isConnected) {
+                event.stopPropagation();
+                onCancel?.();
+            }
+        };
+        document.addEventListener('keydown', onKeydown);
+
         return () => {
+            document.removeEventListener('keydown', onKeydown);
             actionBar.remove();
             if (this._drawActionEl === actionBar) {
                 this._drawActionEl = null;
             }
         };
+    }
+
+    #createHint(text, tagName = 'div') {
+        const hint = document.createElement(tagName);
+        hint.className = 'fleetops-google-draw-hint';
+        hint.setAttribute('role', 'status');
+        hint.textContent = text;
+        return hint;
     }
 
     #createActionButton(label, onClick) {
@@ -2064,19 +2104,63 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
             menu.appendChild(el);
         });
 
+        menu.setAttribute('role', 'menu');
         document.body.appendChild(menu);
+        this.#keepMenuOnScreen(menu, domEvent?.clientX ?? 0, domEvent?.clientY ?? 0);
 
         const close = (e) => {
             if (!menu.contains(e.target)) {
-                menu.remove();
-                document.removeEventListener('click', close);
+                this.closeContextMenu();
+            }
+        };
+        const onKeydown = (e) => {
+            if (e.key === 'Escape') {
+                e.stopPropagation();
+                this.closeContextMenu();
             }
         };
         setTimeout(() => document.addEventListener('click', close), 0);
+        document.addEventListener('keydown', onKeydown, true);
         this._contextMenuCleanup = () => {
             menu.remove();
             document.removeEventListener('click', close);
+            document.removeEventListener('keydown', onKeydown, true);
         };
+    }
+
+    /**
+     * Opens the menu toward the room it has: left of the pointer near the right edge,
+     * above it near the bottom (clear of the taskbar), and scrolling when taller than
+     * the window allows.
+     */
+    #keepMenuOnScreen(menu, x, y) {
+        const margin = 8;
+        const bottomInset = this.#bottomChromeInset();
+        const maxHeight = Math.max(120, window.innerHeight - bottomInset - margin * 2);
+        menu.style.maxHeight = `${maxHeight}px`;
+        menu.style.overflowY = 'auto';
+
+        const { width, height } = menu.getBoundingClientRect();
+        let left = x;
+        let top = y;
+        if (left + width > window.innerWidth - margin) {
+            left = Math.max(margin, x - width);
+        }
+        if (top + height > window.innerHeight - bottomInset - margin) {
+            top = Math.max(margin, Math.min(y - height, window.innerHeight - bottomInset - margin - height));
+        }
+        menu.style.left = `${Math.round(left)}px`;
+        menu.style.top = `${Math.round(top)}px`;
+    }
+
+    /** The height the canvas taskbar takes from the bottom of the window, if it is there. */
+    #bottomChromeInset() {
+        const taskbar = document.querySelector('.fb-taskbar');
+        const rect = taskbar?.getBoundingClientRect?.();
+        if (!rect || rect.height === 0 || rect.top >= window.innerHeight) {
+            return 0;
+        }
+        return Math.max(0, window.innerHeight - rect.top);
     }
 
     #normalizeLatLngPoint(point) {

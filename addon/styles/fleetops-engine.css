@@ -4797,7 +4797,8 @@ body[data-theme='light'] .import-preview-table tbody tr:hover td {
     line-height: 1.75rem;
 }
 
-.next-google-container-map .fleetops-google-draw-actions li:first-child .fleetops-google-draw-action-link {
+.next-google-container-map .fleetops-google-draw-actions li:first-child .fleetops-google-draw-action-link,
+.next-google-container-map .fleetops-google-draw-actions .fleetops-google-draw-hint + li .fleetops-google-draw-action-link {
     border-radius: 0.375rem 0 0 0.375rem;
 }
 
@@ -15856,6 +15857,169 @@ body .fb-canvas .next-google-container-map .fleetops-google-draw .fleetops-googl
 
 body .fb-canvas .next-google-container-map .fleetops-google-draw .fleetops-google-draw-cancel:hover {
     background-color: var(--fb-subtle);
+}
+
+/* E1: the prompt that leads the drawing and boundary bars, in place of a toast
+   that sat over them. */
+.next-google-container-map .fleetops-google-draw-hint {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 10px;
+    font-size: 12px;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+/* On the canvas the prompt is a caption under the bar, so the bar keeps to the
+   width between the view switch and the account tray. */
+body .fb-canvas .next-google-container-map .fleetops-google-draw > .fleetops-google-draw-hint,
+body .fb-canvas .next-google-container-map .fleetops-google-draw-actions > .fleetops-google-draw-hint {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 50%;
+    max-width: 360px;
+    height: 26px;
+    margin: 0;
+    padding: 0 10px;
+    overflow: hidden;
+    transform: translateX(-50%);
+    border: 1px solid var(--fb-chrome-border);
+    border-radius: 9px;
+    background-color: var(--fb-chrome);
+    box-shadow: var(--fb-shadow-chrome);
+    backdrop-filter: blur(14px);
+    color: var(--fb-text);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 24px;
+    text-overflow: ellipsis;
+}
+
+/* E1: reshaping a boundary on the canvas is the same glass bar as drawing:
+   centred under the top row, the prompt, then Cancel and an accent Save. */
+body .fb-canvas .next-google-container-map .fleetops-google-draw-actions {
+    top: 64px !important;
+    right: auto !important;
+    left: 50% !important;
+    align-items: center;
+    gap: 6px;
+    height: 48px;
+    padding: 0 7px;
+    transform: translateX(-50%);
+    border: 1px solid var(--fb-chrome-border);
+    border-radius: 14px;
+    background-color: var(--fb-chrome);
+    box-shadow: var(--fb-shadow-chrome);
+    backdrop-filter: blur(14px);
+    pointer-events: auto;
+}
+
+body .fb-canvas .next-google-container-map .fleetops-google-draw-actions li .fleetops-google-draw-action-link {
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--fb-border);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--fb-text);
+    font-size: 13px;
+    line-height: 32px;
+}
+
+body .fb-canvas .next-google-container-map .fleetops-google-draw-actions li .fleetops-google-draw-action-link:hover {
+    background-color: var(--fb-subtle);
+}
+
+body .fb-canvas .next-google-container-map .fleetops-google-draw-actions li .fleetops-google-draw-action-link.is-primary {
+    border-color: var(--fb-accent);
+    background-color: var(--fb-accent);
+    color: var(--fb-accent-fg);
+    font-weight: 600;
+}
+
+body .fb-canvas .next-google-container-map .fleetops-google-draw-actions li .fleetops-google-draw-action-link.is-primary:hover {
+    background-color: color-mix(in srgb, var(--fb-accent) 88%, #000);
+}
+
+body .fb-canvas .next-google-container-map .fleetops-google-draw-actions li .fleetops-google-draw-action-link:focus-visible {
+    outline: 2px solid var(--fb-focus);
+    outline-offset: 2px;
+}
+
+/* The map's right-click menu on the canvas: the chrome popover's card and rows. */
+body:has(.fb-canvas) .fleetops-google-contextmenu {
+    width: auto;
+    min-width: 220px;
+    max-width: 320px;
+    padding: 6px;
+    border: 1px solid var(--fb-border);
+    border-radius: var(--fb-radius-card);
+    background-color: var(--fb-surface);
+    box-shadow: var(--fb-shadow-sheet);
+    color: var(--fb-text);
+    font-size: 13px;
+}
+
+body:has(.fb-canvas) .fleetops-google-contextmenu > .fleetops-google-contextmenu-item {
+    min-height: 32px;
+    margin: 0;
+    padding: 6px 10px;
+    border-radius: var(--fb-radius-control);
+    color: var(--fb-text);
+    font-size: 13px;
+    line-height: 20px;
+}
+
+body:has(.fb-canvas) .fleetops-google-contextmenu > .fleetops-google-contextmenu-item:hover,
+body:has(.fb-canvas) .fleetops-google-contextmenu > .fleetops-google-contextmenu-item:focus-visible {
+    background-color: var(--fb-subtle);
+    outline: none;
+}
+
+body:has(.fb-canvas) .fleetops-google-contextmenu > .fleetops-google-contextmenu-separator {
+    margin: 4px 6px;
+    background-color: var(--fb-border);
+}
+
+body:has(.fb-canvas) .fleetops-google-contextmenu > .fleetops-google-contextmenu-separator:first-child {
+    display: none;
+}
+
+/* E1: a service area row's ⋯ menu, under its row. */
+.fleetops-service-areas-panel-menu {
+    position: absolute;
+    right: 8px;
+    left: auto;
+    z-index: 3;
+    width: max-content;
+    min-width: 188px;
+    margin: 0;
+    list-style: none;
+}
+
+.fleetops-service-areas-panel-menu .fb-chrome-menu-item {
+    justify-content: flex-start;
+    gap: 8px;
+    font-size: 13px;
+}
+
+.fleetops-service-areas-panel-menu .fb-chrome-menu-item > svg {
+    flex: none;
+    color: var(--fb-muted);
+}
+
+.fleetops-service-areas-panel-menu .fb-chrome-menu-item-text {
+    flex: 1;
+    text-align: left;
+}
+
+.fleetops-service-areas-panel-menu .fb-chrome-menu-item.is-danger,
+.fleetops-service-areas-panel-menu .fb-chrome-menu-item.is-danger > svg {
+    color: var(--fb-critical);
+}
+
+.fleetops-service-areas-panel-menu .fb-chrome-menu-item.is-danger:hover,
+.fleetops-service-areas-panel-menu .fb-chrome-menu-item.is-danger:focus-visible {
+    background-color: var(--fb-critical-subtle);
 }
 
 body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-container-layout-map .next-map-container-toolbar-container .toolbar-button.active {

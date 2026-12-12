@@ -168,6 +168,7 @@ export default class MapGoogleLiveMapComponent extends Component {
                 polygon.setPaths(paths);
                 polygon.__labelText = serviceArea.name;
                 polygon.__labelPaths = paths;
+                this.#syncPolygonColors(polygon, serviceArea);
             }
 
             for (const zone of serviceArea.zones ?? []) {
@@ -191,11 +192,24 @@ export default class MapGoogleLiveMapComponent extends Component {
                     zonePolygon.setPaths(zonePaths);
                     zonePolygon.__labelText = zone.name;
                     zonePolygon.__labelPaths = zonePaths;
+                    this.#syncPolygonColors(zonePolygon, zone);
                 }
             }
         }
 
         this.#removeStaleOverlays(overlayIds);
+    }
+
+    /** Colours edited in a service area's or zone's form reach its drawn polygon. */
+    #syncPolygonColors(polygon, record) {
+        const strokeColor = record.stroke_color ?? record.color ?? '#3388ff';
+        const fillColor = record.color ?? '#3388ff';
+        if (polygon.__strokeColor === strokeColor && polygon.__fillColor === fillColor) {
+            return;
+        }
+        polygon.__strokeColor = strokeColor;
+        polygon.__fillColor = fillColor;
+        polygon.setOptions?.({ strokeColor, fillColor });
     }
 
     #removeMarkersNotIn(activeIds) {

@@ -10,11 +10,15 @@ import { action } from '@ember/object';
 import { tracked } from '@glimmer/tracking';
 import { debug } from '@ember/debug';
 import { dasherize } from '@ember/string';
-import { later } from '@ember/runloop';
+import { later, cancel } from '@ember/runloop';
 import toMultiPolygon from '../utils/to-multi-polygon';
+
+/** How long an edit started away from the map waits for the area's layer to be drawn. */
+const LAYER_WAIT_MS = 6000;
 
 export default class GeofenceService extends Service {
     @service mapManager;
+    @service hostRouter;
     @service store;
     @service modalsManager;
     @service serviceAreas;
@@ -24,6 +28,12 @@ export default class GeofenceService extends Service {
     @service intl;
     _draftSession = null;
     _draftCreatedHandler = null;
+
+    /** Callers waiting for a service area's or zone's layer, by record id. */
+    #layerWaiters = new Map();
+
+    /** Called with each deleted service area or zone, so a live map can drop its layers. */
+    #removalListeners = new Set();
 
     /** Whether the canvas "Service areas" panel (E1) is open. */
     @tracked isPanelOpen = false;
@@ -64,18 +74,22 @@ export default class GeofenceService extends Service {
     }
 
     @action createServiceArea() {
-        this.notifications.info(this.intl.t('geofence.prompts.use-draw-controls-create-service-area'));
-        this.#startDraftSession('service-area');
+        this.#startDraftSession('service-area', {
+            prompt: this.intl.t('geofence.prompts.use-draw-controls-create-service-area'),
+            hint: this.intl.t('geofence.prompts.draw-service-area-hint'),
+        });
     }
 
     @action createZone(serviceArea) {
-        this.notifications.info(this.intl.t('geofence.prompts.use-draw-controls-create-zone'));
-
         if (serviceArea.leafletCoordinates) {
             this.mapManager.fitBounds(serviceArea.leafletCoordinates, { paddingBottomRight: [300, 0], maxZoom: 15, animate: true });
         }
 
-        this.#startDraftSession('zone', { serviceArea });
+        this.#startDraftSession('zone', {
+            serviceArea,
+            prompt: this.intl.t('geofence.prompts.use-draw-controls-create-zone'),
+            hint: this.intl.t('geofence.prompts.draw-zone-hint', { name: serviceArea.name }),
+        });
     }
 
     @action toggleDrawControl() {
@@ -84,60 +98,236 @@ export default class GeofenceService extends Service {
             return;
         }
 
-        this.notifications.info(this.intl.t('geofence.prompts.use-draw-controls-create-service-area'));
-        this.#startDraftSession('generic');
+        this.#startDraftSession('generic', {
+            prompt: this.intl.t('geofence.prompts.use-draw-controls-create-service-area'),
+            hint: this.intl.t('geofence.prompts.draw-service-area-hint'),
+        });
     }
 
-    @action async editServiceArea(serviceArea) {
-        const layer = serviceArea?.leafletLayer ?? this.mapManager.getOverlay(serviceArea.id);
-        if (!layer) {
-            this.notifications.info(this.intl.t('geofence.prompts.no-layer-found-for-resource', { resource: this.intl.t('resource.service-area') }));
-            return;
+    /** Edits a service area's name, type, colours and triggers in the resource modal. */
+    @action editServiceAreaDetails(serviceArea) {
+        return this.serviceAreaActions.modal.edit(serviceArea, {}, { refresh: false, callback: () => this.#touchServiceAreas() });
+    }
+
+    /** Edits a zone's name, colours and triggers in the resource modal. */
+    @action editZoneDetails(zone) {
+        return this.zoneActions.modal.edit(zone, {}, { refresh: false, callback: () => this.#touchServiceAreas() });
+    }
+
+    /** Asks to delete a service area; once deleted, its zones and layers leave the map and the lists. */
+    @action deleteServiceArea(serviceArea, options = {}) {
+        const zones = Array.from(serviceArea?.zones ?? []);
+        return this.serviceAreaActions.delete(serviceArea, options, { refresh: false, callback: () => this.#didRemove(serviceArea, zones) });
+    }
+
+    /** Asks to delete a zone; once deleted, it leaves the map and its service area. */
+    @action deleteZone(zone, options = {}) {
+        return this.zoneActions.delete(zone, options, { refresh: false, callback: () => this.#didRemove(zone) });
+    }
+
+    /**
+     * Registers `listener(record, zones)` for deleted service areas and zones (`zones` is
+     * empty for a zone). Returns the function that unregisters it.
+     */
+    onRemoved(listener) {
+        this.#removalListeners.add(listener);
+        return () => this.#removalListeners.delete(listener);
+    }
+
+    /**
+     * The live map drew a service area's or zone's layer. Layers are drawn hidden, so the
+     * panels show them hidden until they are focused or shown; an edit waiting for the
+     * layer goes on.
+     */
+    layerAdded(model, { hidden = true } = {}) {
+        if (!model?.id) return;
+        if (hidden) {
+            this.markHidden([model], true);
         }
 
+        const waiters = this.#layerWaiters.get(model.id);
+        if (waiters) {
+            this.#layerWaiters.delete(model.id);
+            const layer = this.#layerOf(model);
+            waiters.forEach((resolve) => resolve(layer));
+        }
+    }
+
+    /** Reshapes a service area's boundary on the map, going to the map first from elsewhere. */
+    @action async editServiceArea(serviceArea) {
+        const resource = this.intl.t('resource.service-area');
+        const layer = await this.#prepareBoundaryEdit(serviceArea, resource);
+        if (!layer) return;
+
         try {
-            this.notifications.info(this.intl.t('geofence.prompts.editing-enabled'));
-            const result = await this.#editPolygonLayer(layer, { focusBounds: serviceArea.leafletCoordinates });
+            const result = await this.#editPolygonLayer(layer, { focusBounds: serviceArea.leafletCoordinates, name: serviceArea.name });
 
             if (result?.type === 'edited') {
                 const border = toMultiPolygon(result.geoJson ?? result.toGeoJSON?.());
                 serviceArea.set('border', border);
                 await serviceArea.save?.();
 
-                this.notifications.success(this.intl.t('geofence.prompts.resource-boundaries-updated', { resource: this.intl.t('resource.service-area') }));
-            } else {
+                this.notifications.success(this.intl.t('geofence.prompts.resource-boundaries-updated', { resource }));
+            } else if (!this.#hasDrawHints) {
                 this.notifications.info(this.intl.t('geofence.prompts.edit-canceled'));
             }
         } catch (e) {
             debug(`editServiceArea error: ${e?.message ?? e}`);
-            this.notifications.serverError?.(e) || this.notifications.error?.(this.intl.t('geofence.prompts.failed-to-update-resource', { resource: this.intl.t('resource.service-area') }));
+            serviceArea.rollbackAttributes?.();
+            this.notifications.serverError?.(e) || this.notifications.error?.(this.intl.t('geofence.prompts.failed-to-update-resource', { resource }));
         }
     }
 
+    /** Reshapes a zone's boundary on the map, going to the map first from elsewhere. */
     @action async editZone(zone) {
-        const layer = zone?.leafletLayer ?? this.mapManager.getOverlay(zone.id);
-        if (!layer) {
-            this.notifications.info(this.intl.t('geofence.prompts.no-layer-found-for-resource', { resource: this.intl.t('resource.zone') }));
-            return;
-        }
+        const resource = this.intl.t('resource.zone');
+        const layer = await this.#prepareBoundaryEdit(zone, resource);
+        if (!layer) return;
 
         try {
-            this.notifications.info(this.intl.t('geofence.prompts.editing-enabled'));
-            const result = await this.#editPolygonLayer(layer, { focusBounds: zone.leafletCoordinates });
+            const result = await this.#editPolygonLayer(layer, { focusBounds: zone.leafletCoordinates, name: zone.name });
 
             if (result?.type === 'edited') {
                 const border = result.geoJson ?? result.toGeoJSON?.();
                 zone.set('border', border);
                 await zone.save?.();
 
-                this.notifications.success(this.intl.t('geofence.prompts.resource-boundaries-updated', { resource: this.intl.t('resource.zone') }));
-            } else {
+                this.notifications.success(this.intl.t('geofence.prompts.resource-boundaries-updated', { resource }));
+            } else if (!this.#hasDrawHints) {
                 this.notifications.info(this.intl.t('geofence.prompts.edit-canceled'));
             }
         } catch (e) {
             debug(`editZone error: ${e?.message ?? e}`);
-            this.notifications.serverError?.(e) || this.notifications.error?.(this.intl.t('geofence.prompts.failed-to-update-resource', { resource: this.intl.t('resource.zone') }));
+            zone.rollbackAttributes?.();
+            this.notifications.serverError?.(e) || this.notifications.error?.(this.intl.t('geofence.prompts.failed-to-update-resource', { resource }));
         }
+    }
+
+    /**
+     * Brings the map up when the edit starts elsewhere (a details panel), waits for the
+     * record's layer, and shows it pinned so a sync cannot hide it mid-edit.
+     */
+    async #prepareBoundaryEdit(model, resource) {
+        await this.#showMap();
+
+        const layer = await this.#waitForLayer(model);
+        if (!layer) {
+            this.notifications.info(this.intl.t('geofence.prompts.no-layer-found-for-resource', { resource }));
+            return null;
+        }
+
+        if (this.isZone(model)) {
+            this.#showZone(model, { pin: true });
+        } else {
+            this.#showServiceArea(model, { pin: true });
+        }
+
+        if (!this.#hasDrawHints) {
+            this.notifications.info(this.intl.t('geofence.prompts.editing-enabled'));
+        }
+
+        return layer;
+    }
+
+    /** Goes to the live map when the orders map is not the page on screen. */
+    async #showMap() {
+        const route = this.hostRouter.currentRouteName ?? '';
+        const layout = this.hostRouter.currentRoute?.queryParams?.layout;
+        // The orders map is `operations.orders.index` and its child `.index`; a sheet over it is a deeper child.
+        if (/\.operations\.orders\.index(\.|$)/.test(route) && (!layout || layout === 'map')) {
+            return;
+        }
+
+        try {
+            await this.serviceAreaActions.transitionTo('operations.orders.index', { queryParams: { layout: 'map' } });
+        } catch (e) {
+            debug(`Unable to open the live map: ${e?.message ?? e}`);
+        }
+    }
+
+    #layerOf(model) {
+        return this.mapManager.getOverlay(model?.id) ?? model?.leafletLayer ?? null;
+    }
+
+    #waitForLayer(model) {
+        const layer = this.#layerOf(model);
+        if (layer || !model?.id) {
+            return Promise.resolve(layer);
+        }
+
+        return new Promise((resolve) => {
+            const waiters = this.#layerWaiters.get(model.id) ?? [];
+            const timer = later(
+                this,
+                () => {
+                    const rest = (this.#layerWaiters.get(model.id) ?? []).filter((waiter) => waiter !== settle);
+                    if (rest.length) {
+                        this.#layerWaiters.set(model.id, rest);
+                    } else {
+                        this.#layerWaiters.delete(model.id);
+                    }
+                    resolve(this.#layerOf(model));
+                },
+                LAYER_WAIT_MS
+            );
+            const settle = (found) => {
+                cancel(timer);
+                resolve(found);
+            };
+            this.#layerWaiters.set(model.id, [...waiters, settle]);
+        });
+    }
+
+    /** Whether the map's drawing bar carries its own prompt, so no toast is needed (or wanted over it). */
+    get #hasDrawHints() {
+        return Boolean(this.mapManager.adapter?.supportsDrawHints);
+    }
+
+    isZone(model) {
+        const name = model?.constructor?.modelName ?? model?._internalModel?.modelName;
+        return name === 'zone';
+    }
+
+    #didRemove(model, zones = []) {
+        this.markHidden([model, ...zones], false);
+        for (const listener of this.#removalListeners) {
+            try {
+                listener(model, zones);
+            } catch (e) {
+                debug(`geofence removal listener failed: ${e?.message ?? e}`);
+            }
+        }
+        // The lists read `serviceAreas`; a fresh array re-renders them without the record.
+        if (this.isZone(model)) {
+            this.#forgetZone(model);
+        } else {
+            this.serviceAreaActions.serviceAreas = Array.from(this.serviceAreaActions.serviceAreas ?? []).filter((candidate) => candidate?.id !== model?.id);
+        }
+    }
+
+    #forgetZone(zone) {
+        for (const serviceArea of Array.from(this.serviceAreaActions.serviceAreas ?? [])) {
+            const zones = serviceArea?.zones;
+            if (!zones) continue;
+
+            const current = Array.from(zones);
+            if (current.some((candidate) => candidate?.id === zone?.id)) {
+                if (typeof zones.removeObject === 'function') {
+                    zones.removeObject(zone);
+                } else {
+                    serviceArea.set?.(
+                        'zones',
+                        current.filter((candidate) => candidate?.id !== zone?.id)
+                    );
+                }
+                break;
+            }
+        }
+        this.#touchServiceAreas();
+    }
+
+    #touchServiceAreas() {
+        this.serviceAreaActions.serviceAreas = Array.from(this.serviceAreaActions.serviceAreas ?? []);
     }
 
     @action showAllServiceAreas() {
@@ -171,8 +361,13 @@ export default class GeofenceService extends Service {
         }
     }
 
-    #startDraftSession(mode, { serviceArea = null } = {}) {
+    #startDraftSession(mode, { serviceArea = null, prompt = null, hint = null } = {}) {
         this.#resetDraftSession();
+
+        // A drawing bar with its own prompt says what to draw; a toast would sit over it.
+        if (prompt && !this.#hasDrawHints) {
+            this.notifications.info(prompt);
+        }
 
         this._draftSession = {
             mode,
@@ -185,6 +380,7 @@ export default class GeofenceService extends Service {
             allowEdit: true,
             allowDelete: true,
             defaultMode: null,
+            hint,
             cancelText: this.intl.t('common.cancel'),
             onCancel: () => this.#resetDraftSession({ hideControl: true, removeDraft: true }),
         });
@@ -340,11 +536,16 @@ export default class GeofenceService extends Service {
         this.#resetDraftSession({ hideControl: true, removeDraft: false });
     }
 
-    async #editPolygonLayer(originalLayer, { focusBounds = null } = {}) {
-        return this.mapManager.editPolygon(originalLayer, { focusBounds });
+    async #editPolygonLayer(originalLayer, { focusBounds = null, name = '' } = {}) {
+        return this.mapManager.editPolygon(originalLayer, {
+            focusBounds,
+            hint: this.intl.t('geofence.prompts.edit-boundary-hint', { name }),
+            saveText: this.intl.t('common.save'),
+            cancelText: this.intl.t('common.cancel'),
+        });
     }
 
-    #markHidden(models, hidden) {
+    markHidden(models, hidden) {
         const ids = models.map((model) => model?.id).filter(Boolean);
         const rest = this.hiddenIds.filter((id) => !ids.includes(id));
         this.hiddenIds = hidden ? [...rest, ...ids] : rest;
@@ -360,11 +561,11 @@ export default class GeofenceService extends Service {
         if (layer && layer !== overlay) {
             this.mapManager.hideLayer?.(layer);
         }
-        this.#markHidden([zone], true);
+        this.markHidden([zone], true);
     }
 
     #showZone(zone, { pin = false } = {}) {
-        this.#markHidden([zone], false);
+        this.markHidden([zone], false);
         const overlay = this.mapManager.getOverlay(zone.id);
         const layer = overlay ?? zone?.leafletLayer ?? null;
         this.#setLayerPinned(layer, pin);
@@ -491,7 +692,7 @@ export default class GeofenceService extends Service {
     }
 
     #showServiceArea(serviceArea, { pin = false } = {}) {
-        this.#markHidden([serviceArea, ...(serviceArea.zones ?? [])], false);
+        this.markHidden([serviceArea, ...(serviceArea.zones ?? [])], false);
         [serviceArea, ...(serviceArea.zones ?? [])].forEach((model) => {
             const overlay = this.mapManager.getOverlay(model.id);
             const layer = overlay ?? model?.leafletLayer ?? null;
@@ -505,7 +706,7 @@ export default class GeofenceService extends Service {
     }
 
     #hideServiceArea(serviceArea) {
-        this.#markHidden([serviceArea, ...(serviceArea.zones ?? [])], true);
+        this.markHidden([serviceArea, ...(serviceArea.zones ?? [])], true);
         [serviceArea, ...(serviceArea.zones ?? [])].forEach((model) => {
             const overlay = this.mapManager.getOverlay(model.id);
             const layer = model?.leafletLayer;

@@ -96,6 +96,13 @@ module('Unit | Service | geofence', function (hooks) {
         this.owner.register('service:zone-actions', ZoneActionsStubService);
         this.owner.register('service:notifications', NotificationsStubService);
         this.owner.register('service:intl', IntlStubService);
+        this.owner.register(
+            'service:host-router',
+            class extends Service {
+                currentRouteName = 'console.fleet-ops.operations.orders.index.index';
+                currentRoute = { queryParams: { layout: 'map' } };
+            }
+        );
     });
 
     test('it exists', function (assert) {
@@ -235,5 +242,148 @@ module('Unit | Service | geofence', function (hooks) {
         assert.deepEqual(mapManager.registeredPolygons, []);
         assert.deepEqual(mapManager.shownLayers, []);
         assert.deepEqual(mapManager.removedLayers, []);
+    });
+
+    test('a layer drawn hidden reads as hidden until it is shown', function (assert) {
+        const service = this.owner.lookup('service:geofence');
+        const serviceArea = { id: 'sa_1', zones: [{ id: 'z_1' }] };
+
+        service.layerAdded(serviceArea, { hidden: true });
+        service.layerAdded(serviceArea.zones[0], { hidden: true });
+        assert.true(service.isHidden(serviceArea));
+        assert.true(service.isHidden(serviceArea.zones[0]));
+
+        service.toggleServiceAreaVisibility(serviceArea);
+        assert.false(service.isHidden(serviceArea), 'one click shows it');
+        assert.false(service.isHidden(serviceArea.zones[0]), 'with its zones');
+    });
+
+    test('drawing puts its prompt in a bar that carries one, and in a toast otherwise', function (assert) {
+        const service = this.owner.lookup('service:geofence');
+        const mapManager = this.owner.lookup('service:map-manager');
+        const notifications = this.owner.lookup('service:notifications');
+        const toasts = [];
+        notifications.info = (message) => toasts.push(message);
+
+        mapManager.adapter = { supportsDrawHints: true };
+        service.createZone({ id: 'sa_1', name: 'Central' });
+        assert.strictEqual(mapManager.shownConfig.hint, 'geofence.prompts.draw-zone-hint');
+        assert.deepEqual(toasts, [], 'no toast over the bar');
+
+        mapManager.adapter = {};
+        service.createServiceArea();
+        assert.deepEqual(toasts, ['geofence.prompts.use-draw-controls-create-service-area']);
+    });
+
+    test('deleting a service area takes it, its zones and their state off the map and the lists', async function (assert) {
+        const service = this.owner.lookup('service:geofence');
+        const serviceAreaActions = this.owner.lookup('service:service-area-actions');
+        const zone = { id: 'z_1' };
+        const serviceArea = { id: 'sa_1', zones: [zone] };
+        const other = { id: 'sa_2', zones: [] };
+        serviceAreaActions.serviceAreas = [serviceArea, other];
+        serviceAreaActions.delete = (record, options, deleteOptions) => deleteOptions.callback(record);
+        service.layerAdded(serviceArea);
+        service.layerAdded(zone);
+
+        const removed = [];
+        const stop = service.onRemoved((record, zones) => removed.push([record.id, zones.map((z) => z.id)]));
+        service.deleteServiceArea(serviceArea);
+        stop();
+        service.deleteServiceArea(other);
+
+        assert.deepEqual(removed, [['sa_1', ['z_1']]], 'listeners hear of it until they stop');
+        assert.deepEqual(serviceAreaActions.serviceAreas, [], 'the lists drop both');
+        assert.deepEqual(service.hiddenIds, [], 'no hidden state is left behind');
+    });
+
+    test('deleting a zone takes it out of its service area', async function (assert) {
+        const service = this.owner.lookup('service:geofence');
+        const serviceAreaActions = this.owner.lookup('service:service-area-actions');
+        const zoneActions = this.owner.lookup('service:zone-actions');
+        const zone = { id: 'z_1', constructor: { modelName: 'zone' } };
+        const keep = { id: 'z_2', constructor: { modelName: 'zone' } };
+        const serviceArea = {
+            id: 'sa_1',
+            zones: [zone, keep],
+            set(key, value) {
+                this[key] = value;
+            },
+        };
+        serviceAreaActions.serviceAreas = [serviceArea];
+        zoneActions.delete = (record, options, deleteOptions) => deleteOptions.callback(record);
+
+        const removed = [];
+        service.onRemoved((record) => removed.push(record.id));
+        service.deleteZone(zone);
+
+        assert.deepEqual(removed, ['z_1']);
+        assert.deepEqual(
+            serviceArea.zones.map((z) => z.id),
+            ['z_2']
+        );
+        assert.strictEqual(serviceAreaActions.serviceAreas[0], serviceArea);
+    });
+
+    test('a boundary edit started away from the map goes to the map and waits for the layer', async function (assert) {
+        const service = this.owner.lookup('service:geofence');
+        const mapManager = this.owner.lookup('service:map-manager');
+        const serviceAreaActions = this.owner.lookup('service:service-area-actions');
+        const transitions = [];
+        const hostRouter = this.owner.lookup('service:host-router');
+        hostRouter.currentRouteName = 'console.fleet-ops.management.fleets.index';
+        hostRouter.currentRoute = { queryParams: {} };
+        serviceAreaActions.transitionTo = (route, options) => {
+            transitions.push([route, options.queryParams.layout]);
+            return Promise.resolve();
+        };
+        const layer = {};
+        let editOptions = null;
+        mapManager.editPolygon = (edited, options) => {
+            editOptions = { edited, options };
+            return Promise.resolve({
+                type: 'edited',
+                geoJson: {
+                    type: 'Polygon',
+                    coordinates: [
+                        [
+                            [0, 0],
+                            [1, 0],
+                            [1, 1],
+                            [0, 0],
+                        ],
+                    ],
+                },
+            });
+        };
+        let saved = false;
+        const serviceArea = {
+            id: 'sa_1',
+            name: 'Central',
+            zones: [],
+            set(key, value) {
+                this[key] = value;
+            },
+            save() {
+                saved = true;
+                return Promise.resolve();
+            },
+        };
+
+        const editing = service.editServiceArea(serviceArea);
+        await Promise.resolve();
+        await Promise.resolve();
+        assert.strictEqual(editOptions, null, 'no edit before the layer is drawn');
+
+        mapManager.overlays.set('sa_1', layer);
+        service.layerAdded(serviceArea);
+        await editing;
+
+        assert.deepEqual(transitions, [['operations.orders.index', 'map']]);
+        assert.strictEqual(editOptions.edited, layer);
+        assert.strictEqual(editOptions.options.hint, 'geofence.prompts.edit-boundary-hint');
+        assert.false(service.isHidden(serviceArea), 'the area is shown while it is edited');
+        assert.strictEqual(serviceArea.border.type, 'MultiPolygon');
+        assert.true(saved);
     });
 });
