@@ -7844,6 +7844,24 @@ body[data-theme='dark'] .fleetops-towing-entry-timeline-row {
     object-fit: cover;
 }
 
+.fleetops-card-image-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #f3f4f6;
+    color: #9ca3af;
+}
+
+body[data-theme='dark'] .fleetops-card-image-placeholder {
+    background-color: #273244;
+    color: #6b7280;
+}
+
+.fb-canvas .fb-card-grid .fleetops-card-image-placeholder {
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+}
+
 .fleetops-card-meta-list {
     display: flex;
     flex-direction: column;
@@ -7889,6 +7907,34 @@ body[data-theme='dark'] .fleetops-card-meta {
 
 body[data-theme='dark'] .fleetops-card-meta-link {
     color: #60a5fa;
+}
+
+/* In a canvas window's card grid the meta rows take the window's muted text and accent. */
+.fb-canvas .fb-card-grid .fleetops-card-meta {
+    display: block;
+    overflow: hidden;
+    font-size: 11.5px;
+    color: var(--fb-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fb-canvas .fb-card-grid .fleetops-card-meta > svg {
+    display: inline-block;
+    margin-right: 6px;
+    vertical-align: -1px;
+}
+
+.fb-canvas .fb-card-grid .fleetops-card-meta-value {
+    display: inline;
+}
+
+.fb-canvas .fb-card-grid .fleetops-card-meta-link {
+    color: var(--fb-accent);
+}
+
+.fb-canvas .fb-card-grid .fleetops-card-meta-list {
+    margin-top: 8px;
 }
 
 /* ==========================================================================
@@ -17617,13 +17663,10 @@ body[data-theme='light'] .fleetops-scheduler-status.is-active {
     background: transparent;
 }
 
-.fb-canvas #fleet-ops-scheduler-timeline.fleetops-scheduler-timeline .ec-sidebar {
-    width: 200px;
-}
-
 /* The drivers stay put while the hours scroll (the calendar's own sticky column, raised over the tiles): on the window's own fill, so no tile shows through. */
 .fb-canvas #fleet-ops-scheduler-timeline.fleetops-scheduler-timeline .ec-sidebar {
     z-index: 3;
+    width: 200px;
     background: var(--fb-surface);
 }
 

@@ -7,7 +7,12 @@
         {{/if}}
     </Card.header>
     <Card.body class={{@bodyClass}}>
-        <Image src={{@resource.photo_url}} @fallbackSrc={{config "defaultValues.partImage"}} class="card-img-lg" />
+        {{#if @resource.photo_url}}
+            <Image src={{@resource.photo_url}} @fallbackSrc={{config "defaultValues.partImage"}} class="card-img-lg fleetops-card-image fleetops-card-image--cover" />
+        {{else}}
+            {{! No photo and no hosted default: a tinted panel with the kind's icon, not a broken image. }}
+            <div class="card-img-lg fleetops-card-image-placeholder" data-test-part-photo-placeholder><FaIcon @icon="gears" @size="2x" /></div>
+        {{/if}}
         <div class="mt-2 space-y-1 text-xs text-gray-500 dark:text-gray-400">
             {{#if @resource.type}}
                 <div class="flex items-center space-x-1">

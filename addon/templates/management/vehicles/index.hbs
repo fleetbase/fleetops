@@ -33,23 +33,22 @@
         }}
     />
 {{else}}
-    <Layout::Section::Header @title={{t "resource.vehicles"}} @actionsWrapperClass="space-x-1">
-        <Layout::Resource::TabularActions
-            @registry="fleet-ops:vehicle:table"
-            @searchQuery={{this.query}}
-            @onSearch={{perform this.vehicleActions.controllerSearchTask this}}
-            @columns={{this.columns}}
-            @page={{this.page}}
-            @onPageChange={{fn (mut this.page)}}
-            @setupTable={{fn (mut this.table)}}
-            @actionButtons={{this.actionButtons}}
-            @bulkActions={{this.bulkActions}}
-            @controller={{this}}
-            @hideColumnsPicker={{true}}
-        />
-    </Layout::Section::Header>
-
-    <Layout::Section::Body class="overflow-y-scroll-i h-full">
+    {{! The grid is the table's page with cards for rows: the same window header, views and filters. }}
+    <Layout::Resource::Tabular
+        @resource="vehicle"
+        @title={{t "resource.vehicles"}}
+        @registry="fleet-ops:vehicle:table"
+        @searchQuery={{this.query}}
+        @onSearch={{perform this.vehicleActions.controllerSearchTask this}}
+        @columns={{this.columns}}
+        @page={{this.page}}
+        @onPageChange={{fn (mut this.page)}}
+        @actionButtons={{this.actionButtons}}
+        @bulkActions={{this.bulkActions}}
+        @controller={{this}}
+        @hideColumnsPicker={{true}}
+        @data={{@model}}
+    >
         <Layout::Resource::CardsGrid
             @resource="vehicle"
             @data={{@model}}
@@ -59,11 +58,10 @@
             @onPageChange={{fn (mut this.page)}}
             @paginationMeta={{@model.meta}}
             @containerClass="p-4"
-            class="h-full"
             as |Item|
         >
             <Vehicle::Card @resource={{Item.model}} />
         </Layout::Resource::CardsGrid>
-    </Layout::Section::Body>
+    </Layout::Resource::Tabular>
 {{/if}}
 {{outlet}}
