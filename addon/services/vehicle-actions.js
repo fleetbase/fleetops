@@ -6,6 +6,7 @@ import { PANEL_DEFAULTS, closePanelsThen, registeredPanelTabs } from '../utils/c
 
 export default class VehicleActionsService extends ResourceActionService {
     @service('universe/menu-service') menuService;
+    @service mapManager;
     @service fetch;
     @service maintenanceScheduleActions;
     @service workOrderActions;
@@ -417,6 +418,11 @@ export default class VehicleActionsService extends ResourceActionService {
     }
 
     @action locate(vehicle, options = {}) {
+        // On the canvas the vehicle is shown on the map behind the windows; the modal is for when that map is out of view.
+        if (!options.modal && this.mapManager.showInView(vehicle)) {
+            return;
+        }
+
         const { latitude, longitude, location } = vehicle;
 
         this.modalsManager.show('modals/point-map', {

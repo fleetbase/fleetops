@@ -13,6 +13,7 @@ import { PANEL_DEFAULTS, closePanelsThen, registeredPanelTabs } from '../utils/c
  */
 export default class TrailerActionsService extends ResourceActionService {
     @service('universe/menu-service') menuService;
+    @service mapManager;
     @service fetch;
     @service maintenanceScheduleActions;
     @service workOrderActions;
@@ -358,6 +359,11 @@ export default class TrailerActionsService extends ResourceActionService {
     }
 
     @action locate(trailer, options = {}) {
+        // On the canvas the trailer is shown on the map behind the windows; the modal is for when that map is out of view.
+        if (!options.modal && this.mapManager.showInView(trailer)) {
+            return;
+        }
+
         const trailerName = this.trailerName(trailer);
 
         if (!trailer?.location || !trailer.hasValidCoordinates) {

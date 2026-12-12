@@ -18241,3 +18241,57 @@ body[data-theme='light'] .fleetops-scheduler-status.is-active {
     color: var(--fb-muted);
     text-align: center;
 }
+
+/* A record located from a window, on the map behind it (`mapManager.showInView`): a ring
+   in the accent, haloed in white to read on any imagery, swells from where it landed and
+   fades, twice. */
+.fleetops-map-locate-pulse {
+    position: fixed;
+    z-index: 5;
+    width: 24px;
+    height: 24px;
+    margin: -12px 0 0 -12px;
+    border: 3px solid var(--fb-accent, #3b82f6);
+    border-radius: 50%;
+    background-color: color-mix(in srgb, var(--fb-accent, #3b82f6) 22%, transparent);
+    box-shadow:
+        0 0 0 2px rgba(255, 255, 255, 0.7),
+        0 0 14px 2px color-mix(in srgb, var(--fb-accent, #3b82f6) 55%, transparent);
+    pointer-events: none;
+    opacity: 0;
+    animation: fleetops-map-locate-pulse 1.3s ease-out 2;
+}
+
+@keyframes fleetops-map-locate-pulse {
+    0% {
+        opacity: 1;
+        transform: scale(0.7);
+    }
+
+    60% {
+        opacity: 0.75;
+    }
+
+    100% {
+        opacity: 0;
+        transform: scale(2.6);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fleetops-map-locate-pulse {
+        transform: scale(1.6);
+        animation: fleetops-map-locate-fade 2.4s ease-out 1;
+    }
+
+    @keyframes fleetops-map-locate-fade {
+        0%,
+        60% {
+            opacity: 1;
+        }
+
+        100% {
+            opacity: 0;
+        }
+    }
+}

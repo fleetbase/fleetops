@@ -7,6 +7,7 @@ import { confirmLoginAction, hasInactiveLogin, hasManagedLogin } from '../utils/
 
 export default class DriverActionsService extends ResourceActionService {
     @service('universe/menu-service') menuService;
+    @service mapManager;
     @service fetch;
     @service issueActions;
 
@@ -178,6 +179,11 @@ export default class DriverActionsService extends ResourceActionService {
     };
 
     @action locate(driver, options = {}) {
+        // On the canvas the driver is shown on the map behind the windows; the modal is for when that map is out of view.
+        if (!options.modal && this.mapManager.showInView(driver)) {
+            return;
+        }
+
         const { latitude, longitude, location } = driver;
 
         this.modalsManager.show('modals/point-map', {

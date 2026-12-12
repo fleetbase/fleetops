@@ -28,6 +28,12 @@ import { getOwner } from '@ember/application';
 import { action } from '@ember/object';
 import { debug } from '@ember/debug';
 import { next } from '@ember/runloop';
+import { centerPlacing, pointOf, visibleMapStretch } from '../utils/map-in-view';
+
+/** The live map behind the canvas's windows, and what is drawn over it. */
+const BACKDROP_MAP = '.fleetops-backdrop-live-map-inner';
+const MAP_OBSTACLES = '.fb-canvas .fb-window, .fb-canvas .fb-sheet, .fb-canvas .fb-split-pane, .fleetops-map-controls-column, .fleetops-active-orders-panel';
+const PULSE_MS = 2600;
 
 export default class MapManagerService extends Service {
     @service universe;
@@ -427,6 +433,69 @@ export default class MapManagerService extends Service {
         }
 
         return null;
+    }
+
+    /**
+     * Shows a record on the map behind the windows, in the part of it they leave in view: the
+     * map moves once so the record lands in the middle of the widest uncovered stretch, and a
+     * ring marks it there. Nothing moves, and it answers false, when there is no such map
+     * (the classic layout, a page without the live map), no stretch of it wide enough (a
+     * maximized window), or no point to show: the caller shows its modal instead.
+     *
+     * @param {Object} record Anything with a `location` or a `latitude` and `longitude`
+     * @param {Object} [options]
+     * @param {Number} [options.zoom=16] The least zoom to show it at; a closer view is kept
+     * @returns {Boolean} Whether it was shown
+     */
+    showInView(record, { zoom = 16 } = {}) {
+        const point = pointOf(record);
+        const canvas = document.querySelector('.fb-canvas');
+        const map = canvas && document.querySelector(BACKDROP_MAP);
+        const current = point && map ? this.getZoom() : null;
+        if (!Number.isFinite(current)) {
+            return false;
+        }
+
+        const bounds = map.getBoundingClientRect();
+        const insets = getComputedStyle(canvas);
+        const inset = (name, fallback) => parseFloat(insets.getPropertyValue(name)) || fallback;
+        const area = {
+            left: bounds.left + inset('--fb-inset-left', 72),
+            right: bounds.right - inset('--fb-inset-right', 12),
+            top: bounds.top + inset('--fb-inset-top', 64),
+            bottom: bounds.bottom - inset('--fb-inset-bottom', 80),
+        };
+        const obstacles = [...document.querySelectorAll(MAP_OBSTACLES)].map((element) => element.getBoundingClientRect()).filter((rect) => rect.width > 0 && rect.height > 0);
+        const stretch = visibleMapStretch(area, obstacles);
+        if (!stretch) {
+            return false;
+        }
+
+        const targetZoom = Math.max(current, zoom);
+        const center = centerPlacing(point, targetZoom, stretch.x - (bounds.left + bounds.width / 2), stretch.y - (bounds.top + bounds.height / 2));
+        this.flyTo(center.lat, center.lng, targetZoom, { animate: true, duration: 0.8 });
+        this.#pulseAt(stretch.x, stretch.y);
+        return true;
+    }
+
+    /** A ring that marks where a record landed, once the map has moved there. */
+    #pulseAt(x, y) {
+        const ring = document.createElement('div');
+        ring.className = 'fleetops-map-locate-pulse';
+        ring.setAttribute('aria-hidden', 'true');
+        ring.style.left = `${Math.round(x)}px`;
+        ring.style.top = `${Math.round(y)}px`;
+
+        let shown = false;
+        const show = () => {
+            if (shown) return;
+            shown = true;
+            document.body.appendChild(ring);
+            setTimeout(() => ring.remove(), PULSE_MS);
+        };
+        this.once('moveend', () => next(show));
+        // A move too small to animate may never end: the ring comes anyway.
+        setTimeout(show, 1200);
     }
 
     // ─── Drawing Tools ─────────────────────────────────────────────────────────
