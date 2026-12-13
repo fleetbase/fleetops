@@ -105,8 +105,13 @@ class ResolvedIntegratedVendor
         }
 
         $params = $this->resolveBridgeParams();
+        $api    = app($this->bridge, $params);
 
-        return app($this->bridge, $params);
+        if (isset($this->vendor) && method_exists($api, 'setIntegratedVendor')) {
+            $api->setIntegratedVendor($this->vendor);
+        }
+
+        return $api;
     }
 
     public function getServiceBridgeInstance()
@@ -223,10 +228,9 @@ class IntegratedVendors
                 'onUpdated' => [
                     'setWebhook' => ['webhook_url'],
                 ],
-                'onDeleted' => [
-                    'cancelFromFleetbaseOrder' => [],
-                ],
-                'onCanceled' => [
+                // Order::cancelWithReason() cancels the Lalamove order itself, so
+                // there is no onCanceled callback.
+                'onOrderDeleted' => [
                     'cancelFromFleetbaseOrder' => [],
                 ],
             ],

@@ -131,10 +131,11 @@ test('lifecycle hooks resolve the provider through create update and delete', fu
     $vendor->update(['sandbox' => 0]);
     expect($GLOBALS['fleetopsVendorLifecycleCalls'])->toContain(['setWebhook', 'https://hooks.example.test/lalamove']);
 
+    // Deleting the vendor cancels no order: the order callbacks need an order
     $GLOBALS['fleetopsVendorLifecycleCalls'] = [];
     $vendor->delete();
     expect($connection->table('integrated_vendors')->whereNull('deleted_at')->count())->toBe(0)
-        ->and($GLOBALS['fleetopsVendorLifecycleCalls'])->toContain(['cancelFromFleetbaseOrder']);
+        ->and($GLOBALS['fleetopsVendorLifecycleCalls'])->not->toContain(['cancelFromFleetbaseOrder']);
 });
 
 test('provider exceptions on creation roll the vendor back', function () {
@@ -182,6 +183,28 @@ test('webhook url mutator keeps explicit urls and derives defaults', function ()
     // Deriving the default url requires the full application url helpers,
     // unavailable in the harness — the derivation branch still executes.
     expect(fn () => $vendor->webhook_url = null)->toThrow(Error::class);
+});
+
+test('an empty webhook url keeps the derived listener url', function () {
+    fleetopsIntegratedVendorBoot();
+
+    $vendor = new class extends IntegratedVendor {
+        protected function defaultWebhookUrl(string $provider): string
+        {
+            return 'https://api.example.test/listeners/' . $provider;
+        }
+    };
+    $vendor->setRawAttributes(['uuid' => 'iv-1', 'provider' => 'lalamove'], true);
+
+    $vendor->webhook_url = '';
+    expect($vendor->getAttributes()['webhook_url'])->toBe('https://api.example.test/listeners/lalamove');
+
+    // Without a provider there is no listener to point at
+    $unassigned = new class extends IntegratedVendor {
+    };
+    $unassigned->setRawAttributes(['uuid' => 'iv-2'], true);
+    $unassigned->webhook_url = null;
+    expect($unassigned->getAttributes()['webhook_url'])->toBeNull();
 });
 
 test('lalamove markets expose codes languages and lookups', function () {
