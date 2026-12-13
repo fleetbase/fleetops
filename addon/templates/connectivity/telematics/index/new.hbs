@@ -1,15 +1,12 @@
-<Sheet @title="Connect provider" @width="lg" @onClose={{this.cancel}} class="fleetops-telematic-form-sheet">
-    <:body>
-        <Telematic::Form
-            @resource={{this.telematic}}
-            @controller={{this}}
-            @initialProviderKey={{this.setupProvider}}
-            @saveLabel="Create connection"
-            @savingLabel="Creating connection"
-            @footerHelp="Then open it to sync devices and attach them to vehicles."
-            @isSaving={{this.save.isRunning}}
-            @onCancel={{this.cancel}}
-            @onSave={{perform this.save this.telematic}}
-        />
-    </:body>
-</Sheet>
+<Telematic::Form
+    @sheetTitle="Connect provider"
+    @resource={{this.telematic}}
+    @controller={{this}}
+    @initialProviderKey={{this.setupProvider}}
+    @saveLabel="Create connection"
+    @savingLabel="Creating connection"
+    @footerHelp="Then open it to sync devices and attach them to vehicles."
+    @isSaving={{this.save.isRunning}}
+    @onCancel={{this.cancel}}
+    @onSave={{perform this.save this.telematic}}
+/>

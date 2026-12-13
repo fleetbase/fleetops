@@ -103,10 +103,11 @@ export default class OrderConfigManagerOverviewComponent extends Component {
         const meterFrom = this.policy('pricing', 'metering_starts_at');
         const rating = this.policy('customer.interactions', 'rating');
         const cancelIndex = cancelUntil ? steps.findIndex((step) => step.code === cancelUntil) : -1;
+        const endCodes = this.endCodes;
 
         return steps.map((step, index) => {
             const isComplete = step.activity?.complete || this.lifecycle?.completed === step.code;
-            const ends = isComplete || this.endCodes.has(step.code);
+            const ends = isComplete || endCodes.has(step.code);
             const rules = [];
             if (index === 0 && adhoc) {
                 rules.push(this.t('rule-offered'));

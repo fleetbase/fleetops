@@ -1,3 +1,4 @@
+{{! The flow fills the tab; its tools float on the graph as glass bars: steps (Add, Tidy, Reset, Save) top left, order events top right, the legend bottom left, zoom bottom right. A step's editor opens in a sheet beside it. }}
 <div class="oc-page">
     <div class="oc-flow-stage">
         <div class="oc-flow-canvas {{if this.isFullscreen 'oc-flow-canvas--fullscreen'}}" data-test-flow-canvas>
@@ -6,7 +7,7 @@
             </div>
 
             <div class="oc-flow-toolbar">
-                <div class="oc-flow-toolbar__group">
+                <div class="oc-flow-toolbar__group fleetops-oc-glass">
                     {{#if this.config.core_service}}
                         <span class="oc-flow-chip"><FaIcon @icon="lock" @size="xs" />{{t "order-config-manager.common.steps-readonly"}}</span>
                     {{else if (can "fleet-ops update order-config")}}
@@ -21,27 +22,28 @@
                         <button type="button" class="oc-flow-tool" title={{t "order-config-manager.flow.click-a-step"}} data-test-flow-reset {{on "click" this.resetConfig}}>
                             <FaIcon @icon="rotate" @size="xs" />{{t "order-config-manager.flow.reset"}}
                         </button>
-                        <button type="button" class="oc-flow-tool oc-flow-tool--primary" disabled={{not this.save.isIdle}} data-test-flow-save {{on "click" (perform this.save)}}>
-                            <FaIcon @icon={{if this.save.isIdle "save" "spinner"}} @spin={{not this.save.isIdle}} @size="xs" />{{t "order-config-manager.activity-flow.save-activity-flow"}}
+                        <span class="fleetops-oc-glass-rule" aria-hidden="true"></span>
+                        <button type="button" class="oc-flow-tool oc-flow-tool--save" disabled={{not this.save.isIdle}} data-test-flow-save {{on "click" (perform this.save)}}>
+                            <FaIcon @icon={{if this.save.isIdle "floppy-disk" "spinner"}} @spin={{not this.save.isIdle}} @size="xs" />{{t "order-config-manager.flow.save-flow"}}
                         </button>
                     {{/if}}
                 </div>
-                <button type="button" class="oc-flow-events" data-test-order-events-button {{on "click" this.openOrderEvents}}>
-                    <FaIcon @icon="bolt" @size="sm" />
+                <button type="button" class="oc-flow-events fleetops-oc-glass" data-test-order-events-button {{on "click" this.openOrderEvents}}>
+                    <FaIcon @icon="bolt" @size="xs" />
                     {{t "order-config-manager.flow.order-events"}}
                     <span class="oc-flow-events__count">{{this.eventCount}}</span>
                 </button>
             </div>
 
             {{#if this.legend.length}}
-                <div class="oc-flow-legend" aria-label={{t "order-config-manager.flow.legend"}}>
+                <div class="oc-flow-legend fleetops-oc-glass" aria-label={{t "order-config-manager.flow.legend"}}>
                     {{#each this.legend as |item|}}
                         <span><FaIcon @icon={{item.icon}} @size="xs" class="oc-flow-legend__icon" />{{item.label}}</span>
                     {{/each}}
                 </div>
             {{/if}}
 
-            <div class="oc-flow-zoom" role="group" aria-label={{t "order-config-manager.flow.zoom"}}>
+            <div class="oc-flow-zoom fleetops-oc-glass" role="group" aria-label={{t "order-config-manager.flow.zoom"}}>
                 <button type="button" aria-label={{t "order-config-manager.flow.zoom-in"}} title={{t "order-config-manager.flow.zoom-in"}} {{on "click" this.zoomIn}}><FaIcon
                         @icon="plus"
                         @size="xs"

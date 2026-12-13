@@ -20,11 +20,14 @@ export default class ConnectivityFuelProvidersIndexDetailsRoute extends Route {
         super.setupController(controller, model);
         controller.activity = null;
         controller.activityError = null;
+        controller.settingsStep = null;
+        controller.settingsSnapshot = null;
         controller.watchActivity.perform();
     }
 
     deactivate() {
         this.controller.watchActivity.cancelAll();
+        this.controller.closeSettings();
     }
 
     @action error(error) {

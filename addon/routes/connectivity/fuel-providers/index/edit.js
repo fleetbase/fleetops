@@ -1,6 +1,7 @@
 import Route from '@ember/routing/route';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
+import { FUEL_INTEGRATION_EDITABLE } from '../../../../controllers/connectivity/fuel-providers/index/edit';
 
 export default class ConnectivityFuelProvidersIndexEditRoute extends Route {
     @service store;
@@ -19,6 +20,11 @@ export default class ConnectivityFuelProvidersIndexEditRoute extends Route {
     @action error(error) {
         this.notifications.serverError(error);
         return this.hostRouter.transitionTo('console.fleet-ops.connectivity.fuel-providers.index');
+    }
+
+    setupController(controller, model) {
+        super.setupController(controller, model);
+        controller.snapshot = model?.getProperties?.(...FUEL_INTEGRATION_EDITABLE) ?? null;
     }
 
     model({ public_id }) {

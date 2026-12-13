@@ -140,6 +140,7 @@ export default class TelematicDetailsComponent extends Component {
                 status: this.lastTestStatus?.status,
                 statusLabel: this.lastTestStatus?.label,
                 accentClass: this.connectionTestAccentClass,
+                tone: this.lastTestStatus?.status,
             },
             {
                 icon: 'satellite-dish',
@@ -152,6 +153,7 @@ export default class TelematicDetailsComponent extends Component {
                 status: this.lastSyncStatus?.status,
                 statusLabel: this.lastSyncStatus?.label,
                 accentClass: this.deviceSyncAccentClass,
+                tone: this.lastSyncStatus?.status,
             },
             {
                 icon: 'microchip',
@@ -164,6 +166,7 @@ export default class TelematicDetailsComponent extends Component {
                 status: resource?.meta?.last_sync_total ? 'success' : null,
                 statusLabel: resource?.meta?.last_sync_total ? 'Available' : null,
                 accentClass: this.devicesSyncedAccentClass,
+                tone: null,
             },
         ];
     }

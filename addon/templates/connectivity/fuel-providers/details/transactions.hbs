@@ -1,7 +1,8 @@
-<div class="w-full">
+{{! Transactions: what this integration imported, as the window's table under the stat strip. }}
+<div class="fleetops-fi-table">
     <Layout::Resource::Tabular
         @resource="fuel-provider-transaction"
-        @title="Imported Transactions"
+        @title="Imported transactions"
         @data={{@model}}
         @columns={{this.columns}}
         @page={{this.page}}

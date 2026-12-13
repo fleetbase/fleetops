@@ -1,0 +1,18 @@
+{{! Telematic::Form's actions: Cancel, Back, then Continue (or Save on the last step). @form is the Telematic::Form component. }}
+<div class="fleetops-tm-foot" data-test-telematic-form-footer>
+    <span class="fleetops-tm-foot-note">Step {{add @form.activeStep 1}} of {{@form.setupSteps.length}}</span>
+    <Button @text="Cancel" @size="sm" @onClick={{@onCancel}} data-test-telematic-cancel />
+    {{#if @form.canGoBack}}
+        <Button @icon="arrow-left" @text="Back" @size="sm" @onClick={{@form.previousStep}} data-test-telematic-back />
+    {{/if}}
+    <Button
+        @icon={{@form.primaryFooterIcon}}
+        @text={{@form.primaryFooterLabel}}
+        @type="primary"
+        @size="sm"
+        @isLoading={{@isSaving}}
+        @disabled={{not @form.canUsePrimaryAction}}
+        @onClick={{@form.primaryFooterAction}}
+        data-test-telematic-continue
+    />
+</div>

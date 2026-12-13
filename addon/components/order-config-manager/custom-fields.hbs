@@ -1,78 +1,102 @@
-<div class="px-6 space-y-4">
-    <div class="flex flex-row items-center py-2 space-x-4">
-        <Button
-            @type="primary"
-            @icon="square-plus"
-            @text={{t "order-config-manager.custom-fields.new-field-group"}}
-            @onClick={{this.createNewFieldGroup}}
-            @permission="fleet-ops update order-config"
-        />
-    </div>
-    {{#each this.groups as |group|}}
-        <ContentPanel @title={{group.name}} @open={{true}} @wrapperClass="bordered-classic">
-            <div class="flex flex-row items-center space-x-4 mb-4">
-                <Button
-                    @type="primary"
-                    @icon="square-plus"
-                    @text={{t "order-config-manager.custom-fields.new-custom-field"}}
-                    @onClick={{fn this.createNewCustomField group}}
-                    @permission="fleet-ops update order-config"
-                />
-                <DropdownButton
-                    @text={{concat (t "order-config-manager.custom-fields.grid-size") ": " (or group.meta.grid_size 1)}}
-                    @textClass="text-sm mr-2"
-                    @buttonClass="flex-row-reverse w-44 justify-between"
-                    @icon="caret-down"
-                    @iconClass="mr-0i"
-                    @size="sm"
-                    @iconPrefix="fas"
-                    @triggerClass="hidden md:flex"
-                    @permission="fleet-ops update order-config"
-                    as |dd|
-                >
-                    <div class="next-dd-menu mt-1 mx-0" aria-labelledby="user-menu">
-                        <div class="p-1">
-                            {{#each this.gridSizeOptions as |size|}}
-                                <a
-                                    href="javascript:;"
-                                    class="next-dd-item"
-                                    {{on "click" (dropdown-fn dd this.selectGridSize group size)}}
-                                    disabled={{cannot "fleet-ops update order-config"}}
-                                >
-                                    <div class="flex-1 flex flex-row items-center">
-                                        <div class="w-6">
-                                            <FaIcon @icon="grip" />
-                                        </div>
-                                        <span>{{size}}</span>
-                                    </div>
-                                    <div>
-                                        {{#if (eq size (or group.meta.grid_size 1))}}
-                                            <FaIcon @icon="check" class="text-green-500" />
-                                        {{/if}}
-                                    </div>
-                                </a>
-                            {{/each}}
-                        </div>
-                    </div>
-                </DropdownButton>
-                <Button @type="danger" @icon="trash" @onClick={{fn this.deleteCustomFieldGroup group}} @permission="fleet-ops update order-config" />
+{{! The fields asked when an order of this config is created: a card per field group, as in Settings › Custom fields, with its columns and each field's width. }}
+<div class="oc-page fleetops-oc-pane is-centered" data-test-oc-custom-fields>
+    <div class="fleetops-oc-column is-wide">
+        <div class="fleetops-oc-pane-head">
+            <div class="fleetops-oc-pane-head-text">
+                <h3>{{t "order-config-manager.custom-fields.title"}}</h3>
+                <span>{{t "order-config-manager.custom-fields.description"}}</span>
             </div>
-            <div class="grid grid-cols-{{or group.meta.grid_size 1}} gap-2">
-                {{#each group.customFields as |customField|}}
-                    <div class="rounded-lg border border-gray-200 dark:border-gray-700 px-3 py-1.5 flex flex-row items-center justify-between {{unless customField.id 'opacity-50'}}">
-                        <div class="flex items-center space-x-2">
-                            <div class="font-semibold text-sm">{{customField.label}}</div>
-                            <div class="order-config-custom-field-type-pill rounded-lg bg-gray-300 dark:bg-gray-700 text-black dark:text-gray-300 px-2 py-0.5 text-xs truncate font-mono">
-                                {{customField.type}}
-                            </div>
-                        </div>
-                        <div class="flex flex-row items-center space-x-2">
-                            <Button @type="default" @icon="pencil" @onClick={{fn this.editCustomField customField}} @permission="fleet-ops update order-config" />
-                            <Button @type="danger" @icon="trash" @onClick={{fn this.deleteCustomField customField}} @permission="fleet-ops update order-config" />
-                        </div>
+            {{#if (can "fleet-ops update order-config")}}
+                <button type="button" class="fleetops-oc-btn is-primary" data-test-oc-new-field-group {{on "click" this.createNewFieldGroup}}>
+                    <FaIcon @icon="plus" @size="xs" />
+                    {{t "order-config-manager.custom-fields.field-group"}}
+                </button>
+            {{/if}}
+        </div>
+
+        {{#each this.layout as |entry|}}
+            <section class="fleetops-oc-card is-flush fleetops-oc-cf-group" aria-label={{entry.group.name}} data-test-oc-field-group={{entry.group.name}}>
+                <div class="fleetops-oc-cf-group-head">
+                    <h3>{{entry.group.name}}</h3>
+                    <span class="fleetops-oc-muted">{{t "order-config-manager.custom-fields.field-count" count=entry.fields.length}}</span>
+                    <span class="fleetops-oc-cf-group-actions">
+                        <span class="fleetops-oc-muted">{{t "order-config-manager.custom-fields.columns"}}</span>
+                        <Settings::Choice
+                            @label={{t "order-config-manager.custom-fields.columns"}}
+                            @value={{entry.columns}}
+                            @options={{this.gridSizeOptions}}
+                            @onChange={{fn this.selectGridSize entry.group}}
+                            @disabled={{cannot "fleet-ops update order-config"}}
+                        />
+                        {{#if (can "fleet-ops update order-config")}}
+                            <button type="button" class="fleetops-oc-btn is-sm" data-test-oc-new-field {{on "click" (fn this.createNewCustomField entry.group)}}>
+                                <FaIcon @icon="plus" @size="xs" />
+                                {{t "order-config-manager.custom-fields.field"}}
+                            </button>
+                            <button
+                                type="button"
+                                class="fleetops-oc-icon-btn"
+                                aria-label={{t "order-config-manager.custom-fields.delete-group"}}
+                                title={{t "order-config-manager.custom-fields.delete-group"}}
+                                data-test-oc-delete-field-group
+                                {{on "click" (fn this.deleteCustomFieldGroup entry.group)}}
+                            >
+                                <FaIcon @icon="trash" @size="xs" />
+                            </button>
+                        {{/if}}
+                    </span>
+                </div>
+                {{#each entry.fields as |item|}}
+                    <div class="fleetops-oc-cf-field {{unless item.field.id 'is-pending'}}" data-test-oc-custom-field={{item.field.label}}>
+                        <button type="button" class="fleetops-oc-cf-field-main" disabled={{cannot "fleet-ops update order-config"}} {{on "click" (fn this.editCustomField item.field)}}>
+                            <FaIcon @icon={{item.icon}} @size="xs" class="fleetops-oc-cf-type-icon" />
+                            <span class="fleetops-oc-cf-label">
+                                {{item.field.label}}
+                                {{#if item.field.required}}<span class="fleetops-oc-cf-required" aria-hidden="true">*</span>{{/if}}
+                            </span>
+                        </button>
+                        {{#if item.meta}}<span class="fleetops-oc-muted fleetops-oc-cf-meta">{{item.meta}}</span>{{/if}}
+                        <span class="fleetops-oc-chip">{{item.typeLabel}}</span>
+                        {{#if (gt entry.columns 1)}}
+                            <button
+                                type="button"
+                                class="fleetops-oc-chip is-button"
+                                title={{t "order-config-manager.custom-fields.width-help"}}
+                                disabled={{cannot "fleet-ops update order-config"}}
+                                data-test-oc-field-width
+                                {{on "click" (perform this.cycleFieldSpan item entry.columns)}}
+                            >{{if item.isFullRow (t "order-config-manager.custom-fields.full-row") (t "order-config-manager.custom-fields.span" count=item.span)}}</button>
+                        {{/if}}
+                        {{#if (can "fleet-ops update order-config")}}
+                            <button
+                                type="button"
+                                class="fleetops-oc-icon-btn"
+                                aria-label={{t "order-config-manager.custom-fields.delete-field"}}
+                                title={{t "order-config-manager.custom-fields.delete-field"}}
+                                {{on "click" (fn this.deleteCustomField item.field)}}
+                            >
+                                <FaIcon @icon="trash" @size="xs" />
+                            </button>
+                        {{/if}}
                     </div>
+                {{else}}
+                    <div class="fleetops-oc-cf-empty">{{t "order-config-manager.custom-fields.group-empty"}}</div>
                 {{/each}}
-            </div>
-        </ContentPanel>
-    {{/each}}
+            </section>
+        {{else}}
+            {{#unless this.loadCustomFields.isRunning}}
+                <div class="fleetops-oc-empty-state">
+                    <span class="fleetops-oc-empty-icon"><FaIcon @icon="layer-group" /></span>
+                    <b>{{t "order-config-manager.custom-fields.empty-title"}}</b>
+                    <span>{{t "order-config-manager.custom-fields.empty-body"}}</span>
+                </div>
+            {{/unless}}
+        {{/each}}
+
+        {{#if this.loadCustomFields.isRunning}}
+            {{#unless this.groups.length}}
+                <div class="fleetops-oc-loading"><Spinner /></div>
+            {{/unless}}
+        {{/if}}
+    </div>
 </div>

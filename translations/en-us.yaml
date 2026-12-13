@@ -1400,6 +1400,8 @@ order-config-manager:
         defaults-banner: 'Every policy here follows its default, so this config works like a standard Fleet-Ops order: your team assigns drivers and customers can cancel until it finishes. Change only what your operation needs.'
         save-hint: Saved policies apply to new orders. Orders already running keep the policies they started with.
         save-hint-errors: '{count, plural, one {Fix the highlighted setting to save.} other {Fix the highlighted settings to save.}}'
+        unsaved-count: '{count, plural, one {# unsaved policy} other {# unsaved policies}}'
+        save: Save policies
         saved: Policies saved. New orders use them right away.
         applies-when-offered: Applies only when customer orders are offered to nearby drivers.
         offering:
@@ -1528,6 +1530,11 @@ order-config-manager:
         namespace: Namespace
         controls: Controls
         delete-config: Delete Config
+        name-help: Shown when creating an order.
+        identity: Identity
+        identity-meta: Set by Fleet-Ops
+        delete-title: Delete this config
+        delete-help: Orders already created keep running; no new orders can use it.
         delete:
             delete-title: Delete this order config?
             delete-body-message: Once this order config is deleted it will not be recoverable and you will lose all configurations.
@@ -1579,6 +1586,7 @@ order-config-manager:
         problem-missing-activity: '“{code}” is not a step in the flow.'
         save-blocked: Fix the highlighted rules to save.
         save-hint: Orders already running keep their current status. New rules apply to their next status change.
+        save-hint-short: Applies from an order’s next status change
         saved: '{orderConfigName} lifecycle saved.'
         at-a-glance: At a glance
         glance-starts: Starts at
@@ -1604,6 +1612,21 @@ order-config-manager:
         new-field-group: New field group
         new-custom-field: Create new custom field
         grid-size: Grid Size
+        title: Custom fields
+        description: Asked when an order of this config is created.
+        field-group: Field group
+        field: Field
+        columns: Columns
+        field-count: '{count, plural, one {# field} other {# fields}}'
+        option-count: '{count, plural, one {# option} other {# options}}'
+        full-row: Full row
+        span: '{count, plural, one {# col} other {# cols}}'
+        width-help: 'Width in the form: click to change'
+        delete-group: Delete field group
+        delete-field: Delete field
+        group-empty: No fields in this group yet.
+        empty-title: No custom fields yet
+        empty-body: Add a field group, then the fields to ask for when an order of this config is created.
         delete-custom-field-prompt:
             modal-title: Delete this custom field?
             delete-body-message: Once this custom field is deleted it will not be recoverable and you will lose all configurations.
@@ -1614,6 +1637,8 @@ order-config-manager:
             confirm-delete: Delete
     entities:
         new-custom-entity: New Custom Entity
+        entity: Entity
+        new-entity: New entity
         name: Name
         description: 'Things that often travel on this kind of order, such as containers, crates or pallets. Add one to an order’s payload in a click, with its size and weight already filled in.'
         type: Type
@@ -1678,6 +1703,8 @@ order-config-manager:
         readonly-banner: You can see how this config behaves but not change it. Ask an administrator for the “Update order configs” permission.
         steps-readonly: Steps are read-only on this system config
         number-range-error: 'Enter a number between {min} and {max}.'
+        save: Save
+        applies-to-new-orders: Applies to new orders
     new-config:
         title: New order config
         intro: 'Start from a template that already sets up the steps, policies and triggers for one kind of operation. You can change all of it afterwards.'
@@ -1736,6 +1763,7 @@ order-config-manager:
         exit-fullscreen: Exit full screen
         add-step: Add step
         tidy-layout: Tidy layout
+        save-flow: Save flow
         role-start: Start
         role-complete: Completes order
         role-end: Ends order

@@ -1,4 +1,4 @@
-{{! A fuel integration in its window: back, its name and health, and its sections sit in the window bar; Test, Sync and Settings beside them. }}
+{{! A fuel integration in its window: back, its name and health, and its sections sit in the window bar; Test, Sync and Settings beside them. A stat strip, then the section. }}
 <Layout::Window::Controls @label="Fuel integration">
     <button
         type="button"
@@ -8,15 +8,18 @@
         data-test-fuel-back
         {{on "click" (transition-to "connectivity.fuel-providers.index")}}
     >
-        <FaIcon @icon="arrow-left" @size="xs" />
+        <FaIcon @icon="chevron-left" @size="xs" />
     </button>
-    <span class="fb-window-label" data-test-fuel-name>{{or @model.name @model.provider}}</span>
-    <span class="fb-settings-tag is-{{this.healthStatus}}" data-test-fuel-health>{{this.statusLabel}}</span>
-    <nav class="fb-window-segment" aria-label="Fuel integration sections">
+    <span class="fleetops-fi-tile" aria-hidden="true"><FaIcon @icon="gas-pump" @size="xs" /></span>
+    <span class="fb-window-label fleetops-fi-name" title={{or @model.name @model.provider}} data-test-fuel-name>{{or @model.name @model.provider}}</span>
+    <span class="fb-settings-tag is-{{this.healthStatus}}" data-test-fuel-health><span class="fleetops-fi-dot"></span>{{this.statusLabel}}</span>
+    <span class="fleetops-fi-divider" aria-hidden="true"></span>
+    <nav class="fb-window-segment fleetops-fi-tabs" aria-label="Fuel integration sections" data-test-fuel-tabs>
         {{#each this.tabs as |tab|}}
             <LinkTo @route={{tab.route}} class="fb-window-segment-option" aria-current={{if tab.active "page"}}>{{tab.label}}</LinkTo>
         {{/each}}
     </nav>
+    <span class="fleetops-fi-divider" aria-hidden="true"></span>
     <button type="button" class="fb-window-tool" data-test-fuel-test {{on "click" this.openConnectionTestDialog}}><FaIcon @icon="plug" @size="xs" /> Test</button>
     <button
         type="button"
@@ -28,48 +31,51 @@
         <FaIcon @icon="rotate" @size="xs" @spin={{this.syncTransactions.isRunning}} />
         Sync transactions
     </button>
-    <button
-        type="button"
-        class="fb-window-tool is-icon"
-        aria-label="Settings"
-        title="Settings"
-        data-test-fuel-settings
-        {{on "click" (transition-to "connectivity.fuel-providers.edit" @model)}}
-    >
+    <button type="button" class="fb-window-tool is-icon" aria-label="Settings" title="Settings" data-test-fuel-settings {{on "click" (fn this.openSettings "credentials")}}>
         <FaIcon @icon="cog" @size="xs" />
     </button>
 </Layout::Window::Controls>
 
-<div class="fleetops-fuel-integration">
-    <div class="fleetops-stat-strip">
-        <div class="fleetops-stat">
-            <span class="fleetops-stat-label">Last test</span>
-            <span class="fleetops-stat-value is-small">{{n-a (format-date-fns @model.last_tested_at "dd MMM HH:mm")}}</span>
-            <span class="fleetops-stat-help">{{this.environmentLabel}}</span>
-        </div>
-        <div class="fleetops-stat">
-            <span class="fleetops-stat-label">Last sync</span>
-            <span class="fleetops-stat-value is-small">{{n-a (format-date-fns @model.last_synced_at "dd MMM HH:mm")}}</span>
-            <span class="fleetops-stat-help">{{@model.provider}}</span>
-        </div>
-        <div class="fleetops-stat">
-            <span class="fleetops-stat-label">Transactions</span>
-            <span class="fleetops-stat-value is-small">{{n-a this.totals.transactions}}</span>
-            <span class="fleetops-stat-help">Imported so far</span>
-        </div>
-        <div class="fleetops-stat {{if this.totals.unmatched 'is-warning'}}">
-            <span class="fleetops-stat-label">Needs matching</span>
-            <span class="fleetops-stat-value is-small">{{n-a this.totals.unmatched}}</span>
-            <span class="fleetops-stat-help">No vehicle or order yet</span>
-        </div>
+<div class="fleetops-fi-page" data-test-fuel-integration {{window-claim}}>
+    <div class="fleetops-stat-strip" data-test-fuel-stats>
+        {{#each this.stats as |stat|}}
+            <div class="fleetops-stat {{if stat.isWarning 'is-warning'}}">
+                <span class="fleetops-stat-label">{{stat.label}}</span>
+                <span class="fleetops-stat-value is-small">{{if stat.date (format-date-fns stat.date "dd MMM HH:mm") stat.value}}</span>
+                <span class="fleetops-stat-help" title={{stat.help}}>
+                    {{#if stat.action}}
+                        <button type="button" class="fleetops-stat-action" {{on "click" this.openMatching}}>{{stat.action}} →</button>
+                    {{else}}
+                        {{stat.help}}
+                    {{/if}}
+                </span>
+            </div>
+        {{/each}}
     </div>
     {{#if this.activityError}}
-        <div role="alert" class="fb-settings-notice is-danger fleetops-fuel-integration-error">
-            {{this.activityError}}
+        <div role="alert" class="fb-settings-notice is-danger fleetops-fi-notice">
+            <span class="fb-settings-notice-text">{{this.activityError}}</span>
             <Button @text="Refresh" @size="xs" @onClick={{this.refreshActivity}} />
         </div>
     {{/if}}
-    <section class="fleetops-fuel-integration-body">
+    <section class="fleetops-fi-body">
         {{outlet}}
     </section>
 </div>
+
+{{#if this.settingsStep}}
+    <Sheet @title={{concat "Edit " (or @model.name @model.provider)}} @width="lg" @onClose={{this.closeSettings}} class="fleetops-fi-sheet" data-test-fuel-settings-sheet>
+        <:body>
+            <FuelIntegration::Form
+                @resource={{@model}}
+                @isEditing={{true}}
+                @initialStepKey={{this.settingsStep}}
+                @saveLabel="Save changes"
+                @footerHelp="Changes apply to the next test, sync and match."
+                @isSaving={{this.saveSettings.isRunning}}
+                @onCancel={{this.closeSettings}}
+                @onSave={{perform this.saveSettings}}
+            />
+        </:body>
+    </Sheet>
+{{/if}}

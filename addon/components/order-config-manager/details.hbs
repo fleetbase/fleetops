@@ -1,49 +1,89 @@
-<div class="px-6 py-2 space-y-4">
-    <ContentPanel @title={{t "order-config-manager.details.details"}} @open={{true}} @wrapperClass="bordered-classic">
-        <InputGroup @name={{t "order-config-manager.details.name"}} @value={{@config.name}} @disabled={{or @config.core_service (cannot "fleet-ops update order-config")}} />
-        <InputGroup @name={{t "order-config-manager.details.description"}} @value={{@config.description}} @disabled={{or @config.core_service (cannot "fleet-ops update order-config")}} />
-        <InputGroup @name={{t "order-config-manager.details.tags"}}>
-            {{#let (or @config.core_service (cannot "fleet-ops update order-config")) as |disabled|}}
-                <TagInput
-                    class="form-input {{if disabled 'disabled'}}"
-                    @placeholder={{t "order-config-manager.details.add-tags"}}
-                    @allowSpacesInTags={{true}}
-                    @tags={{@config.tags}}
-                    @addTag={{@config.addTag}}
-                    @removeTagAtIndex={{@config.removeTag}}
-                    @readOnly={{disabled}}
-                    as |tag|
-                >
-                    {{tag}}
-                </TagInput>
-            {{/let}}
-        </InputGroup>
-        <InputGroup @name={{t "order-config-manager.details.key"}} @value={{@config.key}} @disabled={{true}} />
-        <InputGroup @name={{t "order-config-manager.details.namespace"}} @value={{@config.namespace}} @disabled={{true}} />
-        <InputGroup @name={{t "order-config-manager.details.version"}} @value={{@config.version}} @disabled={{true}} />
-    </ContentPanel>
+{{! A config's details: what it's called (Details), what Fleet-Ops set (Identity) and, apart, deleting it. Edits save through the unsaved bar. }}
+<div class="oc-page fleetops-oc-pane is-centered" data-test-oc-details>
+    <div class="fleetops-oc-column">
+        {{#if @config.core_service}}
+            <OrderConfig::Notice @icon="lock" @title={{t "order-config-manager.common.system-title"}} @text={{t "order-config-manager.common.system-banner"}} />
+        {{/if}}
 
-    {{#unless @config.core_service}}
-        <ContentPanel @title={{t "order-config-manager.details.controls"}} @open={{true}}>
-            <div class="flex flex-row items-center py-2 space-x-4">
-                <Button
-                    @type="primary"
-                    @icon="save"
-                    @text={{t "common.save-changes"}}
-                    @onClick={{perform this.save}}
-                    @isLoading={{this.save.isRunning}}
-                    @disabled={{not @config.hasDirtyAttributes}}
-                    @permission="fleet-ops update order-config"
-                />
-                <Button
-                    @type="danger"
-                    @icon="trash"
-                    @text={{t "order-config-manager.details.delete-config"}}
-                    @onClick={{this.delete}}
-                    @isLoading={{this.deleteConfig.isRunning}}
-                    @permission="fleet-ops delete order-config"
-                />
+        {{#let (or @config.core_service (cannot "fleet-ops update order-config")) as |disabled|}}
+            <section class="fleetops-oc-card" aria-labelledby="oc-details-title">
+                <div class="fleetops-oc-card-head">
+                    <h3 id="oc-details-title">{{t "order-config-manager.details.details"}}</h3>
+                </div>
+                <div class="fleetops-oc-frow">
+                    <label class="fleetops-oc-frow-label" for="oc-details-name">
+                        <b>{{t "order-config-manager.details.name"}}</b>
+                        <span>{{t "order-config-manager.details.name-help"}}</span>
+                    </label>
+                    <Input id="oc-details-name" class="form-input fleetops-oc-input" @value={{@config.name}} disabled={{disabled}} data-test-oc-details-name />
+                </div>
+                <div class="fleetops-oc-frow">
+                    <label class="fleetops-oc-frow-label" for="oc-details-description">
+                        <b>{{t "order-config-manager.details.description"}}</b>
+                    </label>
+                    <Input id="oc-details-description" class="form-input fleetops-oc-input" @value={{@config.description}} disabled={{disabled}} data-test-oc-details-description />
+                </div>
+                <div class="fleetops-oc-frow">
+                    <div class="fleetops-oc-frow-label">
+                        <b>{{t "order-config-manager.details.tags"}}</b>
+                    </div>
+                    <TagInput
+                        class="form-input fleetops-oc-input fleetops-oc-tags {{if disabled 'disabled'}}"
+                        @placeholder={{t "order-config-manager.details.add-tags"}}
+                        @allowSpacesInTags={{true}}
+                        @tags={{@config.tags}}
+                        @addTag={{this.addTag}}
+                        @removeTagAtIndex={{this.removeTag}}
+                        @readOnly={{disabled}}
+                        as |tag|
+                    >
+                        {{tag}}
+                    </TagInput>
+                </div>
+            </section>
+        {{/let}}
+
+        <section class="fleetops-oc-card" aria-labelledby="oc-identity-title">
+            <div class="fleetops-oc-card-head">
+                <h3 id="oc-identity-title">{{t "order-config-manager.details.identity"}}</h3>
+                <span class="fleetops-oc-card-meta">{{t "order-config-manager.details.identity-meta"}}</span>
             </div>
-        </ContentPanel>
-    {{/unless}}
+            <div class="fleetops-oc-frow">
+                <div class="fleetops-oc-frow-label"><b>{{t "order-config-manager.details.key"}}</b></div>
+                <div class="fleetops-oc-field is-readonly is-mono" data-test-oc-details-key>{{@config.key}}</div>
+            </div>
+            <div class="fleetops-oc-frow">
+                <div class="fleetops-oc-frow-label"><b>{{t "order-config-manager.details.namespace"}}</b></div>
+                <div class="fleetops-oc-field is-readonly is-mono">{{@config.namespace}}</div>
+            </div>
+            <div class="fleetops-oc-frow">
+                <div class="fleetops-oc-frow-label"><b>{{t "order-config-manager.details.version"}}</b></div>
+                <div class="fleetops-oc-field is-readonly is-mono">{{@config.version}}</div>
+            </div>
+        </section>
+
+        {{#unless @config.core_service}}
+            {{#if (can "fleet-ops delete order-config")}}
+                <section class="fleetops-oc-card is-danger" aria-labelledby="oc-delete-title">
+                    <div class="fleetops-oc-card-head">
+                        <h3 id="oc-delete-title">{{t "order-config-manager.details.delete-title"}}</h3>
+                        <button type="button" class="fleetops-oc-btn is-danger is-sm" disabled={{this.deleteConfig.isRunning}} data-test-oc-delete {{on "click" this.delete}}>
+                            <FaIcon @icon="trash" @size="xs" />
+                            {{t "order-config-manager.details.delete-config"}}
+                        </button>
+                    </div>
+                    <p class="fleetops-oc-help">{{t "order-config-manager.details.delete-help"}}</p>
+                </section>
+            {{/if}}
+        {{/unless}}
+    </div>
+
+    <OrderConfig::UnsavedBar
+        @count={{this.unsavedCount}}
+        @label={{t "order-config-manager.common.unsaved-changes"}}
+        @hint={{this.changedLabels}}
+        @isSaving={{this.save.isRunning}}
+        @onDiscard={{this.discard}}
+        @onSave={{perform this.save}}
+    />
 </div>

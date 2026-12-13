@@ -1,20 +1,23 @@
+{{! The canvas unsaved bar: a dark pill held to the foot of the tab while there are changes, with Discard and Save. }}
 {{#if @count}}
-    <div class="oc-save-bar" role="region" aria-label={{t "order-config-manager.common.unsaved-changes"}}>
-        <span class="oc-save-bar__text">
-            <span class="oc-save-bar__title">{{t "order-config-manager.common.unsaved-count" count=@count}}</span>
-            <span class="oc-save-bar__hint {{if @errorHint 'oc-save-bar__hint--error'}}">{{or @errorHint @hint}}</span>
-        </span>
-        <span class="oc-save-bar__actions">
-            <Button @type="default" @text={{t "order-config-manager.common.discard"}} @onClick={{@onDiscard}} @disabled={{@isSaving}} />
-            <Button
-                @type="primary"
-                @icon="save"
-                @text={{t "order-config-manager.common.save-changes"}}
-                @onClick={{@onSave}}
-                @isLoading={{@isSaving}}
-                @disabled={{if @errorHint true false}}
-                @permission="fleet-ops update order-config"
-            />
-        </span>
+    <div class="fleetops-oc-sbar" role="region" aria-label={{t "order-config-manager.common.unsaved-changes"}} data-test-oc-unsaved-bar>
+        <span class="fleetops-oc-sbar-dot" aria-hidden="true"></span>
+        <span class="fleetops-oc-sbar-label" aria-live="polite">{{or @label (t "order-config-manager.common.unsaved-count" count=@count)}}</span>
+        {{#if (or @errorHint @hint)}}
+            <span class="fleetops-oc-sbar-hint {{if @errorHint 'is-error'}}" title={{@title}}>{{or @errorHint @hint}}</span>
+        {{/if}}
+        <button type="button" class="fleetops-oc-sbar-button" disabled={{@isSaving}} data-test-oc-discard {{on "click" @onDiscard}}>
+            {{t "order-config-manager.common.discard"}}
+        </button>
+        <button
+            type="button"
+            class="fleetops-oc-sbar-button is-primary"
+            disabled={{or @isSaving @errorHint (cannot "fleet-ops update order-config")}}
+            data-test-oc-save
+            {{on "click" @onSave}}
+        >
+            {{#if @isSaving}}<FaIcon @icon="spinner" @spin={{true}} @size="xs" />{{/if}}
+            {{or @saveLabel (t "order-config-manager.common.save-changes")}}
+        </button>
     </div>
 {{/if}}
