@@ -184,6 +184,15 @@ export default class OrchestratorResourcesStepComponent extends Component {
             });
     }
 
+    /** A driver's vehicle by public id: driver records carry its uuid, not its public id. */
+    driverVehicleId(driver) {
+        const fromResources = this.args.driverInfo?.[driver.public_id]?.vehicle_id;
+        if (fromResources) return fromResources;
+        if (driver.vehicle_id) return driver.vehicle_id;
+        const uuid = driver.vehicle_uuid;
+        return uuid ? ((this.args.vehicles ?? []).find((v) => v.uuid === uuid || v.id === uuid)?.public_id ?? null) : null;
+    }
+
     get driverRows() {
         const q = this.driverQuery.trim().toLowerCase();
         const selected = this.args.selectedDriverIds ?? new Set();
@@ -199,19 +208,20 @@ export default class OrchestratorResourcesStepComponent extends Component {
                         .includes(q)
                 );
             })
-            .map((d) => ({
+            .map((d) => ({ d, vehicleId: this.driverVehicleId(d) }))
+            .map(({ d, vehicleId }) => ({
                 skills: this.args.driverInfo?.[d.public_id]?.skills ?? skillNames(d.skills),
                 shift: shiftLabel(this.args.driverInfo?.[d.public_id]?.shift),
                 driver: d,
                 id: d.public_id,
                 name: d.name ?? d.public_id,
                 initials: initials(d.name),
-                color: colorForId(d.vehicle_id ?? d.public_id ?? ''),
+                color: colorForId(vehicleId ?? d.public_id ?? ''),
                 online: Boolean(d.online),
                 located: hasPosition(d),
                 position: hasPosition(d) ? position(d) : null,
                 vehicleName: d.vehicle_name,
-                hasVehicle: Boolean(d.vehicle_id),
+                hasVehicle: Boolean(vehicleId || d.vehicle_uuid),
                 phone: d.phone,
                 email: d.email,
                 selected: selected.has(d.public_id),

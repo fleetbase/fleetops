@@ -499,16 +499,13 @@ export default class OrchestratorWorkbenchComponent extends Component {
         const orderIds = scope.orderIds ?? (this.selectedOrderIds.size > 0 ? [...this.selectedOrderIds] : pool.map((o) => o.public_id));
 
         const vehicleIdsFromVehicleTab = [...this.selectedVehicleIds];
-        const vehicleIdsFromDriverTab = [...this.selectedDriverIds]
-            .map((driverId) => {
-                const driver = this.availableDrivers.find((d) => d.public_id === driverId);
-                // driver.vehicle is an async belongsTo proxy — use the scalar vehicle_id attr instead
-                return driver?.vehicle_id ?? null;
-            })
-            .filter(Boolean);
+        const vehicleIdsFromDriverTab = [...this.selectedDriverIds].map((driverId) => this._driverVehicleId(driverId)).filter(Boolean);
 
         const resolvedVehicleIds = [...new Set([...vehicleIdsFromVehicleTab, ...vehicleIdsFromDriverTab])];
-        const vehicleIds = resolvedVehicleIds.length > 0 ? resolvedVehicleIds : this.availableVehicles.map((v) => v.public_id);
+        // Nothing chosen: every vehicle. Drivers chosen whose vehicles can't be told here: no
+        // vehicle list, so the server takes the chosen drivers' vehicles, never the whole fleet.
+        const anyChosen = this.selectedVehicleIds.size > 0 || this.selectedDriverIds.size > 0;
+        const vehicleIds = resolvedVehicleIds.length > 0 ? resolvedVehicleIds : anyChosen ? [] : this.availableVehicles.map((v) => v.public_id);
 
         const driverIds = this.selectedDriverIds.size > 0 ? [...this.selectedDriverIds] : null;
 
@@ -1302,7 +1299,7 @@ export default class OrchestratorWorkbenchComponent extends Component {
             if (!groups[vehicle_id]) {
                 const vehicle = this.availableVehicles.find((v) => v.public_id === vehicle_id);
                 // vehicle.driver is an async belongsTo proxy — resolve from availableDrivers by driver_id
-                const driver = this.availableDrivers.find((d) => d.public_id === assignment.driver_id) ?? this.availableDrivers.find((d) => d.vehicle_id === vehicle_id);
+                const driver = this.availableDrivers.find((d) => d.public_id === assignment.driver_id) ?? this.availableDrivers.find((d) => this._driverVehicleId(d) === vehicle_id);
                 groups[vehicle_id] = { vehicle, driver, orders: [] };
             }
             const order = this.unassignedOrders.find((o) => o.public_id === assignment.order_id);
@@ -1646,11 +1643,28 @@ export default class OrchestratorWorkbenchComponent extends Component {
 
     /** The vehicles a run would send: ticked ones and the ticked drivers' vehicles, else all. */
     @cached
+    /**
+     * A driver's vehicle, by public id. Driver records carry the vehicle's uuid, not its
+     * public id, so it comes from the planning resources or the loaded vehicles.
+     *
+     * @param {Object|String} driverOrId A driver, or its public id
+     * @returns {String|null}
+     */
+    _driverVehicleId(driverOrId) {
+        const driver = typeof driverOrId === 'string' ? this.availableDrivers.find((d) => d.public_id === driverOrId) : driverOrId;
+        const id = driver?.public_id ?? (typeof driverOrId === 'string' ? driverOrId : null);
+        const fromResources = id ? this.resourceInfo?.drivers?.[id]?.vehicle_id : null;
+        if (fromResources) return fromResources;
+        if (driver?.vehicle_id) return driver.vehicle_id;
+        const uuid = driver?.vehicle_uuid;
+        return uuid ? (this.availableVehicles.find((v) => v.uuid === uuid || v.id === uuid)?.public_id ?? null) : null;
+    }
+
     get runVehicles() {
         const ids = new Set(this.selectedVehicleIds);
         for (const driverId of this.selectedDriverIds) {
-            const driver = this.availableDrivers.find((d) => d.public_id === driverId);
-            if (driver?.vehicle_id) ids.add(driver.vehicle_id);
+            const vehicleId = this._driverVehicleId(driverId);
+            if (vehicleId) ids.add(vehicleId);
         }
         return ids.size ? this.availableVehicles.filter((v) => ids.has(v.public_id)) : this.availableVehicles;
     }
@@ -1759,7 +1773,7 @@ export default class OrchestratorWorkbenchComponent extends Component {
             .map((driver) => ({
                 id: driver.public_id,
                 name: driver.name ?? driver.public_id,
-                inRun: Boolean(driver.vehicle_id && inRun.has(driver.vehicle_id)),
+                inRun: inRun.has(this._driverVehicleId(driver)),
                 skills: info[driver.public_id]?.skills ?? (Array.isArray(driver.skills) ? driver.skills : []),
             }))
             .sort((a, b) => Number(b.inRun) - Number(a.inRun) || String(a.name).localeCompare(String(b.name)));
@@ -1776,7 +1790,7 @@ export default class OrchestratorWorkbenchComponent extends Component {
             this.notifications.success(this.intl.t('orchestrator.canvas.fix-skill-given', { name: driver.name, skills: wanted.join(', ') }));
             yield this.loadResources.perform();
             // The driver's vehicle must be in the run for the skill to count.
-            const vehicleId = this.availableDrivers.find((d) => d.public_id === driverId)?.vehicle_id;
+            const vehicleId = this._driverVehicleId(driverId);
             if (vehicleId && (this.selectedVehicleIds.size || this.selectedDriverIds.size) && !this.runVehicles.some((v) => v.public_id === vehicleId)) {
                 this.selectedVehicleIds = new Set([...this.selectedVehicleIds, vehicleId]);
             }
@@ -2161,7 +2175,7 @@ export default class OrchestratorWorkbenchComponent extends Component {
             list.sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0));
             const vehicle = this.availableVehicles.find((v) => v.public_id === vehicleId) ?? null;
             const driverId = list.find((a) => a.driver_id)?.driver_id ?? null;
-            const driver = (driverId && this.availableDrivers.find((d) => d.public_id === driverId)) || this.availableDrivers.find((d) => d.vehicle_id === vehicleId) || null;
+            const driver = (driverId && this.availableDrivers.find((d) => d.public_id === driverId)) || this.availableDrivers.find((d) => this._driverVehicleId(d) === vehicleId) || null;
             const identity = this._rowIdentity(vehicle, driver, vehicleId);
             const stops = [];
             let kg = 0;
