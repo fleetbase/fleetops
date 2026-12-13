@@ -1,37 +1,31 @@
-{{#unless this.viewingDetails}}
-    <div class="flex h-full flex-col bg-white dark:bg-gray-900">
-        <div class="min-h-0 flex-1 overflow-y-auto">
-            <Layout::Resource::Tabular
-                @registry="fleet-ops:fuel-transaction:table"
-                @resource="fuel-provider-transaction"
-                @title={{t "menu.fuel-transactions"}}
-                @searchQuery={{this.query}}
-                @onSearch={{fn (mut this.query)}}
-                @data={{@model}}
-                @columns={{this.columns}}
-                @page={{this.page}}
-                @onPageChange={{fn (mut this.page)}}
-                @setupTable={{fn (mut this.table)}}
-                @actionButtons={{this.actionButtons}}
-                @bulkActions={{this.bulkActions}}
-                @controller={{this}}
-                @emptyStateComponent={{component
-                    "table/empty-state"
-                    icon="receipt"
-                    title=(if this.hasFilters "No transactions match your filters" "No fuel transactions")
-                    description="Imported fuel card bills and provider purchase records appear here after provider syncs complete."
-                    filteredTitle="No transactions match your filters"
-                    filteredDescription="Adjust the search or filters to review other imported transactions."
-                    primaryText="Refresh"
-                    primaryIcon="refresh"
-                    primaryAction=this.refresh
-                    docsSlug="fleet-ops/resources/fuel-reports/overview"
-                    docsTitle="Fuel reports guide"
-                    docsText="Fuel reports guide"
-                }}
-            />
-
-        </div>
-    </div>
-{{/unless}}
+{{! The table stays under a purchase's sheet, as every resource table does. }}
+<Layout::Resource::Tabular
+    @registry="fleet-ops:fuel-transaction:table"
+    @resource="fuel-provider-transaction"
+    @title={{t "menu.fuel-transactions"}}
+    @searchQuery={{this.query}}
+    @onSearch={{fn (mut this.query)}}
+    @data={{@model}}
+    @columns={{this.columns}}
+    @page={{this.page}}
+    @onPageChange={{fn (mut this.page)}}
+    @setupTable={{fn (mut this.table)}}
+    @actionButtons={{this.actionButtons}}
+    @bulkActions={{this.bulkActions}}
+    @controller={{this}}
+    @emptyStateComponent={{component
+        "table/empty-state"
+        icon="receipt"
+        title=(if this.hasFilters "No transactions match your filters" "No fuel transactions")
+        description="Imported fuel card bills and provider purchase records appear here after provider syncs complete."
+        filteredTitle="No transactions match your filters"
+        filteredDescription="Adjust the search or filters to review other imported transactions."
+        primaryText="Refresh"
+        primaryIcon="refresh"
+        primaryAction=this.refresh
+        docsSlug="fleet-ops/resources/fuel-reports/overview"
+        docsTitle="Fuel reports guide"
+        docsText="Fuel reports guide"
+    }}
+/>
 {{outlet}}

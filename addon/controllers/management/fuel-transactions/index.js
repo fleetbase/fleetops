@@ -24,10 +24,6 @@ export default class ManagementFuelTransactionsIndexController extends Controlle
     @tracked transaction_at;
     @tracked table;
 
-    get viewingDetails() {
-        return this.hostRouter.currentRouteName?.endsWith('management.fuel-transactions.index.details');
-    }
-
     get hasFilters() {
         return Boolean(this.query || this.provider || this.sync_status || this.vehicle || this.transaction_at);
     }

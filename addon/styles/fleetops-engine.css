@@ -22771,3 +22771,8 @@ body .fleetops-oc-content .flow-activity-link-label-text {
 }
 
 /* (end order config) */
+
+/* In the window bar's ⋯ menu the dividers between control groups are rows of their own: drop them. */
+.fb-window-overflow.is-open .fleetops-fi-divider {
+    display: none;
+}
