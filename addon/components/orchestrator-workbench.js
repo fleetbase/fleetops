@@ -1641,8 +1641,6 @@ export default class OrchestratorWorkbenchComponent extends Component {
         this.startAt = value === 'home_hub' ? 'home_hub' : 'current_location';
     }
 
-    /** The vehicles a run would send: ticked ones and the ticked drivers' vehicles, else all. */
-    @cached
     /**
      * A driver's vehicle, by public id. Driver records carry the vehicle's uuid, not its
      * public id, so it comes from the planning resources or the loaded vehicles.
@@ -1660,6 +1658,8 @@ export default class OrchestratorWorkbenchComponent extends Component {
         return uuid ? (this.availableVehicles.find((v) => v.uuid === uuid || v.id === uuid)?.public_id ?? null) : null;
     }
 
+    /** The vehicles a run would send: ticked ones and the ticked drivers' vehicles, else all. */
+    @cached
     get runVehicles() {
         const ids = new Set(this.selectedVehicleIds);
         for (const driverId of this.selectedDriverIds) {
