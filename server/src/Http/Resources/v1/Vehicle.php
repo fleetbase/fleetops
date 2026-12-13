@@ -175,6 +175,10 @@ class Vehicle extends FleetbaseResource
             'time_window_start'        => $this->time_window_start,
             'time_window_end'          => $this->time_window_end,
             'return_to_depot'          => $this->return_to_depot,
+            // The home hub its routes can start from (orchestrator `start_at = home_hub`).
+            'home_place_uuid'          => $this->when(Http::isInternalRequest(), $this->home_place_uuid),
+            'home_place_id'            => $this->publicIdForRelation('homePlace', 'home_place_uuid'),
+            'home_place'               => $this->publicRelationObject('homePlace', $with, fn () => new Place($this->homePlace)),
             // Notes & meta
             'notes'                  => $this->notes,
             'meta'                   => data_get($this, 'meta', Utils::createObject()),

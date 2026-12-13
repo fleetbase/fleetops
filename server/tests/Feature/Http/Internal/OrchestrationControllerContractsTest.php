@@ -190,16 +190,19 @@ class FleetOpsOrchestrationCommitControllerProbe extends OrchestrationController
      */
     public array $settled = [];
 
+    /** An order's points by public id, for tests that commit pickups as well (none by default). */
+    public array $orderPoints = [];
+
     protected function manifestBuilder(): Fleetbase\FleetOps\Support\Manifests\ManifestBuilder
     {
-        return new class extends Fleetbase\FleetOps\Support\Manifests\ManifestBuilder {
-            public function __construct()
+        return new class($this->orderPoints) extends Fleetbase\FleetOps\Support\Manifests\ManifestBuilder {
+            public function __construct(private array $fakeOrderPoints = [])
             {
             }
 
             public function pointsFor(Order $order, bool $withReturn = false): array
             {
-                return [];
+                return $this->fakeOrderPoints[$order->public_id] ?? [];
             }
         };
     }
@@ -1244,3 +1247,156 @@ test('orchestration optimize routes falls back to the route sequencer with a war
     'unavailable solver' => ['throwing', 'orchestration unavailable'],
     'unregistered'       => ['missing', 'No orchestration engine is registered as "missing".'],
 ]);
+
+/*
+ * Consolidated pickup (pickups_first, start_at = home_hub).
+ */
+
+function fleetopsConsolidatedPoint(string $role, string $placeUuid): array
+{
+    return ['key' => $role . ':', 'kind' => ManifestStop::KIND_ORDER_POINT, 'role' => $role, 'place_uuid' => $placeUuid, 'waypoint_uuid' => null, 'planned_duration_s' => null];
+}
+
+function fleetopsConsolidatedPlace(string $publicId, float $lat, float $lng): Place
+{
+    $place = new Place();
+    $place->setRawAttributes(['uuid' => $publicId . '-uuid', 'public_id' => $publicId, 'location' => new Fleetbase\LaravelMysqlSpatial\Types\Point($lat, $lng)], true);
+
+    return $place;
+}
+
+function fleetopsConsolidatedOrder(string $publicId, Place $pickup, Place $dropoff): FleetOpsOrchestrationCommitOrderFake
+{
+    $order = fleetopsOrchestrationOrder($publicId);
+    $order->payload->setRelation('pickup', $pickup);
+    $order->payload->setRelation('dropoff', $dropoff);
+    $order->payload->setRelation('waypointMarkers', collect());
+    $order->payload->setRelation('entities', collect());
+
+    return $order;
+}
+
+test('orchestration commit keeps pickups first and a hub\'s pickups together in the engine\'s loading order', function () {
+    session(['company' => 'company-uuid']);
+
+    $controller                          = fleetopsOrchestrationCommitController();
+    $controller->vehicles['vehicle_one'] = fleetopsOrchestrationVehicle('vehicle_one');
+    foreach (['order_a' => 'hub-uuid', 'order_b' => 'hub-uuid', 'order_c' => 'hub-two-uuid'] as $orderId => $hubUuid) {
+        $controller->orders[$orderId]      = fleetopsOrchestrationOrder($orderId);
+        $controller->orderPoints[$orderId] = [fleetopsConsolidatedPoint('pickup', $hubUuid), fleetopsConsolidatedPoint('dropoff', 'drop-' . $orderId)];
+    }
+
+    $response = $controller->commit(Request::create('/orchestrator/commit', 'POST', [
+        'scheduled_date' => '2026-12-14',
+        'assignments'    => [
+            ['vehicle_id' => 'vehicle_one', 'order_id' => 'order_a', 'sequence' => 1, 'pickup_sequence' => 1, 'pickup_position' => 2, 'pickup_place_id' => 'hub', 'pickup_arrival' => 1785542400],
+            ['vehicle_id' => 'vehicle_one', 'order_id' => 'order_b', 'sequence' => 2, 'pickup_sequence' => 1, 'pickup_position' => 3, 'pickup_place_id' => 'hub'],
+            ['vehicle_id' => 'vehicle_one', 'order_id' => 'order_c', 'sequence' => 3, 'pickup_sequence' => 1, 'pickup_position' => 1, 'pickup_place_id' => 'hub_two'],
+        ],
+    ]));
+
+    $stops = array_map(fn ($stop) => $stop['role'] . ':' . $stop['order_uuid'] . '@' . $stop['place_uuid'], $controller->manifestStops);
+
+    expect($response->getStatusCode())->toBe(200)
+        ->and($stops)->toBe([
+            // the loads: hub two, then the hub's two pickups one after the other
+            'pickup:order_c-uuid@hub-two-uuid',
+            'pickup:order_a-uuid@hub-uuid',
+            'pickup:order_b-uuid@hub-uuid',
+            // then the deliveries in sequence
+            'dropoff:order_a-uuid@drop-order_a',
+            'dropoff:order_b-uuid@drop-order_b',
+            'dropoff:order_c-uuid@drop-order_c',
+        ])
+        ->and(array_column($controller->manifestStops, 'sequence'))->toBe([1, 2, 3, 4, 5, 6])
+        ->and($controller->manifestStops[1]['estimated_arrival']->timestamp)->toBe(1785542400);
+});
+
+test('orchestration run with pickups first and home hubs reorders an assignment-only engine\'s routes and reports each start', function () {
+    $hub  = fleetopsConsolidatedPlace('place_hub', 1.30, 103.80);
+    $home = fleetopsConsolidatedPlace('place_home', 1.29, 103.79);
+
+    $vehicle = fleetopsOrchestrationVehicle('vehicle_one');
+    $vehicle->home_place_uuid = $home->uuid;
+    $vehicle->setRelation('homePlace', $home);
+    $vehicle->setRelation('driver', null);
+
+    $controller               = fleetopsOrchestrationCommitController();
+    $controller->orderQuery   = new FleetOpsOrchestrationQueryFake(collect([
+        fleetopsConsolidatedOrder('order_one', $hub, fleetopsConsolidatedPlace('drop_one', 1.35, 103.85)),
+        fleetopsConsolidatedOrder('order_two', $hub, fleetopsConsolidatedPlace('drop_two', 1.40, 103.90)),
+    ]));
+    $controller->vehicleQuery = new FleetOpsOrchestrationQueryFake(collect([$vehicle]));
+
+    $payload = $controller->run(Request::create('/orchestrator/run', 'POST', [
+        'scheduled_date' => '2026-12-14',
+        'mode'           => 'assign_vehicles',
+        'options'        => ['engine' => 'greedy', 'allow_multi_order' => true, 'pickups_first' => true, 'start_at' => 'home_hub'],
+    ]))->getData(true);
+
+    $byId = collect($payload['assignments'])->keyBy('order_id');
+
+    expect($byId->map(fn ($a) => [$a['pickup_sequence'], $a['pickup_position'], $a['pickup_place_id']])->all())->toBe([
+        'order_one' => [1, 1, 'place_hub'],
+        'order_two' => [1, 2, 'place_hub'],
+    ])
+        // timings were estimated for the reordered route, from the home hub
+        ->and($byId['order_one']['arrival'])->not->toBeNull()
+        ->and($payload['summary']['metrics'])->toBe('estimated')
+        ->and($payload['summary']['pickups_first'])->toMatchArray(['enabled' => true, 'honoured' => false])
+        ->and($payload['summary']['pickups_first']['routes']['vehicle_one']['loads'])->toBe([
+            ['position' => 1, 'place_id' => 'place_hub', 'place_uuid' => 'place_hub-uuid', 'order_ids' => ['order_one', 'order_two']],
+        ])
+        ->and($payload['summary']['start_at'])->toBe([
+            'mode'     => 'home_hub',
+            'vehicles' => [['vehicle_id' => 'vehicle_one', 'start' => 'home_hub', 'place_id' => 'place_home', 'fallback' => false]],
+        ])
+        ->and(array_column($payload['summary']['warnings'], 'code'))->toBe(['pickups_first_reordered'])
+        // the plan run stores the summary the dispatcher saw
+        ->and($controller->planRuns[0]['summary']['pickups_first']['honoured'])->toBeFalse();
+});
+
+test('orchestration optimize routes carries each vehicle\'s pickups-first result and warnings into the summary', function () {
+    $solver = new class implements OrchestrationEngineInterface {
+        public function allocate(Collection $orders, Collection $vehicles, array $options = []): array
+        {
+            $vehicle = $vehicles->first();
+
+            return [
+                'assignments' => [['order_id' => $orders->first()->public_id, 'vehicle_id' => $vehicle->public_id, 'driver_id' => null, 'sequence' => 1, 'pickup_sequence' => 1, 'pickup_position' => 1, 'pickup_place_id' => 'place_hub', 'pickup_place_uuid' => 'place_hub-uuid', 'arrival' => 1778918400, 'route_distance' => 10, 'route_duration' => 10]],
+                'unassigned'  => [],
+                'summary'     => ['pickups_first' => ['enabled' => true, 'honoured' => true, 'estimated_routes' => [$vehicle->public_id]], 'warnings' => [['code' => 'pickups_first_loading_estimated', 'vehicle_ids' => [$vehicle->public_id], 'message' => 'estimated']]],
+            ];
+        }
+
+        public function getName(): string
+        {
+            return 'VROOM';
+        }
+
+        public function getIdentifier(): string
+        {
+            return 'vroom';
+        }
+    };
+    $registry = new OrchestrationEngineRegistry();
+    $registry->register(new GreedyOrchestrationEngine());
+    $registry->register($solver);
+
+    $vehicle       = fleetopsOrchestrationVehicle('vehicle_one');
+    $vehicle->uuid = 'vehicle-one-uuid';
+
+    $controller                = new FleetOpsOrchestrationCommitControllerProbe($registry);
+    $controller->engineSetting = 'vroom';
+    $controller->orderQuery    = new FleetOpsOrchestrationQueryFake(collect([fleetopsOrchestrationAssignedOrder('order_one', 'vehicle-one-uuid', $vehicle)]));
+    $controller->vehicleQuery  = new FleetOpsOrchestrationQueryFake(collect([$vehicle]));
+
+    $payload = $controller->run(Request::create('/orchestrator/run', 'POST', [
+        'scheduled_date' => '2026-12-14', 'mode' => 'optimize_routes', 'options' => ['pickups_first' => true]]))->getData(true);
+
+    expect($payload['summary']['pickups_first'])->toMatchArray(['enabled' => true, 'honoured' => true, 'estimated_routes' => ['vehicle_one']])
+        ->and($payload['summary']['warnings'][0]['code'])->toBe('pickups_first_loading_estimated')
+        // the engine's own loading order is kept
+        ->and($payload['assignments'][0]['arrival'])->toBe(1778918400)
+        ->and($payload['summary']['pickups_first']['routes']['vehicle_one']['loads'][0]['order_ids'])->toBe(['order_one']);
+});

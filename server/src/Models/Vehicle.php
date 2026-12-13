@@ -233,6 +233,7 @@ class Vehicle extends Model
         'time_window_start',
         'time_window_end',
         'return_to_depot',
+        'home_place_uuid',
     ];
 
     /**
@@ -370,6 +371,15 @@ class Vehicle extends Model
     public function vendor(): BelongsTo
     {
         return $this->belongsTo(Vendor::class);
+    }
+
+    /**
+     * The vehicle's home hub (depot, warehouse): where its routes start when the
+     * orchestrator runs with `start_at = home_hub`.
+     */
+    public function homePlace(): BelongsTo
+    {
+        return $this->belongsTo(Place::class, 'home_place_uuid', 'uuid');
     }
 
     public function fleets(): HasManyThrough

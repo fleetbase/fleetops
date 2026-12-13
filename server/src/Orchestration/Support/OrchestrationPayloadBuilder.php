@@ -323,11 +323,18 @@ class OrchestrationPayloadBuilder
                     return null;
                 }
 
+                $placeId   = data_get($stop['place'] ?? null, 'public_id');
+                $placeUuid = data_get($stop['place'] ?? null, 'uuid');
                 unset($stop['place'], $stop['waypoint_uuid']);
 
-                return array_merge($stop, [
-                    'location' => $coordinates,
-                ]);
+                $stop['location'] = $coordinates;
+                // The place behind the stop, so stops at one place (a hub) can be grouped.
+                if ($placeId !== null || $placeUuid !== null) {
+                    $stop['place_id']   = $placeId;
+                    $stop['place_uuid'] = $placeUuid;
+                }
+
+                return $stop;
             })
             ->filter()
             ->values()
@@ -385,22 +392,26 @@ class OrchestrationPayloadBuilder
     /**
      * Build vehicles for vehicle-only allocation mode — no driver required.
      *
-     * Uses vehicle.location as the start position. Skills and capacity are
-     * read from the vehicle only. Used by the 'assign_vehicles' mode.
+     * Uses vehicle.location as the start position (or its home hub with
+     * `start_at = home_hub`). Skills and capacity are read from the vehicle
+     * only. Used by the 'assign_vehicles' mode.
      */
-    public static function buildVehiclesOnly(Collection $vehicles): array
+    public static function buildVehiclesOnly(Collection $vehicles, array $options = []): array
     {
-        return $vehicles->map(function (Vehicle $vehicle) {
-            if (!$vehicle->location) {
+        return $vehicles->map(function (Vehicle $vehicle) use ($options) {
+            $start    = ConsolidatedPickup::resolveStart($vehicle, $options, 'never');
+            $location = $start['location'];
+            if (!$location) {
                 return null;
             }
             $entry = [
                 'id'        => $vehicle->public_id,
                 'driver_id' => null,
-                'start'     => [$vehicle->location->getLng(), $vehicle->location->getLat()],
+                'start'     => [$location->getLng(), $location->getLat()],
             ];
-            if ($vehicle->return_to_depot && $vehicle->location) {
-                $entry['end'] = [$vehicle->location->getLng(), $vehicle->location->getLat()];
+            static::addStartSource($entry, $start, $options);
+            if ($vehicle->return_to_depot) {
+                $entry['end'] = [$location->getLng(), $location->getLat()];
             }
             $entry['capacity'] = static::buildVehicleCapacity($vehicle);
             if ($vehicle->max_tasks !== null && $vehicle->max_tasks > 0) {
@@ -424,16 +435,18 @@ class OrchestrationPayloadBuilder
     /**
      * Build vehicles for driver+vehicle allocation mode.
      *
-     * Uses driver.location as the start position, falling back to vehicle.location.
+     * Uses driver.location as the start position, falling back to vehicle.location;
+     * with `start_at = home_hub` the vehicle's home place comes first.
      * Capacity is read from the vehicle. Time windows prefer the driver's explicit
      * window, then the driver's active shift, then the vehicle's window.
      */
-    public static function buildVehicles(Collection $vehicles): array
+    public static function buildVehicles(Collection $vehicles, array $options = []): array
     {
-        return $vehicles->map(function (Vehicle $vehicle) {
+        return $vehicles->map(function (Vehicle $vehicle) use ($options) {
             $driver = $vehicle->driver;
-            // For vehicle-only mode, fall back to vehicle.location when no driver
-            $startLocation = $driver?->location ?? $vehicle->location;
+            // The driver's location, else the vehicle's; the home hub first with start_at = home_hub.
+            $start         = ConsolidatedPickup::resolveStart($vehicle, $options);
+            $startLocation = $start['location'];
             if (!$startLocation) {
                 return null;
             }
@@ -443,8 +456,9 @@ class OrchestrationPayloadBuilder
                 'driver_id' => $driver?->public_id,
                 'start'     => [$startLocation->getLng(), $startLocation->getLat()],
             ];
-            // --- Return to depot ---
-            if ($vehicle->return_to_depot && $startLocation) {
+            static::addStartSource($entry, $start, $options);
+            // --- Return to depot (where the route started) ---
+            if ($vehicle->return_to_depot) {
                 $entry['end'] = [$startLocation->getLng(), $startLocation->getLat()];
             }
 
@@ -495,6 +509,21 @@ class OrchestrationPayloadBuilder
 
             return $entry;
         })->filter()->values()->toArray();
+    }
+
+    /**
+     * With `start_at = home_hub`, say where the entry starts: `start_source`
+     * (home_hub or current_location) and `home_place_id` when it is the hub.
+     * Without the option the entry keeps its old shape.
+     */
+    protected static function addStartSource(array &$entry, array $start, array $options): void
+    {
+        if (ConsolidatedPickup::startAt($options) !== ConsolidatedPickup::START_HOME_HUB) {
+            return;
+        }
+
+        $entry['start_source']  = $start['source'];
+        $entry['home_place_id'] = $start['place_id'];
     }
 
     /**

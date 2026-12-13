@@ -2,6 +2,7 @@
 
 namespace Fleetbase\FleetOps\Orchestration\Engines;
 
+use Fleetbase\FleetOps\Orchestration\Support\ConsolidatedPickup;
 use Fleetbase\FleetOps\Orchestration\Support\RouteMetrics;
 use Illuminate\Support\Collection;
 
@@ -32,7 +33,8 @@ class RouteSequencingEngine
      * Sequence stops for each vehicle group.
      *
      * @param Collection $orders  Orders with payload.pickup, payload.dropoff, payload.waypoints loaded
-     * @param array      $options Engine options (currently unused, reserved for future use)
+     * @param array      $options Engine options: `start_at` (current_location | home_hub) and
+     *                            `pickups_first` (load every pickup before the first drop-off)
      *
      * @return array Standard orchestration result: { assignments, unassigned, summary }
      */
@@ -43,6 +45,7 @@ class RouteSequencingEngine
         $startTime   = now()->timestamp;
         $distance    = 0;
         $duration    = 0;
+        $pickupsFirst = ConsolidatedPickup::enabled($options);
 
         // Group orders by their currently assigned vehicle UUID
         $byVehicle = [];
@@ -65,14 +68,19 @@ class RouteSequencingEngine
                 $driverPublicId = $vehicle->driver->public_id ?? null;
             }
 
-            // Get vehicle's current location as the starting point for sequencing
+            // The vehicle's current location (or its home hub with start_at = home_hub)
+            // is the starting point for sequencing
             $startLat = null;
             $startLng = null;
             if ($vehicle) {
-                $driver   = $vehicle->driver;
-                $location = $driver?->location ?? $vehicle->location;
+                $location = ConsolidatedPickup::resolveStart($vehicle, $options)['location'];
                 $startLat = $location?->getLat();
                 $startLng = $location?->getLng();
+            }
+
+            if ($pickupsFirst) {
+                $this->appendPickupsFirstRoute($assignments, $vehicleOrders, $vehicle, $vehicleUuid, $driverPublicId, $startLat, $startLng, $startTime, $distance, $duration);
+                continue;
             }
 
             // Build a flat list of stops: each order contributes pickup + dropoff
@@ -114,18 +122,140 @@ class RouteSequencingEngine
             }
         }
 
+        $summary = [
+            'engine'     => 'route_sequencing',
+            'assigned'   => count($assignments),
+            'unassigned' => count($unassigned),
+            'distance'   => $distance,
+            'duration'   => $duration,
+            'metrics'    => 'estimated',
+        ];
+        if ($pickupsFirst) {
+            $summary['pickups_first'] = ['enabled' => true, 'honoured' => true];
+        }
+
         return [
             'assignments' => $assignments,
             'unassigned'  => $unassigned,
-            'summary'     => [
-                'engine'     => 'route_sequencing',
-                'assigned'   => count($assignments),
-                'unassigned' => count($unassigned),
-                'distance'   => $distance,
-                'duration'   => $duration,
-                'metrics'    => 'estimated',
-            ],
+            'summary'     => $summary,
         ];
+    }
+
+    /**
+     * Sequence one vehicle's orders pickups first: the pickups as a loading tour
+     * from the start (places by nearest neighbour, every pickup at a place
+     * together), then the deliveries by nearest neighbour from the last pickup.
+     * An order's waypoints are delivered in their own order before its drop-off;
+     * an order with no pickup is all deliveries.
+     *
+     * Each order's `sequence` is its delivery's place among the route's
+     * deliveries; its pickup carries `pickup_sequence` (before the first
+     * delivery), `pickup_position` and its place ids (ConsolidatedPickup).
+     */
+    protected function appendPickupsFirstRoute(array &$assignments, array $vehicleOrders, $vehicle, string $vehicleUuid, ?string $driverPublicId, ?float $startLat, ?float $startLng, int $startTime, int|float &$distance, int|float &$duration): void
+    {
+        $start   = $startLat !== null && $startLng !== null ? [$startLat, $startLng] : null;
+        $pickups = array_values(array_filter(array_map(fn ($order) => ConsolidatedPickup::pickupOf($order), $vehicleOrders)));
+        $loading = ConsolidatedPickup::orderPickups($start, $pickups);
+
+        // Delivery stops, with each order's own stops kept in order
+        $pool = [];
+        foreach ($vehicleOrders as $order) {
+            $payload = $order->payload;
+            if (!$payload) {
+                continue;
+            }
+
+            $points    = [];
+            $waypoints = $payload->waypoints ?? collect();
+            foreach (($waypoints instanceof Collection ? $waypoints : collect($waypoints))->sortBy('order')->values() as $waypoint) {
+                $points[] = ConsolidatedPickup::coordinates($waypoint->place ?? $waypoint);
+            }
+            $points[] = $payload->dropoff ? ConsolidatedPickup::coordinates($payload->dropoff) : null;
+
+            $previous = null;
+            foreach (array_values(array_filter($points)) as $index => $coords) {
+                $id     = $order->public_id . '_drop_' . $index;
+                $pool[] = [
+                    'order_public_id'  => $order->public_id,
+                    'lat'              => $coords[0],
+                    'lng'              => $coords[1],
+                    'type'             => 'dropoff',
+                    'precedence_after' => $previous,
+                    'id'               => $id,
+                ];
+                $previous = $id;
+            }
+        }
+
+        $last       = $loading ? [$loading[count($loading) - 1]['lat'], $loading[count($loading) - 1]['lng']] : $start;
+        $deliveries = $this->_nearestNeighbour($pool, $last[0] ?? null, $last[1] ?? null);
+
+        $stops = array_merge(
+            array_map(fn ($p) => ['order_id' => '_pickup_' . $p['order_id'], 'lat' => $p['lat'], 'lng' => $p['lng']], $loading),
+            array_map(fn ($stop) => ['order_id' => $stop['order_public_id'], 'lat' => $stop['lat'], 'lng' => $stop['lng']], $deliveries)
+        );
+        $metrics = RouteMetrics::measure($start, $stops, $startTime);
+        $distance += $metrics['distance'];
+        $duration += $metrics['duration'];
+
+        // An order's sequence is where its last delivery stop falls among the deliveries
+        $lastStop = [];
+        foreach ($deliveries as $index => $stop) {
+            $lastStop[$stop['order_public_id']] = $index;
+        }
+        asort($lastStop);
+        $sequences = array_flip(array_keys($lastStop));
+
+        $first = count($assignments);
+        foreach ($vehicleOrders as $order) {
+            $assignments[] = [
+                'order_id'          => $order->public_id,
+                'vehicle_id'        => $vehicle?->public_id ?? $vehicleUuid,
+                'driver_id'         => $driverPublicId,
+                'sequence'          => isset($sequences[$order->public_id]) ? $sequences[$order->public_id] + 1 : count($sequences) + 1,
+                'waypoint_sequence' => null,
+                'arrival'           => $metrics['orders'][$order->public_id]['arrival'] ?? null,
+                'duration'          => $metrics['orders'][$order->public_id]['duration'] ?? null,
+                'distance'          => $metrics['orders'][$order->public_id]['distance'] ?? null,
+                'pickup_arrival'    => $metrics['orders']['_pickup_' . $order->public_id]['arrival'] ?? null,
+                'route_distance'    => $metrics['distance'],
+                'route_duration'    => $metrics['duration'],
+            ];
+        }
+
+        ConsolidatedPickup::stampRoute($assignments, range($first, count($assignments) - 1), $loading);
+    }
+
+    /**
+     * Nearest-neighbour ordering of a stop pool, honouring `precedence_after`.
+     */
+    protected function _nearestNeighbour(array $pool, ?float $curLat, ?float $curLng): array
+    {
+        $sequence = [];
+        $done     = [];
+        while (count($sequence) < count($pool)) {
+            $bestIdx  = null;
+            $bestDist = INF;
+            foreach ($pool as $idx => $stop) {
+                if (isset($done[$stop['id']]) || ($stop['precedence_after'] && !isset($done[$stop['precedence_after']]))) {
+                    continue;
+                }
+                $dist = $curLat === null || $curLng === null ? 0 : $this->_haversine($curLat, $curLng, $stop['lat'], $stop['lng']);
+                if ($dist < $bestDist) {
+                    $bestDist = $dist;
+                    $bestIdx  = $idx;
+                }
+            }
+
+            $stop               = $pool[$bestIdx];
+            $done[$stop['id']]  = true;
+            $sequence[]         = $stop;
+            $curLat             = $stop['lat'];
+            $curLng             = $stop['lng'];
+        }
+
+        return $sequence;
     }
 
     /**

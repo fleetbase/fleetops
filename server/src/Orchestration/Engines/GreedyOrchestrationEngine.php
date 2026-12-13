@@ -3,6 +3,7 @@
 namespace Fleetbase\FleetOps\Orchestration\Engines;
 
 use Fleetbase\FleetOps\Orchestration\Contracts\OrchestrationEngineInterface;
+use Fleetbase\FleetOps\Orchestration\Support\ConsolidatedPickup;
 use Illuminate\Support\Collection;
 
 /**
@@ -49,9 +50,11 @@ class GreedyOrchestrationEngine implements OrchestrationEngineInterface
         ])->values();
 
         // Build a mutable list of available vehicles with their current location
-        $vehiclePool = $vehicles->map(function ($vehicle) {
+        // A vehicle is measured from where its route starts: the driver's or the
+        // vehicle's location, or its home hub with start_at = home_hub.
+        $vehiclePool = $vehicles->map(function ($vehicle) use ($options) {
             $driver   = $vehicle->driver;
-            $location = $driver?->location ?? $vehicle->location;
+            $location = ConsolidatedPickup::resolveStart($vehicle, $options)['location'];
 
             return [
                 'model'     => $vehicle,

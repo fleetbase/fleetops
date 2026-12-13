@@ -20,6 +20,7 @@ use Fleetbase\FleetOps\Orchestration\Engines\DriverAssignmentEngine;
 use Fleetbase\FleetOps\Orchestration\Engines\RouteSequencingEngine;
 use Fleetbase\FleetOps\Orchestration\OrchestrationEngineRegistry;
 use Fleetbase\FleetOps\Orchestration\Support\OrchestratorSettings;
+use Fleetbase\FleetOps\Orchestration\Support\ConsolidatedPickup;
 use Fleetbase\FleetOps\Orchestration\Support\RouteMetrics;
 use Fleetbase\FleetOps\Orchestration\Support\UnassignedReasons;
 use Fleetbase\FleetOps\Support\Dispatch\DispatchDate;
@@ -180,7 +181,9 @@ class OrchestrationController extends Controller
         }
         $vehicleIds        = $request->input('vehicle_ids', []);
         $driverIds         = $request->input('driver_ids', []);
-        $options           = $request->input('options', []);
+        // options: engine settings plus `pickups_first` (bool: every pickup on a route before
+        // its first drop-off) and `start_at` (current_location | home_hub), see ConsolidatedPickup.
+        $options           = (array) $request->input('options', []);
         // prior_assignments: assignments from previous phases that have not yet
         // been committed to the database. Keyed by order_id (public_id).
         $priorAssignments  = collect($request->input('prior_assignments', []))
@@ -381,7 +384,8 @@ class OrchestrationController extends Controller
         }
 
         if ($mode !== 'assign_drivers') {
-            $result = RouteMetrics::annotate($result, $orders, $vehicles);
+            $result = ConsolidatedPickup::finalize($result, $orders, $vehicles, $options);
+            $result = RouteMetrics::annotate($result, $orders, $vehicles, null, $options);
         }
 
         $ranEngine                    = $result['summary']['engine'] ?? $engineId;
@@ -467,7 +471,7 @@ class OrchestrationController extends Controller
     protected function orchestrationRunVehiclesQuery(?string $companyUuid): mixed
     {
         return Vehicle::where('company_uuid', $companyUuid)
-            ->with(['driver' => fn ($q) => $q->with(['scheduleItems'])]);
+            ->with(['driver' => fn ($q) => $q->with(['scheduleItems']), 'homePlace']);
     }
 
     protected function driversByPublicId(array $publicIds)
@@ -480,14 +484,14 @@ class OrchestrationController extends Controller
     protected function vehicleByPublicIdWithDriver(string $publicId): ?Vehicle
     {
         return Vehicle::where('public_id', $publicId)
-            ->with(['driver' => fn ($q) => $q->with(['scheduleItems'])])
+            ->with(['driver' => fn ($q) => $q->with(['scheduleItems']), 'homePlace'])
             ->first();
     }
 
     protected function vehicleByUuidWithDriver(string $uuid): ?Vehicle
     {
         return Vehicle::where('uuid', $uuid)
-            ->with(['driver'])
+            ->with(['driver', 'homePlace'])
             ->first();
     }
 
@@ -535,6 +539,7 @@ class OrchestrationController extends Controller
         $options     = array_merge($options, ['allocation_strategy' => 'route_aware']);
         $assignments = [];
         $unassigned  = [];
+        $summaries   = [];
 
         foreach ($orders->groupBy(fn ($order) => $order->vehicle_assigned_uuid ?? '') as $vehicleUuid => $vehicleOrders) {
             $vehicle = $vehicleUuid !== '' && $vehicleOrders->first()->relationLoaded('vehicle') ? $vehicleOrders->first()->vehicle : null;
@@ -547,16 +552,34 @@ class OrchestrationController extends Controller
             $result = $engine->allocate($vehicleOrders->values(), collect([$vehicle]), $options);
             array_push($assignments, ...($result['assignments'] ?? []));
             array_push($unassigned, ...($result['unassigned'] ?? []));
+            $summaries[] = is_array($result['summary'] ?? null) ? $result['summary'] : [];
+        }
+
+        $summary = [
+            'engine'     => $engine->getIdentifier(),
+            'assigned'   => count($assignments),
+            'unassigned' => count(array_unique($unassigned)),
+        ];
+
+        // What each vehicle's run said about pickups first, and its warnings, carry over.
+        $warnings = array_merge([], ...array_map(fn ($s) => (array) ($s['warnings'] ?? []), $summaries));
+        if ($warnings) {
+            $summary['warnings'] = array_values($warnings);
+        }
+        if (ConsolidatedPickup::enabled($options) && $summaries) {
+            $states                   = array_map(fn ($s) => (array) ($s['pickups_first'] ?? []), $summaries);
+            $summary['pickups_first'] = [
+                'enabled'          => true,
+                'honoured'         => collect($states)->every(fn ($state) => ($state['honoured'] ?? false) === true),
+                'loading'          => 'per_route',
+                'estimated_routes' => array_values(array_merge([], ...array_map(fn ($state) => (array) ($state['estimated_routes'] ?? []), $states))),
+            ];
         }
 
         return [
             'assignments' => $assignments,
             'unassigned'  => array_values(array_unique($unassigned)),
-            'summary'     => [
-                'engine'     => $engine->getIdentifier(),
-                'assigned'   => count($assignments),
-                'unassigned' => count(array_unique($unassigned)),
-            ],
+            'summary'     => $summary,
         ];
     }
 
@@ -704,7 +727,10 @@ class OrchestrationController extends Controller
                             'waypoint' => $orderSequence - 0.25,
                             default    => $orderSequence,
                         };
-                        $planned[] = ['rank' => $rank, 'tie' => $idx * 1000 + $pointIndex, 'order' => $order, 'point' => $point, 'assignment' => $assignment];
+                        // Pickups sharing a rank (pickups first) keep the engine's loading order
+                        // (`pickup_position`), so pickups at one place stay together as one Load.
+                        $loadOrder = $point['role'] === 'pickup' && is_numeric($assignment['pickup_position'] ?? null) ? (int) $assignment['pickup_position'] : 0;
+                        $planned[] = ['rank' => $rank, 'tie' => [$loadOrder, $idx * 1000 + $pointIndex], 'order' => $order, 'point' => $point, 'assignment' => $assignment];
                     }
 
                     // Update order assignments
