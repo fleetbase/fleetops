@@ -138,11 +138,13 @@ export const FLEET_OPS_PAGE_SECTIONS = [
             ['menu.navigator-app', 'location-arrow', 'settings.navigator-app', 'fleet-ops view navigator-settings', 'Drivers'],
             ['driver-pay.menu', 'money-bill-wave', 'settings.driver-pay', 'fleet-ops view navigator-settings', 'Drivers'],
             ['vehicle-papers.menu-settings', 'file-shield', 'settings.vehicle-papers', 'fleet-ops view vehicle', 'Drivers'],
-            ['menu.customer-apps', 'mobile-screen-button', 'settings.customer-apps', 'fleet-ops view customer-app-settings', 'Customers'],
-            ['tracking-page.settings.menu', 'magnifying-glass-location', 'settings.tracking-page', 'fleet-ops view tracking-page-settings', 'Customers'],
-            ['menu.notifications', 'bell', 'settings.notifications', 'fleet-ops view notification-settings', 'Customers'],
-            ['menu.push-apps', 'mobile-screen', 'settings.push-apps', 'fleet-ops view notification-settings', 'Customers'],
-            ['menu.payments', 'cash-register', 'settings.payments', 'fleet-ops view payments', 'Customers'],
+            // Apps: the mobile apps and the public tracking page, and how they reach devices.
+            ['menu.customer-apps', 'mobile-screen-button', 'settings.customer-apps', 'fleet-ops view customer-app-settings', 'Apps'],
+            ['menu.push-apps', 'mobile-screen', 'settings.push-apps', 'fleet-ops view notification-settings', 'Apps'],
+            ['tracking-page.settings.menu', 'magnifying-glass-location', 'settings.tracking-page', 'fleet-ops view tracking-page-settings', 'Apps'],
+            // Organization: who is notified of what (drivers, contacts, users…), and how the organization is paid.
+            ['menu.notifications', 'bell', 'settings.notifications', 'fleet-ops view notification-settings', 'Organization'],
+            ['menu.payments', 'cash-register', 'settings.payments', 'fleet-ops view payments', 'Organization'],
             ['menu.custom-fields', 'pen-to-square', 'settings.custom-fields', 'fleet-ops list custom-field', 'Data'],
             ['menu.avatars', 'icons', 'settings.avatars', 'fleet-ops list avatar', 'Data'],
             ['menu.telematics-settings', 'satellite-dish', 'settings.telematics', 'fleet-ops view telematics-settings', 'Data'],
