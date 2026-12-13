@@ -15,6 +15,7 @@ export default class OperationsAllocationRoute extends Route {
     @service intl;
     @service sidebar;
     @service mapManager;
+    @service canvasShell;
 
     activate() {
         this.sidebar.hide();
@@ -22,6 +23,10 @@ export default class OperationsAllocationRoute extends Route {
 
     deactivate() {
         this.sidebar.show();
+        // On the canvas the workbench draws on the shared live map, which stays.
+        if (this.canvasShell?.isCanvas) {
+            return;
+        }
         this.mapManager.setMapInstance?.(null);
         this.mapManager.setLivemap?.(null);
         this.mapManager.setActiveProvider?.(this.mapManager.getConfiguredProvider?.() ?? 'leaflet');

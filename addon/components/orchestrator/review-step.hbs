@@ -1,0 +1,293 @@
+{{! Orchestrator::ReviewStep — the proposed plan, per route or over the day (O3, O3b). }}
+<div class="orch-step orch-review" data-test-orch-review>
+    <div class="orch-review-bar">
+        <div class="orch-segment" role="radiogroup" aria-label={{t "orchestrator.canvas.review-view"}}>
+            <button type="button" role="radio" aria-checked={{if (eq @view "timeline") "false" "true"}} data-test-orch-view="routes" {{on "click" (fn @onSetView "routes")}}>{{t
+                    "orchestrator.canvas.routes"
+                }}</button>
+            <button type="button" role="radio" aria-checked={{if (eq @view "timeline") "true" "false"}} data-test-orch-view="timeline" {{on "click" (fn @onSetView "timeline")}}>{{t
+                    "orchestrator.canvas.timeline"
+                }}</button>
+        </div>
+        <span class="orch-grow"></span>
+        <span class="orch-muted orch-nowrap">{{t "orchestrator.canvas.accepted-of" accepted=@acceptedCount total=@routeCount}}</span>
+    </div>
+    {{#each this.messages as |message|}}
+        <div class="orch-warning is-bar" role="status">
+            <FaIcon @icon="circle-info" @size="xs" />
+            <span>{{message}}</span>
+            {{#if (eq message @runMessage)}}
+                <button type="button" class="orch-btn is-icon" aria-label={{t "orchestrator.canvas.dismiss"}} {{on "click" @onDismissMessage}}><FaIcon @icon="xmark" @size="xs" /></button>
+            {{/if}}
+        </div>
+    {{/each}}
+
+    {{#if (eq @view "timeline")}}
+        {{! ── Timeline ── }}
+        <div class="orch-timeline" style={{html-safe "--orch-label-w: 260px"}} data-test-orch-timeline>
+            <div class="orch-tl-head">
+                <div class="orch-tl-label">
+                    <span>{{t "orchestrator.canvas.timeline-label"}}</span>
+                    <button type="button" class="orch-mini-switch" role="switch" aria-checked={{if this.showWindows "true" "false"}} {{on "click" this.toggleWindows}}>
+                        <span class="orch-mini-switch-knob"></span>
+                        {{t "orchestrator.canvas.windows"}}
+                    </button>
+                </div>
+                <div class="orch-tl-track">
+                    {{#each @timeline.ticks as |tick|}}
+                        <span class="orch-tl-tick" style={{html-safe (concat "left:" tick.left "%")}}>{{tick.label}}</span>
+                    {{/each}}
+                    {{#if @timeline.nowLabel}}
+                        {{#if (not-eq @timeline.nowLeft null)}}
+                            <span class="orch-tl-now-label" style={{html-safe (concat "left:" @timeline.nowLeft "%")}}>{{@timeline.nowLabel}}</span>
+                        {{/if}}
+                    {{/if}}
+                </div>
+            </div>
+            <div class="orch-tl-body">
+                {{#each @timeline.rows key="vehicleId" as |row|}}
+                    <div
+                        class="orch-tl-row {{if row.rejected 'is-rejected'}} {{if (eq row.vehicleId this.windowRowId) 'is-focused'}} {{if (eq this.dropTarget row.vehicleId) 'is-drop'}}"
+                        data-test-orch-tl-row={{row.vehicleId}}
+                        {{on "dragover" (fn this.dragOver row)}}
+                        {{on "dragleave" this.dragLeave}}
+                        {{on "drop" (fn this.drop row)}}
+                    >
+                        <div class="orch-tl-label">
+                            {{#if row.unused}}
+                                <span class="orch-decision is-none">—</span>
+                            {{else}}
+                                <span class="orch-decision">
+                                    <button
+                                        type="button"
+                                        class="orch-accept {{unless row.rejected 'is-on'}}"
+                                        aria-pressed={{if row.rejected "false" "true"}}
+                                        aria-label={{t "orchestrator.canvas.accept"}}
+                                        {{on "click" (fn this.accept row)}}
+                                    ><FaIcon @icon="check" @size="xs" /></button>
+                                    <button
+                                        type="button"
+                                        class="orch-reject {{if row.rejected 'is-on'}}"
+                                        aria-pressed={{if row.rejected "true" "false"}}
+                                        aria-label={{t "orchestrator.canvas.reject"}}
+                                        {{on "click" (fn this.reject row)}}
+                                    ><FaIcon @icon="xmark" @size="xs" /></button>
+                                </span>
+                            {{/if}}
+                            <span class="orch-swatch {{if row.unused 'is-hollow'}}" style={{html-safe (concat "--orch-pin:" row.color)}}></span>
+                            <span class="orch-tl-name">{{row.name}}</span>
+                            <span class="orch-tl-meta">{{row.stopCount}}{{#if (not-eq row.load null)}}
+                                    ·
+                                    <span class={{if (gt row.load 89) "orch-warn-text"}}>{{row.load}}%</span>{{/if}}</span>
+                        </div>
+                        <div class="orch-tl-track" style={{html-safe (concat "--orch-pin:" (if row.rejected "#64748B" row.color))}}>
+                            {{#if (not-eq row.shiftBefore null)}}<span class="orch-tl-off" style={{html-safe (concat "left:0;width:" row.shiftBefore "%")}}></span>{{/if}}
+                            {{#if (not-eq row.shiftAfter null)}}<span class="orch-tl-off" style={{html-safe (concat "left:" row.shiftAfter "%;right:0")}}></span>{{/if}}
+                            {{#if row.unused}}
+                                <span class="orch-tl-free">{{t "orchestrator.canvas.free-all-day"}}</span>
+                            {{else}}
+                                <span class="orch-tl-line" style={{html-safe (concat "left:" row.startLeft "%;width:" row.lineWidth "%")}}></span>
+                                <span class="orch-tl-start" style={{html-safe (concat "left:" row.startLeft "%")}}></span>
+                                {{#if row.lateWidth}}
+                                    <span class="orch-tl-late" style={{html-safe (concat "left:" row.shiftAfter "%;width:" row.lateWidth "%")}}></span>
+                                    <span class="orch-tl-late-label" style={{html-safe (concat "left:calc(" row.shiftAfter "% + " row.lateWidth "% + 6px)")}}>{{row.lateLabel}}</span>
+                                {{/if}}
+                                {{#each row.blocks key="orderId" as |block|}}
+                                    {{#if (and this.showWindows (eq row.vehicleId this.windowRowId) (not-eq block.windowLeft null) block.windowWidth)}}
+                                        <span class="orch-tl-window" style={{html-safe (concat "left:" block.windowLeft "%;width:" block.windowWidth "%")}}></span>
+                                    {{/if}}
+                                    <button
+                                        type="button"
+                                        class="orch-tl-stop {{if block.late 'is-late'}} {{if block.selected 'is-selected'}}"
+                                        style={{html-safe (concat "left:" block.left "%;width:" block.width "%")}}
+                                        title="{{block.number}}. {{block.tracking}} · {{block.address}}{{if block.eta (concat ' · ETA ' block.eta)}}{{if
+                                            block.window
+                                            (concat ' · ' block.window)
+                                        }}"
+                                        data-test-orch-tl-stop={{block.orderId}}
+                                        {{on "click" (fn this.pickStop row block)}}
+                                    >{{block.number}}</button>
+                                {{/each}}
+                            {{/if}}
+                        </div>
+                    </div>
+                {{/each}}
+                {{#if @unplaced.length}}
+                    <div class="orch-tl-row is-unplaced">
+                        <div class="orch-tl-label">
+                            <strong class="orch-tl-name">{{t "orchestrator.canvas.couldnt-place"}} <span class="orch-warn-text">{{@unplaced.length}}</span></strong>
+                            <button type="button" class="orch-btn is-small" disabled={{@isRunning}} {{on "click" @onRerunUnplaced}}><FaIcon @icon="bolt" @size="xs" />
+                                {{t "orchestrator.canvas.re-run"}}</button>
+                        </div>
+                        <div class="orch-tl-track">
+                            {{#each @unplaced as |item|}}
+                                {{#if item.windowWidth}}
+                                    <span class="orch-tl-window is-unplaced" style={{html-safe (concat "left:" item.left "%;width:" item.windowWidth "%")}}></span>
+                                {{/if}}
+                                <span
+                                    class="orch-tl-chip"
+                                    style={{html-safe (concat "left:" item.left "%")}}
+                                    draggable="true"
+                                    title={{item.message}}
+                                    {{on "dragstart" (fn this.dragUnplaced item)}}
+                                >
+                                    <span class="orch-diamond"></span>
+                                    {{item.tracking}}
+                                </span>
+                            {{/each}}
+                        </div>
+                    </div>
+                {{/if}}
+                {{#if (not-eq @timeline.nowLeft null)}}
+                    <span class="orch-tl-now" style={{html-safe (concat "left:calc(var(--orch-label-w) + (100% - var(--orch-label-w)) * " @timeline.nowLeft " / 100)")}}></span>
+                {{/if}}
+            </div>
+        </div>
+    {{else}}
+        {{! ── Routes ── }}
+        <div class="orch-scroll">
+            <table class="orch-routes" data-test-orch-routes>
+                <thead>
+                    <tr>
+                        <th class="is-decision">{{t "orchestrator.canvas.col-decision"}}</th>
+                        <th>{{t "orchestrator.canvas.col-route"}}</th>
+                        <th class="is-num">{{t "orchestrator.canvas.col-stops"}}</th>
+                        <th class="is-num">{{t "orchestrator.canvas.col-distance"}}</th>
+                        <th class="is-num">{{t "orchestrator.canvas.col-driving"}}</th>
+                        <th>{{t "orchestrator.canvas.col-load"}}</th>
+                        <th>{{t "orchestrator.canvas.col-start-finish"}}</th>
+                        <th>{{t "orchestrator.canvas.col-issues"}}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#each @rows key="vehicleId" as |row|}}
+                        <tr
+                            class="orch-route
+                                {{if row.rejected 'is-rejected'}}
+                                {{if row.unused 'is-unused'}}
+                                {{if (eq this.openId row.vehicleId) 'is-open'}}
+                                {{if (eq this.dropTarget row.vehicleId) 'is-drop'}}"
+                            data-test-orch-route={{row.vehicleId}}
+                            {{on "click" (fn this.toggleRow row)}}
+                            {{on "dragover" (fn this.dragOver row)}}
+                            {{on "dragleave" this.dragLeave}}
+                            {{on "drop" (fn this.drop row)}}
+                        >
+                            <td class="is-decision">
+                                {{#if row.unused}}
+                                    <span class="orch-decision is-none">—</span>
+                                {{else}}
+                                    <span class="orch-decision">
+                                        <button
+                                            type="button"
+                                            class="orch-accept {{unless row.rejected 'is-on'}}"
+                                            aria-pressed={{if row.rejected "false" "true"}}
+                                            aria-label={{t "orchestrator.canvas.accept"}}
+                                            data-test-orch-accept
+                                            {{on "click" (fn this.accept row)}}
+                                        ><FaIcon @icon="check" @size="xs" /></button>
+                                        <button
+                                            type="button"
+                                            class="orch-reject {{if row.rejected 'is-on'}}"
+                                            aria-pressed={{if row.rejected "true" "false"}}
+                                            aria-label={{t "orchestrator.canvas.reject"}}
+                                            data-test-orch-reject
+                                            {{on "click" (fn this.reject row)}}
+                                        ><FaIcon @icon="xmark" @size="xs" /></button>
+                                    </span>
+                                {{/if}}
+                            </td>
+                            <td class="orch-route-name">
+                                <span class="orch-swatch {{if row.unused 'is-hollow'}}" style={{html-safe (concat "--orch-pin:" row.color)}}></span>
+                                <strong>{{row.name}}</strong>
+                                <span class="orch-muted">{{row.vehicleLabel}}</span>
+                            </td>
+                            <td class="is-num">{{row.stopCount}}</td>
+                            <td class="is-num">{{or row.distance "—"}}</td>
+                            <td class="is-num">{{or row.driving "—"}}</td>
+                            <td>
+                                {{#if (not-eq row.load null)}}
+                                    <span class="orch-load {{if (gt row.load 89) 'is-high'}}">
+                                        <span class="orch-load-bar"><span style={{html-safe (concat "width:" row.loadWidth "%")}}></span></span>
+                                        <span>{{row.load}}%</span>
+                                    </span>
+                                {{else}}
+                                    <span class="orch-muted">—</span>
+                                {{/if}}
+                            </td>
+                            <td class="orch-nowrap">{{or row.startFinish "—"}}</td>
+                            <td class="orch-issues {{if row.hasWarning 'is-warn'}}">
+                                {{#if row.issues.length}}{{join " · " row.issues}}{{else}}<span class="orch-muted">{{t "orchestrator.canvas.none-issue"}}</span>{{/if}}
+                                {{#if row.start.isHome}}<span class="orch-tag">{{t "orchestrator.canvas.home-start"}}</span>{{/if}}
+                            </td>
+                        </tr>
+                        {{#if (and (eq this.openId row.vehicleId) row.stops.length)}}
+                            <tr class="orch-route-stops">
+                                <td></td>
+                                <td colspan="7">
+                                    <ol class="orch-stops">
+                                        {{#if row.start}}
+                                            <li class="orch-stop is-start">
+                                                <span class="orch-stop-num is-start"><FaIcon @icon="house" @size="xs" /></span>
+                                                <span>{{if
+                                                        row.start.isHome
+                                                        (t "orchestrator.canvas.starts-home" place=(or row.start.name ""))
+                                                        (t "orchestrator.canvas.starts-current")
+                                                    }}</span>
+                                            </li>
+                                        {{/if}}
+                                        {{#each row.loads as |load|}}
+                                            <li class="orch-stop is-load">
+                                                <span class="orch-stop-num is-load">L</span>
+                                                <span>{{t "orchestrator.canvas.load-at" place=load.name count=load.count}}</span>
+                                            </li>
+                                        {{/each}}
+                                        {{#each row.stops key="orderId" as |stop|}}
+                                            <li>
+                                                <button
+                                                    type="button"
+                                                    class="orch-stop
+                                                        {{if stop.late 'is-late'}}
+                                                        {{if (and (eq @selectedStop.vehicleId row.vehicleId) (eq @selectedStop.orderId stop.orderId)) 'is-selected'}}"
+                                                    {{on "click" (fn this.pickStop row stop)}}
+                                                >
+                                                    <span class="orch-stop-num" style={{html-safe (concat "--orch-pin:" row.color)}}>{{stop.number}}</span>
+                                                    <span class="orch-stop-text"><strong class="orch-mono">{{stop.tracking}}</strong> {{stop.address}}</span>
+                                                    <span class="orch-stop-side">
+                                                        {{#if stop.eta}}{{t "orchestrator.canvas.eta" time=stop.eta}}{{/if}}
+                                                        {{#if stop.window}}<span class="{{if stop.late 'orch-danger-text' 'orch-muted'}}"> · {{stop.window}}</span>{{/if}}
+                                                        {{#if stop.overridden}}<span class="orch-tag">{{t "orchestrator.canvas.by-hand"}}</span>{{/if}}
+                                                    </span>
+                                                </button>
+                                            </li>
+                                        {{/each}}
+                                    </ol>
+                                </td>
+                            </tr>
+                        {{/if}}
+                    {{/each}}
+                </tbody>
+            </table>
+        </div>
+    {{/if}}
+
+    <footer class="orch-footer">
+        <button type="button" class="orch-btn" data-test-orch-plan-back {{on "click" @onBack}}>
+            <FaIcon @icon="chevron-left" @size="xs" />
+            {{t "orchestrator.canvas.plan-phases" count=@phaseCount}}
+        </button>
+        <span class="orch-footer-text">
+            {{t "orchestrator.canvas.n-orders" count=@acceptedOrderCount}}
+            {{#if @rejectedOrderCount}}<span class="orch-muted"> · {{t "orchestrator.canvas.rejected-return" count=@rejectedOrderCount}}</span>{{/if}}
+        </span>
+        <button type="button" class="orch-btn" disabled={{@isRunning}} data-test-orch-rerun {{on "click" @onRerun}}>
+            <FaIcon @icon="bolt" @size="xs" />
+            {{t "orchestrator.canvas.re-run"}}
+        </button>
+        <button type="button" class="orch-btn" {{on "click" @onDiscard}}>{{t "orchestrator.canvas.discard"}}</button>
+        <button type="button" class="orch-btn is-primary" disabled={{not @acceptedCount}} data-test-orch-next {{on "click" @onNext}}>
+            {{t "orchestrator.canvas.step-commit"}}
+            <FaIcon @icon="chevron-right" @size="xs" />
+        </button>
+    </footer>
+</div>

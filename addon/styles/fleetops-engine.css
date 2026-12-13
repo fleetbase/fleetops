@@ -22776,3 +22776,4167 @@ body .fleetops-oc-content .flow-activity-link-label-text {
 .fb-window-overflow.is-open .fleetops-fi-divider {
     display: none;
 }
+
+/* ── Routes page (S1) and Scope lanes (Q3) ── */
+
+/* Status hues: amber is --fb-toast-warn, green --fb-live, red --fb-danger, blue --fb-accent,
+   violet --fb-tone-bulk; their text colours are --fb-warn, --fb-ok, --fb-critical, --fb-info. */
+
+/* A numbered stop in its timing's colours: the route sheet's rows, the lanes' chips and the map's markers. */
+.fleetops-stop-num {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 1.5px solid transparent;
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+
+.fleetops-stop-num.is-small {
+    width: 18px;
+    height: 18px;
+    font-size: 10px;
+}
+
+.fleetops-stop-num.is-on_time {
+    background-color: var(--fb-live);
+    color: #052e16;
+}
+
+.fleetops-stop-num.is-delayed {
+    background-color: var(--fb-toast-warn);
+    color: #1c1203;
+}
+
+.fleetops-stop-num.is-not_visited {
+    border-color: var(--fb-danger);
+    background-color: var(--fb-critical-subtle);
+    color: var(--fb-critical);
+}
+
+.fleetops-stop-num.is-current {
+    background-color: var(--fb-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--fb-accent) 35%, transparent);
+    color: var(--fb-accent-fg);
+}
+
+.fleetops-stop-num.is-upcoming {
+    border-color: var(--fb-muted);
+    background-color: var(--fb-surface);
+    color: var(--fb-text);
+}
+
+/* On the map: a ring of the map's ground colour, the route's colour round the stops still to come. */
+.fleetops-routes-marker {
+    border: 0;
+    background: none;
+}
+
+.fleetops-stop-num.is-map {
+    border: 2px solid var(--fb-canvas-bg);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+    font-family: inherit;
+}
+
+.fleetops-stop-num.is-map.is-upcoming {
+    border-color: var(--route, var(--fb-muted));
+}
+
+.fleetops-stop-num.is-map.is-not_visited {
+    border-color: var(--fb-danger);
+}
+
+.fleetops-stop-num.is-map.is-current {
+    border-color: var(--fb-info-subtle);
+    box-shadow: 0 0 0 7px color-mix(in srgb, var(--fb-accent) 25%, transparent);
+}
+
+/* A lock (amber: dispatch) or pin (violet: the driver) beside a map stop. */
+.fleetops-stop-num-lock {
+    position: absolute;
+    top: -12px;
+    right: -10px;
+    width: 14px;
+    height: 14px;
+    box-sizing: border-box;
+    border: 1px solid var(--fb-toast-warn);
+    border-radius: 4px;
+    background-color: var(--fb-canvas-bg);
+}
+
+.fleetops-stop-num-lock.is-pinned {
+    border-color: var(--fb-tone-bulk);
+}
+
+.fleetops-stop-num-lock::before {
+    position: absolute;
+    bottom: 2px;
+    left: 3px;
+    width: 6px;
+    height: 4px;
+    border-radius: 1px;
+    background-color: var(--fb-toast-warn);
+    content: '';
+}
+
+.fleetops-stop-num-lock::after {
+    position: absolute;
+    top: 2px;
+    left: 4px;
+    width: 4px;
+    height: 4px;
+    box-sizing: border-box;
+    border: 1.3px solid var(--fb-toast-warn);
+    border-bottom: 0;
+    border-radius: 3px 3px 0 0;
+    content: '';
+}
+
+.fleetops-stop-num-lock.is-pinned::before {
+    background-color: var(--fb-tone-bulk);
+}
+
+.fleetops-stop-num-lock.is-pinned::after {
+    border-color: var(--fb-tone-bulk);
+}
+
+/* The other routes' stops on the map: small dots in the route's colour. */
+.fleetops-routes-dot {
+    display: block;
+    box-sizing: border-box;
+    border: 2px solid var(--route);
+    border-radius: 50%;
+    background-color: var(--fb-canvas-bg);
+}
+
+.fleetops-routes-dot.is-faded {
+    opacity: 0.55;
+}
+
+/* Small shared pieces. */
+.fleetops-routes-muted {
+    color: var(--fb-muted);
+}
+
+.fleetops-routes-soft {
+    color: color-mix(in srgb, var(--fb-text) 82%, var(--fb-muted));
+}
+
+.fleetops-routes-spacer {
+    flex: 1;
+}
+
+.fleetops-routes-ellipsis {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+:is(.fleetops-routes-canvas, .fleetops-lanes) .is-mono {
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 11px;
+}
+
+:is(.fleetops-routes-canvas, .fleetops-lanes) .is-warn {
+    color: var(--fb-warn);
+}
+
+:is(.fleetops-routes-canvas, .fleetops-lanes) .is-danger {
+    color: var(--fb-critical);
+}
+
+:is(.fleetops-routes-canvas, .fleetops-lanes) .is-info {
+    color: var(--fb-info);
+}
+
+:is(.fleetops-routes-canvas, .fleetops-lanes) strong.is-warn {
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+.fleetops-routes-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.fleetops-routes-row.is-end {
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+.fleetops-routes-row > .fleetops-routes-ellipsis {
+    flex: 1;
+}
+
+.fleetops-routes-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.fleetops-routes-icon.is-small {
+    width: 24px;
+    height: 24px;
+    font-size: 11px;
+}
+
+.fleetops-routes-icon:hover {
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+.fleetops-routes-icon.is-lock {
+    color: var(--fb-warn);
+}
+
+.fleetops-routes-icon.is-pin {
+    color: var(--fb-tone-bulk);
+}
+
+.fleetops-routes-button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 9px;
+    border: 1px solid var(--fb-border);
+    border-radius: var(--fb-radius-control);
+    background: transparent;
+    color: var(--fb-text);
+    font: inherit;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.fleetops-routes-button:hover:not(:disabled) {
+    background-color: var(--fb-subtle);
+}
+
+.fleetops-routes-button:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.fleetops-routes-button.is-small {
+    height: 24px;
+}
+
+.fleetops-routes-button.is-wide {
+    width: 100%;
+}
+
+.fleetops-routes-button.is-primary {
+    border-color: var(--fb-accent);
+    background-color: var(--fb-accent);
+    color: var(--fb-accent-fg);
+    font-weight: 600;
+}
+
+.fleetops-routes-button.is-primary:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--fb-accent) 88%, #000);
+}
+
+.fleetops-routes-button.is-ok {
+    border-color: transparent;
+    background-color: color-mix(in srgb, var(--fb-live) 78%, #000);
+    color: #fff;
+    font-weight: 600;
+}
+
+.fleetops-routes-button.is-ok:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--fb-live) 68%, #000);
+}
+
+.fleetops-routes-button.is-danger {
+    border-color: color-mix(in srgb, var(--fb-danger) 60%, transparent);
+    color: var(--fb-critical);
+}
+
+.fleetops-routes-button.is-warn {
+    border-color: color-mix(in srgb, var(--fb-toast-warn) 50%, transparent);
+    background-color: color-mix(in srgb, var(--fb-toast-warn) 14%, transparent);
+    color: var(--fb-warn);
+    font-weight: 600;
+}
+
+.fleetops-routes-button.is-link {
+    height: 26px;
+    border-color: transparent;
+    color: var(--fb-toast-action);
+    font-weight: 600;
+}
+
+.fleetops-routes-badge {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    height: 20px;
+    padding: 0 7px;
+    border-radius: 6px;
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.fleetops-routes-badge.is-delayed,
+.fleetops-routes-badge.is-warn,
+.fleetops-routes-badge.is-lock {
+    background-color: color-mix(in srgb, var(--fb-toast-warn) 16%, transparent);
+    color: var(--fb-warn);
+}
+
+.fleetops-routes-badge.is-in_progress {
+    background-color: color-mix(in srgb, var(--fb-accent) 18%, transparent);
+    color: var(--fb-info);
+}
+
+.fleetops-routes-badge.is-completed,
+.fleetops-routes-badge.is-new {
+    background-color: color-mix(in srgb, var(--fb-live) 16%, transparent);
+    color: var(--fb-ok);
+}
+
+.fleetops-routes-badge.is-danger {
+    background-color: color-mix(in srgb, var(--fb-danger) 16%, transparent);
+    color: var(--fb-critical);
+}
+
+.fleetops-routes-badge.is-pin {
+    background-color: color-mix(in srgb, var(--fb-tone-bulk) 18%, transparent);
+    color: var(--fb-tone-bulk);
+}
+
+.fleetops-routes-badge.is-proposed {
+    border: 1px dashed var(--fb-tone-bulk);
+    background: transparent;
+    color: var(--fb-tone-bulk);
+}
+
+/* A timing square (the rail's stop-by-stop strip, the legend). */
+.fleetops-routes-square {
+    display: inline-block;
+    flex: none;
+    box-sizing: border-box;
+    width: 10px;
+    height: 10px;
+    border: 1px solid color-mix(in srgb, var(--fb-muted) 60%, transparent);
+    border-radius: 3px;
+}
+
+.fleetops-routes-square.is-on_time {
+    border-color: var(--fb-live);
+    background-color: color-mix(in srgb, var(--fb-live) 35%, transparent);
+}
+
+.fleetops-routes-square.is-delayed {
+    border-color: var(--fb-toast-warn);
+    background-color: color-mix(in srgb, var(--fb-toast-warn) 35%, transparent);
+}
+
+.fleetops-routes-square.is-not_visited {
+    border-color: var(--fb-danger);
+    background-color: color-mix(in srgb, var(--fb-danger) 35%, transparent);
+}
+
+.fleetops-routes-square.is-current {
+    border-color: var(--fb-focus);
+    background-color: var(--fb-accent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--fb-accent) 35%, transparent);
+}
+
+.fleetops-routes-legend-proposed {
+    display: inline-block;
+    width: 22px;
+    height: 0;
+    border-top: 2.5px dashed var(--fb-tone-bulk);
+}
+
+.fleetops-routes-legend-proposed.is-lanes {
+    border-top-width: 1.5px;
+}
+
+/* The page: nothing of its own takes the pointer but its rail, legend and sheet. */
+.fleetops-routes-canvas {
+    pointer-events: none;
+}
+
+/* The day's routes: a glass rail docked left, from the top bar to the taskbar. */
+.fleetops-routes-rail {
+    position: fixed;
+    top: var(--fb-inset-top);
+    bottom: var(--fb-inset-bottom);
+    left: calc(var(--fb-inset-left) + 10px);
+    z-index: calc(var(--fb-z-sheet) - 1);
+    display: flex;
+    flex-direction: column;
+    width: 316px;
+    max-width: calc(100vw - var(--fb-inset-left) - 24px);
+    overflow: hidden;
+    border: 1px solid var(--fb-chrome-border);
+    border-radius: var(--fb-radius-card);
+    background-color: var(--fb-chrome);
+    box-shadow: var(--fb-shadow-chrome);
+    backdrop-filter: blur(14px);
+    color: var(--fb-text);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    pointer-events: auto;
+}
+
+.fleetops-routes-rail-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 8px 0 12px;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.fleetops-routes-rail-head > h2 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.fleetops-routes-rail-head > .fleetops-routes-muted {
+    font-size: 12px;
+}
+
+.fleetops-routes-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--fb-ok);
+    font-size: 12px;
+}
+
+.fleetops-routes-live > span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: var(--fb-live);
+}
+
+.fleetops-routes-rail-day {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    height: 40px;
+    padding: 0 10px;
+}
+
+.fleetops-routes-date {
+    flex: 1;
+    min-width: 0;
+    height: 28px;
+    padding: 0 8px;
+    border: 1px solid var(--fb-border);
+    border-radius: var(--fb-radius-control);
+    background-color: var(--fb-field, var(--fb-subtle));
+    color: var(--fb-text);
+    font: inherit;
+    font-size: 12px;
+}
+
+body[data-theme='dark'] .fleetops-routes-date {
+    color-scheme: dark;
+}
+
+.fleetops-routes-rail-filters {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 10px;
+}
+
+.fleetops-routes-rail-filters .fleetops-route-listing-segment > button {
+    padding: 0 8px;
+    font-size: 12px;
+}
+
+.fleetops-routes-rail-search {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    margin: 0 10px 6px;
+    padding: 0 8px;
+    border: 1px solid var(--fb-border);
+    border-radius: var(--fb-radius-control);
+    background-color: var(--fb-field, var(--fb-subtle));
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.fleetops-routes-rail-search > input,
+.fleetops-routes-rail-search > input:focus {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    box-shadow: none;
+    color: var(--fb-text);
+    font: inherit;
+}
+
+.fleetops-routes-rail-pending {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    margin: 2px 10px 6px;
+    padding: 0 10px;
+    border: 1px solid color-mix(in srgb, var(--fb-toast-warn) 35%, transparent);
+    border-radius: var(--fb-radius-control);
+    background-color: color-mix(in srgb, var(--fb-toast-warn) 12%, transparent);
+    color: var(--fb-warn);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+}
+
+.fleetops-routes-rail-pending > span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-routes-rail-pending > strong {
+    flex: none;
+    font-weight: 600;
+}
+
+.fleetops-routes-rail-list {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    min-height: 0;
+    margin: 0;
+    padding: 0 10px 58px;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.fleetops-routes-card {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: 9px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+}
+
+.fleetops-routes-card:hover {
+    background-color: var(--fb-subtle);
+}
+
+.fleetops-routes-card.is-changed {
+    border-color: color-mix(in srgb, var(--fb-live) 55%, transparent);
+    background-color: color-mix(in srgb, var(--fb-live) 10%, transparent);
+}
+
+.fleetops-routes-card.is-selected {
+    border-color: var(--fb-accent);
+    background-color: color-mix(in srgb, var(--fb-accent) 16%, transparent);
+}
+
+.fleetops-routes-card-top {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    height: 20px;
+    min-width: 0;
+}
+
+.fleetops-routes-card-top > strong {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-routes-card-top > strong.is-muted {
+    color: var(--fb-muted);
+}
+
+.fleetops-routes-swatch {
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+}
+
+.fleetops-routes-card-meta {
+    display: block;
+    height: 16px;
+    overflow: hidden;
+    color: var(--fb-muted);
+    font-size: 11.5px;
+    line-height: 16px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-routes-card-meta > .is-late {
+    color: var(--fb-critical);
+}
+
+.fleetops-routes-card-meta > .is-carried {
+    color: var(--fb-warn);
+}
+
+.fleetops-routes-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    min-height: 10px;
+}
+
+.fleetops-routes-rail-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 40px 14px;
+    color: var(--fb-muted);
+    font-size: 12px;
+    line-height: 1.5;
+    text-align: center;
+}
+
+.fleetops-routes-rail-empty > strong {
+    color: var(--fb-text);
+    font-size: 13px;
+}
+
+.fleetops-routes-rail-empty-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+/* A driver changed their route: a toast at the foot of the rail. */
+.fleetops-routes-toast {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    left: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 6px 0 12px;
+    border: 1px solid var(--fb-toast-border);
+    border-radius: 9px;
+    background-color: var(--fb-toast-bg);
+    box-shadow: var(--fb-shadow-pane);
+    color: var(--fb-toast-fg);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.fleetops-routes-toast-dot {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: var(--fb-live);
+}
+
+.fleetops-routes-toast-text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* The map's legend, a glass strip beside the rail. */
+.fleetops-routes-legend {
+    position: fixed;
+    top: var(--fb-inset-top);
+    left: calc(var(--fb-inset-left) + 338px);
+    z-index: calc(var(--fb-z-sheet) - 1);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: calc(100vw - var(--fb-inset-left) - 338px - var(--fb-inset-right) - 452px);
+    height: 32px;
+    padding: 0 12px;
+    overflow: hidden;
+    border: 1px solid var(--fb-chrome-border);
+    border-radius: 10px;
+    background-color: var(--fb-chrome);
+    box-shadow: var(--fb-shadow-chrome);
+    backdrop-filter: blur(14px);
+    color: color-mix(in srgb, var(--fb-text) 82%, var(--fb-muted));
+    font-size: 11.5px;
+    white-space: nowrap;
+    pointer-events: auto;
+}
+
+.fleetops-routes-canvas:not(:has(.fleetops-routes-sheet)) .fleetops-routes-legend {
+    max-width: calc(100vw - var(--fb-inset-left) - 338px - var(--fb-inset-right) - 72px);
+}
+
+.fleetops-routes-legend > span {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+}
+
+/* The chosen route: a glass sheet on the right (S1). */
+.fleetops-routes-sheet.fb-sheet {
+    border-radius: var(--fb-radius-card);
+    background-color: var(--fb-chrome);
+    box-shadow: var(--fb-shadow-chrome);
+    backdrop-filter: blur(14px);
+    pointer-events: auto;
+}
+
+.fleetops-routes-sheet .fb-sheet-header {
+    align-items: center;
+    min-height: 52px;
+    padding: 0 6px 0 12px;
+}
+
+.fleetops-routes-sheet .fb-sheet-control {
+    width: 28px;
+    height: 28px;
+}
+
+.fleetops-routes-sheet .fb-sheet-body {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.fleetops-routes-sheet-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.fleetops-routes-avatar {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 2px solid var(--route);
+    border-radius: 50%;
+    background-color: color-mix(in srgb, var(--route) 20%, transparent);
+    color: color-mix(in srgb, var(--route) 40%, var(--fb-text));
+    font-size: 11.5px;
+    font-weight: 700;
+}
+
+.fleetops-routes-sheet-title {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.fleetops-routes-sheet-title > .fleetops-routes-muted {
+    font-size: 12px;
+}
+
+.fleetops-routes-sheet-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.fleetops-routes-sheet-name > h2 {
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    font-size: 14px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-routes-sheet-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.fleetops-routes-stats {
+    display: grid;
+    flex: none;
+    grid-template-columns: 1.15fr 1.35fr 1fr 0.9fr;
+    height: 52px;
+    margin: 0;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.fleetops-routes-stats > div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    padding: 8px 12px;
+    border-right: 1px solid color-mix(in srgb, var(--fb-border) 60%, transparent);
+}
+
+.fleetops-routes-stats > div:last-child {
+    border-right: 0;
+}
+
+.fleetops-routes-stats dt {
+    color: var(--fb-muted);
+    font-size: 11px;
+}
+
+.fleetops-routes-stats dd {
+    margin: 0;
+    overflow: hidden;
+    font-size: 15px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-routes-stats small {
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.fleetops-routes-stats small.is-danger {
+    color: var(--fb-critical);
+}
+
+.fleetops-routes-tabs {
+    display: flex;
+    flex: none;
+    gap: 18px;
+    height: 36px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.fleetops-routes-tabs > button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--fb-muted);
+    font: inherit;
+}
+
+.fleetops-routes-tabs > button[aria-selected='true'] {
+    border-bottom-color: var(--fb-accent);
+    color: var(--fb-text);
+    font-weight: 600;
+}
+
+.fleetops-routes-tabs > button > .fleetops-routes-muted {
+    font-weight: 400;
+}
+
+.fleetops-routes-tabs .fleetops-routes-badge {
+    height: 18px;
+}
+
+.fleetops-routes-sheet-tools {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    height: 44px;
+    padding: 0 12px;
+}
+
+.fleetops-routes-sheet-tools > .fleetops-routes-muted {
+    font-size: 11.5px;
+}
+
+.fleetops-routes-sheet-scroll {
+    flex: 1;
+    min-height: 0;
+    padding: 0 8px 8px;
+    overflow-y: auto;
+}
+
+/* The driver's change waiting for approval (S1 banner, Q3 aside). */
+.fleetops-routes-proposal {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0 4px 8px;
+    padding: 10px 10px 10px 12px;
+    border: 1px solid color-mix(in srgb, var(--fb-toast-warn) 40%, transparent);
+    border-radius: 10px;
+    background-color: color-mix(in srgb, var(--fb-toast-warn) 8%, transparent);
+    font-size: 11.5px;
+}
+
+.fleetops-routes-proposal > strong {
+    font-size: 12.5px;
+}
+
+.fleetops-routes-proposal.is-compact {
+    gap: 5px;
+    margin: 0;
+    padding: 8px 10px;
+}
+
+.fleetops-routes-proposal.is-compact > strong {
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.fleetops-routes-note {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0 4px 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--fb-border);
+    border-radius: 10px;
+    font-size: 12.5px;
+}
+
+.fleetops-routes-note.is-info {
+    border-color: color-mix(in srgb, var(--fb-accent) 40%, transparent);
+    background-color: color-mix(in srgb, var(--fb-accent) 8%, transparent);
+}
+
+.fleetops-routes-note.is-warn {
+    border-color: color-mix(in srgb, var(--fb-toast-warn) 45%, transparent);
+    background-color: color-mix(in srgb, var(--fb-toast-warn) 8%, transparent);
+}
+
+.fleetops-routes-note.is-danger {
+    margin: 12px;
+    border-color: color-mix(in srgb, var(--fb-danger) 45%, transparent);
+    background-color: color-mix(in srgb, var(--fb-danger) 8%, transparent);
+    color: var(--fb-critical);
+}
+
+.fleetops-routes-compare {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+}
+
+.fleetops-routes-compare :is(th, td) {
+    padding: 2px 0;
+    text-align: right;
+}
+
+.fleetops-routes-compare th {
+    color: var(--fb-muted);
+    font-weight: 500;
+}
+
+.fleetops-routes-compare td:first-child {
+    text-align: left;
+}
+
+.fleetops-routes-compare td:last-child {
+    font-weight: 600;
+}
+
+.fleetops-routes-moves,
+.fleetops-routes-compare-lists ol {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 12px;
+    list-style: decimal;
+}
+
+.fleetops-routes-compare-lists {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.fleetops-routes-compare-lists .is-strong {
+    font-weight: 600;
+}
+
+.fleetops-routes-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.fleetops-routes-form-grid > label,
+.fleetops-routes-form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    color: var(--fb-muted);
+    font-size: 11.5px;
+}
+
+.fleetops-routes-field {
+    width: 100%;
+    min-height: 30px;
+    padding: 4px 8px;
+    border: 1px solid var(--fb-border);
+    border-radius: var(--fb-radius-control);
+    background-color: var(--fb-field, var(--fb-subtle));
+    color: var(--fb-text);
+    font: inherit;
+    font-size: 12.5px;
+    resize: none;
+}
+
+.fleetops-routes-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 22px;
+    padding: 0 6px;
+    color: var(--fb-muted);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+.fleetops-routes-label-hint {
+    font-weight: 500;
+    letter-spacing: 0;
+}
+
+.fleetops-routes-done {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fleetops-routes-done > li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 24px;
+    padding: 0 8px 0 32px;
+    font-size: 12px;
+}
+
+/* Pickups-first routes: the later pickups of a Load fold under its first row. */
+.fleetops-routes-done > li.is-folded,
+.fleetops-routes-stop.is-folded {
+    display: none;
+}
+
+.fleetops-routes-done > li > .fleetops-routes-ellipsis {
+    flex: 1;
+}
+
+.fleetops-routes-done-time {
+    flex: none;
+    color: color-mix(in srgb, var(--fb-text) 82%, var(--fb-muted));
+}
+
+.fleetops-routes-open {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.fleetops-routes-open.is-busy {
+    opacity: 0.6;
+}
+
+.fleetops-routes-stop {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 48px;
+    padding: 0 4px 0 6px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+}
+
+.fleetops-routes-stop:hover {
+    background-color: var(--fb-subtle);
+}
+
+.fleetops-routes-stop.is-current {
+    border-color: var(--fb-accent);
+    background-color: color-mix(in srgb, var(--fb-accent) 14%, transparent);
+}
+
+.fleetops-routes-stop.is-moved {
+    outline: 2px solid var(--fb-toast-warn);
+    outline-offset: -1px;
+}
+
+.fleetops-routes-grip {
+    display: inline-flex;
+    flex: none;
+    color: var(--fb-muted);
+    font-size: 12px;
+    cursor: grab;
+}
+
+.fleetops-routes-stop-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.fleetops-routes-stop-main > .fleetops-routes-muted {
+    font-size: 11.5px;
+}
+
+.fleetops-routes-stop-name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.fleetops-routes-stop-name > strong {
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.fleetops-routes-stop-when {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+    min-width: 78px;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.fleetops-routes-stop-when > .fleetops-routes-muted {
+    font-size: 11px;
+}
+
+.fleetops-routes-ghost {
+    margin: 2px 0 0 32px;
+    padding: 6px 8px;
+    border: 1px dashed var(--fb-border);
+    border-radius: var(--fb-radius-control);
+    font-size: 12px;
+    opacity: 0.7;
+}
+
+.fleetops-routes-empty {
+    padding: 24px 8px;
+    color: var(--fb-muted);
+    font-size: 12.5px;
+    text-align: center;
+    list-style: none;
+}
+
+.fleetops-routes-pad {
+    margin: 0;
+    padding: 8px 6px;
+    font-size: 12px;
+}
+
+.fleetops-routes-history {
+    margin: 0;
+    padding: 4px 6px;
+    list-style: none;
+}
+
+.fleetops-routes-history > li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.fleetops-routes-history-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    font-size: 12.5px;
+}
+
+.fleetops-routes-history-main > .fleetops-routes-muted {
+    font-size: 11.5px;
+}
+
+.fleetops-routes-history .is-reverted {
+    text-decoration: line-through;
+    opacity: 0.6;
+}
+
+/* ── Scope › Routes as driver lanes (Q3), managing the day from them (O6) ── */
+
+.fleetops-lanes-switch > button {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.fleetops-lanes-switch > button svg {
+    font-size: 11px;
+}
+
+.fleetops-lanes {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    font-size: 12.5px;
+}
+
+.fleetops-lanes-grid {
+    --fleetops-lane-head: 200px;
+
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    border-right: 1px solid var(--fb-border);
+}
+
+.fleetops-lanes-row {
+    position: relative;
+    display: flex;
+    min-height: 28px;
+    border-bottom: 1px solid color-mix(in srgb, var(--fb-border) 60%, transparent);
+}
+
+.fleetops-lanes-row.is-axis {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    height: 26px;
+    min-height: 26px;
+    border-bottom-color: var(--fb-border);
+    background-color: var(--fb-chrome-solid, var(--fb-surface));
+}
+
+.fleetops-lanes-row.is-selected {
+    min-height: 72px;
+    border-bottom-color: var(--fb-border);
+    background-color: color-mix(in srgb, var(--fb-accent) 8%, transparent);
+    box-shadow: inset 3px 0 0 var(--fb-focus);
+}
+
+.fleetops-lanes-row.is-drop-target {
+    background-color: color-mix(in srgb, var(--fb-accent) 14%, transparent);
+    box-shadow: inset 0 0 0 1px var(--fb-focus);
+}
+
+.fleetops-lanes-row.is-note {
+    min-height: 24px;
+    border-bottom: 0;
+}
+
+.fleetops-lanes-row.is-note > div {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    color: var(--fb-muted);
+    font-size: 11.5px;
+}
+
+.fleetops-lanes-head {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    width: var(--fleetops-lane-head);
+    min-width: 0;
+    padding: 0 10px 0 12px;
+    border-right: 1px solid var(--fb-border);
+}
+
+.fleetops-lanes-row.is-axis > .fleetops-lanes-head {
+    flex-direction: row;
+    align-items: center;
+    padding: 0 10px 0 12px;
+    font-size: 11px;
+}
+
+.fleetops-lanes-row.is-selected > .fleetops-lanes-head {
+    justify-content: flex-start;
+    padding-top: 7px;
+}
+
+.fleetops-lanes-who {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    height: 18px;
+    min-width: 0;
+}
+
+.fleetops-lanes-initials {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background-color: var(--route);
+    color: #0b1220;
+    font-size: 8.5px;
+    font-weight: 700;
+}
+
+.fleetops-lanes-name {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    background: transparent;
+    color: var(--fb-text);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-lanes-row.is-selected .fleetops-lanes-name {
+    font-weight: 700;
+}
+
+.fleetops-lanes-row.is-selected .fleetops-routes-badge {
+    height: 18px;
+}
+
+.fleetops-lanes-count {
+    flex: none;
+    font-size: 11px;
+}
+
+.fleetops-lanes-late {
+    flex: none;
+    width: 44px;
+    font-size: 11px;
+    font-weight: 600;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.fleetops-lanes-late.is-late {
+    color: var(--fb-warn);
+}
+
+.fleetops-lanes-late.is-ok {
+    color: var(--fb-ok);
+}
+
+.fleetops-lanes-sub {
+    height: 14px;
+    overflow: hidden;
+    font-size: 11.5px;
+    line-height: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-lanes-pending {
+    display: inline-flex;
+    align-self: flex-start;
+    align-items: center;
+    gap: 5px;
+    height: 20px;
+    padding: 0 7px;
+    border: 1px solid color-mix(in srgb, var(--fb-toast-warn) 40%, transparent);
+    border-radius: 6px;
+    background-color: color-mix(in srgb, var(--fb-toast-warn) 12%, transparent);
+    color: var(--fb-warn);
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.fleetops-lanes-pending > span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: var(--fb-toast-warn);
+}
+
+/* The hour axis and each lane's track: an hour grid, now as a red line through every lane. */
+.fleetops-lanes-axis,
+.fleetops-lanes-track {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+}
+
+.fleetops-lanes-track {
+    background-image: linear-gradient(to right, color-mix(in srgb, var(--fb-border) 70%, transparent) 1px, transparent 1px);
+    background-size: calc(100% / var(--fleetops-lane-hours, 12)) 100%;
+    cursor: pointer;
+}
+
+.fleetops-lanes-axis::after,
+.fleetops-lanes-track::after {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--fleetops-lane-now, 0) * 100%);
+    width: 2px;
+    margin-left: -1px;
+    background-color: var(--fb-danger);
+    content: '';
+    pointer-events: none;
+}
+
+.fleetops-lanes-hour {
+    position: absolute;
+    top: 0;
+    display: flex;
+    align-items: center;
+    height: 26px;
+    padding-left: 5px;
+    border-left: 1px solid color-mix(in srgb, var(--fb-border) 70%, transparent);
+    color: var(--fb-muted);
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.fleetops-lanes-now-label {
+    position: absolute;
+    top: 5px;
+    left: calc(var(--fleetops-lane-now, 0) * 100%);
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    height: 16px;
+    padding: 0 5px;
+    border-radius: 4px;
+    background-color: var(--fb-danger);
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: 700;
+    transform: translateX(-50%);
+}
+
+.fleetops-lanes-line {
+    position: absolute;
+    top: 13px;
+    height: 2px;
+    border-radius: 1px;
+    background-color: var(--route);
+    pointer-events: none;
+}
+
+.fleetops-lanes-line.is-past {
+    opacity: 0.45;
+}
+
+.fleetops-lanes-row.is-selected .fleetops-lanes-line.is-past,
+.fleetops-lanes-row.is-selected .fleetops-lanes-line.is-ahead {
+    top: 44px;
+    height: 3px;
+    border-radius: 2px;
+}
+
+.fleetops-lanes-line.is-plan {
+    top: 17px;
+    height: 1px;
+    background-color: var(--fb-muted);
+    opacity: 0.7;
+}
+
+.fleetops-lanes-links {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+}
+
+.fleetops-lanes-links line {
+    stroke: var(--fb-muted);
+    stroke-dasharray: 2 2;
+    stroke-width: 1;
+}
+
+.fleetops-lanes-links line.is-late {
+    stroke: color-mix(in srgb, var(--fb-toast-warn) 70%, transparent);
+}
+
+.fleetops-lanes-plan-dot {
+    position: absolute;
+    top: 12px;
+    box-sizing: border-box;
+    width: 10px;
+    height: 10px;
+    margin-left: -5px;
+    border: 1.5px solid var(--fb-muted);
+    border-radius: 50%;
+    background-color: var(--fb-surface);
+    pointer-events: none;
+}
+
+.fleetops-lanes-plan-dot.is-legend {
+    position: static;
+    display: inline-block;
+    margin: 0;
+}
+
+.fleetops-lanes-tag {
+    position: absolute;
+    left: 6px;
+    z-index: 1;
+    color: var(--fb-muted);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    line-height: 12px;
+    pointer-events: none;
+}
+
+.fleetops-lanes-tag.is-plan {
+    top: 11px;
+}
+
+.fleetops-lanes-tag.is-live {
+    top: 39px;
+}
+
+.fleetops-lanes-chip {
+    position: absolute;
+    top: 8px;
+    z-index: 1;
+    width: 12px;
+    height: 12px;
+    margin-left: -6px;
+    font-size: 0;
+    cursor: pointer;
+}
+
+.fleetops-lanes-chip.is-movable {
+    cursor: grab;
+}
+
+.fleetops-lanes-row.is-selected .fleetops-lanes-chip {
+    top: 36px;
+    width: 18px;
+    height: 18px;
+    margin-left: -9px;
+    font-size: 10px;
+}
+
+.fleetops-lanes-chip.is-chosen::after {
+    position: absolute;
+    inset: -6px;
+    border: 1.5px dashed var(--fb-focus);
+    border-radius: 50%;
+    content: '';
+}
+
+.fleetops-lanes-chip:focus-visible {
+    outline: 2px solid var(--fb-focus);
+    outline-offset: 2px;
+}
+
+.fleetops-lanes-lock {
+    position: absolute;
+    top: -13px;
+    left: 11px;
+    display: flex;
+    color: var(--fb-warn);
+    font-size: 9px;
+}
+
+.fleetops-lanes-lock.is-pinned {
+    color: var(--fb-tone-bulk);
+}
+
+.fleetops-lanes-proposal {
+    position: absolute;
+    top: 31px;
+    height: 26px;
+    box-sizing: border-box;
+    border: 1.5px dashed var(--fb-tone-bulk);
+    border-radius: 13px;
+    pointer-events: none;
+}
+
+.fleetops-lanes-proposal-label {
+    position: absolute;
+    top: 58px;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    height: 13px;
+    padding: 0 5px;
+    border-radius: 4px;
+    background-color: color-mix(in srgb, var(--fb-tone-bulk) 22%, var(--fb-surface));
+    color: var(--fb-tone-bulk);
+    font-size: 9.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.fleetops-lanes-carried {
+    position: absolute;
+    top: 7px;
+    left: 4px;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    height: 14px;
+    padding: 0 4px;
+    border-radius: 4px;
+    background-color: var(--fb-warn-subtle);
+    color: var(--fb-warn);
+    font-size: 9.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* O6: what a drop on this lane would do, priced by best fit. */
+.fleetops-lanes-impact {
+    position: absolute;
+    top: 100%;
+    right: 12px;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 360px;
+    max-width: calc(100% - 24px);
+    margin-top: 4px;
+    padding: 8px 10px;
+    border: 1px solid color-mix(in srgb, var(--fb-focus) 60%, transparent);
+    border-radius: 10px;
+    background-color: var(--fb-chrome);
+    box-shadow: var(--fb-shadow-chrome);
+    backdrop-filter: blur(14px);
+    color: color-mix(in srgb, var(--fb-text) 82%, var(--fb-muted));
+    font-size: 12px;
+    pointer-events: none;
+}
+
+.fleetops-lanes-impact > strong {
+    color: var(--fb-text);
+}
+
+.fleetops-lanes-impact.is-late > span {
+    color: var(--fb-warn);
+}
+
+.fleetops-lanes-link {
+    height: 20px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--fb-info);
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+/* The chosen stop, the driver's change and a late order, beside the lanes. */
+.fleetops-lanes-aside {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 10px;
+    width: 275px;
+    padding: 10px 12px;
+    overflow-y: auto;
+    background-color: color-mix(in srgb, var(--fb-subtle) 60%, transparent);
+    font-size: 11.5px;
+}
+
+.fleetops-lanes-stop {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.fleetops-lanes-stop > .fleetops-routes-soft {
+    line-height: 14px;
+}
+
+.fleetops-lanes-stop-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 22px;
+}
+
+.fleetops-lanes-stop-head > strong {
+    flex: 1;
+    font-size: 12.5px;
+}
+
+.fleetops-lanes-hint {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.fleetops-lanes-late-order {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.fleetops-lanes-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--fb-muted);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.fleetops-lanes-fits {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fleetops-lanes-fits label {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 7px 8px;
+    border: 1px solid transparent;
+    border-radius: var(--fb-radius-control);
+    cursor: pointer;
+}
+
+.fleetops-lanes-fits label.is-checked {
+    border-color: color-mix(in srgb, var(--fb-live) 40%, transparent);
+    background-color: color-mix(in srgb, var(--fb-live) 12%, transparent);
+}
+
+.fleetops-lanes-fits input {
+    margin: 2px 0 0;
+    accent-color: var(--fb-live);
+}
+
+.fleetops-lanes-fit-swatch {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin-top: 5px;
+    border-radius: 2px;
+    background-color: var(--route);
+}
+
+.fleetops-lanes-fit-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    font-size: 12.5px;
+}
+
+.fleetops-lanes-fit-detail {
+    color: var(--fb-muted);
+    font-size: 11.5px;
+}
+
+.fleetops-lanes-fits label.is-checked .fleetops-lanes-fit-detail {
+    color: var(--fb-ok);
+}
+
+/* ── end Routes ── */
+
+/* ── Orchestrator window ── */
+/* The Orchestrator on the canvas: a window over the shared live map (steps Pool ·
+   Resources · Plan · Review · Plans), floats beside it over the map, the import
+   sheet docked beside it, and the plan's pins on the map. */
+
+.fleetops-orch {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    color: var(--fb-text);
+    font-size: 13px;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+}
+
+.orch-step {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.orch-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+}
+
+.orch-pad {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 14px 16px;
+}
+
+.orch-grow {
+    flex: 1;
+}
+
+.orch-section-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 14px 8px;
+}
+
+.orch-section-head.is-tight {
+    padding: 6px 0 0;
+}
+
+.orch-eyebrow {
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.orch-muted {
+    color: var(--fb-muted);
+}
+
+.orch-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+}
+
+.orch-nowrap {
+    white-space: nowrap;
+}
+
+.orch-center {
+    display: flex;
+    justify-content: center;
+    padding: 8px;
+}
+
+.orch-warn-text {
+    color: var(--fb-warn);
+}
+
+.orch-danger-text {
+    color: var(--fb-critical);
+}
+
+.orch-ok-text {
+    color: var(--fb-ok);
+}
+
+.orch-accent-text {
+    color: var(--fb-accent);
+}
+
+.orch-bar-relative {
+    color: var(--fb-muted);
+    font-weight: 400;
+}
+
+/* Buttons */
+.orch-btn {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: var(--fb-radius-control, 8px);
+    background: var(--fb-surface);
+    color: var(--fb-text);
+    font-size: 12.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.orch-btn:hover:not(:disabled) {
+    background: var(--fb-subtle);
+}
+
+.orch-btn:disabled {
+    cursor: default;
+    opacity: 0.5;
+}
+
+.orch-btn.is-icon {
+    width: 28px;
+    padding: 0;
+}
+
+.orch-btn.is-small {
+    height: 24px;
+    padding: 0 8px;
+    font-size: 12px;
+}
+
+.orch-btn.is-large {
+    height: 34px;
+    padding: 0 16px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.orch-btn.is-primary {
+    border-color: var(--fb-accent);
+    background: var(--fb-accent);
+    color: var(--fb-accent-fg);
+}
+
+.orch-btn.is-primary:hover:not(:disabled) {
+    background: var(--fb-accent);
+    filter: brightness(1.08);
+}
+
+.orch-btn.is-success {
+    border-color: var(--fb-ok);
+    background: var(--fb-ok);
+}
+
+.orch-btn.is-danger {
+    color: var(--fb-critical);
+}
+
+.orch-btn.is-danger:hover:not(:disabled) {
+    background: var(--fb-critical-subtle);
+}
+
+.orch-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--fb-accent);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.orch-link:hover {
+    text-decoration: underline;
+}
+
+.orch-link.is-danger {
+    color: var(--fb-critical);
+}
+
+/* Toolbars, tabs, search */
+.orch-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 0 14px 10px;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.orch-toolbar.is-stacked {
+    flex-direction: column;
+    align-items: stretch;
+    padding-top: 10px;
+}
+
+.orch-tabs {
+    display: inline-flex;
+    flex-shrink: 0;
+    gap: 2px;
+    padding: 2px;
+    border-radius: var(--fb-radius-control, 8px);
+    background: var(--fb-subtle);
+}
+
+.orch-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 24px;
+    padding: 0 9px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--fb-muted);
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.orch-tab[aria-selected='true'] {
+    background: var(--fb-surface);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+    color: var(--fb-text);
+}
+
+.orch-tab-count {
+    color: var(--fb-muted);
+    font-size: 11px;
+}
+
+.orch-search {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 6px;
+    min-width: 120px;
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: var(--fb-radius-control, 8px);
+    background: var(--fb-field, var(--fb-surface));
+    color: var(--fb-muted);
+}
+
+.orch-search.is-small {
+    flex: 0 1 180px;
+    height: 26px;
+}
+
+.orch-search:focus-within {
+    border-color: var(--fb-focus);
+}
+
+.orch-search input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--fb-text);
+    font-size: 12.5px;
+    box-shadow: none;
+}
+
+.orch-search input:focus {
+    box-shadow: none;
+}
+
+.orch-underline-tabs {
+    display: flex;
+    gap: 18px;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.orch-underline-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 38px;
+    margin-bottom: -1px;
+    padding: 0;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--fb-muted);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.orch-underline-tab[aria-selected='true'] {
+    border-bottom-color: var(--fb-accent);
+    color: var(--fb-text);
+}
+
+.orch-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.orch-filter-chip {
+    height: 24px;
+    padding: 0 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: 999px;
+    background: var(--fb-surface);
+    color: var(--fb-muted);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.orch-filter-chip[aria-pressed='true'] {
+    border-color: var(--fb-accent);
+    background: var(--fb-accent-subtle, var(--fb-info-subtle));
+    color: var(--fb-accent);
+}
+
+/* Segments (Start from, publish, allocation) */
+.orch-segment {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border-radius: var(--fb-radius-control, 8px);
+    background: var(--fb-subtle);
+}
+
+.orch-segment.is-block {
+    display: flex;
+}
+
+.orch-segment.is-block > button {
+    flex: 1;
+}
+
+.orch-segment > button {
+    height: 24px;
+    padding: 0 9px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--fb-muted);
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.orch-segment > button[aria-checked='true'] {
+    background: var(--fb-surface);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+    color: var(--fb-text);
+}
+
+/* Checks */
+.orch-check {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    border: 1.5px solid var(--fb-border);
+    border-radius: 4px;
+    background: var(--fb-surface);
+    color: var(--fb-accent-fg);
+    font-size: 9px;
+}
+
+button.orch-check {
+    cursor: pointer;
+}
+
+.orch-check.is-on,
+.orch-check.is-all,
+.orch-check.is-some {
+    border-color: var(--fb-accent);
+    background: var(--fb-accent);
+}
+
+.orch-check-dash {
+    width: 8px;
+    height: 2px;
+    border-radius: 1px;
+    background: currentColor;
+}
+
+/* Lists */
+.orch-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.orch-order,
+.orch-resource {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--fb-border);
+    cursor: pointer;
+}
+
+.orch-order {
+    align-items: center;
+}
+
+.orch-order:hover,
+.orch-resource:hover {
+    background: var(--fb-subtle);
+}
+
+.orch-order.is-selected,
+.orch-resource.is-selected {
+    background: var(--fb-unread-row, var(--fb-info-subtle));
+}
+
+.orch-resource .orch-check {
+    margin-top: 10px;
+}
+
+.orch-order-main,
+.orch-resource-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.orch-order-top,
+.orch-resource-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.orch-resource-title strong {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.orch-order-sub {
+    overflow: hidden;
+    color: var(--fb-muted);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.orch-order-side {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    align-items: flex-end;
+    gap: 2px;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.orch-resource-side {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    gap: 3px;
+    width: 42%;
+    max-width: 210px;
+}
+
+.orch-resource-avatar,
+.orch-avatar {
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--fb-subtle);
+    color: var(--fb-muted);
+}
+
+.orch-avatar {
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--orch-pin, var(--fb-accent)) 18%, transparent);
+    color: var(--orch-pin, var(--fb-accent));
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.orch-online {
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--fb-surface);
+    border-radius: 999px;
+    background: var(--fb-muted);
+}
+
+.orch-online.is-on {
+    background: var(--fb-live);
+}
+
+.orch-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.orch-line > svg {
+    flex-shrink: 0;
+    width: 12px;
+    opacity: 0.8;
+}
+
+.orch-line > span:not(.orch-pill) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.orch-line.is-strong {
+    color: var(--fb-text);
+}
+
+.orch-line.is-ok > svg {
+    color: var(--fb-ok);
+}
+
+.orch-line.is-warn {
+    color: var(--fb-warn);
+}
+
+.orch-tag,
+.orch-pill {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 4px;
+    height: 18px;
+    padding: 0 6px;
+    border-radius: 5px;
+    background: var(--fb-subtle);
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.orch-pill {
+    border-radius: 999px;
+}
+
+.orch-pill.is-ok {
+    background: var(--fb-ok-subtle);
+    color: var(--fb-ok);
+}
+
+.orch-pill.is-warn {
+    background: var(--fb-warn-subtle);
+    color: var(--fb-warn);
+}
+
+.orch-pill.is-danger {
+    background: var(--fb-critical-subtle);
+    color: var(--fb-critical);
+}
+
+.orch-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 16px;
+    color: var(--fb-muted);
+}
+
+.orch-empty.is-text {
+    font-size: 12.5px;
+    text-align: center;
+}
+
+.orch-select-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--fb-border);
+    font-size: 12px;
+}
+
+.orch-select-count {
+    color: var(--fb-muted);
+    white-space: nowrap;
+}
+
+/* Warnings and notices */
+.orch-warning {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 10px 14px;
+    padding: 8px 10px;
+    border: 1px solid color-mix(in srgb, var(--fb-warn) 30%, transparent);
+    border-radius: 8px;
+    background: var(--fb-warn-subtle);
+    color: var(--fb-warn);
+    font-size: 12px;
+}
+
+.orch-warning > svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.orch-warning > span {
+    flex: 1;
+}
+
+.orch-warning.is-block {
+    margin: 0;
+}
+
+.orch-warning.is-bar {
+    align-items: center;
+    margin: 0;
+    border-width: 0 0 1px;
+    border-radius: 0;
+}
+
+.orch-warning.is-danger {
+    border-color: color-mix(in srgb, var(--fb-critical) 30%, transparent);
+    background: var(--fb-critical-subtle);
+    color: var(--fb-critical);
+}
+
+.orch-warning .orch-btn.is-icon {
+    width: 22px;
+    height: 22px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+}
+
+.orch-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px dashed var(--fb-border);
+    border-radius: 8px;
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.orch-notice > svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: var(--fb-warn);
+}
+
+/* Pool dropzone */
+.orch-dropzone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: calc(100% - 28px);
+    margin: 14px;
+    padding: 28px 16px;
+    border: 1.5px dashed var(--fb-border);
+    border-radius: 14px;
+    background: var(--fb-subtle);
+    color: var(--fb-muted);
+    font-size: 12px;
+    text-align: center;
+    cursor: pointer;
+}
+
+.orch-dropzone strong {
+    color: var(--fb-text);
+    font-size: 13.5px;
+}
+
+.orch-dropzone.is-sheet {
+    width: 100%;
+    margin: 0;
+    padding: 40px 16px;
+}
+
+.orch-dropzone.is-active,
+.orch-pool.is-dropping .orch-dropzone {
+    border-color: var(--fb-accent);
+    background: var(--fb-accent-subtle, var(--fb-info-subtle));
+}
+
+.orch-pool.is-dropping {
+    outline: 2px dashed var(--fb-accent);
+    outline-offset: -6px;
+}
+
+.orch-dropzone-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    margin-bottom: 6px;
+    border-radius: 12px;
+    background: var(--fb-surface);
+    color: var(--fb-accent);
+}
+
+/* Selection bar and footer */
+.orch-selection-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 14px;
+    border-top: 1px solid var(--fb-border);
+    background: var(--fb-subtle);
+    font-size: 12px;
+}
+
+.orch-footer {
+    display: flex;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-top: 1px solid var(--fb-border);
+    background: var(--fb-surface);
+}
+
+.orch-footer.is-tall {
+    padding: 12px 14px;
+}
+
+.orch-footer-text {
+    flex: 1;
+    min-width: 0;
+    font-size: 12px;
+}
+
+.orch-footer-text.is-stacked {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Plan */
+.orch-card {
+    border: 1px solid var(--fb-border);
+    border-radius: var(--fb-radius-card, 12px);
+    background: var(--fb-surface);
+}
+
+.orch-scope {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+}
+
+.orch-scope-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: var(--fb-subtle);
+    color: var(--fb-muted);
+}
+
+.orch-scope-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.orch-scope-text > span {
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.orch-phase {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+}
+
+.orch-phase + .orch-phase,
+.orch-phase-editor + .orch-phase {
+    border-top: 1px solid var(--fb-border);
+}
+
+.orch-phase.is-editing {
+    background: var(--fb-subtle);
+}
+
+.orch-phase-num {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    background: var(--fb-accent);
+    color: var(--fb-accent-fg);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.orch-phase-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.orch-phase-text > span {
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.orch-phase .orch-btn.is-icon {
+    border-color: transparent;
+    background: transparent;
+    color: var(--fb-muted);
+}
+
+.orch-phase-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border-top: 1px solid var(--fb-border);
+    background: var(--fb-subtle);
+}
+
+.orch-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.orch-field > span {
+    color: var(--fb-muted);
+    font-size: 11.5px;
+    font-weight: 500;
+}
+
+.orch-input {
+    width: 100%;
+    height: 28px;
+    padding: 0 8px;
+    border: 1px solid var(--fb-border);
+    border-radius: 6px;
+    background: var(--fb-field, var(--fb-surface));
+    color: var(--fb-text);
+    font-size: 12.5px;
+}
+
+.orch-input:focus {
+    border-color: var(--fb-focus);
+    outline: none;
+}
+
+.orch-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.orch-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 26px;
+    padding: 0 9px;
+    border: 1px solid var(--fb-border);
+    border-radius: 6px;
+    background: var(--fb-surface);
+    color: var(--fb-text);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.orch-option[aria-pressed='true'] {
+    border-color: var(--fb-accent);
+    background: var(--fb-accent-subtle, var(--fb-info-subtle));
+    color: var(--fb-accent);
+}
+
+.orch-switch-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 12.5px;
+}
+
+.orch-switch-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.orch-switch-text small {
+    color: var(--fb-muted);
+    font-size: 11.5px;
+}
+
+.orch-editor-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.orch-constraints {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--fb-border);
+    border-radius: var(--fb-radius-card, 12px);
+}
+
+/* Running overlay */
+.orch-running {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: color-mix(in srgb, var(--fb-surface) 72%, transparent);
+    color: var(--fb-text);
+    font-weight: 500;
+}
+
+/* Review: decisions, swatches, load */
+.orch-decision {
+    display: inline-flex;
+    gap: 4px;
+}
+
+.orch-decision.is-none {
+    color: var(--fb-muted);
+}
+
+.orch-accept,
+.orch-reject {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 1px solid var(--fb-border);
+    border-radius: 6px;
+    background: var(--fb-surface);
+    color: var(--fb-muted);
+    cursor: pointer;
+}
+
+.orch-accept.is-on {
+    border-color: var(--fb-ok);
+    background: var(--fb-ok-subtle);
+    color: var(--fb-ok);
+}
+
+.orch-reject.is-on {
+    border-color: var(--fb-critical);
+    background: var(--fb-critical-subtle);
+    color: var(--fb-critical);
+}
+
+.orch-swatch {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--orch-pin, var(--fb-muted));
+    border-radius: 3px;
+    background: var(--orch-pin, var(--fb-muted));
+}
+
+.orch-swatch.is-hollow {
+    background: transparent;
+}
+
+.orch-routes {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+}
+
+.orch-routes th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--fb-border);
+    background: var(--fb-surface);
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.orch-routes td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--fb-border);
+    vertical-align: middle;
+}
+
+.orch-routes .is-num {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.orch-routes .is-decision {
+    width: 64px;
+    padding-left: 14px;
+}
+
+.orch-route {
+    cursor: pointer;
+}
+
+.orch-route:hover,
+.orch-route.is-open {
+    background: var(--fb-subtle);
+}
+
+.orch-route.is-rejected td:not(.is-decision) {
+    opacity: 0.5;
+}
+
+.orch-route.is-rejected .orch-route-name strong {
+    text-decoration: line-through;
+}
+
+.orch-route.is-unused {
+    color: var(--fb-muted);
+}
+
+.orch-route.is-drop,
+.orch-tl-row.is-drop {
+    background: var(--fb-accent-subtle, var(--fb-info-subtle));
+    box-shadow: inset 0 0 0 2px var(--fb-accent);
+}
+
+.orch-route-name {
+    white-space: nowrap;
+}
+
+.orch-route-name > * + * {
+    margin-left: 6px;
+}
+
+.orch-load {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.orch-load-bar {
+    width: 56px;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--fb-subtle);
+}
+
+.orch-load-bar > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--fb-ok);
+}
+
+.orch-load.is-high .orch-load-bar > span {
+    background: var(--fb-warn);
+}
+
+.orch-load.is-high > span:last-child {
+    color: var(--fb-warn);
+}
+
+.orch-issues {
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.orch-issues.is-warn {
+    color: var(--fb-warn);
+}
+
+.orch-issues .orch-tag {
+    margin-left: 6px;
+}
+
+.orch-route-stops > td {
+    padding-top: 4px;
+    background: var(--fb-subtle);
+}
+
+.orch-stops {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.orch-stop {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 4px 6px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--fb-text);
+    font-size: 12px;
+    text-align: left;
+}
+
+button.orch-stop {
+    cursor: pointer;
+}
+
+button.orch-stop:hover {
+    background: var(--fb-surface);
+}
+
+.orch-stop.is-selected {
+    background: var(--fb-surface);
+    box-shadow: inset 0 0 0 1.5px var(--fb-accent);
+}
+
+.orch-stop.is-load,
+.orch-stop.is-start {
+    color: var(--fb-muted);
+}
+
+.orch-stop-num {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 999px;
+    background: var(--orch-pin, var(--fb-accent));
+    color: #ffffff;
+    font-size: 10.5px;
+    font-weight: 700;
+}
+
+.orch-stop-num.is-load {
+    border-radius: 5px;
+    background: var(--fb-tone-bulk);
+}
+
+.orch-stop-num.is-start {
+    border: 1.5px solid var(--fb-muted);
+    background: var(--fb-surface);
+    color: var(--fb-muted);
+}
+
+.orch-stop.is-late .orch-stop-num {
+    box-shadow: 0 0 0 2px var(--fb-critical);
+}
+
+.orch-stop-text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.orch-stop-side {
+    flex-shrink: 0;
+    color: var(--fb-muted);
+    white-space: nowrap;
+}
+
+.orch-stop-side .orch-tag {
+    margin-left: 6px;
+}
+
+.orch-time {
+    height: 24px;
+    padding: 0 6px;
+    border: 1px solid var(--fb-border);
+    border-radius: 6px;
+    background: var(--fb-surface);
+    color: var(--fb-text);
+    font-size: 12px;
+}
+
+/* Review: timeline (06:00–19:00) */
+.orch-timeline {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow: auto;
+}
+
+.orch-tl-head,
+.orch-tl-row {
+    display: grid;
+    grid-template-columns: var(--orch-label-w) 1fr;
+}
+
+.orch-tl-head {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    border-bottom: 1px solid var(--fb-border);
+    background: var(--fb-surface);
+}
+
+.orch-tl-head .orch-tl-label {
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.orch-tl-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 6px 10px 6px 14px;
+    border-right: 1px solid var(--fb-border);
+}
+
+.orch-tl-head .orch-tl-track {
+    height: 30px;
+}
+
+.orch-tl-track {
+    position: relative;
+    min-height: 36px;
+    margin: 0 18px 0 12px;
+}
+
+.orch-tl-tick {
+    position: absolute;
+    top: 50%;
+    color: var(--fb-muted);
+    font-size: 11px;
+    transform: translate(-50%, -50%);
+}
+
+.orch-tl-now-label {
+    position: absolute;
+    top: 50%;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--fb-critical);
+    color: #ffffff;
+    font-size: 10.5px;
+    font-weight: 600;
+    transform: translate(-50%, -50%);
+}
+
+.orch-tl-body {
+    position: relative;
+}
+
+.orch-tl-now {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 2;
+    width: 0;
+    margin-left: 12px;
+    border-left: 1.5px solid var(--fb-critical);
+    pointer-events: none;
+}
+
+.orch-tl-row {
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.orch-tl-row.is-focused {
+    background: var(--fb-subtle);
+}
+
+.orch-tl-row.is-rejected .orch-tl-name {
+    color: var(--fb-muted);
+    text-decoration: line-through;
+}
+
+.orch-tl-row.is-unplaced {
+    background: color-mix(in srgb, var(--fb-warn-subtle) 50%, transparent);
+}
+
+.orch-tl-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.orch-tl-meta {
+    flex-shrink: 0;
+    color: var(--fb-muted);
+    font-size: 11.5px;
+    white-space: nowrap;
+}
+
+.orch-tl-off {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background: repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in srgb, var(--fb-muted) 14%, transparent) 4px 5px);
+}
+
+.orch-tl-line {
+    position: absolute;
+    top: 50%;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--orch-pin);
+    opacity: 0.45;
+    transform: translateY(-50%);
+}
+
+.orch-tl-start {
+    position: absolute;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    border: 2px solid var(--orch-pin);
+    border-radius: 2px;
+    background: var(--fb-surface);
+    transform: translate(-50%, -50%);
+}
+
+.orch-tl-late {
+    position: absolute;
+    top: 50%;
+    height: 3px;
+    background: var(--fb-critical);
+    transform: translateY(-50%);
+}
+
+.orch-tl-late-label {
+    position: absolute;
+    top: 50%;
+    color: var(--fb-critical);
+    font-size: 11px;
+    white-space: nowrap;
+    transform: translateY(-50%);
+}
+
+.orch-tl-window {
+    position: absolute;
+    top: 6px;
+    bottom: 6px;
+    border: 1px dashed color-mix(in srgb, var(--orch-pin, var(--fb-muted)) 70%, transparent);
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--orch-pin, var(--fb-muted)) 10%, transparent);
+}
+
+.orch-tl-window.is-unplaced {
+    border-color: var(--fb-warn);
+    background: color-mix(in srgb, var(--fb-warn) 10%, transparent);
+}
+
+.orch-tl-stop {
+    position: absolute;
+    top: 50%;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 2px;
+    border: 0;
+    border-radius: 5px;
+    background: var(--orch-pin);
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+    transform: translateY(-50%);
+    cursor: pointer;
+}
+
+.orch-tl-stop.is-late {
+    box-shadow: 0 0 0 2px var(--fb-critical);
+}
+
+.orch-tl-stop.is-selected {
+    z-index: 2;
+    box-shadow:
+        0 0 0 2px var(--fb-surface),
+        0 0 0 4px var(--fb-accent);
+}
+
+.orch-tl-free {
+    position: absolute;
+    top: 50%;
+    left: 8px;
+    color: var(--fb-muted);
+    font-size: 11.5px;
+    font-style: italic;
+    transform: translateY(-50%);
+}
+
+.orch-tl-chip {
+    position: absolute;
+    top: 50%;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 20px;
+    padding: 0 6px;
+    border: 1px solid var(--fb-warn);
+    border-radius: 5px;
+    background: var(--fb-surface);
+    color: var(--fb-text);
+    font-size: 11px;
+    white-space: nowrap;
+    transform: translateY(-50%);
+    cursor: grab;
+}
+
+.orch-mini-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    cursor: pointer;
+}
+
+.orch-mini-switch-knob {
+    position: relative;
+    width: 22px;
+    height: 12px;
+    border-radius: 999px;
+    background: var(--fb-border);
+}
+
+.orch-mini-switch-knob::after {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: #ffffff;
+    content: '';
+    transition: transform 120ms ease;
+}
+
+.orch-mini-switch[aria-checked='true'] .orch-mini-switch-knob {
+    background: var(--fb-accent);
+}
+
+.orch-mini-switch[aria-checked='true'] .orch-mini-switch-knob::after {
+    transform: translateX(10px);
+}
+
+.orch-diamond {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    border: 1.5px solid var(--fb-warn);
+    background: var(--fb-warn-subtle);
+    transform: rotate(45deg);
+}
+
+/* Floats over the map, beside the window (Review) */
+.fb-canvas-content > .orch-float {
+    position: absolute;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(50% - 24px);
+    overflow: hidden;
+    border: 1px solid var(--fb-chrome-border);
+    border-radius: 14px;
+    background: var(--fb-chrome);
+    box-shadow: var(--fb-shadow-chrome);
+    color: var(--fb-text);
+    font-size: 12.5px;
+    backdrop-filter: blur(12px);
+}
+
+.orch-float-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px 6px;
+}
+
+.fb-canvas-content > .orch-plan-summary {
+    top: 0;
+    left: 0;
+    width: 300px;
+}
+
+.orch-summary-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 0 12px 8px;
+}
+
+.orch-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 8px;
+    border: 1px solid var(--fb-border);
+    border-radius: 999px;
+    background: var(--fb-surface);
+    font-size: 11.5px;
+    white-space: nowrap;
+}
+
+.orch-summary-note {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 7px 12px;
+    border-top: 1px solid var(--fb-border);
+    color: var(--fb-ok);
+    font-size: 11.5px;
+}
+
+.fb-canvas-content > .orch-unplaced {
+    top: 0;
+    right: 56px;
+    width: 320px;
+}
+
+.orch-unplaced-list {
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+    padding: 0 6px;
+    overflow: auto;
+    list-style: none;
+}
+
+.orch-unplaced-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 7px 6px;
+    border-top: 1px solid var(--fb-border);
+    cursor: grab;
+}
+
+.orch-unplaced-item .orch-diamond {
+    margin-top: 5px;
+}
+
+.orch-unplaced-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    font-size: 12px;
+}
+
+.orch-unplaced-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.orch-unplaced-foot {
+    padding: 7px 12px;
+    border-top: 1px solid var(--fb-border);
+    color: var(--fb-muted);
+    font-size: 11.5px;
+}
+
+.orch-unplaced.is-collapsed .orch-float-head {
+    padding-bottom: 10px;
+}
+
+/* Plans */
+.orch-run {
+    overflow: hidden;
+}
+
+.orch-run.is-open {
+    border-color: var(--fb-accent);
+}
+
+.orch-run-head {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    width: 100%;
+    padding: 10px 12px;
+    border: 0;
+    background: none;
+    color: var(--fb-text);
+    text-align: left;
+    cursor: pointer;
+}
+
+.orch-run-head:hover {
+    background: var(--fb-subtle);
+}
+
+.orch-run-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.orch-run-line {
+    font-size: 12px;
+}
+
+.orch-run-routes {
+    margin: 0;
+    padding: 4px 6px;
+    border-top: 1px solid var(--fb-border);
+    list-style: none;
+}
+
+.orch-run-route {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 6px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--fb-text);
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.orch-run-route:hover {
+    background: var(--fb-subtle);
+}
+
+.orch-run-route.is-selected {
+    box-shadow: inset 0 0 0 1.5px var(--fb-accent);
+}
+
+.orch-run-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    padding: 8px 12px 10px;
+    border-top: 1px solid var(--fb-border);
+}
+
+/* Import: the sheet docked beside the window. The dock is a containing block
+   (transform), so the fixed sheet fills it; it starts after the window's zone. */
+.fb-canvas-content > .orch-import-dock {
+    --fb-inset-top: 0px;
+    --fb-inset-right: 0px;
+    --fb-inset-bottom: 0px;
+    --fb-inset-left: 0px;
+
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(0.3333 * (100% + 12px));
+    z-index: var(--fb-z-sheet);
+    width: min(560px, calc(100% - 0.3333 * (100% + 12px)));
+    transform: translateZ(0);
+}
+
+.fb-canvas-content:has(.fb-window[data-zone='left-half']) > .orch-import-dock {
+    left: calc(0.5 * (100% + 12px));
+    width: min(560px, calc(100% - 0.5 * (100% + 12px)));
+}
+
+.fb-canvas-content:has(.fb-window[data-zone='left-two-thirds']) > .orch-import-dock {
+    left: calc(0.6667 * (100% + 12px));
+    width: calc(100% - 0.6667 * (100% + 12px));
+}
+
+.fb-canvas-content:has(.fb-window[data-zone='left-third']) > .orch-import-dock.is-wide {
+    width: calc(100% - 0.3333 * (100% + 12px));
+}
+
+.fb-canvas-content:has(.fb-window[data-zone='left-half']) > .orch-import-dock.is-wide {
+    width: calc(100% - 0.5 * (100% + 12px));
+}
+
+.fb-canvas-content > .orch-import-dock.is-wide {
+    width: calc(100% - 0.3333 * (100% + 12px));
+}
+
+.orch-import-dock .fb-sheet {
+    animation: none;
+}
+
+.orch-import-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.orch-import-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: var(--fb-ok-subtle);
+    color: var(--fb-ok);
+}
+
+.orch-import-title {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.orch-import-title strong {
+    font-size: 14px;
+}
+
+.orch-import-title span {
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.orch-import-steps {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.orch-import-step {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--fb-muted);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.orch-import-step.is-active {
+    color: var(--fb-text);
+    font-weight: 600;
+}
+
+.orch-import-step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid var(--fb-border);
+    border-radius: 999px;
+    font-size: 10.5px;
+}
+
+.orch-import-step.is-active .orch-import-step-num {
+    border-color: var(--fb-accent);
+    background: var(--fb-accent);
+    color: var(--fb-accent-fg);
+}
+
+.orch-import-step.is-done .orch-import-step-num {
+    border-color: var(--fb-ok);
+    background: var(--fb-ok);
+    color: #ffffff;
+}
+
+.orch-import-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+}
+
+.orch-import-upload {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+.orch-import-maphead,
+.orch-import-bar,
+.orch-import-mapped {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.orch-import-maphead {
+    justify-content: space-between;
+}
+
+.orch-import-mapped {
+    padding: 8px 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: 8px;
+    background: var(--fb-subtle);
+}
+
+.orch-map-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 22px;
+    padding: 0 8px;
+    border: 1px solid var(--fb-border);
+    border-radius: 999px;
+    background: var(--fb-surface);
+    font-size: 11.5px;
+    white-space: nowrap;
+}
+
+.orch-map-chip > svg {
+    color: var(--fb-muted);
+}
+
+.orch-import-table-wrap {
+    overflow: auto;
+    border: 1px solid var(--fb-border);
+    border-radius: 10px;
+}
+
+.orch-import-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+}
+
+.orch-import-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 7px 9px;
+    border-bottom: 1px solid var(--fb-border);
+    background: var(--fb-subtle);
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 600;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.orch-import-table th.is-added {
+    color: var(--fb-accent);
+}
+
+.orch-import-table td {
+    max-width: 220px;
+    padding: 7px 9px;
+    overflow: hidden;
+    border-bottom: 1px solid var(--fb-border);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.orch-import-table tr.is-error > td {
+    background: color-mix(in srgb, var(--fb-critical-subtle) 60%, transparent);
+}
+
+.orch-import-fix > td {
+    max-width: none;
+    padding-top: 4px;
+    background: color-mix(in srgb, var(--fb-critical-subtle) 35%, transparent);
+    white-space: normal;
+}
+
+.orch-import-fix-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+}
+
+.orch-fix-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.orch-fix-field > span {
+    color: var(--fb-muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+}
+
+.orch-fix-field .orch-input {
+    width: 180px;
+    height: 24px;
+    border-color: var(--fb-critical);
+}
+
+.orch-type {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--fb-muted);
+}
+
+.orch-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 500;
+}
+
+.orch-status.is-ok {
+    color: var(--fb-ok);
+}
+
+.orch-status.is-error {
+    color: var(--fb-critical);
+}
+
+.orch-status.is-edited {
+    color: var(--fb-accent);
+}
+
+.orch-import-foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    font-size: 12px;
+}
+
+/* The plan's pins on the shared map (Leaflet wraps them in .fleetops-orch-marker;
+   Google anchors its content at the bottom centre, so it is shifted down there). */
+.fleetops-orch-marker {
+    border: 0;
+    background: none;
+}
+
+.fleetops-orch-pin {
+    --orch-pin: #94a3b8;
+
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    color: #ffffff;
+    font:
+        700 10px/1 ui-sans-serif,
+        system-ui,
+        sans-serif;
+    transform: translateY(50%);
+    cursor: pointer;
+}
+
+.fleetops-orch-marker > .fleetops-orch-pin {
+    transform: none;
+}
+
+.fleetops-orch-pin.is-pool {
+    width: 12px;
+    height: 12px;
+    border: 2px solid #ffffff;
+    border-radius: 999px;
+    background: var(--orch-pin);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.35);
+}
+
+.fleetops-orch-pin.is-start {
+    width: 24px;
+    height: 24px;
+    border: 2px solid var(--orch-pin);
+    border-radius: 7px;
+    background: #ffffff;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
+    color: var(--orch-pin);
+    font-size: 11px;
+}
+
+.fleetops-orch-pin.is-stop {
+    width: 20px;
+    height: 20px;
+    border: 2px solid #ffffff;
+    border-radius: 999px;
+    background: var(--orch-pin);
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
+}
+
+.fleetops-orch-pin.is-unplaced {
+    width: 14px;
+    height: 14px;
+    margin: 2px;
+    border: 2px solid #ffffff;
+    background: #d97706;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
+    font-size: 0;
+    transform: translateY(50%) rotate(45deg);
+}
+
+.fleetops-orch-marker > .fleetops-orch-pin.is-unplaced {
+    transform: rotate(45deg);
+}
+
+.fleetops-orch-pin.is-ring {
+    width: 30px;
+    height: 30px;
+    border: 3px solid var(--fb-accent, #2563eb);
+    border-radius: 999px;
+    background: transparent;
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.9);
+    pointer-events: none;
+}
+
+.fleetops-orch-pin.is-selected {
+    box-shadow:
+        0 0 0 2px #ffffff,
+        0 0 0 4px var(--orch-pin);
+}
+
+.fleetops-orch-pin.is-dashed {
+    border-style: dashed;
+    opacity: 0.75;
+}
+
+/* The bar holds only the day and the Plans button. */
+.orch-bar-day {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Numbered stepper under the bar (O1–O3): Pool · Resources · Plan · Review · Commit. */
+.orch-stepper {
+    display: flex;
+    flex: none;
+    margin: 0;
+    padding: 10px 6px 8px;
+    border-bottom: 1px solid var(--fb-border);
+    list-style: none;
+}
+
+.orch-stepper-item {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+}
+
+.orch-stepper-button {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
+    padding: 0 2px;
+    border: 0;
+    background: none;
+    color: var(--fb-muted);
+    cursor: pointer;
+}
+
+.orch-stepper-button:disabled {
+    cursor: default;
+    opacity: 0.55;
+}
+
+.orch-stepper-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 22px;
+    height: 22px;
+    border: 1.5px solid var(--fb-border);
+    border-radius: 999px;
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.orch-stepper-item.is-done .orch-stepper-num {
+    border-color: var(--fb-accent);
+    color: var(--fb-accent);
+}
+
+.orch-stepper-item.is-current .orch-stepper-num {
+    border-color: var(--fb-accent);
+    background: var(--fb-accent);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+    color: var(--fb-accent-fg);
+}
+
+.orch-stepper-label {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.orch-stepper-item.is-current .orch-stepper-label {
+    color: var(--fb-text);
+}
+
+.orch-stepper-status {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 11px;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.orch-stepper-item.is-current .orch-stepper-status {
+    color: var(--fb-focus);
+}
+
+/* Review: Routes | Timeline above the table. */
+.orch-review-bar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--fb-border);
+    font-size: 12px;
+}
+
+/* Commit (step 5) */
+.orch-commit-figures {
+    display: flex;
+    padding: 12px;
+}
+
+.orch-commit-figures > div {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.orch-commit-figures > div + div {
+    padding-left: 12px;
+    border-left: 1px solid var(--fb-border);
+}
+
+.orch-commit-figures strong {
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.orch-commit-figures span {
+    color: var(--fb-muted);
+    font-size: 11.5px;
+}
+
+.orch-commit-routes {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.orch-commit-route {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+}
+
+.orch-commit-route + .orch-commit-route {
+    border-top: 1px solid var(--fb-border);
+}
+
+.orch-commit-route.is-rejected .orch-commit-route-name {
+    opacity: 0.5;
+    text-decoration: line-through;
+}
+
+.orch-commit-route-name {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    font-size: 12.5px;
+}
+
+.orch-publish-options {
+    overflow: hidden;
+}
+
+.orch-publish-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-right: 12px;
+}
+
+.orch-publish-option + .orch-publish-option {
+    border-top: 1px solid var(--fb-border);
+}
+
+.orch-publish-option.is-on {
+    background: var(--fb-accent-subtle, var(--fb-info-subtle));
+}
+
+.orch-publish-option > button {
+    display: flex;
+    flex: 1;
+    align-items: flex-start;
+    gap: 10px;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 0;
+    background: none;
+    color: var(--fb-text);
+    font-size: 12.5px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.orch-radio {
+    flex-shrink: 0;
+    box-sizing: border-box;
+    width: 16px;
+    height: 16px;
+    margin-top: 1px;
+    border: 1.5px solid var(--fb-border);
+    border-radius: 999px;
+    background: var(--fb-surface);
+}
+
+.orch-publish-hint {
+    color: var(--fb-muted);
+    font-size: 11.5px;
+}
+
+.orch-publish-option.is-on .orch-radio {
+    border: 5px solid var(--fb-accent);
+}
+
+/* ── end Orchestrator window ── */

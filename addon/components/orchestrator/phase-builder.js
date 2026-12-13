@@ -58,6 +58,9 @@ export default class OrchestratorPhaseBuilderComponent extends Component {
             respectSkills: true,
             respectCapacity: true,
             returnToDepot: false,
+            // Engine options: load every pickup first; where routes start ('current_location' | 'home_hub').
+            pickupsFirst: false,
+            startAt: 'current_location',
             autoCommit: false,
         };
     }

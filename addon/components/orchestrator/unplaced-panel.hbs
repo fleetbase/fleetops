@@ -1,0 +1,36 @@
+{{! Orchestrator::UnplacedPanel — what the engine couldn't place, and why (O3). }}
+<section class="orch-float orch-unplaced {{if this.collapsed 'is-collapsed'}}" aria-label={{t "orchestrator.canvas.couldnt-place"}} data-test-orch-unplaced>
+    <header class="orch-float-head">
+        <strong>{{t "orchestrator.canvas.couldnt-place"}} <span class="orch-warn-text">{{@items.length}}</span></strong>
+        <span class="orch-grow"></span>
+        <button type="button" class="orch-btn is-small" disabled={{@isRunning}} data-test-orch-rerun-unplaced {{on "click" @onRerun}}>
+            <FaIcon @icon="bolt" @size="xs" />
+            {{t "orchestrator.canvas.rerun-these" count=@items.length}}
+        </button>
+        <button
+            type="button"
+            class="orch-btn is-icon"
+            aria-expanded={{if this.collapsed "false" "true"}}
+            aria-label={{if this.collapsed (t "orchestrator.expand-panel") (t "orchestrator.collapse-panel")}}
+            {{on "click" this.toggle}}
+        ><FaIcon @icon={{if this.collapsed "chevron-down" "chevron-up"}} @size="xs" /></button>
+    </header>
+    {{#unless this.collapsed}}
+        <ul class="orch-unplaced-list">
+            {{#each @items key="id" as |item|}}
+                <li class="orch-unplaced-item" draggable="true" data-test-orch-unplaced-item={{item.id}} {{on "dragstart" (fn this.dragStart item)}}>
+                    <span class="orch-diamond" aria-hidden="true"></span>
+                    <div class="orch-unplaced-main">
+                        <div class="orch-unplaced-top">
+                            <strong class="orch-mono">{{item.tracking}}</strong>
+                            <span class="orch-muted">{{or item.window item.weight}}</span>
+                        </div>
+                        {{#if item.address}}<div class="orch-muted">{{item.address}}</div>{{/if}}
+                        <div class="orch-warn-text">{{item.message}}</div>
+                    </div>
+                </li>
+            {{/each}}
+        </ul>
+        <footer class="orch-unplaced-foot">{{t "orchestrator.canvas.drag-to-place"}}</footer>
+    {{/unless}}
+</section>

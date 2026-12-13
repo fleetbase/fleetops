@@ -1,12 +1,74 @@
 import Component from '@glimmer/component';
 import { isArray } from '@ember/array';
 import { inject as service } from '@ember/service';
-import { tracked } from '@glimmer/tracking';
+import { tracked, cached } from '@glimmer/tracking';
 import { action } from '@ember/object';
-import { later } from '@ember/runloop';
+import { later, scheduleOnce, next } from '@ember/runloop';
 import { debug } from '@ember/debug';
 import { task } from 'ember-concurrency';
+import { format as formatDate, addDays, parseISO } from 'date-fns';
 import { colorForId, waypointIconHtml } from '../utils/route-colors';
+
+/**
+ * Canvas (Map-Canvas+): the steps of the Orchestrator window, in order, and
+ * the zone each snaps its window to. Review sits under the map it draws on.
+ */
+/** The numbered steps in the window body (O1–O3); Plans (O9) opens from the bar and isn't one of them. */
+export const CANVAS_STEPPER = ['pool', 'resources', 'plan', 'review', 'commit'];
+export const CANVAS_STEPS = [...CANVAS_STEPPER, 'plans'];
+export const CANVAS_STEP_ZONES = { pool: 'left-third', resources: 'left-third', plan: 'left-third', review: 'bottom-half', commit: 'left-third', plans: 'left-third' };
+
+/** The local calendar day (Y-m-d) of a date, or null. */
+export function localDay(value) {
+    if (!value) return null;
+    const date = value instanceof Date ? value : new Date(value);
+    return isNaN(date.getTime()) ? null : formatDate(date, 'yyyy-MM-dd');
+}
+
+/** Markup of a map pin, shared by Leaflet (divIcon html) and Google (content element). */
+function pinHtml(kind, { color = '#94A3B8', label = '', selected = false, dashed = false } = {}) {
+    const text = String(label ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    return `<span class="fleetops-orch-pin is-${kind}${selected ? ' is-selected' : ''}${dashed ? ' is-dashed' : ''}" style="--orch-pin:${color}">${text}</span>`;
+}
+
+const PIN_SIZES = { pool: 12, start: 24, stop: 20, unplaced: 18, ring: 30 };
+
+/**
+ * Prefix of everything the window draws on the shared map. The live map sweeps
+ * markers and overlays it doesn't know, except transient ones under `route:`,
+ * so the plan's layers live there (and stay the workbench's to clear).
+ */
+const MAP_ID_PREFIX = 'route:orchestrator:';
+
+/**
+ * The same pin as an SVG image, for Google maps without a map id (classic
+ * markers take an icon URL, not an element). Sized to PIN_SIZES and centred.
+ */
+function pinSvgUrl(kind, { color = '#94A3B8', label = '', selected = false, dashed = false } = {}) {
+    const size = PIN_SIZES[kind] ?? 16;
+    const c = size / 2;
+    const text = String(label ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+    const dash = dashed ? ' stroke-dasharray="3 2"' : '';
+    const font = 'font-family="system-ui,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central"';
+    let body;
+    if (kind === 'ring') {
+        body = `<circle cx="${c}" cy="${c}" r="${c - 3}" fill="none" stroke="#fff" stroke-width="5"/><circle cx="${c}" cy="${c}" r="${c - 3}" fill="none" stroke="#2563EB" stroke-width="3"/>`;
+    } else if (kind === 'start') {
+        body =
+            `<rect x="1" y="1" width="${size - 2}" height="${size - 2}" rx="7" fill="#fff" stroke="${color}" stroke-width="2"${dash}/>` +
+            (text ? `<text x="${c}" y="${c}" font-size="10" fill="${color}" ${font}>${text}</text>` : '');
+    } else if (kind === 'unplaced') {
+        body = `<rect x="4" y="4" width="${size - 8}" height="${size - 8}" fill="#D97706" stroke="#fff" stroke-width="2" transform="rotate(45 ${c} ${c})"/>`;
+    } else {
+        const r = c - 1;
+        body =
+            (selected ? `<circle cx="${c}" cy="${c}" r="${r}" fill="#fff"/>` : '') +
+            `<circle cx="${c}" cy="${c}" r="${selected ? r - 2 : r}" fill="${color}" stroke="#fff" stroke-width="2"${dash}/>` +
+            (text ? `<text x="${c}" y="${c}" font-size="10" fill="#fff" ${font}>${text}</text>` : '');
+    }
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${body}</svg>`;
+    return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+}
 
 /**
  * OrchestratorWorkbenchComponent
@@ -38,6 +100,9 @@ export default class OrchestratorWorkbenchComponent extends Component {
     @service mapManager;
     @service mapSettings;
     @service routeEngine;
+    @service canvasShell;
+    @service workspace;
+    @service hostRouter;
     @service('order-allocation') allocationService;
 
     /** Routing controls added to the map for the current proposed plan. */
@@ -116,6 +181,47 @@ export default class OrchestratorWorkbenchComponent extends Component {
 
     @tracked _draggingOrder = null;
 
+    // ── Canvas (Map-Canvas+) ──────────────────────────────────────────────────
+    // The classic layout reads none of this; the canvas window does.
+
+    /** pool | resources | plan | review | plans */
+    @tracked step = 'pool';
+    /** The day the window plans (Y-m-d): its pool and the routes' scheduled_date. */
+    @tracked day = localDay(new Date());
+    /** The import sheet beside the window. */
+    @tracked importOpen = false;
+    /** Review: routes | timeline */
+    @tracked reviewView = 'routes';
+    /** Review: vehicles whose route is rejected; their orders go back to the pool on commit. */
+    @tracked rejectedVehicleIds = new Set();
+    /** The last run's summary: pickups_first loads, start_at starts, warnings. */
+    @tracked runSummary = null;
+    /** Why the engine left each order out: { [orderId]: { reason, message } } */
+    @tracked unassignedReasons = {};
+    /** Review: now | at | draft */
+    @tracked publishMode = 'now';
+    /** Review: the time (HH:mm, on the plan's day) routes publish at when publishMode is `at`. */
+    @tracked publishTime = '06:00';
+    /** The stop chosen on the map or in the review: { vehicleId, orderId } */
+    @tracked selectedStop = null;
+    /** Plan constraints the canvas applies to every phase. */
+    @tracked planConstraints = { respectCapacity: true, respectSkills: true, returnToDepot: false, balanceWorkload: false };
+    /**
+     * Engine options in waiting (the engine agent adds them): load all pickups
+     * first, and where a route starts. Sent as phase options `pickups_first`
+     * and `start_at` ('current_location' | 'home_hub').
+     */
+    @tracked pickupsFirst = false;
+    @tracked startAt = 'current_location';
+    /** Plans: the day's runs, the one opened and its orders. */
+    @tracked runs = [];
+    @tracked openedRun = null;
+    @tracked openedRunOrders = [];
+    /** The element the window floats (summary, unplaced) and the import sheet portal into. */
+    @tracked canvasContentElement = null;
+    /** The canvas window's body, read for its edges when the map fits. */
+    canvasBodyElement = null;
+
     // ── Lifecycle ─────────────────────────────────────────────────────────────
 
     constructor() {
@@ -159,12 +265,18 @@ export default class OrchestratorWorkbenchComponent extends Component {
 
     willDestroy() {
         super.willDestroy(...arguments);
+        if (this._canvasActive) {
+            this._clearCanvasMap();
+            this._clearSelectionRing();
+            this.canvasShell?.setChips?.([]);
+        }
     }
 
     // ── Data loading ──────────────────────────────────────────────────────────
 
     @task *loadData() {
         yield Promise.all([this.loadOrders.perform(), this.loadAvailableVehicles.perform(), this.loadAvailableDrivers.perform()]);
+        this._scheduleMapDraw();
     }
 
     @task *loadOrders() {
@@ -178,6 +290,7 @@ export default class OrchestratorWorkbenchComponent extends Component {
             });
             this.unassignedOrders = result?.orders ?? [];
             this._centerMapOnOrders();
+            this._scheduleMapDraw();
         } catch (error) {
             this.notifications.serverError(error);
         }
@@ -242,9 +355,50 @@ export default class OrchestratorWorkbenchComponent extends Component {
         this.unassignedAfterRun = [];
         this.orchestratorRunMessage = null;
         this.runError = null;
-        const phasesToRun = this.phases.length > 0 ? this.phases : [this._legacyPhase()];
+        this.unassignedReasons = {};
+        this.runSummary = null;
+        this.rejectedVehicleIds = new Set();
+        this.selectedStop = null;
+        const phasesToRun = this._phasesToRun();
 
         yield this._executePhases.perform(phasesToRun);
+        this._afterRun();
+    }
+
+    /**
+     * The phases a run takes: the composed ones, else the legacy single pass.
+     * On the canvas the Plan step's constraints and start options apply to each.
+     */
+    _phasesToRun() {
+        const phases = this.phases.length > 0 ? this.phases : [this._legacyPhase()];
+        if (!this.isCanvas) {
+            return phases;
+        }
+        return phases.map((phase) => ({ ...phase, ...this.planConstraints, pickupsFirst: this.pickupsFirst, startAt: this.startAt }));
+    }
+
+    /**
+     * Run the phases again on some orders only (Review's "Re-run on these"),
+     * keeping the rest of the plan: the new assignments merge into it.
+     */
+    @task({ drop: true }) *rerunOrders(orderIds) {
+        const ids = (orderIds ?? []).filter(Boolean);
+        if (!ids.length) return;
+        for (const phase of this._phasesToRun()) {
+            yield this._runSinglePhase.perform(phase, { orderIds: ids });
+        }
+        this._afterRun();
+    }
+
+    /** Canvas: a plan came back — review it on the map. */
+    _afterRun() {
+        if (!this.isCanvas) return;
+        if (this.hasProposedPlan) {
+            this.setStep('review');
+        }
+        this._fitOnDraw = true;
+        this._scheduleMapDraw();
+        this._syncChips();
     }
 
     @task *_executePhases(phases) {
@@ -257,8 +411,10 @@ export default class OrchestratorWorkbenchComponent extends Component {
         }
     }
 
-    @task *_runSinglePhase(phase) {
-        const orderIds = this.selectedOrderIds.size > 0 ? [...this.selectedOrderIds] : this.unassignedOrders.map((o) => o.public_id);
+    @task *_runSinglePhase(phase, scope = {}) {
+        // The canvas plans one day: its pool, not every unassigned order.
+        const pool = this.isCanvas ? this.dayOrders : this.unassignedOrders;
+        const orderIds = scope.orderIds ?? (this.selectedOrderIds.size > 0 ? [...this.selectedOrderIds] : pool.map((o) => o.public_id));
 
         const vehicleIdsFromVehicleTab = [...this.selectedVehicleIds];
         const vehicleIdsFromDriverTab = [...this.selectedDriverIds]
@@ -289,6 +445,10 @@ export default class OrchestratorWorkbenchComponent extends Component {
                     respect_skills: phase.respectSkills ?? true,
                     respect_capacity: phase.respectCapacity ?? true,
                     return_to_depot: phase.returnToDepot ?? false,
+                    // Upcoming engine options (keys to be confirmed when the engine lands):
+                    // load every pickup before the first drop, and where each route starts.
+                    pickups_first: phase.pickupsFirst ?? false,
+                    start_at: phase.startAt ?? 'current_location',
                 },
                 // Pass any assignments from prior phases so the server can use
                 // them for phase-aware order/vehicle resolution without requiring
@@ -297,6 +457,10 @@ export default class OrchestratorWorkbenchComponent extends Component {
             };
             if (driverIds) {
                 payload.driver_ids = driverIds;
+            }
+            // The canvas plans a day: the run is stored against it, so the Plans list finds it.
+            if (this.isCanvas && this.day) {
+                payload.scheduled_date = this.day;
             }
 
             const result = yield this.fetch.post('fleet-ops/orchestrator/run', payload);
@@ -315,6 +479,10 @@ export default class OrchestratorWorkbenchComponent extends Component {
             }
             this.proposedPlan = merged;
             this.unassignedAfterRun = result.unassigned ?? [];
+            // Why each order was left out, keyed by order id (a re-run on some orders adds to it).
+            const reasons = result.unassigned_reasons && typeof result.unassigned_reasons === 'object' ? result.unassigned_reasons : {};
+            this.unassignedReasons = scope.orderIds ? { ...this.unassignedReasons, ...reasons } : { ...reasons };
+            this.runSummary = result.summary && typeof result.summary === 'object' ? result.summary : this.runSummary;
             // The server keeps each run; committing names the last one so the
             // run is marked committed and the Plans list can open it again.
             this.planRunId = result.plan_run_id ?? null;
@@ -343,7 +511,10 @@ export default class OrchestratorWorkbenchComponent extends Component {
             }
             // Fit the map to the full planned route bounds after the plan is set.
             // Deferred so planByVehicle getter has time to recompute first.
-            later(this, () => this._drawRoutingControls(), 200);
+            // The canvas draws on the shared map once the run is over (_afterRun).
+            if (!this.isCanvas) {
+                later(this, () => this._drawRoutingControls(), 200);
+            }
 
             // Update route summaries
             const summaries = { ...this.routeSummaries };
@@ -365,19 +536,32 @@ export default class OrchestratorWorkbenchComponent extends Component {
     @task *commitPlan() {
         if (!this.proposedPlan?.length) return;
 
-        const finalAssignments = this.proposedPlan.map((assignment) => {
+        const isCanvas = this.isCanvas;
+        let finalAssignments = this.proposedPlan.map((assignment) => {
             const override = this.manualOverrides[assignment.order_id];
             return override ? { ...assignment, ...override } : assignment;
         });
+        // The canvas commits the accepted routes only; a rejected route's orders stay in the pool.
+        if (isCanvas && this.rejectedVehicleIds.size) {
+            finalAssignments = finalAssignments.filter((assignment) => !this.rejectedVehicleIds.has(assignment.vehicle_id));
+        }
+        if (!finalAssignments.length) return;
+
+        // Drivers only see published routes; the classic screen has no separate
+        // publish step, so its routes are published as they are committed. The
+        // canvas asks: now, at a time on the plan's day, or kept as drafts.
+        const body = { assignments: finalAssignments, publish: true, plan_run_id: this.planRunId };
+        if (isCanvas) {
+            body.scheduled_date = this.day;
+            body.publish = this.publishMode === 'now';
+            if (this.publishMode === 'at' && this.publishTime) {
+                body.publish_at = `${this.day} ${this.publishTime}:00`;
+            }
+        }
+        const committedRunId = this.planRunId;
 
         try {
-            // Drivers only see published routes; this screen has no separate
-            // publish step, so its routes are published as they are committed.
-            const result = yield this.fetch.post('fleet-ops/orchestrator/commit', {
-                assignments: finalAssignments,
-                publish: true,
-                plan_run_id: this.planRunId,
-            });
+            const result = yield this.fetch.post('fleet-ops/orchestrator/commit', body);
 
             this.notifications.success(this.intl.t('orchestrator.committed', { count: result?.committed?.length ?? finalAssignments.length }));
             this.isCommitted = true;
@@ -386,7 +570,18 @@ export default class OrchestratorWorkbenchComponent extends Component {
             this.unassignedAfterRun = [];
             this.manualOverrides = {};
             this.routeSummaries = {};
+            this.unassignedReasons = {};
+            this.rejectedVehicleIds = new Set();
+            this.selectedStop = null;
             yield this.loadData.perform();
+            // Canvas: the committed plan is the day's record — open it in Plans.
+            if (isCanvas) {
+                this.setStep('plans');
+                yield this.loadRuns.perform();
+                if (committedRunId) {
+                    yield this.openRun.perform(committedRunId);
+                }
+            }
         } catch (error) {
             this.notifications.serverError(error);
         }
@@ -394,6 +589,13 @@ export default class OrchestratorWorkbenchComponent extends Component {
 
     @action discardPlan() {
         this._clearRoutingControls();
+        this.unassignedReasons = {};
+        this.rejectedVehicleIds = new Set();
+        this.selectedStop = null;
+        if (this.isCanvas) {
+            this.unassignedAfterRun = [];
+            this.setStep('plan');
+        }
         this.proposedPlan = null;
         this.planRunId = null;
         this.unassignedAfterRun = [];
@@ -487,10 +689,12 @@ export default class OrchestratorWorkbenchComponent extends Component {
         const ids = new Set(this.selectedOrderIds);
         ids.has(order.public_id) ? ids.delete(order.public_id) : ids.add(order.public_id);
         this.selectedOrderIds = ids;
+        this._scheduleMapDraw();
     }
 
     @action clearOrderSelection() {
         this.selectedOrderIds = new Set();
+        this._scheduleMapDraw();
     }
 
     // ── Vehicle selection ─────────────────────────────────────────────────────
@@ -499,10 +703,12 @@ export default class OrchestratorWorkbenchComponent extends Component {
         const ids = new Set(this.selectedVehicleIds);
         ids.has(vehicle.public_id) ? ids.delete(vehicle.public_id) : ids.add(vehicle.public_id);
         this.selectedVehicleIds = ids;
+        this._scheduleMapDraw();
     }
 
     @action clearVehicleSelection() {
         this.selectedVehicleIds = new Set();
+        this._scheduleMapDraw();
     }
 
     // ── Driver selection ──────────────────────────────────────────────────────
@@ -511,11 +717,13 @@ export default class OrchestratorWorkbenchComponent extends Component {
         const ids = new Set(this.selectedDriverIds);
         ids.has(driver.public_id) ? ids.delete(driver.public_id) : ids.add(driver.public_id);
         this.selectedDriverIds = ids;
+        this._scheduleMapDraw();
     }
 
     @action clearDriverSelection() {
         this.selectedDriverIds = new Set();
         this.selectedVehicleIds = new Set();
+        this._scheduleMapDraw();
     }
 
     // ── Drag-and-drop ─────────────────────────────────────────────────────────
@@ -565,6 +773,12 @@ export default class OrchestratorWorkbenchComponent extends Component {
             }
         }
         this._draggingOrder = null;
+        // Canvas: an order placed by hand is no longer one the engine couldn't place.
+        if (this.isCanvas) {
+            this.unassignedAfterRun = (this.unassignedAfterRun ?? []).filter((id) => (id?.public_id ?? id) !== orderId);
+            this._scheduleMapDraw();
+            this._syncChips();
+        }
     }
 
     // ── Map ───────────────────────────────────────────────────────────────────
@@ -1103,5 +1317,1089 @@ export default class OrchestratorWorkbenchComponent extends Component {
         document.body.style.userSelect = 'none';
         document.addEventListener('mousemove', onMove);
         document.addEventListener('mouseup', onUp);
+    }
+
+    // ══ Canvas (Map-Canvas+) ═══════════════════════════════════════════════════
+    // The window over the shared live map: steps in its bar, the plan drawn on
+    // the map through mapManager, the window snapped to suit each step.
+
+    get isCanvas() {
+        return Boolean(this.canvasShell?.isCanvas);
+    }
+
+    /** The stepper: number, label, a status line, and whether it is done, current or out of reach. */
+    get canvasSteps() {
+        const t = (key, options) => this.intl.t(`orchestrator.canvas.${key}`, options);
+        const current = CANVAS_STEPPER.indexOf(this.step);
+        const hasPlan = this.hasProposedPlan;
+        const status = {
+            pool: this.importOpen ? t('status-importing') : t('status-orders', { count: this.runOrderCount }),
+            resources: t('status-drivers', { count: this.runDriverCount }),
+            plan: t('status-phases', { count: this.phases?.length || 1 }),
+            review: hasPlan ? t('status-routes', { count: this.planTotals.routes }) : '—',
+            commit: hasPlan ? t('status-publish') : '—',
+        };
+        return CANVAS_STEPPER.map((id, index) => ({
+            id,
+            number: index + 1,
+            label: t(`step-${id}`),
+            status: status[id],
+            current: id === this.step,
+            done: current > -1 && index < current,
+            disabled: (id === 'review' || id === 'commit') && !hasPlan,
+        }));
+    }
+
+    get stepIndex() {
+        return CANVAS_STEPS.indexOf(this.step);
+    }
+
+    @action setStep(step) {
+        if (!CANVAS_STEPS.includes(step) || step === this.step) return;
+        if ((step === 'review' || step === 'commit') && !this.hasProposedPlan) return;
+        this.step = step;
+        this._snapForStep();
+        this._fitOnDraw = true;
+        if (step === 'plans') {
+            this.loadRuns.perform();
+        }
+        this._scheduleMapDraw();
+        this._syncChips();
+    }
+
+    /** The bar's Plans button: the day's runs, or back to the steps. */
+    @action togglePlans() {
+        if (this.step === 'plans') {
+            this.setStep(this._stepBeforePlans ?? 'pool');
+            if (this.step === 'plans') this.setStep('pool');
+            return;
+        }
+        this._stepBeforePlans = this.step;
+        this.setStep('plans');
+    }
+
+    /** Snap the window to the step's zone; on mount only when the user hasn't placed it. */
+    _snapForStep({ initial = false } = {}) {
+        const workspace = this.workspace;
+        const tab = workspace?.activeTab;
+        if (!tab?.id || typeof workspace.snapTab !== 'function') return;
+        const zone = CANVAS_STEP_ZONES[this.step] ?? 'left-third';
+        const current = tab.window?.zone ?? null;
+        if (initial && current) return;
+        if (current === zone && !tab.window?.minimized) return;
+        workspace.snapTab(tab.id, zone);
+    }
+
+    @action onCanvasInsert(element) {
+        this._canvasActive = true;
+        this.canvasBodyElement = element;
+        // Deferred: the portal target is read by this render's template.
+        next(this, () => {
+            if (this.isDestroying || this.isDestroyed) return;
+            this.canvasContentElement = element.closest('.fb-canvas-content') ?? document.querySelector('.fb-canvas-content');
+            this._snapForStep({ initial: true });
+            this._fitOnDraw = true;
+            this._scheduleMapDraw();
+            this._syncChips();
+        });
+    }
+
+    /** The live map (re)started under the window, e.g. on a direct load: draw on it again. */
+    @action onMapReadyChange() {
+        if (!this._canvasActive || !this.mapManager.isReady) return;
+        this._fitOnDraw = true;
+        this._scheduleMapDraw();
+    }
+
+    @action onCanvasDestroy() {
+        this._canvasActive = false;
+        this.drawCanvasMap.cancelAll();
+        this._clearCanvasMap();
+        this._clearSelectionRing();
+        this.canvasShell?.setChips?.([]);
+    }
+
+    // ── The day ───────────────────────────────────────────────────────────────
+
+    get dayDate() {
+        return parseISO(this.day);
+    }
+
+    get dayLabel() {
+        return formatDate(this.dayDate, 'EEE d MMM');
+    }
+
+    get dayRelative() {
+        const today = localDay(new Date());
+        if (this.day === today) return this.intl.t('orchestrator.canvas.today');
+        if (this.day === localDay(addDays(new Date(), 1))) return this.intl.t('orchestrator.canvas.tomorrow');
+        return null;
+    }
+
+    @action shiftDay(days) {
+        this.day = localDay(addDays(this.dayDate, days));
+        this.openedRun = null;
+        this.openedRunOrders = [];
+        this.selectedOrderIds = new Set();
+        this._fitOnDraw = true;
+        if (this.step === 'plans') {
+            this.loadRuns.perform();
+        }
+        this._scheduleMapDraw();
+        this._syncChips();
+    }
+
+    /** The pool for the day: unassigned orders scheduled on it, and those with no date. */
+    @cached
+    get dayOrders() {
+        const day = this.day;
+        return (this.unassignedOrders ?? []).filter((order) => {
+            const orderDay = localDay(order.scheduled_at);
+            return orderDay === null || orderDay === day;
+        });
+    }
+
+    get undatedCount() {
+        return this.dayOrders.filter((order) => !order.scheduled_at).length;
+    }
+
+    /** How many orders the next run takes: the ticked ones, else the whole pool. */
+    get runOrderCount() {
+        return this.selectedOrderIds.size > 0 ? this.selectedOrderIds.size : this.dayOrders.length;
+    }
+
+    // ── Import (a sheet beside the window) ────────────────────────────────────
+
+    /** A file dropped on the pool comes along to the sheet. */
+    importFile = null;
+
+    @action openImport(file = null) {
+        if (!this.isCanvas) {
+            return this.openImportModal();
+        }
+        this.importFile = file instanceof File ? file : null;
+        this.importOpen = true;
+    }
+
+    @action closeImport() {
+        this.importOpen = false;
+        this.importFile = null;
+    }
+
+    @action onImported() {
+        this.importOpen = false;
+        this.importFile = null;
+        this.loadOrders.perform();
+    }
+
+    @action orderKg(order) {
+        return this._orderKg(order);
+    }
+
+    // ── Resources ─────────────────────────────────────────────────────────────
+
+    @action setVehicleSelection(ids) {
+        this.selectedVehicleIds = new Set(ids ?? []);
+        this._scheduleMapDraw();
+    }
+
+    @action setDriverSelection(ids) {
+        this.selectedDriverIds = new Set(ids ?? []);
+        this._scheduleMapDraw();
+    }
+
+    @action setStartAt(value) {
+        this.startAt = value === 'home_hub' ? 'home_hub' : 'current_location';
+    }
+
+    /** The vehicles a run would send: ticked ones and the ticked drivers' vehicles, else all. */
+    @cached
+    get runVehicles() {
+        const ids = new Set(this.selectedVehicleIds);
+        for (const driverId of this.selectedDriverIds) {
+            const driver = this.availableDrivers.find((d) => d.public_id === driverId);
+            if (driver?.vehicle_id) ids.add(driver.vehicle_id);
+        }
+        return ids.size ? this.availableVehicles.filter((v) => ids.has(v.public_id)) : this.availableVehicles;
+    }
+
+    get runDriverCount() {
+        if (this.selectedDriverIds.size) return this.selectedDriverIds.size;
+        return this.runVehicles.filter((v) => v.driver?.id || v.driver_name).length;
+    }
+
+    get runCapacityKg() {
+        return this.runVehicles.reduce((sum, v) => sum + (parseFloat(v.payload_capacity) || 0), 0);
+    }
+
+    // ── Plan ──────────────────────────────────────────────────────────────────
+
+    @action setConstraint(key, value) {
+        this.planConstraints = { ...this.planConstraints, [key]: Boolean(value) };
+    }
+
+    @action setPickupsFirst(value) {
+        this.pickupsFirst = Boolean(value);
+    }
+
+    // ── Review ────────────────────────────────────────────────────────────────
+
+    @action setReviewView(view) {
+        this.reviewView = view === 'timeline' ? 'timeline' : 'routes';
+    }
+
+    @action toggleRejected(vehicleId, rejected) {
+        const ids = new Set(this.rejectedVehicleIds);
+        const reject = rejected ?? !ids.has(vehicleId);
+        reject ? ids.add(vehicleId) : ids.delete(vehicleId);
+        this.rejectedVehicleIds = ids;
+        this._scheduleMapDraw();
+        this._syncChips();
+    }
+
+    @action setPublishMode(mode) {
+        this.publishMode = ['now', 'at', 'draft'].includes(mode) ? mode : 'now';
+    }
+
+    @action setPublishTime(event) {
+        this.publishTime = event?.target?.value ?? event ?? '06:00';
+    }
+
+    @action selectStop(vehicleId, orderId) {
+        const same = this.selectedStop?.vehicleId === vehicleId && this.selectedStop?.orderId === orderId;
+        this.selectedStop = same ? null : { vehicleId, orderId };
+        this._drawSelectionRing();
+    }
+
+    @action rerunUnplaced() {
+        return this.rerunOrders.perform(this.unplacedOrders.map((item) => item.id));
+    }
+
+    /** The plan as committed: overrides applied. */
+    @cached
+    get finalAssignments() {
+        return (this.proposedPlan ?? []).map((assignment) => {
+            const override = this.manualOverrides[assignment.order_id];
+            return override ? { ...assignment, ...override } : assignment;
+        });
+    }
+
+    /** One row per route of the proposed plan, with its figures and issues. */
+    @cached
+    get reviewRows() {
+        if (!this.hasProposedPlan) return [];
+        const rows = this._buildRows(this.finalAssignments, this.unassignedOrders, { rejected: this.rejectedVehicleIds, summary: this.runSummary });
+        // Ticked vehicles the engine left empty: say so, as the plan doesn't use them.
+        if (this.selectedVehicleIds.size) {
+            const used = new Set(rows.map((row) => row.vehicleId));
+            for (const vehicleId of this.selectedVehicleIds) {
+                if (used.has(vehicleId)) continue;
+                const vehicle = this.availableVehicles.find((v) => v.public_id === vehicleId);
+                if (!vehicle) continue;
+                rows.push({
+                    ...this._rowIdentity(vehicle, null, vehicleId),
+                    unused: true,
+                    stops: [],
+                    stopCount: 0,
+                    startMin: null,
+                    finishMin: null,
+                    shiftStart: null,
+                    shiftEnd: null,
+                    load: null,
+                    issues: [this.intl.t('orchestrator.canvas.not-used')],
+                });
+            }
+        }
+        return rows;
+    }
+
+    get acceptedRows() {
+        return this.reviewRows.filter((row) => !row.unused && !row.rejected);
+    }
+
+    get acceptedOrderCount() {
+        return this.acceptedRows.reduce((sum, row) => sum + row.stopCount, 0);
+    }
+
+    get rejectedOrderCount() {
+        return this.reviewRows.filter((row) => row.rejected).reduce((sum, row) => sum + row.stopCount, 0);
+    }
+
+    get planTotals() {
+        const rows = this.reviewRows.filter((row) => !row.unused);
+        const distance = rows.reduce((sum, row) => sum + (row.distanceM || 0), 0);
+        const duration = rows.reduce((sum, row) => sum + (row.durationS || 0), 0);
+        const placed = rows.reduce((sum, row) => sum + row.stopCount, 0);
+        return {
+            placed,
+            total: placed + this.unplacedOrders.length,
+            routes: rows.length,
+            distance: this.formatDistance(distance),
+            driving: this.formatDuration(duration),
+        };
+    }
+
+    /** The orders the engine couldn't place, with its reason for each. */
+    @cached
+    get unplacedOrders() {
+        return (this.unassignedAfterRun ?? []).map((entry) => {
+            const id = entry?.public_id ?? entry;
+            const order = this.unassignedOrders.find((o) => o.public_id === id) ?? null;
+            const reason = this.unassignedReasons?.[id] ?? null;
+            const window = order ? this.formatTimeWindow(order.time_window_start, order.time_window_end) : '';
+            const weight = order ? this._orderKg(order) : 0;
+            return {
+                id,
+                order,
+                tracking: order?.tracking ?? id,
+                address: order ? (this._getOrderStops(order).at(-1)?.address ?? '') : '',
+                reason: reason?.reason ?? null,
+                message: reason?.message ?? this.intl.t('orchestrator.canvas.no-reason'),
+                window,
+                weight: weight ? `${Math.round(weight).toLocaleString()} kg` : '',
+            };
+        });
+    }
+
+    /** The day as hours, for the Timeline: its range, ticks, rows and the unplaced row. */
+    @cached
+    get reviewTimeline() {
+        return this._timeline(this.reviewRows, this.unplacedOrders);
+    }
+
+    // ── Plans ─────────────────────────────────────────────────────────────────
+
+    @task({ restartable: true }) *loadRuns() {
+        try {
+            const result = yield this.fetch.get('fleet-ops/orchestrator/runs', { date: this.day });
+            this.runs = result?.runs ?? [];
+        } catch (error) {
+            this.runs = [];
+            this.notifications.serverError(error);
+        }
+    }
+
+    @task({ restartable: true }) *openRun(id) {
+        try {
+            const result = yield this.fetch.get(`fleet-ops/orchestrator/runs/${id}`);
+            const run = result?.run ?? null;
+            if (!run) return;
+            const ids = new Set(run.order_ids ?? []);
+            (run.assignments ?? []).forEach((a) => ids.add(a.order_id));
+            let orders = this.unassignedOrders.filter((o) => ids.has(o.public_id));
+            // A committed plan's orders are assigned now, so the pool doesn't hold them.
+            if (orders.length < ids.size) {
+                const all = yield this.fetch.get('fleet-ops/orchestrator/orders', { limit: 1000 });
+                orders = (all?.orders ?? []).filter((o) => ids.has(o.public_id));
+            }
+            this.openedRun = run;
+            this.openedRunOrders = orders;
+            this._fitOnDraw = true;
+            this._scheduleMapDraw();
+        } catch (error) {
+            this.notifications.serverError(error);
+        }
+    }
+
+    @action closeRun() {
+        this.openedRun = null;
+        this.openedRunOrders = [];
+        this._scheduleMapDraw();
+    }
+
+    @cached
+    get openedRunRows() {
+        const run = this.openedRun;
+        if (!run) return [];
+        const summary = run.summary && typeof run.summary === 'object' && !Array.isArray(run.summary) ? run.summary : null;
+        return this._buildRows(run.assignments ?? [], this.openedRunOrders, { summary });
+    }
+
+    /** A draft run goes back into Review as the proposed plan. */
+    @action openRunInReview(run) {
+        const source = run?.assignments ? run : this.openedRun;
+        if (!source?.assignments?.length) return;
+        this._clearRoutingControls();
+        this.proposedPlan = source.assignments.map((a) => ({ ...a }));
+        this.planRunId = source.id ?? null;
+        this.unassignedAfterRun = source.unassigned ?? [];
+        this.unassignedReasons = source.unassigned_reasons && typeof source.unassigned_reasons === 'object' ? { ...source.unassigned_reasons } : {};
+        this.manualOverrides = {};
+        this.rejectedVehicleIds = new Set();
+        this.isCommitted = false;
+        const summaries = {};
+        for (const a of source.assignments) {
+            if (a.vehicle_id && !summaries[a.vehicle_id]) {
+                summaries[a.vehicle_id] = { duration: a.route_duration ?? null, distance: a.route_distance ?? null };
+            }
+        }
+        this.routeSummaries = summaries;
+        this.ranPhaseTypes = new Set([source.mode].filter(Boolean));
+        this.runSummary = source.summary && typeof source.summary === 'object' && !Array.isArray(source.summary) ? source.summary : null;
+        if (source.scheduled_date) {
+            this.day = source.scheduled_date;
+        }
+        this.openedRun = null;
+        this.openedRunOrders = [];
+        this.setStep('review');
+    }
+
+    /** Open a run from the list: a draft opens in Review, a committed one draws on the map. */
+    @action async chooseRun(run) {
+        if (this.openedRun?.id === run.id) {
+            return this.closeRun();
+        }
+        await this.openRun.perform(run.id);
+    }
+
+    @action reviewDraft() {
+        return this.openRunInReview(this.openedRun);
+    }
+
+    @action adjustInRoutes(manifest = null) {
+        const queryParams = { date: this.day };
+        if (manifest) queryParams.manifest = manifest;
+        return this.hostRouter.transitionTo('console.fleet-ops.operations.routes.index', { queryParams });
+    }
+
+    @action newPlan() {
+        this.closeRun();
+        this.setStep('pool');
+    }
+
+    // ── Rows, shared by Review and Plans ──────────────────────────────────────
+
+    _rowIdentity(vehicle, driver, vehicleId) {
+        const name = driver?.name ?? vehicle?.driver?.name ?? vehicle?.driver_name ?? null;
+        const code = vehicle?.call_sign || vehicle?.plate_number || vehicle?.public_id || vehicleId;
+        const model = [vehicle?.make, vehicle?.model].filter(Boolean).join(' ') || vehicle?.display_name || '';
+        return {
+            vehicleId,
+            driverId: driver?.public_id ?? null,
+            vehicle,
+            driver,
+            name: name ?? vehicle?.display_name ?? vehicleId,
+            vehicleLabel: [code, model].filter(Boolean).join(' · '),
+            initials: this._initials(name ?? vehicle?.display_name ?? code),
+            color: colorForId(vehicle?.public_id ?? vehicleId ?? ''),
+        };
+    }
+
+    _initials(name) {
+        return (
+            String(name ?? '')
+                .split(/\s+/)
+                .filter(Boolean)
+                .slice(0, 2)
+                .map((part) => part[0].toUpperCase())
+                .join('') || '•'
+        );
+    }
+
+    /** Weight of an order in kg, from its entities (the orders endpoint sends no payload weight). */
+    _orderKg(order) {
+        const payload = order?.payload ?? {};
+        const direct = parseFloat(payload.capacity_weight_kg ?? order?.meta?.weight_kg);
+        if (isFinite(direct) && direct > 0) return direct;
+        return (payload.entities ?? []).reduce((sum, entity) => {
+            const w = parseFloat(entity?.weight);
+            if (!isFinite(w)) return sum;
+            const unit = String(entity.weight_unit ?? 'kg').toLowerCase();
+            const kg = unit === 'g' ? w / 1000 : unit === 'lb' || unit === 'lbs' ? w * 0.4536 : unit === 'oz' ? w * 0.02835 : w;
+            return sum + kg;
+        }, 0);
+    }
+
+    /** Minutes after midnight of a clock time ("08:00", "08:00:00") or of a date on `base`. */
+    _minutesOf(value, base) {
+        if (value === null || value === undefined || value === '') return null;
+        const text = String(value);
+        if (/\d{4}-\d{2}-\d{2}/.test(text)) {
+            const date = new Date(text);
+            return isNaN(date.getTime()) ? null : Math.round((date.getTime() - base.getTime()) / 60000);
+        }
+        const match = text.match(/(\d{1,2}):(\d{2})/);
+        return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+    }
+
+    _clock(minutes) {
+        if (minutes === null || minutes === undefined || !isFinite(minutes)) return '';
+        const m = ((Math.round(minutes) % 1440) + 1440) % 1440;
+        return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    }
+
+    /**
+     * Group assignments into routes: one row per vehicle with its stops in
+     * sequence, their times (minutes after the day's midnight), load and issues.
+     */
+    _buildRows(assignments, orders, { rejected = new Set(), summary = null } = {}) {
+        const byVehicle = new Map();
+        for (const assignment of assignments ?? []) {
+            const vehicleId = assignment.vehicle_id;
+            if (!vehicleId) continue;
+            if (!byVehicle.has(vehicleId)) byVehicle.set(vehicleId, []);
+            byVehicle.get(vehicleId).push(assignment);
+        }
+        const base = this.dayDate;
+        const rows = [];
+        for (const [vehicleId, list] of byVehicle) {
+            list.sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0));
+            const vehicle = this.availableVehicles.find((v) => v.public_id === vehicleId) ?? null;
+            const driverId = list.find((a) => a.driver_id)?.driver_id ?? null;
+            const driver = (driverId && this.availableDrivers.find((d) => d.public_id === driverId)) || this.availableDrivers.find((d) => d.vehicle_id === vehicleId) || null;
+            const identity = this._rowIdentity(vehicle, driver, vehicleId);
+            const stops = [];
+            let kg = 0;
+            let moved = 0;
+            let late = 0;
+            for (const assignment of list) {
+                const order = orders.find((o) => o.public_id === assignment.order_id) ?? null;
+                const points = order ? this._getOrderStops(order) : [];
+                const last = points.at(-1) ?? null;
+                const arrival = assignment.arrival ? Math.round((assignment.arrival * 1000 - base.getTime()) / 60000) : null;
+                const service = parseFloat(order?.meta?.service_time_min) || 10;
+                const windowStart = this._minutesOf(order?.time_window_start, base);
+                const windowEnd = this._minutesOf(order?.time_window_end, base);
+                const isLate = arrival !== null && windowEnd !== null && arrival > windowEnd;
+                if (isLate) late += 1;
+                if (assignment._overridden) moved += 1;
+                kg += order ? this._orderKg(order) : 0;
+                stops.push({
+                    orderId: assignment.order_id,
+                    number: stops.length + 1,
+                    order,
+                    tracking: order?.tracking ?? assignment.order_id,
+                    address: last?.address ?? '',
+                    lat: last?.lat ?? null,
+                    lng: last?.lng ?? null,
+                    pickups: points.length > 1 ? points.slice(0, -1) : [],
+                    arrival,
+                    eta: this._clock(arrival),
+                    service,
+                    windowStart,
+                    windowEnd,
+                    window: this.formatTimeWindow(order?.time_window_start, order?.time_window_end),
+                    late: isLate,
+                    overridden: Boolean(assignment._overridden),
+                    driveFromPrev: assignment.duration ?? null,
+                });
+            }
+            const first = list[0];
+            const startMin =
+                first?.arrival && first?.duration !== undefined ? Math.round(((first.arrival - (first.duration ?? 0)) * 1000 - base.getTime()) / 60000) : (stops[0]?.arrival ?? null);
+            const lastStop = stops.at(-1);
+            const finishMin = lastStop?.arrival !== null && lastStop?.arrival !== undefined ? lastStop.arrival + lastStop.service : null;
+            const capacity = parseFloat(vehicle?.payload_capacity) || 0;
+            const load = capacity > 0 && kg > 0 ? Math.round((kg / capacity) * 100) : null;
+            const shiftStart = this._minutesOf(vehicle?.time_window_start, base);
+            const shiftEnd = this._minutesOf(vehicle?.time_window_end, base);
+            const distanceM = list.find((a) => a.route_distance)?.route_distance ?? this.routeSummaries?.[vehicleId]?.distance ?? null;
+            const durationS = list.find((a) => a.route_duration)?.route_duration ?? this.routeSummaries?.[vehicleId]?.duration ?? null;
+            const issues = [];
+            if (finishMin !== null && shiftEnd !== null && finishMin > shiftEnd) {
+                issues.push(this.intl.t('orchestrator.canvas.issue-past-shift', { finish: this._clock(finishMin), end: this._clock(shiftEnd) }));
+            }
+            if (load !== null && load > 100) {
+                issues.push(this.intl.t('orchestrator.canvas.issue-over-capacity', { load }));
+            } else if (load !== null && load >= 90) {
+                issues.push(this.intl.t('orchestrator.canvas.issue-load', { load }));
+            }
+            if (late) issues.push(this.intl.t('orchestrator.canvas.issue-late', { count: late }));
+            if (moved) issues.push(this.intl.t('orchestrator.canvas.issue-moved', { count: moved }));
+            const isRejected = rejected.has(vehicleId);
+            const { loads, start } = this._routeExtras(summary, vehicleId, stops);
+            // Where the vehicle is now: the route's start unless it starts at its home hub.
+            const vLat = parseFloat(vehicle?.latitude);
+            const vLng = parseFloat(vehicle?.longitude);
+            const origin = isFinite(vLat) && isFinite(vLng) && (vLat !== 0 || vLng !== 0) ? { lat: vLat, lng: vLng } : null;
+            rows.push({
+                loads,
+                start,
+                origin,
+                ...identity,
+                driverId: identity.driverId ?? driverId,
+                stops,
+                stopCount: stops.length,
+                distanceM,
+                durationS,
+                distance: this.formatDistance(distanceM),
+                driving: this.formatDuration(durationS),
+                kg,
+                load,
+                loadWidth: load === null ? 0 : Math.min(load, 100),
+                startMin,
+                finishMin,
+                startFinish: startMin !== null && finishMin !== null ? `${this._clock(startMin)} – ${this._clock(finishMin)}` : '',
+                shiftStart,
+                shiftEnd,
+                issues,
+                hasWarning: issues.length > 0,
+                rejected: isRejected,
+                selected: this.selectedStop?.vehicleId === vehicleId,
+            });
+        }
+        return rows;
+    }
+
+    /** Where a place id of the run's summary is: the pickup of one of the route's orders. */
+    _placeFor(placeId, stops) {
+        if (!placeId) return null;
+        for (const stop of stops) {
+            const payload = stop.order?.payload;
+            for (const place of [payload?.pickup, payload?.dropoff, ...(payload?.waypoints ?? []).map((w) => w?.place ?? w)]) {
+                if (place && (place.public_id === placeId || place.id === placeId || place.uuid === placeId)) {
+                    const coords = this._placeCoords(place);
+                    return { name: place.name || place.address || placeId, lat: coords?.lat ?? null, lng: coords?.lng ?? null };
+                }
+            }
+        }
+        return { name: placeId, lat: null, lng: null };
+    }
+
+    /**
+     * From the run's summary: the route's loads when pickups go first (one
+     * "Load at <place> · N orders" row before its deliveries) and where it starts.
+     */
+    _routeExtras(summary, vehicleId, stops) {
+        const loads = (summary?.pickups_first?.routes?.[vehicleId]?.loads ?? []).map((load) => {
+            const place = this._placeFor(load.place_id, stops);
+            return { ...load, name: place?.name ?? load.place_id, lat: place?.lat, lng: place?.lng, count: (load.order_ids ?? []).length };
+        });
+        const entry = (summary?.start_at?.vehicles ?? []).find((v) => v.vehicle_id === vehicleId) ?? null;
+        let start = null;
+        if (entry) {
+            const place = entry.place_id ? this._placeFor(entry.place_id, stops) : null;
+            start = { mode: entry.start, fallback: entry.fallback ?? null, name: place?.name ?? null, lat: place?.lat ?? null, lng: place?.lng ?? null, isHome: entry.start === 'home_hub' };
+        }
+        return { loads, start };
+    }
+
+    /** The run's warnings (summary.warnings), as text for the message area. */
+    get runWarnings() {
+        const warnings = this.runSummary?.warnings;
+        return Array.isArray(warnings) ? warnings.map((w) => w?.message ?? w?.code).filter(Boolean) : [];
+    }
+
+    /** Lay rows over the day: a percentage for every time, ticks each hour. */
+    _timeline(rows, unplaced = []) {
+        const routes = rows.filter((row) => !row.unused);
+        let from = 6 * 60;
+        let to = 19 * 60;
+        for (const row of routes) {
+            if (row.startMin !== null) from = Math.min(from, Math.floor(row.startMin / 60) * 60);
+            if (row.finishMin !== null) to = Math.max(to, Math.ceil(row.finishMin / 60) * 60);
+        }
+        const span = Math.max(to - from, 60);
+        const pct = (minutes) => Math.max(0, Math.min(100, ((minutes - from) / span) * 100));
+        const ticks = [];
+        for (let m = from; m <= to; m += 60) {
+            ticks.push({ label: this._clock(m), left: pct(m) });
+        }
+        const selected = this.selectedStop;
+        const timelineRows = rows.map((row) => {
+            const blocks = (row.stops ?? []).map((stop) => {
+                const at = stop.arrival ?? row.startMin ?? from;
+                return {
+                    ...stop,
+                    left: pct(at),
+                    width: (stop.service / span) * 100,
+                    windowLeft: stop.windowStart !== null ? pct(stop.windowStart) : null,
+                    windowWidth: stop.windowStart !== null && stop.windowEnd !== null ? Math.max(pct(stop.windowEnd) - pct(stop.windowStart), 0.4) : null,
+                    selected: selected?.vehicleId === row.vehicleId && selected?.orderId === stop.orderId,
+                };
+            });
+            const startLeft = row.startMin !== null ? pct(row.startMin) : (blocks[0]?.left ?? 0);
+            const endLeft = row.finishMin !== null ? pct(row.finishMin) : (blocks.at(-1)?.left ?? 0);
+            return {
+                ...row,
+                blocks,
+                startLeft,
+                lineWidth: Math.max(endLeft - startLeft, 0),
+                shiftBefore: row.shiftStart !== null ? pct(row.shiftStart) : null,
+                shiftAfter: row.shiftEnd !== null ? pct(row.shiftEnd) : null,
+                lateWidth: row.shiftEnd !== null && row.finishMin !== null && row.finishMin > row.shiftEnd ? pct(row.finishMin) - pct(row.shiftEnd) : 0,
+                lateLabel:
+                    row.shiftEnd !== null && row.finishMin !== null && row.finishMin > row.shiftEnd
+                        ? this.intl.t('orchestrator.canvas.min-late', { minutes: row.finishMin - row.shiftEnd })
+                        : null,
+            };
+        });
+        const base = this.dayDate;
+        const unplacedChips = unplaced.map((item, index) => {
+            const start = this._minutesOf(item.order?.time_window_start, base);
+            const end = this._minutesOf(item.order?.time_window_end, base);
+            return {
+                ...item,
+                left: start !== null ? pct(start) : Math.min(2 + index * 18, 90),
+                windowWidth: start !== null && end !== null ? Math.max(pct(end) - pct(start), 0.6) : null,
+            };
+        });
+        const now = new Date();
+        const nowMin = localDay(now) === this.day ? now.getHours() * 60 + now.getMinutes() : null;
+        return {
+            from,
+            to,
+            ticks,
+            rows: timelineRows,
+            unplaced: unplacedChips,
+            nowLeft: nowMin !== null && nowMin >= from && nowMin <= to ? pct(nowMin) : null,
+            nowLabel: nowMin !== null ? this._clock(nowMin) : null,
+        };
+    }
+
+    // ── Chips in the context bar ──────────────────────────────────────────────
+
+    _syncChips() {
+        if (!this._canvasActive) return;
+        scheduleOnce('afterRender', this, this._applyChips);
+    }
+
+    _applyChips() {
+        if (this.isDestroying || this.isDestroyed || !this._canvasActive) return;
+        const t = (key, options) => this.intl.t(`orchestrator.canvas.${key}`, options);
+        const poolChip = { label: t('chip-pool', { count: this.dayOrders.length }), tone: 'info' };
+        const chips = this.step === 'pool' ? [poolChip] : [{ label: t(`chip-${this.step}`), tone: 'info' }];
+        if (this.step === 'review' && this.unplacedOrders.length) {
+            chips.push({ label: t('chip-unplaced', { count: this.unplacedOrders.length }), tone: 'warn' });
+        } else if (this.step !== 'plans' && this.step !== 'pool') {
+            chips.push(poolChip);
+        }
+        this.canvasShell?.setChips?.(chips);
+    }
+
+    // ── The shared map ────────────────────────────────────────────────────────
+    // Everything drawn is named `route:orchestrator:<generation>:…`, so a redraw (or a
+    // marker that arrives after its generation was cleared) never touches
+    // another page's layers or the next generation's.
+
+    _scheduleMapDraw() {
+        if (!this._canvasActive) return;
+        scheduleOnce('afterRender', this, this._requestMapDraw);
+        // What changes the map (the pool loading, a selection) changes the chips' counts too.
+        this._syncChips();
+    }
+
+    _requestMapDraw() {
+        if (this.isDestroying || this.isDestroyed || !this._canvasActive) return;
+        this.drawCanvasMap.perform();
+    }
+
+    _clearCanvasMap() {
+        const map = this.mapManager;
+        this._mapGen = (this._mapGen ?? 0) + 1;
+        for (const { kind, id } of this._drawn ?? []) {
+            try {
+                if (kind === 'marker') {
+                    map.removeMarker?.(id);
+                } else {
+                    map.removeOverlay?.(id);
+                }
+            } catch (error) {
+                debug('[Orchestrator] could not clear ' + id + ': ' + error?.message);
+            }
+        }
+        this._drawn = [];
+    }
+
+    _addPin(key, lat, lng, kind, options = {}) {
+        if (!isFinite(lat) || !isFinite(lng)) return;
+        const gen = this._mapGen;
+        const id = `${MAP_ID_PREFIX}${gen}:${key}`;
+        const html = pinHtml(kind, options);
+        const size = PIN_SIZES[kind] ?? 16;
+        const L = typeof window !== 'undefined' ? window.L : null;
+        const content = document.createElement('div');
+        content.innerHTML = html;
+        this._drawn.push({ kind: 'marker', id });
+        let added;
+        try {
+            added = this.mapManager.addMarker?.(id, lat, lng, {
+                title: options.title ?? '',
+                zIndexOffset: options.z ?? 0,
+                content: content.firstElementChild,
+                icon: L?.divIcon ? L.divIcon({ html, className: 'fleetops-orch-marker', iconSize: [size, size], iconAnchor: [size / 2, size / 2] }) : undefined,
+                ...this._classicIcon(kind, options),
+                onClick: options.onClick,
+            });
+        } catch (error) {
+            debug('[Orchestrator] could not draw a pin: ' + error?.message);
+        }
+        // Google adds markers asynchronously: one that lands after a redraw is taken off again.
+        if (added && typeof added.then === 'function') {
+            added.then(() => gen !== this._mapGen && this.mapManager.removeMarker?.(id)).catch(() => {});
+        }
+    }
+
+    /** Google without a map id draws classic markers, which take an image, not an element. */
+    _classicIcon(kind, options = {}) {
+        if (this.mapManager.adapter?._supportsAdvancedMarkers !== false) return {};
+        const size = PIN_SIZES[kind] ?? 16;
+        return { iconUrl: pinSvgUrl(kind, options), iconSize: [size, size] };
+    }
+
+    _addLine(key, points, options = {}) {
+        if (!points || points.length < 2) return;
+        const id = `${MAP_ID_PREFIX}${this._mapGen}:${key}`;
+        try {
+            this.mapManager.addPolyline?.(id, points, {
+                color: options.color ?? '#3B82F6',
+                weight: options.weight ?? 4,
+                opacity: options.opacity ?? 0.9,
+                leafletOptions: { lineCap: 'round', lineJoin: 'round', interactive: false, dashArray: options.dashed ? '6 8' : null },
+            });
+            this._drawn.push({ kind: 'overlay', id });
+        } catch (error) {
+            debug('[Orchestrator] could not draw a line: ' + error?.message);
+        }
+        return id;
+    }
+
+    _removeDrawn(id) {
+        try {
+            this.mapManager.removeOverlay?.(id);
+        } catch {
+            // already gone
+        }
+        this._drawn = (this._drawn ?? []).filter((entry) => entry.id !== id);
+    }
+
+    @task({ restartable: true }) *drawCanvasMap() {
+        // The live map may still be starting (a page opened directly): draw once it is.
+        if (!this.mapManager.isReady || !this.mapManager.adapter?._map) {
+            try {
+                yield this.mapManager.waitForMap?.({ timeoutMs: 15000 });
+            } catch {
+                return;
+            }
+        }
+        this._clearCanvasMap();
+        const step = this.step;
+        const points = [];
+        const isReview = step === 'review' || step === 'commit';
+        const rows = isReview ? this.reviewRows : step === 'plans' ? this.openedRunRows : [];
+        if (isReview) {
+            this._drawRoutes(rows, points);
+            for (const item of this.unplacedOrders) {
+                const stop = item.order ? this._getOrderStops(item.order).at(-1) : null;
+                if (stop) {
+                    this._addPin(`unplaced:${item.id}`, stop.lat, stop.lng, 'unplaced', { color: '#F59E0B', label: '!', title: `${item.tracking} — ${item.message}`, z: 900 });
+                    points.push([stop.lat, stop.lng]);
+                }
+            }
+        } else if (step === 'plans') {
+            this._drawRoutes(rows, points);
+        } else {
+            if (step === 'pool' || step === 'plan') this._drawPool(points);
+            if (step === 'resources' || step === 'plan') this._drawStarts(points, step === 'resources');
+        }
+        this._drawSelectionRing();
+        if (this._fitOnDraw && points.length) {
+            this._fitOnDraw = false;
+            this._fitMap(points);
+        }
+        if (isReview || step === 'plans') {
+            yield* this._roadLines(rows);
+        }
+    }
+
+    _drawPool(points) {
+        const selected = this.selectedOrderIds;
+        const pickups = new Set();
+        for (const order of this.dayOrders) {
+            const stops = this._getOrderStops(order);
+            const last = stops.at(-1);
+            if (!last) continue;
+            for (const stop of stops.slice(0, -1)) {
+                const key = `${stop.lat.toFixed(5)},${stop.lng.toFixed(5)}`;
+                if (pickups.has(key)) continue;
+                pickups.add(key);
+                this._addPin(`pickup:${key}`, stop.lat, stop.lng, 'pool', { color: '#64748B', dashed: true, title: stop.address });
+            }
+            const isSelected = selected.has(order.public_id);
+            this._addPin(`pool:${order.public_id}`, last.lat, last.lng, 'pool', {
+                color: isSelected ? '#3B82F6' : '#94A3B8',
+                selected: isSelected,
+                title: `${order.tracking ?? order.public_id} — ${last.address ?? ''}`,
+                onClick: () => this.toggleOrderSelection(order),
+            });
+            points.push([last.lat, last.lng]);
+        }
+    }
+
+    _drawStarts(points, showUnselected) {
+        const chosen = new Set(this.runVehicles.map((v) => v.public_id));
+        const explicit = this.selectedVehicleIds.size > 0 || this.selectedDriverIds.size > 0;
+        for (const vehicle of this.availableVehicles) {
+            const lat = parseFloat(vehicle.latitude);
+            const lng = parseFloat(vehicle.longitude);
+            if (!vehicle.hasValidCoordinates && !(isFinite(lat) && isFinite(lng) && (lat !== 0 || lng !== 0))) continue;
+            const isChosen = chosen.has(vehicle.public_id);
+            if (!isChosen && !showUnselected) continue;
+            const identity = this._rowIdentity(vehicle, null, vehicle.public_id);
+            this._addPin(`start:${vehicle.public_id}`, lat, lng, 'start', {
+                color: isChosen && explicit ? identity.color : isChosen ? identity.color : '#64748B',
+                dashed: !isChosen,
+                label: isChosen ? identity.initials : '',
+                title: `${identity.name} · ${identity.vehicleLabel}`,
+                z: isChosen ? 800 : 0,
+                onClick: () => this.toggleVehicleSelection(vehicle),
+            });
+            if (isChosen) points.push([lat, lng]);
+        }
+    }
+
+    _drawRoutes(rows, points) {
+        for (const row of rows) {
+            if (row.unused) continue;
+            const origin = this._routeStart(row);
+            const line = [...(origin ? [origin] : []), ...row.stops.filter((s) => isFinite(s.lat) && isFinite(s.lng)).map((s) => [s.lat, s.lng])];
+            const color = row.rejected ? '#64748B' : row.color;
+            if (origin && !row.start?.isHome) {
+                this._addPin(`origin:${row.vehicleId}`, origin[0], origin[1], 'start', { color, label: row.initials ?? '', title: `${row.name} · ${row.vehicleLabel ?? ''}`, z: 650 });
+            }
+            const cached = this._geometryFor(row);
+            row._lineId = this._addLine(`route:${row.vehicleId}`, cached ?? line, { color, dashed: row.rejected, opacity: row.rejected ? 0.6 : 0.9 });
+            for (const load of row.loads ?? []) {
+                if (isFinite(load.lat) && isFinite(load.lng) && load.lat !== null) {
+                    this._addPin(`load:${row.vehicleId}:${load.position}`, load.lat, load.lng, 'start', {
+                        color,
+                        label: 'L',
+                        title: this.intl.t('orchestrator.canvas.load-at', { place: load.name, count: load.count }),
+                        z: 700,
+                    });
+                }
+            }
+            if (row.start?.isHome && row.start.lat !== null && isFinite(row.start.lat)) {
+                this._addPin(`home:${row.vehicleId}`, row.start.lat, row.start.lng, 'start', {
+                    color,
+                    label: '⌂',
+                    title: this.intl.t('orchestrator.canvas.starts-home', { place: row.start.name ?? '' }),
+                    z: 750,
+                });
+            }
+            for (const stop of row.stops) {
+                for (const pickup of stop.pickups) {
+                    this._addPin(`pickup:${row.vehicleId}:${stop.orderId}:${pickup.lat}`, pickup.lat, pickup.lng, 'pool', { color, dashed: true, title: pickup.address });
+                }
+                this._addPin(`stop:${row.vehicleId}:${stop.orderId}`, stop.lat, stop.lng, 'stop', {
+                    color,
+                    label: stop.number,
+                    title: `${row.name} · ${stop.number}. ${stop.address}${stop.eta ? ' · ETA ' + stop.eta : ''}`,
+                    z: 500 + stop.number,
+                    onClick: () => this.selectStop(row.vehicleId, stop.orderId),
+                });
+                if (isFinite(stop.lat)) points.push([stop.lat, stop.lng]);
+            }
+        }
+    }
+
+    _geometryKey(row) {
+        return `${row.vehicleId}|${this._routeStart(row)?.join(',') ?? ''}|${row.stops.map((s) => s.orderId).join(',')}`;
+    }
+
+    /** Where a route begins on the map: its home hub when it starts there, else the vehicle's position. */
+    _routeStart(row) {
+        if (row.start?.isHome && row.start.lat !== null && isFinite(row.start.lat)) return [row.start.lat, row.start.lng];
+        return row.origin ? [row.origin.lat, row.origin.lng] : null;
+    }
+
+    _geometryFor(row) {
+        return this._geometry?.get(this._geometryKey(row)) ?? null;
+    }
+
+    /** Fetch each route's road line once (per vehicle and stop order) and swap it for the straight one. */
+    *_roadLines(rows) {
+        this._geometry ??= new Map();
+        const gen = this._mapGen;
+        for (const row of rows) {
+            if (row.unused || !row.stops.length) continue;
+            const key = this._geometryKey(row);
+            if (this._geometry.has(key)) continue;
+            const drops = row.stops.filter((s) => isFinite(s.lat) && isFinite(s.lng));
+            // Pickups first: the loads, then the deliveries; else each order's pickup before its drop.
+            const loads = (row.loads ?? []).filter((l) => l.lat !== null && isFinite(l.lat)).map((l) => [l.lat, l.lng]);
+            const origin = this._routeStart(row);
+            const route = loads.length ? [...loads, ...drops.map((s) => [s.lat, s.lng])] : drops.flatMap((s) => [...s.pickups.map((p) => [p.lat, p.lng]), [s.lat, s.lng]]);
+            const waypoints = origin ? [origin, ...route] : route;
+            if (waypoints.length < 2) continue;
+            try {
+                const result = yield this.routeEngine.compute(this.routeEngine.getDisplayEngine('osrm'), waypoints);
+                const coordinates = result?.coordinates?.length > 1 ? result.coordinates : null;
+                this._geometry.set(key, coordinates);
+                if (!coordinates || gen !== this._mapGen) continue;
+                if (row._lineId) this._removeDrawn(row._lineId);
+                row._lineId = this._addLine(`road:${row.vehicleId}`, coordinates, { color: row.rejected ? '#64748B' : row.color, dashed: row.rejected, opacity: row.rejected ? 0.6 : 0.9 });
+            } catch (error) {
+                this._geometry.set(key, null);
+                debug('[Orchestrator] no road line for ' + row.vehicleId + ': ' + error?.message);
+            }
+        }
+    }
+
+    _clearSelectionRing() {
+        if (this._ringId) {
+            try {
+                this.mapManager.removeMarker?.(this._ringId);
+            } catch {
+                // already gone
+            }
+            this._ringId = null;
+        }
+    }
+
+    /** Ring the chosen stop on the map. */
+    _drawSelectionRing() {
+        this._clearSelectionRing();
+        const chosen = this.selectedStop;
+        if (!chosen || !this._canvasActive) return;
+        const rows = this.step === 'plans' ? this.openedRunRows : this.reviewRows;
+        const stop = rows.find((r) => r.vehicleId === chosen.vehicleId)?.stops.find((s) => s.orderId === chosen.orderId);
+        if (!stop || !isFinite(stop.lat)) return;
+        this._ringSeq = (this._ringSeq ?? 0) + 1;
+        const id = `${MAP_ID_PREFIX}ring:${this._ringSeq}`;
+        const html = pinHtml('ring');
+        const L = typeof window !== 'undefined' ? window.L : null;
+        const content = document.createElement('div');
+        content.innerHTML = html;
+        this._ringId = id;
+        const added = this.mapManager.addMarker?.(id, stop.lat, stop.lng, {
+            zIndexOffset: 2000,
+            content: content.firstElementChild,
+            icon: L?.divIcon ? L.divIcon({ html, className: 'fleetops-orch-marker', iconSize: [30, 30], iconAnchor: [15, 15] }) : undefined,
+            ...this._classicIcon('ring'),
+        });
+        if (added && typeof added.then === 'function') {
+            added.then(() => this._ringId !== id && this.mapManager.removeMarker?.(id)).catch(() => {});
+        }
+        try {
+            this.mapManager.panTo?.(stop.lat, stop.lng, { animate: true });
+        } catch {
+            // the map may not be ready
+        }
+    }
+
+    /** Fit the points into the part of the map the window leaves free. */
+    _fitMap(points) {
+        const lats = points.map((p) => p[0]);
+        const lngs = points.map((p) => p[1]);
+        const bounds = [
+            [Math.min(...lats), Math.min(...lngs)],
+            [Math.max(...lats), Math.max(...lngs)],
+        ];
+        const frame = this.canvasBodyElement?.closest?.('.fb-window')?.getBoundingClientRect?.();
+        const stage = this.canvasContentElement?.getBoundingClientRect?.();
+        const options = { padding: [48, 48], maxZoom: 15, animate: true };
+        if (frame && stage && frame.width < stage.width * 0.95) {
+            options.paddingTopLeft = [Math.max(frame.right - stage.left + 48, 48), 64];
+            options.paddingBottomRight = [64, 64];
+        } else if (frame && stage && frame.height < stage.height * 0.95) {
+            options.paddingTopLeft = [48, 64];
+            options.paddingBottomRight = [64, Math.max(stage.bottom - frame.top + 32, 48)];
+        }
+        try {
+            this.mapManager.fitBounds?.(bounds, options);
+        } catch (error) {
+            debug('[Orchestrator] could not fit the map: ' + error?.message);
+        }
     }
 }

@@ -1,0 +1,287 @@
+{{! Orchestrator::ImportSheet — upload, map columns, preview & import, beside the window (O1, O1b). }}
+<div class="orch-import-dock {{if this.isPreview 'is-wide'}}" data-test-orch-import-sheet>
+    <Sheet @title={{this.title}} @width="100%" @side="left" @onClose={{@onClose}} class="orch-import-sheet">
+        <:header>
+            <div class="orch-import-head">
+                <span class="orch-import-icon" aria-hidden="true"><FaIcon @icon="file-lines" /></span>
+                <div class="orch-import-title">
+                    <strong>{{this.title}}</strong>
+                    <span>
+                        {{#if this.mappedRows.length}}{{t "orchestrator.canvas.rows-into" count=this.counts.rows day=@dayLabel}}{{else}}{{t
+                                "orchestrator.canvas.into-pool"
+                                day=@dayLabel
+                            }}{{/if}}
+                    </span>
+                </div>
+                <ol class="orch-import-steps" aria-label={{t "orchestrator.canvas.import-steps"}}>
+                    {{#each this.steps as |step|}}
+                        <li class="orch-import-step {{if step.active 'is-active'}} {{if step.done 'is-done'}}" aria-current={{if step.active "step"}}>
+                            <span class="orch-import-step-num">{{#if step.done}}<FaIcon @icon="check" @size="xs" />{{else}}{{step.number}}{{/if}}</span>
+                            {{step.label}}
+                        </li>
+                    {{/each}}
+                </ol>
+            </div>
+        </:header>
+        <:body>
+            <div class="orch-import-body text-xs">
+                {{#if (eq this.step "upload")}}
+                    <div class="orch-import-upload">
+                        {{#let (file-queue name="orchestrator-import-sheet" onFileAdded=this.onFileQueued accept=".csv,.xlsx,.xls") as |queue|}}
+                            <FileDropzone @queue={{queue}} class="orch-dropzone is-sheet {{if this.isDraggingFile 'is-active'}}" as |dropzone|>
+                                {{#if dropzone.active}}
+                                    <span class="orch-dropzone-icon"><FaIcon @icon="cloud-arrow-up" /></span>
+                                    <strong>{{t "orchestrator.canvas.drop-to-upload"}}</strong>
+                                {{else if this.selectedFile}}
+                                    <span class="orch-dropzone-icon"><FaIcon @icon="file-excel" /></span>
+                                    <strong>{{this.selectedFile.name}}</strong>
+                                    <span>{{this.formattedFileSize}}</span>
+                                    <button type="button" class="orch-link is-danger" {{on "click" this.clearFile}}>{{t "orchestrator.remove-file"}}</button>
+                                {{else}}
+                                    <span class="orch-dropzone-icon"><FaIcon @icon="arrow-up-from-bracket" /></span>
+                                    <strong>{{t "orchestrator.canvas.drop-title-sheet"}}</strong>
+                                    <span>{{t "orchestrator.canvas.drop-formats"}}</span>
+                                    <span>{{t "orchestrator.canvas.drop-dated" day=@dayLabel}}</span>
+                                    <UploadButton
+                                        @buttonText={{t "orchestrator.browse-file"}}
+                                        @type="default"
+                                        @icon="folder-open"
+                                        @name="orchestrator-import-sheet"
+                                        @for="orchestrator-import-sheet"
+                                        @accept=".csv,.xlsx,.xls"
+                                        @multiple={{false}}
+                                        @onFileAdded={{this.onFileQueued}}
+                                        class="justify-center"
+                                    />
+                                {{/if}}
+                            </FileDropzone>
+                        {{/let}}
+                        {{#if this.parseError}}
+                            <div class="orch-warning is-danger" role="alert"><FaIcon @icon="circle-exclamation" @size="xs" /> {{this.parseError}}</div>
+                        {{/if}}
+                        <button type="button" class="orch-btn" {{on "click" this.downloadTemplate}}>
+                            <FaIcon @icon="download" @size="xs" />
+                            {{t "orchestrator.canvas.download-template"}}
+                        </button>
+                    </div>
+                {{else if (eq this.step "map")}}
+                    <div class="orch-import-maphead">
+                        <span>{{t "orchestrator.map-columns-desc"}} <strong>{{this.selectedFile.name}}</strong></span>
+                        <span class="orch-ok-text"><FaIcon @icon="circle-check" @size="xs" /> {{this.mappedCount}}/{{this.totalFieldCount}} {{t "orchestrator.mapped"}}</span>
+                    </div>
+                    <div class="import-mapping-header">
+                        <div class="import-mapping-col-target">{{t "orchestrator.col-target-field"}}</div>
+                        <div class="import-mapping-col-arrow"></div>
+                        <div class="import-mapping-col-source">{{t "orchestrator.col-your-spreadsheet"}}</div>
+                    </div>
+                    <div class="import-mapping-body orch-import-mapping">
+                        {{#each this.fieldSections as |section|}}
+                            <div class="import-mapping-group-header"><span>{{section.label}}</span></div>
+                            {{#each section.fields as |mapping|}}
+                                <div class="import-mapping-row {{if mapping.required 'import-mapping-row--required'}} {{if mapping.mappedColumn 'import-mapping-row--mapped'}}">
+                                    <div class="import-mapping-col-target">
+                                        <span class="import-mapping-field-name">{{mapping.label}}{{#if mapping.required}}<span class="text-red-400 ml-0.5">*</span>{{/if}}</span>
+                                        {{#if mapping.hint}}<span class="import-mapping-field-hint">{{mapping.hint}}</span>{{/if}}
+                                    </div>
+                                    <div class="import-mapping-col-arrow"><FaIcon @icon="arrow-left" class={{if mapping.mappedColumn "text-green-400" "text-gray-600"}} /></div>
+                                    <div class="import-mapping-col-source">
+                                        <select
+                                            class="form-select form-input form-input-sm import-mapping-select
+                                                {{if (and mapping.required (not mapping.mappedColumn)) 'import-mapping-select--error'}}"
+                                            aria-label={{mapping.label}}
+                                            {{on "change" (fn this.setColumnMapping mapping.key)}}
+                                        >
+                                            <option value="" selected={{not mapping.mappedColumn}}>— skip —</option>
+                                            {{#each this.fileColumns as |col|}}
+                                                <option value={{col}} selected={{eq col mapping.mappedColumn}}>{{col}}</option>
+                                            {{/each}}
+                                        </select>
+                                    </div>
+                                </div>
+                            {{/each}}
+                        {{/each}}
+                    </div>
+                    {{#unless this.mappingIsValid}}
+                        <div class="orch-warning is-bar"><FaIcon @icon="triangle-exclamation" @size="xs" /> {{t "orchestrator.mapping-required-hint"}}</div>
+                    {{/unless}}
+                {{else}}
+                    {{! ── Preview: every row and mapped column, checked on the server ── }}
+                    <div class="orch-import-bar">
+                        <span>{{t "orchestrator.canvas.orders-ready" count=this.importableOrderCount}}</span>
+                        {{#if this.counts.errors}}<span class="orch-pill is-danger">{{t "orchestrator.canvas.n-errors" count=this.counts.errors}}</span>{{/if}}
+                        <span class="orch-grow"></span>
+                        {{#if this.check.isRunning}}
+                            <span class="orch-pill"><Spinner @size="xs" /> {{t "orchestrator.canvas.checking"}}</span>
+                        {{else if this.checked}}
+                            <span class="orch-pill is-ok">{{t "orchestrator.canvas.server-check" ready=this.counts.ready fix=this.counts.errors}}</span>
+                        {{/if}}
+                        <div class="orch-tabs" role="tablist">
+                            {{#each this.filters as |filter|}}
+                                <button
+                                    type="button"
+                                    role="tab"
+                                    class="orch-tab"
+                                    aria-selected={{if filter.active "true" "false"}}
+                                    {{on "click" (fn this.setFilter filter.id)}}
+                                >{{filter.label}} <span class="orch-tab-count">{{filter.count}}</span></button>
+                            {{/each}}
+                        </div>
+                        <label class="orch-search is-small">
+                            <FaIcon @icon="magnifying-glass" @size="xs" />
+                            <input
+                                type="search"
+                                placeholder={{t "orchestrator.canvas.search-rows"}}
+                                aria-label={{t "orchestrator.canvas.search-rows"}}
+                                value={{this.query}}
+                                {{on "input" this.search}}
+                            />
+                        </label>
+                    </div>
+                    <div class="orch-import-mapped">
+                        <span>{{t "orchestrator.canvas.fields-mapped" n=this.mappedCount m=this.totalFieldCount}}</span>
+                        {{#each (take 5 this.mappedChips) as |chip|}}
+                            <span class="orch-map-chip"><strong>{{chip.label}}</strong> <FaIcon @icon="arrow-left" @size="xs" /> {{chip.column}}</span>
+                        {{/each}}
+                        {{#if (gt this.mappedChips.length 5)}}<span class="orch-muted">{{t "orchestrator.canvas.n-more" count=(sub this.mappedChips.length 5)}}</span>{{/if}}
+                        <span class="orch-grow"></span>
+                        <button type="button" class="orch-btn is-small" {{on "click" this.back}}><FaIcon @icon="pen" @size="xs" /> {{t "orchestrator.canvas.edit-mapping"}}</button>
+                    </div>
+                    <div class="orch-import-table-wrap">
+                        <table class="orch-import-table">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>{{t "orchestrator.col-preview-ref"}}</th>
+                                    <th>{{t "orchestrator.col-preview-type"}}</th>
+                                    <th>{{t "orchestrator.col-pickup"}}</th>
+                                    <th>{{t "orchestrator.col-dropoff"}}</th>
+                                    <th>{{t "orchestrator.col-customer"}}</th>
+                                    <th>{{t "orchestrator.col-preview-facilitator"}}</th>
+                                    <th>{{t "orchestrator.col-preview-vehicle"}}</th>
+                                    <th>{{t "orchestrator.col-preview-driver"}}</th>
+                                    <th>{{t "orchestrator.col-preview-entities"}}</th>
+                                    <th>{{t "orchestrator.col-scheduled"}}</th>
+                                    {{#if this.hasWindow}}<th class="is-added">{{t "orchestrator.canvas.col-window"}}</th>{{/if}}
+                                    {{#if this.hasWeight}}<th class="is-added">{{t "orchestrator.canvas.col-weight"}}</th>{{/if}}
+                                    <th>{{t "orchestrator.col-status"}}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {{#each this.groups key="key" as |group|}}
+                                    <tr class="{{if (eq group.status 'error') 'is-error'}}" data-test-orch-import-row={{group.number}}>
+                                        <td class="orch-muted">{{group.number}}</td>
+                                        <td class="orch-mono orch-accent-text">{{or group.order_ref group.internal_id "—"}}</td>
+                                        <td><span class="orch-type"><FaIcon @icon={{group.routeSummary.icon}} @size="xs" /> {{group.routeSummary.label}}</span></td>
+                                        <td>{{#if group.pickup_street1}}{{group.pickup_street1}}{{#if group.pickup_city}}<span class="orch-muted">,
+                                                        {{group.pickup_city}}</span>{{/if}}{{else}}<span class="orch-muted">—</span>{{/if}}</td>
+                                        <td>
+                                            {{#if (eq group.order_type "multi_waypoint")}}
+                                                <span class="orch-muted">{{t "orchestrator.stops-count" count=group.waypointCount}}</span>
+                                            {{else if group.dropoff_street1}}
+                                                {{group.dropoff_street1}}{{#if group.dropoff_city}}<span class="orch-muted">, {{group.dropoff_city}}</span>{{/if}}
+                                            {{else}}
+                                                <span class="orch-muted">—</span>
+                                            {{/if}}
+                                        </td>
+                                        <td>{{or group.customer_name group.customer_email "—"}}</td>
+                                        <td>{{or group.facilitator_name group.facilitator_email "—"}}</td>
+                                        <td class="orch-mono">{{or group.vehicle_plate "—"}}</td>
+                                        <td>{{or group.driver_name group.driver_email "—"}}</td>
+                                        <td>{{#if group.entityCount}}<span class="orch-pill is-ok"><FaIcon @icon="box" @size="xs" /> {{group.entityCount}}</span>{{else}}<span
+                                                    class="orch-muted"
+                                                >—</span>{{/if}}</td>
+                                        <td class="orch-nowrap">{{or group.scheduled_at @day}}</td>
+                                        {{#if this.hasWindow}}<td class="orch-nowrap">{{or group.window (t "orchestrator.canvas.any")}}</td>{{/if}}
+                                        {{#if this.hasWeight}}<td class="orch-nowrap">{{#if group.weightOdd}}<span class="orch-pill is-warn"><FaIcon
+                                                            @icon="triangle-exclamation"
+                                                            @size="xs"
+                                                        />
+                                                        {{group.weightRaw}}</span>{{else}}{{or group.weight "—"}}{{/if}}</td>{{/if}}
+                                        <td class="orch-nowrap">
+                                            {{#if (eq group.status "error")}}
+                                                <span class="orch-status is-error" title={{get (get group.failures 0) "reason"}}><FaIcon @icon="circle-exclamation" @size="xs" />
+                                                    {{t "orchestrator.error"}}</span>
+                                            {{else if (eq group.status "edited")}}
+                                                <span class="orch-status is-edited"><FaIcon @icon="pen" @size="xs" /> {{t "orchestrator.canvas.edited"}}</span>
+                                            {{else if (eq group.status "valid")}}
+                                                <span class="orch-status is-ok"><FaIcon @icon="circle-check" @size="xs" /> {{t "orchestrator.valid"}}</span>
+                                            {{else}}
+                                                <span class="orch-muted">…</span>
+                                            {{/if}}
+                                        </td>
+                                    </tr>
+                                    {{#each group.failures as |failure|}}
+                                        <tr class="orch-import-fix">
+                                            <td></td>
+                                            <td colspan={{sub this.columnCount 1}}>
+                                                <div class="orch-import-fix-row">
+                                                    <span class="orch-danger-text">{{t "orchestrator.canvas.row-n" n=failure.index}} · {{failure.reason}}</span>
+                                                    {{#each failure.fields as |field|}}
+                                                        {{#if field.fixable}}
+                                                            <label class="orch-fix-field">
+                                                                <span>{{field.field}}</span>
+                                                                <input
+                                                                    type="text"
+                                                                    class="orch-input"
+                                                                    value={{get failure.row field.field}}
+                                                                    title={{field.message}}
+                                                                    {{on "change" (fn this.fixField failure.index field.field)}}
+                                                                />
+                                                            </label>
+                                                        {{else}}
+                                                            <span class="orch-muted" title={{field.message}}>{{field.field}}: {{field.message}}</span>
+                                                        {{/if}}
+                                                    {{/each}}
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    {{/each}}
+                                {{else}}
+                                    <tr><td colspan={{this.columnCount}} class="orch-empty is-text">{{t "orchestrator.no-search-results"}}</td></tr>
+                                {{/each}}
+                            </tbody>
+                        </table>
+                    </div>
+                    {{#if this.counts.errors}}
+                        <div class="orch-warning is-bar"><FaIcon @icon="triangle-exclamation" @size="xs" /> {{t "orchestrator.validation-warning" count=this.counts.errors}}</div>
+                    {{/if}}
+                {{/if}}
+            </div>
+        </:body>
+        <:footer>
+            <div class="orch-import-foot">
+                <span class="orch-muted">
+                    {{#if this.isPreview}}
+                        {{if this.hasEdits (t "orchestrator.canvas.check-again-hint") (t "orchestrator.canvas.skipped-hint")}}
+                    {{else}}
+                        {{t "orchestrator.canvas.dated-hint" day=@dayLabel}}
+                    {{/if}}
+                </span>
+                <span class="orch-grow"></span>
+                {{#if (not-eq this.step "upload")}}
+                    <button type="button" class="orch-btn" disabled={{this.importRows.isRunning}} {{on "click" this.back}}><FaIcon @icon="chevron-left" @size="xs" />
+                        {{t "orchestrator.back"}}</button>
+                {{/if}}
+                {{#if this.isPreview}}
+                    {{#if this.hasEdits}}
+                        <button type="button" class="orch-btn is-primary" disabled={{this.check.isRunning}} data-test-orch-import-check {{on "click" (perform this.check)}}>
+                            <FaIcon @icon="rotate" @size="xs" />
+                            {{t "orchestrator.canvas.check-again"}}
+                        </button>
+                    {{else}}
+                        <button type="button" class="orch-btn is-primary is-success" disabled={{not this.canImport}} data-test-orch-import-confirm {{on "click" (perform this.importRows)}}>
+                            <FaIcon @icon="file-import" @size="xs" />
+                            {{if this.importRows.isRunning (t "orchestrator.importing") (t "orchestrator.canvas.import-n" count=this.importableOrderCount)}}
+                        </button>
+                    {{/if}}
+                {{else if (eq this.step "map")}}
+                    <button type="button" class="orch-btn is-primary" disabled={{or (not this.mappingIsValid) this.toPreview.isRunning}} {{on "click" this.next}}>{{t "orchestrator.next"}}
+                        <FaIcon @icon="chevron-right" @size="xs" /></button>
+                {{else}}
+                    <button type="button" class="orch-btn is-primary" disabled={{or (not this.selectedFile) this.parseFile.isRunning}} {{on "click" this.next}}>{{t "orchestrator.next"}}
+                        <FaIcon @icon="chevron-right" @size="xs" /></button>
+                {{/if}}
+            </div>
+        </:footer>
+    </Sheet>
+</div>

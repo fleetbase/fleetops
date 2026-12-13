@@ -2895,6 +2895,51 @@ live-map-drawer:
         empty-search: No routes match this search
         empty-description: Routes appear here once drivers have manifests for the day.
         hint: Click a route to draw it on the map · click a stop to fly to it
+        view:
+            label: Show routes as
+            list: List
+            lanes: Lanes
+        lanes:
+            label: The day's routes, one lane per driver, by hour
+            drivers: '{count, plural, one {# driver} other {# drivers}}'
+            axis: Hours of the day
+            show: 'Show {name}, {id}, on the map'
+            plan: PLAN
+            live: LIVE
+            proposed: Change proposed
+            planned: Planned time
+            pending: '{count, plural, one {# change to approve} other {# changes to approve}}'
+            more: '{count} more today: {scheduled} scheduled, {completed} completed'
+            show-all: Show all {count}
+            aside: Chosen stop and driver change
+            open-order: Open order {id}
+            due: due by {time}
+            decline: Decline…
+            late: +{minutes} min
+            arrived: Arrived
+            asked: Asked {time}
+            chip-title: 'Stop {number}, {name}, {timing}: planned {plan}, {live}'
+            late-order: Add a late order
+            choose-order: Choose an unassigned order
+            pricing: Working out where it fits…
+            best-fit: Best fit on routes on the road
+            insert: Insert into {name}'s route
+            no-fit: No open route with a driver to put it on.
+            after: after {name}
+            first: as the next stop
+            inserted: Order added to {name}'s route.
+            hint-lane: Choose a lane to draw its route on the map, or drag a stop onto another driver's lane to move its order.
+            hint-stop: Choose a stop to find it on the map.
+            open-in-routes: Open {id} in Routes
+            footer-hint: Click a stop to find it on the map · drag a stop to another lane to move its order
+            move-title: Move {order} to {name}
+            no-price: Best fit could not price this route; it goes where it fits on drop.
+            added-min: +{minutes} min
+            added-km: +{km} km
+            ends: ends {time}
+            makes-late: '{minutes} min late for a window'
+            no-order: Only a stop of an order can move to another driver.
+            moved: '{order} moved to {name}. Both drivers are told.'
     driver-listing:
         location: Location
         current-job: Current Job
@@ -4360,6 +4405,202 @@ orchestrator:
     stop-type-dropoff: Dropoff
     pod-required: POD
     no-pod: No POD
+    # The canvas window (Map-Canvas+)
+    canvas:
+        controls: Orchestrator controls
+        steps: Steps
+        step-pool: Pool
+        step-resources: Resources
+        step-plan: Plan
+        step-review: Review
+        step-commit: Commit
+        step-plans: Plans
+        plans-title: The day's plan runs
+        status-importing: importing
+        status-orders: '{count, plural, =1 {1 order} other {# orders}}'
+        status-drivers: '{count, plural, =1 {1 driver} other {# drivers}}'
+        status-phases: '{count, plural, =1 {1 phase} other {# phases}}'
+        status-routes: '{count, plural, =1 {1 route} other {# routes}}'
+        status-publish: Publish
+        routes-to-commit: Routes to commit
+        n-stops: '{count, plural, =1 {1 stop} other {# stops}}'
+        publish-now-title: Publish now
+        publish-now-hint: Drivers get their routes as soon as you commit.
+        publish-at-title: Publish at a time
+        publish-at-hint: 'Drivers get their routes at this time on {day}.'
+        publish-draft-title: Keep as drafts
+        publish-draft-hint: The routes are saved but not sent; publish them from Routes.
+        chip-pool: '{count, plural, =1 {1 in pool} other {# in pool}}'
+        chip-resources: Resources
+        chip-plan: Ready to run
+        chip-review: Reviewing
+        chip-commit: Committing
+        chip-plans: Plans
+        chip-unplaced: '{count} unplaced'
+        previous-day: Previous day
+        next-day: Next day
+        today: today
+        tomorrow: tomorrow
+        review-view: Review view
+        routes: Routes
+        timeline: Timeline
+        plan-phases: '{count, plural, =1 {Plan · 1 phase} other {Plan · # phases}}'
+        re-run: Re-run
+        run: Run
+        run-on: '{count, plural, =1 {Run on 1 order} other {Run on # orders}}'
+        commit-routes: '{count, plural, =1 {Commit 1 route} other {Commit # routes}}'
+        proposed-plan: Proposed plan
+        placed-of: '{placed} / {total} placed'
+        n-routes: '{count, plural, =1 {1 route} other {# routes}}'
+        driving: '{time} driving'
+        not-sent: Not sent. Drivers see nothing until you commit and publish.
+        pool: Pool
+        pool-title: 'Pool · {day}'
+        pool-filter: Pool filter
+        pool-filter-all: All
+        pool-filter-imported: Imported
+        pool-filter-by-hand: By hand
+        pool-filter-undated: Undated
+        import: Import…
+        new-order: New order
+        search-orders: Search orders…
+        imported: Imported
+        drop-title: Drop a spreadsheet on this window
+        drop-title-sheet: Drop a spreadsheet here
+        drop-formats: .csv, .xlsx or .xls · first sheet
+        drop-dated: 'Orders are dated {day} unless a column says otherwise'
+        drop-to-upload: Drop to upload
+        download-template: Download import template
+        orders-ticked: '{count, plural, =1 {1 order ticked: the run takes it only} other {# orders ticked: the run takes these only}}'
+        clear-selection: Clear selection
+        in-pool: '{count, plural, =0 {No orders in the pool} =1 {1 order in the pool} other {# orders in the pool}}'
+        undated: '{count} undated'
+        refresh: Refresh
+        filter: Filter
+        filter-all: All
+        filter-available: Available
+        filter-no-driver: No Driver
+        filter-online: Online
+        filter-offline: Offline
+        filter-on-job: On Job
+        select-all: Select all
+        none: None
+        n-of-m: '{n} of {m}'
+        start-from: Start from
+        start-current: Where it is now
+        start-depot: Its depot
+        start-here: From where it is now
+        start-home: From its home hub
+        no-start: 'No start: the run leaves it out'
+        no-position-warning: '{count, plural, =1 {{names} has no position, so the engine leaves it out.} other {# vehicles have no position ({names}), so the engine leaves them out.}}'
+        no-capacity: No capacity set
+        no-skills: No skills
+        no-shift: No shift set
+        max-stops: 'max {count} stops'
+        no-vehicle: No vehicle
+        resources-selected: '{vehicles, plural, =1 {1 vehicle} other {# vehicles}} selected · {drivers, plural, =1 {1 driver} other {# drivers}} selected'
+        none-ticked: Nothing ticked sends every vehicle
+        resources-summary: '{orders} orders · {vehicles} vehicles · {drivers} drivers'
+        run-on-ticked: '{count, plural, =1 {Runs on the 1 ticked order} other {Runs on the # ticked orders}}'
+        run-on-pool: 'Runs on the {day} pool'
+        drivers-vehicles: '{drivers} drivers · {vehicles} vehicles'
+        starts-current: Routes start where each vehicle is now
+        starts-depot: Routes start at each vehicle's home hub
+        change: Change
+        phases-in-order: Phases · run in order
+        move-up: Move up
+        edit-phase: Edit phase
+        remove-phase: Remove
+        engine-default: Engine from settings
+        default-phase: One pass with the engine from settings
+        return-to-start: Return to start
+        hint-capacity: kg, volume, parcels
+        hint-skills: Hazmat, chiller…
+        hint-return: Routes end where they started
+        pickups-first: Load pickups first
+        hint-pickups-first: Every pickup before the first delivery
+        scope-notice: 'Only the {day} pool and these {drivers} drivers. Orders on other days and routes already on the road are never touched.'
+        builds-proposal: Builds a proposal to review
+        nothing-sent: Nothing is sent to drivers
+        dismiss: Dismiss
+        timeline-label: Decision · driver · stops · load
+        windows: Windows
+        accept: Accept route
+        reject: Reject route
+        free-all-day: Free all day · not used
+        couldnt-place: Couldn’t place
+        rerun-these: '{count, plural, =1 {Re-run on this one} other {Re-run on these #}}'
+        drag-to-place: Drag an order onto a route to place it by hand.
+        no-reason: The engine gave no reason.
+        not-used: Not used
+        col-decision: Decision
+        col-route: Route
+        col-stops: Stops
+        col-distance: Distance
+        col-driving: Driving
+        col-load: Load
+        col-start-finish: Start – finish
+        col-issues: Issues
+        none-issue: None
+        home-start: Starts at home hub
+        starts-home: 'Starts at home hub {place}'
+        load-at: 'Load at {place} · {count, plural, =1 {1 order} other {# orders}}'
+        eta: 'ETA {time}'
+        by-hand: By hand
+        issue-past-shift: 'Finishes {finish}, shift ends {end}'
+        issue-over-capacity: 'Over capacity: {load}% by weight'
+        issue-load: 'Load {load}% by weight'
+        issue-late: '{count, plural, =1 {1 stop late} other {# stops late}}'
+        issue-moved: '{count} moved by hand'
+        min-late: '+{minutes} min late'
+        accepted-of: '{accepted} of {total} routes'
+        n-orders: '{count, plural, =1 {1 order} other {# orders}}'
+        rejected-return: '{count, plural, =1 {rejecting returns 1 order to the pool} other {rejecting returns # orders to the pool}}'
+        publish-to-drivers: Publish to drivers
+        publish-now: Now
+        publish-at: At
+        publish-time: 'Publish time on {day}'
+        keep-drafts: Keep as drafts
+        discard: Discard
+        plans-filter-all: All
+        plans-filter-committed: Committed
+        plans-filter-draft: Drafts
+        runs-of-day: '{day} · {count, plural, =1 {1 run} other {# runs}}'
+        committed: Committed
+        not-committed: Not committed
+        run-figures: '{orders} orders · {placed} placed'
+        n-unplaced: '{count} unplaced'
+        committed-by: 'Committed {time} by {name}'
+        run-by: 'Run by {name}'
+        adjust-in-routes: Adjust in Routes
+        open-in-review: Open in Review
+        no-runs: 'No plans for {day} yet.'
+        new-plan: New plan
+        import-file: 'Import · {name}'
+        rows-into: '{count, plural, =1 {1 row} other {# rows}} · into the {day} pool'
+        into-pool: 'Into the {day} pool'
+        import-steps: Import steps
+        orders-ready: '{count, plural, =1 {1 order ready to import} other {# orders ready to import}}'
+        n-errors: '{count, plural, =1 {1 error} other {# errors}}'
+        checking: Checking on the server…
+        server-check: 'Server check · {ready} ready · {fix} to fix'
+        import-filter-all: All
+        import-filter-errors: Errors
+        import-filter-multi: Multi-stop
+        search-rows: Search rows
+        fields-mapped: '{n} of {m} fields mapped'
+        n-more: '+{count} more'
+        edit-mapping: Edit mapping
+        col-window: Window
+        col-weight: Weight
+        any: any
+        edited: Edited
+        row-n: 'Row {n}'
+        check-again-hint: Fixed rows are checked again before importing.
+        skipped-hint: Rows you don’t fix are skipped; the rest import.
+        dated-hint: 'Rows without a date land in the {day} pool.'
+        check-again: Check again
+        import-n: '{count, plural, =1 {Import 1 order} other {Import # orders}}'
 
 inspection:
     form:
@@ -5439,6 +5680,22 @@ routes-board:
     live-proposed: '{name} asked for a route change'
     live-moved: '{count, plural, one {# waypoint moved} other {# waypoints moved}}'
     open: Open
+    canvas:
+        rail-label: Routes for {date}
+        count-today: '{count} today'
+        count: '{count, plural, one {# route} other {# routes}}'
+        refresh: Refresh routes
+        review: Review ›
+        legend: Map legend
+        proposed: Proposed by driver
+        done-at: Done {time}
+        starts: Starts {time}
+        finish-late: Finish {time} (+{late})
+        filter:
+            all: All
+            active: Active
+            delayed: Delayed
+            completed: Done
 manifest-panel:
     title: Route
     close: Close
@@ -5541,6 +5798,25 @@ manifest-panel:
         more: Load more
         revert: Revert
         reverted: Change put back.
+    canvas:
+        online: online
+        offline: offline
+        locked-count: '{count} locked'
+        pinned-count: '{count} pinned'
+        until: until {time}
+        plan: plan {time}
+        stops-done: Stops done
+        missed: '{count} missed'
+        revision: Revision
+        proposal-label: Driver change waiting for approval
+        dashed: dashed on the map
+        done: DONE · {count}
+        to-go: TO GO · {count}
+        drag-hint: drag to reorder
+        proposed-to: Proposed → {number}
+        next: Next, en route
+        eta: ETA
+        load: 'Load · {count, plural, one {# pickup} other {# pickups}}'
 
 avatar-manager:
     avatars-count: '{count, plural, =0 {No avatars yet} one {# avatar} other {# avatars}}'
