@@ -29,7 +29,7 @@ module('Unit | Controller | management/fuel-transactions/index/details', functio
         controller.model = { amount: 10, volume: 0 };
 
         const [amount, quantity, odometer] = controller.stats;
-        assert.strictEqual(amount.help, '');
+        assert.strictEqual(amount.help, '', 'no station');
         assert.strictEqual(quantity.help, '');
         assert.strictEqual(odometer.value, '—');
         controller.model = null;

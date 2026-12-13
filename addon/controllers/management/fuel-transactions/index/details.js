@@ -22,7 +22,7 @@ export default class ManagementFuelTransactionsIndexDetailsController extends Co
         const unit = t.metric_unit || 'L';
         const perUnit = has(t.amount) && Number(t.volume) > 0 ? `${fuelMoney(Number(t.amount) / Number(t.volume), t.currency)}/${unit}` : null;
         return [
-            { label: 'Amount', value: has(t.amount) ? fuelMoney(t.amount, t.currency) : '—', help: t.currency ?? '' },
+            { label: 'Amount', value: has(t.amount) ? fuelMoney(t.amount, t.currency) : '—', help: t.station_name ?? '' },
             { label: 'Quantity', value: has(t.volume) ? `${t.volume} ${unit}` : '—', help: perUnit ?? '' },
             { label: 'Odometer', value: has(t.odometer) ? String(t.odometer) : '—', help: t.plate_number ?? '' },
         ];
