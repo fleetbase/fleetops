@@ -12,6 +12,7 @@
                         {{t "orchestrator.canvas.run-on-pool" day=@dayLabel}}
                     {{/if}}
                 </span>
+                {{#if @loadLabel}}<span class="orch-muted" data-test-orch-plan-load>{{@loadLabel}}</span>{{/if}}
             </div>
             <button type="button" class="orch-btn" {{on "click" (fn @onGoTo "pool")}}>{{t "orchestrator.canvas.step-pool"}}</button>
         </div>

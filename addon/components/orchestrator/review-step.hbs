@@ -2,12 +2,11 @@
 <div class="orch-step orch-review" data-test-orch-review>
     <div class="orch-review-bar">
         <div class="orch-segment" role="radiogroup" aria-label={{t "orchestrator.canvas.review-view"}}>
-            <button type="button" role="radio" aria-checked={{if (eq @view "timeline") "false" "true"}} data-test-orch-view="routes" {{on "click" (fn @onSetView "routes")}}>{{t
-                    "orchestrator.canvas.routes"
-                }}</button>
-            <button type="button" role="radio" aria-checked={{if (eq @view "timeline") "true" "false"}} data-test-orch-view="timeline" {{on "click" (fn @onSetView "timeline")}}>{{t
-                    "orchestrator.canvas.timeline"
-                }}</button>
+            {{#each this.views as |option|}}
+                <button type="button" role="radio" aria-checked={{if option.checked "true" "false"}} data-test-orch-view={{option.id}} {{on "click" (fn @onSetView option.id)}}>{{t
+                        (concat "orchestrator.canvas.view-" option.id)
+                    }}</button>
+            {{/each}}
         </div>
         <span class="orch-grow"></span>
         <span class="orch-muted orch-nowrap">{{t "orchestrator.canvas.accepted-of" accepted=@acceptedCount total=@routeCount}}</span>
@@ -143,6 +142,120 @@
                 {{/if}}
             </div>
         </div>
+        <ul class="orch-legend is-strip" aria-label={{t "orchestrator.canvas.legend"}} data-test-orch-legend="timeline">
+            <li><span class="orch-legend-key is-stop" aria-hidden="true">1</span>{{t "orchestrator.canvas.legend-tl-stop"}}</li>
+            <li><span class="orch-legend-key is-travel" aria-hidden="true"></span>{{t "orchestrator.canvas.legend-tl-travel"}}</li>
+            <li><span class="orch-legend-key is-window" aria-hidden="true"></span>{{t "orchestrator.canvas.legend-tl-window"}}</li>
+            <li><span class="orch-legend-key is-late" aria-hidden="true"></span>{{t "orchestrator.canvas.legend-tl-late"}}</li>
+            <li><span class="orch-legend-key is-off" aria-hidden="true"></span>{{t "orchestrator.canvas.legend-tl-shift"}}</li>
+            <li><span class="orch-legend-key is-now" aria-hidden="true"></span>{{t "orchestrator.canvas.legend-tl-now"}}</li>
+        </ul>
+    {{else if (eq @view "board")}}
+        {{! ── Board: a column per route, Unplaced first ── }}
+        <div class="orch-board" data-test-orch-board>
+            {{#if @unplaced.length}}
+                <section class="orch-board-col is-unplaced" aria-label={{t "orchestrator.canvas.couldnt-place"}} data-test-orch-board-col="unplaced">
+                    <div class="orch-board-head">
+                        <span class="orch-diamond" aria-hidden="true"></span>
+                        <span class="orch-board-name"><strong>{{t "orchestrator.canvas.board-unplaced"}}</strong>
+                            <span class="orch-muted">{{t "orchestrator.canvas.n-orders" count=@unplaced.length}}</span></span>
+                        <button type="button" class="orch-btn is-small" disabled={{@isRunning}} {{on "click" @onRerunUnplaced}}><FaIcon @icon="bolt" @size="xs" />
+                            {{t "orchestrator.canvas.re-run"}}</button>
+                    </div>
+                    <ol class="orch-board-cards">
+                        {{#each @unplaced key="id" as |item|}}
+                            <li
+                                class="orch-board-card is-unplaced"
+                                draggable="true"
+                                title={{item.message}}
+                                data-test-orch-board-card={{item.id}}
+                                {{on "dragstart" (fn this.dragUnplaced item)}}
+                            >
+                                <div class="orch-board-card-top">
+                                    <strong class="orch-mono">{{item.tracking}}</strong>
+                                    <span class="orch-muted">{{or item.window item.weight}}</span>
+                                </div>
+                                {{#if item.address}}<div class="orch-board-card-sub">{{item.address}}</div>{{/if}}
+                                <div class="orch-board-card-reason">{{item.message}}</div>
+                            </li>
+                        {{/each}}
+                    </ol>
+                </section>
+            {{/if}}
+            {{#each this.boardColumns key="row.vehicleId" as |column|}}
+                <section
+                    class="orch-board-col {{if column.row.rejected 'is-rejected'}} {{if column.row.unused 'is-unused'}} {{if (eq this.dropTarget column.row.vehicleId) 'is-drop'}}"
+                    aria-label={{column.row.name}}
+                    data-test-orch-board-col={{column.row.vehicleId}}
+                    {{on "dragover" (fn this.dragOver column.row)}}
+                    {{on "dragleave" this.dragLeave}}
+                    {{on "drop" (fn this.drop column.row)}}
+                >
+                    <div class="orch-board-head" style={{html-safe (concat "--orch-pin:" column.row.color)}}>
+                        <span class="orch-avatar is-route" aria-hidden="true">{{column.row.initials}}</span>
+                        <span class="orch-board-name">
+                            <strong>{{column.row.name}}</strong>
+                            <span class="orch-muted">{{t "orchestrator.canvas.n-stops" count=column.row.stopCount}}{{#if column.row.finish}}
+                                    ·
+                                    {{t "orchestrator.canvas.finishes" time=column.row.finish}}{{/if}}</span>
+                        </span>
+                        {{#unless column.row.unused}}
+                            <span class="orch-decision">
+                                <button
+                                    type="button"
+                                    class="orch-accept {{unless column.row.rejected 'is-on'}}"
+                                    aria-pressed={{if column.row.rejected "false" "true"}}
+                                    aria-label={{t "orchestrator.canvas.accept"}}
+                                    {{on "click" (fn this.accept column.row)}}
+                                ><FaIcon @icon="check" @size="xs" /></button>
+                                <button
+                                    type="button"
+                                    class="orch-reject {{if column.row.rejected 'is-on'}}"
+                                    aria-pressed={{if column.row.rejected "true" "false"}}
+                                    aria-label={{t "orchestrator.canvas.reject"}}
+                                    {{on "click" (fn this.reject column.row)}}
+                                ><FaIcon @icon="xmark" @size="xs" /></button>
+                            </span>
+                        {{/unless}}
+                        {{#if (not-eq column.row.load null)}}
+                            <span class="orch-load is-board {{if (gt column.row.load 89) 'is-high'}}" title={{t "orchestrator.canvas.col-load"}}>
+                                <span class="orch-load-bar"><span style={{html-safe (concat "width:" column.row.loadWidth "%")}}></span></span>
+                                <span>{{column.row.load}}%</span>
+                            </span>
+                        {{/if}}
+                    </div>
+                    <ol class="orch-board-cards">
+                        {{#each column.cards key="orderId" as |card|}}
+                            <li>
+                                <button
+                                    type="button"
+                                    class="orch-board-card {{if card.selected 'is-selected'}} {{if card.late 'is-late'}}"
+                                    draggable="true"
+                                    data-test-orch-board-card={{card.orderId}}
+                                    {{on "dragstart" (fn this.dragCard card)}}
+                                    {{on "click" (fn this.pickStop column.row card)}}
+                                >
+                                    <span class="orch-board-card-top">
+                                        <span class="orch-stop-num" style={{html-safe (concat "--orch-pin:" column.row.color)}}>{{card.number}}</span>
+                                        <strong class="orch-mono">{{card.tracking}}</strong>
+                                        {{#if card.badge}}<span class="orch-pill {{if (eq card.badge 'late') 'is-danger'}}">{{t
+                                                    (concat "orchestrator.canvas.badge-" card.badge)
+                                                }}</span>{{/if}}
+                                    </span>
+                                    {{#if card.address}}<span class="orch-board-card-sub">{{card.address}}</span>{{/if}}
+                                    <span class="orch-board-card-meta">
+                                        {{#if card.eta}}<span>{{t "orchestrator.canvas.eta" time=card.eta}}</span>{{/if}}
+                                        {{#if card.window}}<span class={{if card.late "orch-danger-text" "orch-muted"}}>{{card.window}}</span>{{/if}}
+                                    </span>
+                                </button>
+                            </li>
+                        {{else}}
+                            <li class="orch-board-empty">{{t "orchestrator.canvas.board-drop-here"}}</li>
+                        {{/each}}
+                    </ol>
+                </section>
+            {{/each}}
+        </div>
     {{else}}
         {{! ── Routes ── }}
         <div class="orch-scroll">
@@ -156,6 +269,7 @@
                         <th class="is-num">{{t "orchestrator.canvas.col-driving"}}</th>
                         <th>{{t "orchestrator.canvas.col-load"}}</th>
                         <th>{{t "orchestrator.canvas.col-start-finish"}}</th>
+                        {{#if this.canCompare}}<th title={{t "orchestrator.canvas.compare-head-title"}}>{{t "orchestrator.canvas.col-compare"}}</th>{{/if}}
                         <th>{{t "orchestrator.canvas.col-issues"}}</th>
                     </tr>
                 </thead>
@@ -216,15 +330,30 @@
                                 {{/if}}
                             </td>
                             <td class="orch-nowrap">{{or row.startFinish "—"}}</td>
+                            {{#if this.canCompare}}
+                                {{#let (get @changes row.vehicleId) as |change|}}
+                                    <td class="orch-compare orch-nowrap" title={{change.title}} data-test-orch-compare={{row.vehicleId}}>
+                                        {{#if change}}
+                                            {{#if change.isNew}}<span class="orch-tag is-new">{{change.label}}</span>{{else}}<span
+                                                    class={{if change.later "orch-warn-text"}}
+                                                >{{change.label}}</span>{{/if}}
+                                        {{else if @isComparing}}
+                                            <span class="orch-muted">…</span>
+                                        {{else}}
+                                            <span class="orch-muted">—</span>
+                                        {{/if}}
+                                    </td>
+                                {{/let}}
+                            {{/if}}
                             <td class="orch-issues {{if row.hasWarning 'is-warn'}}">
                                 {{#if row.issues.length}}{{join " · " row.issues}}{{else}}<span class="orch-muted">{{t "orchestrator.canvas.none-issue"}}</span>{{/if}}
-                                {{#if row.start.isHome}}<span class="orch-tag">{{t "orchestrator.canvas.home-start"}}</span>{{/if}}
+                                {{#if row.start.isHome}}<span class="orch-tag" title={{row.start.name}}>⌂ {{or row.start.name (t "orchestrator.canvas.home-start")}}</span>{{/if}}
                             </td>
                         </tr>
                         {{#if (and (eq this.openId row.vehicleId) row.stops.length)}}
                             <tr class="orch-route-stops">
                                 <td></td>
-                                <td colspan="7">
+                                <td colspan={{if this.canCompare "8" "7"}}>
                                     <ol class="orch-stops">
                                         {{#if row.start}}
                                             <li class="orch-stop is-start">

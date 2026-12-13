@@ -24493,6 +24493,13 @@ body[data-theme='dark'] .fleetops-routes-date {
     color: var(--fb-warn);
 }
 
+/* O6: the route the order leaves, and what it saves. */
+.fleetops-lanes-impact > .fleetops-lanes-impact-saving,
+.fleetops-lanes-impact.is-late > .fleetops-lanes-impact-saving {
+    color: var(--fb-ok);
+    font-variant-numeric: tabular-nums;
+}
+
 .fleetops-lanes-link {
     height: 20px;
     padding: 0 6px;
@@ -26974,6 +26981,519 @@ button.orch-stop:hover {
 
 .orch-publish-option.is-on .orch-radio {
     border: 5px solid var(--fb-accent);
+}
+
+/* Legends: what the map's pins and the timeline's marks mean. */
+.orch-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    margin: 0;
+    padding: 0;
+    color: var(--fb-muted);
+    font-size: 11px;
+    list-style: none;
+}
+
+.orch-legend > li {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+}
+
+.orch-legend.is-card {
+    padding: 7px 12px;
+    border-top: 1px solid var(--fb-border);
+}
+
+.orch-legend.is-strip {
+    flex-shrink: 0;
+    padding: 6px 14px;
+    border-top: 1px solid var(--fb-border);
+}
+
+.fb-canvas-content > .orch-legend.is-map {
+    top: auto;
+    right: 56px;
+    bottom: 16px;
+    flex-direction: row;
+    padding: 6px 10px;
+    border-radius: 10px;
+}
+
+.orch-legend-line {
+    width: 16px;
+    height: 3px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #3b82f6 0 33%, #10b981 33% 66%, #f59e0b 66%);
+}
+
+.orch-legend-dot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    border: 1.5px solid var(--fb-muted);
+    border-radius: 999px;
+    color: var(--fb-text);
+    font-size: 8.5px;
+    font-weight: 700;
+}
+
+.orch-legend-dot.is-stop {
+    border-color: var(--fb-surface);
+    background: var(--fb-accent);
+    color: #ffffff;
+}
+
+.orch-legend-dot.is-square {
+    border-radius: 4px;
+    background: var(--fb-surface);
+}
+
+.orch-legend-dot.is-ticked,
+.orch-legend-dot.is-pool,
+.orch-legend-dot.is-pickup {
+    width: 10px;
+    height: 10px;
+    border: 2px solid #ffffff;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.35);
+}
+
+.orch-legend-dot.is-ticked {
+    background: #3b82f6;
+}
+
+.orch-legend-dot.is-pool {
+    background: #94a3b8;
+}
+
+.orch-legend-dot.is-pickup {
+    border-style: dashed;
+    border-color: #64748b;
+    background: var(--fb-surface);
+}
+
+.orch-legend-key {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 12px;
+    border-radius: 3px;
+}
+
+.orch-legend-key.is-stop {
+    background: var(--fb-accent);
+    color: #ffffff;
+    font-size: 8.5px;
+    font-weight: 700;
+}
+
+.orch-legend-key.is-travel {
+    height: 3px;
+    background: var(--fb-accent);
+    opacity: 0.45;
+}
+
+.orch-legend-key.is-window {
+    border: 1px dashed color-mix(in srgb, var(--fb-muted) 70%, transparent);
+    background: color-mix(in srgb, var(--fb-muted) 10%, transparent);
+}
+
+.orch-legend-key.is-late {
+    height: 3px;
+    background: var(--fb-critical);
+}
+
+.orch-legend-key.is-off {
+    border: 1px solid var(--fb-border);
+    background: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--fb-muted) 30%, transparent) 3px 4px);
+}
+
+.orch-legend-key.is-now {
+    width: 0;
+    height: 12px;
+    border-left: 1.5px solid var(--fb-critical);
+    border-radius: 0;
+}
+
+/* Pool: drafts to fix, earlier imports, card fields */
+.orch-tab.is-warn .orch-tab-count {
+    color: var(--fb-warn);
+    font-weight: 600;
+}
+
+.orch-import-group {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-bottom: 1px solid var(--fb-border);
+    background: var(--fb-subtle);
+    color: var(--fb-muted);
+    font-size: 11.5px;
+}
+
+.orch-import-group-label {
+    color: var(--fb-text);
+    font-weight: 600;
+}
+
+.orch-order.is-to-fix {
+    box-shadow: inset 2px 0 0 var(--fb-warn);
+}
+
+.orch-order-sub.is-customer {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--fb-muted);
+    font-size: 11.5px;
+}
+
+.orch-order-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    margin: 3px 0 0;
+    font-size: 11.5px;
+}
+
+.orch-order-fields > div {
+    display: inline-flex;
+    gap: 4px;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.orch-order-fields dt {
+    flex-shrink: 0;
+    color: var(--fb-muted);
+}
+
+.orch-order-fields dd {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.orch-popover {
+    position: absolute;
+    top: 46px;
+    right: 12px;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    width: min(360px, calc(100% - 24px));
+    max-height: calc(100% - 64px);
+    overflow: hidden;
+    border: 1px solid var(--fb-chrome-border);
+    border-radius: 12px;
+    background: var(--fb-surface);
+    box-shadow: var(--fb-shadow-chrome);
+}
+
+.orch-popover-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px 4px;
+}
+
+.orch-popover-hint {
+    margin: 0;
+    padding: 0 12px 6px;
+    color: var(--fb-muted);
+    font-size: 11.5px;
+}
+
+.orch-popover-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    border-top: 1px solid var(--fb-border);
+}
+
+.orch-card-fields-pop .fleetops-card-fields-groups {
+    padding: 10px 12px 0;
+}
+
+.orch-card-fields-pop .fleetops-card-fields-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    padding: 10px 12px 12px;
+}
+
+.orch-popover-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    padding: 8px 12px;
+    border-top: 1px solid var(--fb-border);
+}
+
+/* Resources opened from a fix: the banner and what to look at */
+.orch-warning.is-info {
+    align-items: center;
+    border-color: color-mix(in srgb, var(--fb-info) 30%, transparent);
+    background: var(--fb-info-subtle);
+    color: var(--fb-info);
+}
+
+.orch-warning.is-info > span {
+    flex: 1;
+}
+
+.orch-segment.is-highlighted {
+    box-shadow: 0 0 0 2px var(--fb-focus);
+}
+
+.orch-resource.is-suggested {
+    box-shadow: inset 2px 0 0 var(--fb-focus);
+    background: color-mix(in srgb, var(--fb-focus) 7%, transparent);
+}
+
+/* Review › Board: a column per route, Unplaced first */
+.orch-board {
+    display: flex;
+    flex: 1;
+    gap: 10px;
+    min-height: 0;
+    padding: 10px 14px 12px;
+    overflow: auto hidden;
+}
+
+.orch-board-col {
+    display: flex;
+    flex: 0 0 236px;
+    flex-direction: column;
+    min-height: 0;
+    border: 1px solid var(--fb-border);
+    border-radius: var(--fb-radius-card, 12px);
+    background: var(--fb-subtle);
+}
+
+.orch-board-col.is-unplaced {
+    border-color: color-mix(in srgb, var(--fb-warn) 40%, var(--fb-border));
+    background: color-mix(in srgb, var(--fb-warn) 6%, var(--fb-subtle));
+}
+
+.orch-board-col.is-rejected .orch-board-cards,
+.orch-board-col.is-unused .orch-board-cards {
+    opacity: 0.55;
+}
+
+.orch-board-col.is-drop {
+    border-color: var(--fb-accent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--fb-accent) 35%, transparent);
+}
+
+.orch-board-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.orch-board-col:not(.is-unplaced) > .orch-board-head {
+    box-shadow: inset 0 3px 0 var(--orch-pin);
+    border-radius: var(--fb-radius-card, 12px) var(--fb-radius-card, 12px) 0 0;
+}
+
+.orch-avatar.is-route {
+    width: 26px;
+    height: 26px;
+    border-radius: 999px;
+    background: var(--orch-pin);
+    color: #ffffff;
+    font-size: 10.5px;
+    font-weight: 700;
+}
+
+.orch-board-name {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    font-size: 12px;
+}
+
+.orch-board-name > strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.orch-board-name > .orch-muted {
+    font-size: 11px;
+}
+
+.orch-load.is-board {
+    flex-basis: 100%;
+}
+
+.orch-board-cards {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 60px;
+    margin: 0;
+    padding: 8px;
+    overflow: auto;
+    list-style: none;
+}
+
+.orch-board-card {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    padding: 7px 8px;
+    border: 1px solid var(--fb-border);
+    border-radius: 8px;
+    background: var(--fb-surface);
+    color: var(--fb-text);
+    font-size: 12px;
+    text-align: left;
+    cursor: grab;
+}
+
+.orch-board-card:hover {
+    border-color: color-mix(in srgb, var(--fb-accent) 45%, var(--fb-border));
+}
+
+.orch-board-card.is-selected {
+    border-color: var(--fb-accent);
+    box-shadow: 0 0 0 1px var(--fb-accent);
+}
+
+.orch-board-card.is-late {
+    border-color: color-mix(in srgb, var(--fb-critical) 45%, var(--fb-border));
+}
+
+.orch-board-card-top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.orch-board-card-top > strong {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.orch-board-card-sub {
+    overflow: hidden;
+    color: var(--fb-muted);
+    font-size: 11.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.orch-board-card-meta {
+    display: flex;
+    gap: 6px;
+    font-size: 11px;
+}
+
+.orch-board-card-reason {
+    color: var(--fb-warn);
+    font-size: 11px;
+}
+
+.orch-board-empty {
+    padding: 14px 8px;
+    border: 1px dashed var(--fb-border);
+    border-radius: 8px;
+    color: var(--fb-muted);
+    font-size: 11.5px;
+    text-align: center;
+}
+
+/* Review › Routes: against the day's routes */
+.orch-compare {
+    font-size: 12px;
+}
+
+.orch-tag.is-new {
+    background: var(--fb-info-subtle);
+    color: var(--fb-info);
+}
+
+/* Unplaced: a fix per reason */
+.orch-fixes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 5px;
+}
+
+.orch-fix {
+    height: 22px;
+    padding: 0 7px;
+    border: 1px solid var(--fb-border);
+    border-radius: 6px;
+    background: var(--fb-surface);
+    color: var(--fb-text);
+    font-size: 11.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.orch-fix:hover:not(:disabled),
+.orch-fix.is-on {
+    border-color: var(--fb-accent);
+    color: var(--fb-accent);
+}
+
+.orch-fix:disabled {
+    cursor: default;
+    opacity: 0.5;
+}
+
+.orch-fix-form {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 6px;
+    padding: 8px;
+    border: 1px solid var(--fb-border);
+    border-radius: 8px;
+    background: var(--fb-surface);
+    cursor: default;
+}
+
+.orch-fix-form-text {
+    color: var(--fb-text);
+    font-size: 11.5px;
+}
+
+.orch-fix-form-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.orch-fix-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
 }
 
 /* ── end Orchestrator window ── */

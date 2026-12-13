@@ -72,6 +72,7 @@
                 @importOpen={{this.importOpen}}
                 @onToggle={{this.toggleOrderSelection}}
                 @onClear={{this.clearOrderSelection}}
+                @onSetSelection={{this.setOrderSelection}}
                 @onDragStart={{this.onOrderDragStart}}
                 @onImport={{this.openImport}}
                 @onRefresh={{perform this.loadData}}
@@ -79,6 +80,8 @@
                 @formatTimeWindow={{this.formatTimeWindow}}
                 @getOrderStops={{this.getOrderStops}}
                 @orderKg={{this.orderKg}}
+                @cardFields={{this.cardFields}}
+                @onCardFieldsSaved={{this.reloadCardFields}}
             />
         {{else if (eq this.step "resources")}}
             <Orchestrator::ResourcesStep
@@ -92,6 +95,13 @@
                 @runVehicleCount={{this.runVehicles.length}}
                 @runDriverCount={{this.runDriverCount}}
                 @capacityKg={{this.runCapacityKg}}
+                @vehicleInfo={{this.resourceInfo.vehicles}}
+                @driverInfo={{this.resourceInfo.drivers}}
+                @highlight={{this.resourcesHighlight}}
+                @unplacedCount={{if this.hasProposedPlan this.unplacedOrders.length 0}}
+                @isRerunning={{this.rerunOrders.isRunning}}
+                @onRerunUnplaced={{this.rerunUnplaced}}
+                @onDismissHighlight={{this.dismissResourcesHighlight}}
                 @onToggleVehicle={{this.toggleVehicleSelection}}
                 @onToggleDriver={{this.toggleDriverSelection}}
                 @onSetVehicles={{this.setVehicleSelection}}
@@ -110,6 +120,7 @@
                 @orderCount={{this.runOrderCount}}
                 @poolCount={{this.dayOrders.length}}
                 @selectedOrderCount={{this.selectedOrderIds.size}}
+                @loadLabel={{this.runLoadLabel}}
                 @vehicleCount={{this.runVehicles.length}}
                 @driverCount={{this.runDriverCount}}
                 @constraints={{this.planConstraints}}
@@ -128,6 +139,8 @@
                 @rows={{this.reviewRows}}
                 @timeline={{this.reviewTimeline}}
                 @unplaced={{this.unplacedOrders}}
+                @changes={{this.routeChanges}}
+                @isComparing={{this.loadCurrentRoutes.isRunning}}
                 @selectedStop={{this.selectedStop}}
                 @acceptedCount={{this.acceptedRows.length}}
                 @routeCount={{this.planTotals.routes}}
@@ -159,6 +172,7 @@
                 @acceptedOrderCount={{this.acceptedOrderCount}}
                 @rejectedOrderCount={{this.rejectedOrderCount}}
                 @unplacedCount={{this.unplacedOrders.length}}
+                @changeSummary={{this.changeSummary}}
                 @totals={{this.planTotals}}
                 @publishMode={{this.publishMode}}
                 @publishTime={{this.publishTime}}
@@ -210,16 +224,40 @@
                     {{#if this.planTotals.distance}}<span class="orch-chip">{{this.planTotals.distance}}</span>{{/if}}
                     {{#if this.planTotals.driving}}<span class="orch-chip">{{t "orchestrator.canvas.driving" time=this.planTotals.driving}}</span>{{/if}}
                 </div>
+                <ul class="orch-legend is-card" aria-label={{t "orchestrator.canvas.legend"}} data-test-orch-legend="review">
+                    <li><span class="orch-legend-line" aria-hidden="true"></span>{{t "orchestrator.canvas.legend-route"}}</li>
+                    <li><span class="orch-legend-dot is-stop" aria-hidden="true">1</span>{{t "orchestrator.canvas.legend-stop"}}</li>
+                    <li><span class="orch-legend-dot is-square" aria-hidden="true">L</span>{{t "orchestrator.canvas.legend-load"}}</li>
+                    <li><span class="orch-legend-dot is-square" aria-hidden="true">⌂</span>{{t "orchestrator.canvas.legend-hub"}}</li>
+                    <li><span class="orch-diamond" aria-hidden="true"></span>{{t "orchestrator.canvas.legend-unplaced"}}</li>
+                </ul>
                 <p class="orch-summary-note"><FaIcon @icon="check" @size="xs" /> {{t "orchestrator.canvas.not-sent"}}</p>
             </section>
             {{#if this.unplacedOrders.length}}
                 <Orchestrator::UnplacedPanel
                     @items={{this.unplacedOrders}}
-                    @isRunning={{this.rerunOrders.isRunning}}
+                    @isRunning={{or this.rerunOrders.isRunning this.giveSkill.isRunning this.widenWindow.isRunning}}
+                    @drivers={{this.skillDrivers}}
                     @onRerun={{this.rerunUnplaced}}
+                    @onRerunOne={{perform this.rerunOrders}}
+                    @onGiveSkill={{perform this.giveSkill}}
+                    @onWidenWindow={{perform this.widenWindow}}
+                    @onOpenResources={{this.openResourcesFor}}
+                    @onOpenOrder={{this.openOrder}}
                     @onDragStart={{this.onAssignedOrderDragStart}}
                 />
             {{/if}}
+        {{/in-element}}
+    {{/if}}
+
+    {{! Pool: what the pins on the map mean. }}
+    {{#if (and this.canvasContentElement (eq this.step "pool") this.dayOrders.length)}}
+        {{#in-element this.canvasContentElement insertBefore=null}}
+            <ul class="orch-float orch-legend is-map" aria-label={{t "orchestrator.canvas.legend"}} data-test-orch-legend="pool">
+                <li><span class="orch-legend-dot is-ticked" aria-hidden="true"></span>{{t "orchestrator.canvas.legend-ticked"}}</li>
+                <li><span class="orch-legend-dot is-pool" aria-hidden="true"></span>{{t "orchestrator.canvas.legend-not-ticked"}}</li>
+                <li><span class="orch-legend-dot is-pickup" aria-hidden="true"></span>{{t "orchestrator.canvas.legend-pickup"}}</li>
+            </ul>
         {{/in-element}}
     {{/if}}
 

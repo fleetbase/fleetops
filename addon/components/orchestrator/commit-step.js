@@ -9,6 +9,7 @@ import { action } from '@ember/object';
  * Only accepted routes are committed; a rejected route's orders go back to the pool.
  *
  * @arg rows / totals / acceptedCount / routeCount / acceptedOrderCount / rejectedOrderCount / unplacedCount
+ * @arg changeSummary   - "3 routes change, 2 new" against the day's routes, or null
  * @arg publishMode     - now | at | draft
  * @arg publishTime / dayLabel / isCommitting
  * @arg onSetPublishMode(mode) / onSetPublishTime(event) / onToggleRejected(vehicleId, rejected)

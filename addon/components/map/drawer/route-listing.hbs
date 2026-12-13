@@ -134,6 +134,7 @@
                                     <div class="fleetops-lanes-impact {{if this.impact.late 'is-late'}}" role="status" data-test-route-lane-impact>
                                         <strong>{{this.impact.title}}</strong>
                                         <span>{{this.impact.detail}}</span>
+                                        {{#if this.impact.saving}}<span class="fleetops-lanes-impact-saving" data-test-route-lane-saving>{{this.impact.saving}}</span>{{/if}}
                                     </div>
                                 {{/if}}
                             {{/if}}

@@ -2938,6 +2938,7 @@ live-map-drawer:
             added-km: +{km} km
             ends: ends {time}
             makes-late: '{minutes} min late for a window'
+            source-saves: '{name} −{minutes} min · −{km} km'
             no-order: Only a stop of an order can move to another driver.
             moved: '{order} moved to {name}. Both drivers are told.'
     driver-listing:
@@ -4601,6 +4602,88 @@ orchestrator:
         dated-hint: 'Rows without a date land in the {day} pool.'
         check-again: Check again
         import-n: '{count, plural, =1 {Import 1 order} other {Import # orders}}'
+        cancel: Cancel
+        save: Save
+        close: Close
+        # Pool: drafts to fix, earlier imports, card fields
+        pool-filter-to-fix: To fix
+        to-fix-hint: These orders lack what the engine needs to plan them. Open one to add it, or leave it out of the run.
+        problem-no-dropoff: No drop-off position
+        problem-no-time: No date or time
+        open-to-fix: Fix
+        weight-source: 'Weight from {source}'
+        import-batch: 'Imported {time} · {count, plural, =1 {1 order} other {# orders}}'
+        import-by-minute: These orders carry no import batch, so they are grouped by the minute they were made.
+        import-by-minute-short: by time
+        tick-import: Tick all
+        untick-import: Untick all
+        card-fields: Card fields
+        card-fields-title: Fields on order cards
+        card-fields-hint: Choose what each order in the pool shows besides its tracking number, address and customer. Saved for everyone.
+        # Resources: the day's planning data
+        n-pallets: '{count, plural, =1 {1 pallet} other {# pallets}}'
+        n-parcels: '{count, plural, =1 {1 parcel} other {# parcels}}'
+        start-home-at: 'From its home hub, {place}'
+        no-home-hub: 'No home hub: starts where it is'
+        returns: returns
+        no-shift-today: No shift today
+        fix-start-hint: Choose where routes start, or give the vehicles marked here a position, then re-run.
+        fix-vehicle-hint: '{count, plural, =0 {Tick another vehicle, then re-run.} =1 {Tick another vehicle for the order that didn’t fit, then re-run it.} other {Tick another vehicle for the # orders that didn’t fit, then re-run them.}}'
+        # Plan
+        load-of-capacity: '{weight} kg to place · {capacity} kg of capacity'
+        # Review: views, board, comparison, legends
+        view-routes: Routes
+        view-timeline: Timeline
+        view-board: Board
+        board-unplaced: Unplaced
+        board-drop-here: Drop an order here to put it on this route
+        finishes: 'ends {time}'
+        badge-late: Late
+        badge-by-hand: By hand
+        col-compare: Vs. now
+        compare-head-title: Against the driver's route already on this day; committing adds the plan's stops to it
+        compare-new: New route
+        compare-new-title: The driver has no route on this day yet; committing makes one
+        compare-stops: '+{count, plural, =1 {1 stop} other {# stops}}'
+        compare-km: '+{km} km'
+        compare-later: 'ends {minutes} min later'
+        compare-earlier: 'ends {minutes} min earlier'
+        compare-title: 'Today’s route {id}: {stops} stops to go, ends {finish}'
+        compare-summary: '{changed, plural, =0 {No route changes} =1 {1 route changes} other {# routes change}}, {added, plural, =0 {none new} =1 {1 new} other {# new}}'
+        legend: Map legend
+        legend-route: Route · colour per driver
+        legend-stop: Stop, in order
+        legend-load: Load
+        legend-hub: Home hub
+        legend-unplaced: Couldn’t place
+        legend-ticked: Ticked
+        legend-not-ticked: Not ticked
+        legend-pickup: Pickup
+        legend-tl-stop: Stop
+        legend-tl-travel: Travel
+        legend-tl-window: Window
+        legend-tl-late: Late
+        legend-tl-shift: Off shift
+        legend-tl-now: Now
+        # Review: fixes for the orders it couldn't place
+        fixes: Fixes
+        fix-skill: Give a driver the skill
+        fix-window: Widen window
+        fix-vehicle: Add a vehicle
+        fix-start: Pick a start
+        fix-order: Open order
+        fix-skill-needs: 'Needs {skills}. Give it to:'
+        fix-skill-driver: Driver
+        in-this-run: in this run
+        fix-skill-apply: Give skill and re-run
+        fix-skill-none: Every driver already has it; add a vehicle with one of them instead.
+        fix-skill-given: '{name} now has {skills}.'
+        fix-window-now: 'Window now {window}. Widen it to:'
+        fix-window-from: From
+        fix-window-to: To
+        fix-window-apply: Save and re-run
+        fix-window-invalid: The window must end after it starts.
+        fix-window-saved: '{order} now has {window}.'
 
 inspection:
     form:

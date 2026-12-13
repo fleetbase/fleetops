@@ -11,6 +11,7 @@ import OrchestratorPhaseBuilderComponent from './phase-builder';
  *
  * Arguments of Orchestrator::PhaseBuilder, plus:
  * @arg dayLabel / orderCount / poolCount / selectedOrderCount / vehicleCount / driverCount
+ * @arg loadLabel          - The run's weight against the vehicles' capacity, e.g. "1,240 kg of 3,000 kg capacity"
  * @arg constraints        - { respectCapacity, respectSkills, returnToDepot, balanceWorkload }
  * @arg onSetConstraint(key, value)
  * @arg pickupsFirst / onSetPickupsFirst(value)   - phase option `pickups_first`

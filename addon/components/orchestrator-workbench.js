@@ -232,7 +232,7 @@ export default class OrchestratorWorkbenchComponent extends Component {
     @tracked day = localDay(new Date());
     /** The import sheet beside the window. */
     @tracked importOpen = false;
-    /** Review: routes | timeline */
+    /** Review: routes | timeline | board */
     @tracked reviewView = 'routes';
     /** Review: vehicles whose route is rejected; their orders go back to the pool on commit. */
     @tracked rejectedVehicleIds = new Set();
@@ -259,6 +259,15 @@ export default class OrchestratorWorkbenchComponent extends Component {
     @tracked runs = [];
     @tracked openedRun = null;
     @tracked openedRunOrders = [];
+    /**
+     * The day's planning data per resource (orchestrator/resources): capacity, skills,
+     * start and home hub per vehicle, skills and shift per driver, keyed by public id.
+     */
+    @tracked resourceInfo = { vehicles: {}, drivers: {} };
+    /** The day's routes already made (manifests/day), to compare the plan with. */
+    @tracked currentRoutes = null;
+    /** Resources opened from an unplaced order's fix: `vehicles` (add one) or `start` (pick a start). */
+    @tracked resourcesHighlight = null;
     /** The element the window floats (summary, unplaced) and the import sheet portal into. */
     @tracked canvasContentElement = null;
     /** The canvas window's body, read for its edges when the map fits. */
@@ -318,19 +327,24 @@ export default class OrchestratorWorkbenchComponent extends Component {
     // ── Data loading ──────────────────────────────────────────────────────────
 
     @task *loadData() {
-        yield Promise.all([this.loadOrders.perform(), this.loadAvailableVehicles.perform(), this.loadAvailableDrivers.perform()]);
+        const loads = [this.loadOrders.perform(), this.loadAvailableVehicles.perform(), this.loadAvailableDrivers.perform()];
+        if (this.isCanvas) loads.push(this.loadResources.perform());
+        yield Promise.all(loads);
         this._scheduleMapDraw();
     }
 
-    @task *loadOrders() {
+    @task({ restartable: true }) *loadOrders() {
         try {
             // Use the dedicated orchestrator/orders endpoint which returns the
             // OrchestratorOrderResource — a richer payload that includes
             // custom_field_values without impacting the tabular orders view.
-            const result = yield this.fetch.get('fleet-ops/orchestrator/orders', {
-                unassigned: true,
-                limit: 500,
-            });
+            // The canvas plans one day: the server sends that day's orders and the undated ones.
+            const params = { unassigned: true, limit: 500 };
+            if (this.isCanvas && this.day) {
+                params.date = this.day;
+                params.include_undated = 1;
+            }
+            const result = yield this.fetch.get('fleet-ops/orchestrator/orders', params);
             this.unassignedOrders = result?.orders ?? [];
             this._centerMapOnOrders();
             this._scheduleMapDraw();
@@ -354,6 +368,30 @@ export default class OrchestratorWorkbenchComponent extends Component {
             this.availableDrivers = drivers.toArray();
         } catch (error) {
             this.notifications.serverError(error);
+        }
+    }
+
+    /** Canvas: the day's capacity, skills, shift and home hub of every vehicle and driver. */
+    @task({ restartable: true }) *loadResources() {
+        try {
+            const result = yield this.fetch.get('fleet-ops/orchestrator/resources', { date: this.day, limit: 300 });
+            const byId = (list) => Object.fromEntries((Array.isArray(list) ? list : []).filter((item) => item?.id).map((item) => [item.id, item]));
+            this.resourceInfo = { vehicles: byId(result?.vehicles), drivers: byId(result?.drivers) };
+            this._scheduleMapDraw();
+        } catch (error) {
+            debug('[Orchestrator] no resources for the day: ' + error?.message);
+            this.resourceInfo = { vehicles: {}, drivers: {} };
+        }
+    }
+
+    /** Canvas: the routes the day already has, to compare the plan with (geometry left out). */
+    @task({ restartable: true }) *loadCurrentRoutes() {
+        try {
+            const result = yield this.fetch.get('fleet-ops/manifests/day', { date: this.day, geometry: 0 });
+            this.currentRoutes = Array.isArray(result?.manifests) ? result.manifests : [];
+        } catch (error) {
+            debug('[Orchestrator] no current routes: ' + error?.message);
+            this.currentRoutes = [];
         }
     }
 
@@ -438,6 +476,7 @@ export default class OrchestratorWorkbenchComponent extends Component {
         if (!this.isCanvas) return;
         if (this.hasProposedPlan) {
             this.setStep('review');
+            this.loadCurrentRoutes.perform();
         }
         this._fitOnDraw = true;
         this._scheduleMapDraw();
@@ -708,6 +747,11 @@ export default class OrchestratorWorkbenchComponent extends Component {
         this.loadCardFields.perform();
     }
 
+    /** Canvas: the Pool's card fields were saved from its popover; show them. */
+    @action reloadCardFields() {
+        return this.loadCardFields.perform();
+    }
+
     // ── Import ────────────────────────────────────────────────────────────────
 
     @action openImportModal() {
@@ -750,6 +794,13 @@ export default class OrchestratorWorkbenchComponent extends Component {
             },
             450
         );
+    }
+
+    /** Tick exactly these orders (Pool: an earlier import's orders at once). */
+    @action setOrderSelection(ids) {
+        this.selectedOrderIds = new Set(ids ?? []);
+        this._refitSoon();
+        this._scheduleMapDraw();
     }
 
     @action clearOrderSelection() {
@@ -1417,6 +1468,7 @@ export default class OrchestratorWorkbenchComponent extends Component {
     @action setStep(step) {
         if (!CANVAS_STEPS.includes(step) || step === this.step) return;
         if ((step === 'review' || step === 'commit') && !this.hasProposedPlan) return;
+        if (this.step === 'resources') this.resourcesHighlight = null;
         this.step = step;
         this._snapForStep();
         this._fitOnDraw = true;
@@ -1513,7 +1565,13 @@ export default class OrchestratorWorkbenchComponent extends Component {
         this.openedRun = null;
         this.openedRunOrders = [];
         this.selectedOrderIds = new Set();
+        this.currentRoutes = null;
         this._fitOnDraw = true;
+        if (this.isCanvas) {
+            this.loadOrders.perform();
+            this.loadResources.perform();
+            if (this.hasProposedPlan) this.loadCurrentRoutes.perform();
+        }
         if (this.step === 'plans') {
             this.loadRuns.perform();
         }
@@ -1524,6 +1582,8 @@ export default class OrchestratorWorkbenchComponent extends Component {
     /** The pool for the day: unassigned orders scheduled on it, and those with no date. */
     @cached
     get dayOrders() {
+        // The canvas loads the day from the server (date + include_undated): its pool is what came back.
+        if (this.isCanvas) return this.unassignedOrders ?? [];
         const day = this.day;
         return (this.unassignedOrders ?? []).filter((order) => {
             const orderDay = localDay(order.scheduled_at);
@@ -1601,7 +1661,49 @@ export default class OrchestratorWorkbenchComponent extends Component {
     }
 
     get runCapacityKg() {
-        return this.runVehicles.reduce((sum, v) => sum + (parseFloat(v.payload_capacity) || 0), 0);
+        return this.runVehicles.reduce((sum, v) => sum + this._capacityKg(v), 0);
+    }
+
+    /** The weight of the orders the next run takes, in kg. */
+    get runWeightKg() {
+        const ids = this.selectedOrderIds;
+        const orders = ids.size ? this.dayOrders.filter((o) => ids.has(o.public_id)) : this.dayOrders;
+        return orders.reduce((sum, order) => sum + this._orderKg(order), 0);
+    }
+
+    /** "1,240 kg of 3,000 kg capacity", for the Plan step. */
+    get runLoadLabel() {
+        const weight = Math.round(this.runWeightKg);
+        const capacity = Math.round(this.runCapacityKg);
+        if (!weight && !capacity) return null;
+        return this.intl.t('orchestrator.canvas.load-of-capacity', { weight: weight.toLocaleString(), capacity: capacity ? capacity.toLocaleString() : '—' });
+    }
+
+    /** What the engines fill a vehicle to, by weight: the day's capacity, else the payload capacity. */
+    _capacityKg(vehicle) {
+        const info = this.resourceInfo?.vehicles?.[vehicle?.public_id];
+        const kg = parseFloat(info?.capacity?.weight_kg);
+        if (isFinite(kg) && kg > 0) return kg;
+        return parseFloat(vehicle?.payload_capacity) || 0;
+    }
+
+    /** The vehicle's home hub for the day, with its position: { id, name, address, lat, lng } or null. */
+    _homeOf(vehicleId) {
+        const home = this.resourceInfo?.vehicles?.[vehicleId]?.home_place;
+        if (!home) return null;
+        const lat = parseFloat(home.location?.latitude);
+        const lng = parseFloat(home.location?.longitude);
+        const located = isFinite(lat) && isFinite(lng) && (lat !== 0 || lng !== 0);
+        return { id: home.id, name: home.name || home.address || home.id, address: home.address ?? '', lat: located ? lat : null, lng: located ? lng : null };
+    }
+
+    /** The shift the route keeps: the driver's for the day, else the vehicle's window. */
+    _shiftOf(vehicle, driverId) {
+        const info = this.resourceInfo ?? {};
+        const id = driverId ?? info.vehicles?.[vehicle?.public_id]?.driver_id ?? null;
+        const shift = id ? info.drivers?.[id]?.shift : null;
+        if (shift?.start || shift?.end) return { start: shift.start ?? null, end: shift.end ?? null };
+        return { start: vehicle?.time_window_start ?? null, end: vehicle?.time_window_end ?? null };
     }
 
     // ── Plan ──────────────────────────────────────────────────────────────────
@@ -1617,7 +1719,7 @@ export default class OrchestratorWorkbenchComponent extends Component {
     // ── Review ────────────────────────────────────────────────────────────────
 
     @action setReviewView(view) {
-        this.reviewView = view === 'timeline' ? 'timeline' : 'routes';
+        this.reviewView = ['timeline', 'board'].includes(view) ? view : 'routes';
     }
 
     @action toggleRejected(vehicleId, rejected) {
@@ -1645,6 +1747,135 @@ export default class OrchestratorWorkbenchComponent extends Component {
 
     @action rerunUnplaced() {
         return this.rerunOrders.perform(this.unplacedOrders.map((item) => item.id));
+    }
+
+    // ── Unplaced: quick fixes per reason ──────────────────────────────────────
+
+    /** The drivers a skill can go to: those of the run's vehicles first, then the rest. */
+    get skillDrivers() {
+        const inRun = new Set(this.runVehicles.map((v) => v.public_id));
+        const info = this.resourceInfo?.drivers ?? {};
+        return [...this.availableDrivers]
+            .map((driver) => ({
+                id: driver.public_id,
+                name: driver.name ?? driver.public_id,
+                inRun: Boolean(driver.vehicle_id && inRun.has(driver.vehicle_id)),
+                skills: info[driver.public_id]?.skills ?? (Array.isArray(driver.skills) ? driver.skills : []),
+            }))
+            .sort((a, b) => Number(b.inRun) - Number(a.inRun) || String(a.name).localeCompare(String(b.name)));
+    }
+
+    /** Give a driver the skills the orders need (driver `skills`), then plan those orders again. */
+    @task({ drop: true }) *giveSkill(orderIds, driverId, skills) {
+        const driver = this.skillDrivers.find((d) => d.id === driverId);
+        const wanted = (skills ?? []).filter(Boolean);
+        if (!driver || !wanted.length) return;
+        try {
+            const next = [...new Set([...(driver.skills ?? []), ...wanted])];
+            yield this.fetch.put(`drivers/${driverId}`, { driver: { skills: next } });
+            this.notifications.success(this.intl.t('orchestrator.canvas.fix-skill-given', { name: driver.name, skills: wanted.join(', ') }));
+            yield this.loadResources.perform();
+            // The driver's vehicle must be in the run for the skill to count.
+            const vehicleId = this.availableDrivers.find((d) => d.public_id === driverId)?.vehicle_id;
+            if (vehicleId && (this.selectedVehicleIds.size || this.selectedDriverIds.size) && !this.runVehicles.some((v) => v.public_id === vehicleId)) {
+                this.selectedVehicleIds = new Set([...this.selectedVehicleIds, vehicleId]);
+            }
+            yield this.rerunOrders.perform(orderIds);
+        } catch (error) {
+            this.notifications.serverError(error);
+        }
+    }
+
+    /** Widen an order's time window (the order's own update), then plan it again. */
+    @task({ drop: true }) *widenWindow(orderId, start, end) {
+        const order = this.unassignedOrders.find((o) => o.public_id === orderId);
+        if (!order || !start || !end) return;
+        const at = (clock) => {
+            const date = new Date(`${localDay(order.time_window_start ?? order.scheduled_at) ?? this.day}T${clock}:00`);
+            return isNaN(date.getTime()) ? null : date.toISOString();
+        };
+        const windowStart = at(start);
+        const windowEnd = at(end);
+        if (!windowStart || !windowEnd || windowEnd <= windowStart) {
+            this.notifications.warning(this.intl.t('orchestrator.canvas.fix-window-invalid'));
+            return;
+        }
+        try {
+            yield this.fetch.put(`orders/${orderId}`, { order: { time_window_start: windowStart, time_window_end: windowEnd } });
+            this.unassignedOrders = this.unassignedOrders.map((o) => (o.public_id === orderId ? { ...o, time_window_start: windowStart, time_window_end: windowEnd } : o));
+            this.notifications.success(this.intl.t('orchestrator.canvas.fix-window-saved', { order: order.tracking ?? orderId, window: `${start} – ${end}` }));
+            yield this.rerunOrders.perform([orderId]);
+        } catch (error) {
+            this.notifications.serverError(error);
+        }
+    }
+
+    /** Resources, to add a vehicle (`vehicles`) or choose where routes start (`start`); the plan stays. */
+    @action openResourcesFor(highlight) {
+        this.setStep('resources');
+        this.resourcesHighlight = highlight === 'start' ? 'start' : 'vehicles';
+    }
+
+    @action dismissResourcesHighlight() {
+        this.resourcesHighlight = null;
+    }
+
+    /** An order's own page, to fix what the engine needs (coordinates, a payload). */
+    @action openOrder(orderId) {
+        return this.hostRouter.transitionTo('console.fleet-ops.operations.orders.index.details', orderId);
+    }
+
+    // ── Compared with the day's current routes ────────────────────────────────
+
+    /**
+     * Per route of the plan, against the driver's route already on the day (the commit adds
+     * the plan's stops to it): `{ isNew, stops, km, finish, later, label }` by vehicle id.
+     * The figures are the plan's: stops and km it adds, and how its finish compares with the
+     * current route's.
+     */
+    @cached
+    get routeChanges() {
+        const current = this.currentRoutes;
+        if (!Array.isArray(current)) return {};
+        const t = (key, options) => this.intl.t(`orchestrator.canvas.${key}`, options);
+        const base = this.dayDate;
+        const changes = {};
+        for (const row of this.reviewRows) {
+            if (row.unused) continue;
+            const existing = current.find((m) => (row.driverId && m.driver?.id === row.driverId) || m.vehicle?.id === row.vehicleId) ?? null;
+            if (!existing) {
+                changes[row.vehicleId] = { isNew: true, label: t('compare-new'), title: t('compare-new-title') };
+                continue;
+            }
+            const open = Math.max((existing.total ?? 0) - (existing.done ?? 0), 0);
+            const km = (row.distanceM || 0) / 1000;
+            const was = this._minutesOf(existing.finish_at, base);
+            const diff = was !== null && row.finishMin !== null ? Math.round(row.finishMin - was) : null;
+            const parts = [t('compare-stops', { count: row.stopCount })];
+            if (km) parts.push(t('compare-km', { km: km.toFixed(1) }));
+            if (diff) parts.push(t(diff > 0 ? 'compare-later' : 'compare-earlier', { minutes: Math.abs(diff) }));
+            changes[row.vehicleId] = {
+                isNew: false,
+                later: diff !== null && diff > 0,
+                label: parts.join(' · '),
+                title: t('compare-title', { id: existing.id, stops: open, finish: was !== null ? this._clock(was) : '—' }),
+            };
+        }
+        return changes;
+    }
+
+    /** "3 routes change, 2 new" over the accepted routes, once the day's routes are known. */
+    get changeSummary() {
+        if (!Array.isArray(this.currentRoutes)) return null;
+        const changes = this.routeChanges;
+        let added = 0;
+        let changed = 0;
+        for (const row of this.acceptedRows) {
+            const change = changes[row.vehicleId];
+            if (!change) continue;
+            change.isNew ? (added += 1) : (changed += 1);
+        }
+        return this.intl.t('orchestrator.canvas.compare-summary', { changed, added });
     }
 
     /** The plan as committed: overrides applied. */
@@ -1808,12 +2039,16 @@ export default class OrchestratorWorkbenchComponent extends Component {
         this.routeSummaries = summaries;
         this.ranPhaseTypes = new Set([source.mode].filter(Boolean));
         this.runSummary = source.summary && typeof source.summary === 'object' && !Array.isArray(source.summary) ? source.summary : null;
-        if (source.scheduled_date) {
+        if (source.scheduled_date && source.scheduled_date !== this.day) {
             this.day = source.scheduled_date;
+            // The pool and resources are the day's: load the run's day.
+            this.loadOrders.perform();
+            this.loadResources.perform();
         }
         this.openedRun = null;
         this.openedRunOrders = [];
         this.setStep('review');
+        this.loadCurrentRoutes.perform();
     }
 
     /** Open a run from the list: a draft opens in Review, a committed one draws on the map. */
@@ -1828,9 +2063,14 @@ export default class OrchestratorWorkbenchComponent extends Component {
         return this.openRunInReview(this.openedRun);
     }
 
+    /**
+     * Open Routes for the plan's routes: the day, and the run's first route open in its sheet
+     * (Routes shows one route at a time, so the others are in its rail).
+     */
     @action adjustInRoutes(manifest = null) {
-        const queryParams = { date: this.day };
-        if (manifest) queryParams.manifest = manifest;
+        const queryParams = { date: this.openedRun?.scheduled_date ?? this.day };
+        const id = typeof manifest === 'string' ? manifest : (this.openedRun?.manifest_ids?.[0] ?? null);
+        if (id) queryParams.manifest = id;
         return this.hostRouter.transitionTo('console.fleet-ops.operations.routes.index', { queryParams });
     }
 
@@ -1870,6 +2110,9 @@ export default class OrchestratorWorkbenchComponent extends Component {
 
     /** Weight of an order in kg, from its entities (the orders endpoint sends no payload weight). */
     _orderKg(order) {
+        // The server weighs the order as the capacity engines do: { value (kg), unit, source }.
+        const weighed = parseFloat(order?.weight?.value);
+        if (isFinite(weighed) && weighed > 0) return weighed;
         const payload = order?.payload ?? {};
         const direct = parseFloat(payload.capacity_weight_kg ?? order?.meta?.weight_kg);
         if (isFinite(direct) && direct > 0) return direct;
@@ -1961,10 +2204,11 @@ export default class OrchestratorWorkbenchComponent extends Component {
                 first?.arrival && first?.duration !== undefined ? Math.round(((first.arrival - (first.duration ?? 0)) * 1000 - base.getTime()) / 60000) : (stops[0]?.arrival ?? null);
             const lastStop = stops.at(-1);
             const finishMin = lastStop?.arrival !== null && lastStop?.arrival !== undefined ? lastStop.arrival + lastStop.service : null;
-            const capacity = parseFloat(vehicle?.payload_capacity) || 0;
+            const capacity = this._capacityKg(vehicle ?? { public_id: vehicleId });
             const load = capacity > 0 && kg > 0 ? Math.round((kg / capacity) * 100) : null;
-            const shiftStart = this._minutesOf(vehicle?.time_window_start, base);
-            const shiftEnd = this._minutesOf(vehicle?.time_window_end, base);
+            const shift = this._shiftOf(vehicle ?? { public_id: vehicleId }, identity.driverId ?? driverId);
+            const shiftStart = this._minutesOf(shift.start, base);
+            const shiftEnd = this._minutesOf(shift.end, base);
             const distanceM = list.find((a) => a.route_distance)?.route_distance ?? this.routeSummaries?.[vehicleId]?.distance ?? null;
             const durationS = list.find((a) => a.route_duration)?.route_duration ?? this.routeSummaries?.[vehicleId]?.duration ?? null;
             const issues = [];
@@ -1979,7 +2223,8 @@ export default class OrchestratorWorkbenchComponent extends Component {
             if (late) issues.push(this.intl.t('orchestrator.canvas.issue-late', { count: late }));
             if (moved) issues.push(this.intl.t('orchestrator.canvas.issue-moved', { count: moved }));
             const isRejected = rejected.has(vehicleId);
-            const { loads, start } = this._routeExtras(summary, vehicleId, stops);
+            const home = this._homeOf(vehicleId);
+            const { loads, start } = this._routeExtras(summary, vehicleId, stops, home);
             // Where the vehicle is now: the route's start unless it starts at its home hub.
             const vLat = parseFloat(vehicle?.latitude);
             const vLng = parseFloat(vehicle?.longitude);
@@ -1987,6 +2232,7 @@ export default class OrchestratorWorkbenchComponent extends Component {
             rows.push({
                 loads,
                 start,
+                home,
                 origin,
                 ...identity,
                 driverId: identity.driverId ?? driverId,
@@ -2002,6 +2248,7 @@ export default class OrchestratorWorkbenchComponent extends Component {
                 startMin,
                 finishMin,
                 startFinish: startMin !== null && finishMin !== null ? `${this._clock(startMin)} – ${this._clock(finishMin)}` : '',
+                finish: finishMin !== null ? this._clock(finishMin) : '',
                 shiftStart,
                 shiftEnd,
                 issues,
@@ -2032,7 +2279,7 @@ export default class OrchestratorWorkbenchComponent extends Component {
      * From the run's summary: the route's loads when pickups go first (one
      * "Load at <place> · N orders" row before its deliveries) and where it starts.
      */
-    _routeExtras(summary, vehicleId, stops) {
+    _routeExtras(summary, vehicleId, stops, home = null) {
         const loads = (summary?.pickups_first?.routes?.[vehicleId]?.loads ?? []).map((load) => {
             const place = this._placeFor(load.place_id, stops);
             return { ...load, name: place?.name ?? load.place_id, lat: place?.lat, lng: place?.lng, count: (load.order_ids ?? []).length };
@@ -2040,7 +2287,9 @@ export default class OrchestratorWorkbenchComponent extends Component {
         const entry = (summary?.start_at?.vehicles ?? []).find((v) => v.vehicle_id === vehicleId) ?? null;
         let start = null;
         if (entry) {
-            const place = entry.place_id ? this._placeFor(entry.place_id, stops) : null;
+            // The home hub is seldom one of the route's own places: take it from the day's resources.
+            const isHub = home && (entry.place_id === home.id || entry.start === 'home_hub');
+            const place = isHub ? home : entry.place_id ? this._placeFor(entry.place_id, stops) : null;
             start = { mode: entry.start, fallback: entry.fallback ?? null, name: place?.name ?? null, lat: place?.lat ?? null, lng: place?.lng ?? null, isHome: entry.start === 'home_hub' };
         }
         return { loads, start };
@@ -2330,6 +2579,27 @@ export default class OrchestratorWorkbenchComponent extends Component {
                 onClick: () => this.toggleVehicleSelection(vehicle),
             });
             if (isChosen) points.push([lat, lng]);
+        }
+        if (this.startAt === 'home_hub') this._drawHubs(points);
+    }
+
+    /** Routes start at their home hubs: one ⌂ pin per hub of the chosen vehicles, and framed. */
+    _drawHubs(points) {
+        const drawn = new Set();
+        for (const vehicle of this.runVehicles) {
+            const home = this._homeOf(vehicle.public_id);
+            if (!home || home.lat === null) continue;
+            // A hub is shared by the vehicles based there: drawn once, in no route's colour.
+            const key = `${home.id}`;
+            if (drawn.has(key)) continue;
+            drawn.add(key);
+            this._addPin(`hub:${key}`, home.lat, home.lng, 'start', {
+                color: '#475569',
+                label: '⌂',
+                title: this.intl.t('orchestrator.canvas.starts-home', { place: home.name }),
+                z: 850,
+            });
+            points.push([home.lat, home.lng]);
         }
     }
 

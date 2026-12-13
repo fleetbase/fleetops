@@ -9,11 +9,17 @@ import { action } from '@ember/object';
  * the plan. Routes: one row per route with Accept / Reject, its figures and
  * issues; a row opens to its stops (loads first when pickups go first).
  * Timeline: the day per driver, stops sized by service time, shift bounds,
- * windows and lateness. Orders dragged onto a route are placed on it by hand.
+ * windows and lateness. Board: a column per route (Unplaced first, with each
+ * order's reason) of cards in stop order; a card dragged to another column is
+ * placed on that route by hand. Orders dragged onto a route are placed on it
+ * by hand in every view. Routes compares each route with the driver's route
+ * already on the day (`changes`).
  * The footer goes back to Plan, re-runs, discards, or moves on to Commit.
  *
- * @arg view                 - routes | timeline
+ * @arg view                 - routes | timeline | board
  * @arg rows / timeline / unplaced / selectedStop / warnings / runMessage
+ * @arg changes              - { [vehicleId]: { isNew, label, title, later } } against the day's routes
+ * @arg isComparing          - The day's routes are loading
  * @arg acceptedCount / routeCount / acceptedOrderCount / rejectedOrderCount / phaseCount
  * @arg dayLabel / isRunning
  * @arg onSetView(view) / onToggleRejected(vehicleId, rejected) / onSelectStop(vehicleId, orderId)
@@ -36,6 +42,29 @@ export default class OrchestratorReviewStepComponent extends Component {
 
     get windowRowId() {
         return this.args.selectedStop?.vehicleId ?? this.expandedId ?? this.usedRows[0]?.vehicleId ?? null;
+    }
+
+    get views() {
+        const view = this.args.view ?? 'routes';
+        return ['routes', 'timeline', 'board'].map((id) => ({ id, checked: view === id }));
+    }
+
+    /** Whether the plan's routes can be compared with the day's (loaded, or loading). */
+    get canCompare() {
+        return Boolean(this.args.isComparing) || Object.keys(this.args.changes ?? {}).length > 0;
+    }
+
+    /** Board: one column per route (and per ticked vehicle left empty), its stops as cards. */
+    get boardColumns() {
+        const selected = this.args.selectedStop;
+        return (this.args.rows ?? []).map((row) => ({
+            row,
+            cards: (row.stops ?? []).map((stop) => ({
+                ...stop,
+                selected: selected?.vehicleId === row.vehicleId && selected?.orderId === stop.orderId,
+                badge: stop.late ? 'late' : stop.overridden ? 'by-hand' : null,
+            })),
+        }));
     }
 
     get messages() {
@@ -82,5 +111,11 @@ export default class OrchestratorReviewStepComponent extends Component {
 
     @action dragUnplaced(item, event) {
         if (item.order) this.args.onDragStart?.(item.order, event);
+    }
+
+    /** Board: a card picked up to move to another route. */
+    @action dragCard(card, event) {
+        event.stopPropagation();
+        if (card.order) this.args.onDragStart?.(card.order, event);
     }
 }

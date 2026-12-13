@@ -184,6 +184,8 @@ export default class MapDrawerRouteListingComponent extends Component {
     @tracked drag = null;
     @tracked dropTarget = null;
     @tracked fits = null;
+    /** What taking the dragged order off its route saves (best fit's `source`), or null. */
+    @tracked fitSource = null;
     @tracked lateOpen = false;
     @tracked lateOrder = null;
     @tracked lateFits = null;
@@ -698,6 +700,7 @@ export default class MapDrawerRouteListingComponent extends Component {
         }
         this.drag = { manifestId: lane.id, stopId: chip.stop.id, number: chip.number, name: chip.stop.name, order: null };
         this.fits = null;
+        this.fitSource = null;
         this.prepareMove.perform(lane.id, chip.stop.id);
     }
 
@@ -713,9 +716,11 @@ export default class MapDrawerRouteListingComponent extends Component {
         try {
             const response = yield this.fetch.get('fleet-ops/manifests/best-fit', { order: order.id });
             this.fits = Array.isArray(response?.candidates) ? response.candidates : [];
+            this.fitSource = response?.source && typeof response.source === 'object' ? response.source : null;
         } catch (error) {
             debug('Could not price the move: ' + error?.message);
             this.fits = [];
+            this.fitSource = null;
         }
         return order;
     }
@@ -753,7 +758,23 @@ export default class MapDrawerRouteListingComponent extends Component {
             return { title, detail: this.intl.t('live-map-drawer.route-listing.lanes.pricing') };
         }
         const fit = this.fits.find((candidate) => candidate.manifest_id === target.id);
-        return { title, detail: fit ? this.fitDetail(fit, target) : this.intl.t('live-map-drawer.route-listing.lanes.no-price'), late: fit?.added_late_s > 0 };
+        return {
+            title,
+            detail: fit ? this.fitDetail(fit, target) : this.intl.t('live-map-drawer.route-listing.lanes.no-price'),
+            saving: this.sourceSaving(this.fitSource),
+            late: fit?.added_late_s > 0,
+        };
+    }
+
+    /** What the order's current route saves without it: "Siti −24 min · −6.0 km". */
+    sourceSaving(source) {
+        if (!source) return null;
+        const minutes = Math.round(Number(source.minutes_saved ?? Number(source.saved_duration_s ?? 0) / 60));
+        const km = Number(source.km_saved ?? Number(source.saved_distance_m ?? 0) / 1000);
+        if (!minutes && !km) return null;
+        const route = this.routes.find((candidate) => candidate.id === source.manifest_id);
+        const name = route?.driver?.name ?? this.intl.t('live-map-drawer.route-listing.no-driver');
+        return this.intl.t('live-map-drawer.route-listing.lanes.source-saves', { name, minutes: Math.abs(minutes), km: Math.abs(km).toFixed(1) });
     }
 
     /** "+16 min · +6.8 km · ends 15:26" */
@@ -803,6 +824,7 @@ export default class MapDrawerRouteListingComponent extends Component {
         } finally {
             this.drag = null;
             this.fits = null;
+            this.fitSource = null;
         }
     }
 

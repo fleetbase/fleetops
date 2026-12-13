@@ -18,6 +18,13 @@
             {{/if}}
         </div>
 
+        {{#if @changeSummary}}
+            <div class="orch-notice" data-test-orch-change-summary>
+                <FaIcon @icon="code-compare" @size="xs" />
+                <span>{{@changeSummary}}</span>
+            </div>
+        {{/if}}
+
         {{#if (or @rejectedOrderCount @unplacedCount)}}
             <div class="orch-notice">
                 <FaIcon @icon="circle-info" @size="xs" />

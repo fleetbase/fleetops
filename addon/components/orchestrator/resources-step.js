@@ -17,6 +17,38 @@ function skillNames(skills) {
     return skills.map((skill) => (typeof skill === 'string' ? skill : (skill?.name ?? skill?.label ?? skill?.key ?? ''))).filter(Boolean);
 }
 
+/** "08:00" of an ISO date-time, in the browser's time. */
+function isoClock(value) {
+    if (!value) return null;
+    const date = new Date(value);
+    return isNaN(date.getTime()) ? clock(value) : `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
+/** "08:00 – 17:00" of a { start, end } shift, or null. */
+function shiftLabel(shift) {
+    const start = isoClock(shift?.start);
+    const end = isoClock(shift?.end);
+    if (start && end) return `${start} – ${end}`;
+    return start ? `${start} –` : null;
+}
+
+/** "1,200 kg · 8 m³ · 4 pallets" of the capacity the engines fill. */
+function capacityLabel(capacity, intl) {
+    if (!capacity) return '';
+    const n = (value) => {
+        const number = parseFloat(value);
+        return isFinite(number) && number > 0 ? number : null;
+    };
+    return [
+        n(capacity.weight_kg) && `${n(capacity.weight_kg).toLocaleString()} kg`,
+        n(capacity.volume_m3) && `${n(capacity.volume_m3).toLocaleString()} m³`,
+        n(capacity.pallets) && intl.t('orchestrator.canvas.n-pallets', { count: n(capacity.pallets) }),
+        n(capacity.parcels) && intl.t('orchestrator.canvas.n-parcels', { count: n(capacity.parcels) }),
+    ]
+        .filter(Boolean)
+        .join(' · ');
+}
+
 function hasPosition(resource) {
     if (resource?.hasValidCoordinates === true) return true;
     const lat = parseFloat(resource?.latitude);
@@ -50,6 +82,10 @@ function initials(name) {
  * out), driver, plate, capacity, skills, shift and where its route starts.
  *
  * @arg vehicles / drivers
+ * @arg vehicleInfo / driverInfo                 - The day's planning data by public id
+ *                                                 (orchestrator/resources): capacity, skills, shift, home hub
+ * @arg highlight                                - `vehicles` | `start` when opened from an unplaced order's fix
+ * @arg unplacedCount / isRerunning / onRerunUnplaced() / onDismissHighlight()
  * @arg selectedVehicleIds / selectedDriverIds   - Sets of public ids
  * @arg isLoading
  * @arg startAt                                  - 'current_location' | 'home_hub'
@@ -97,15 +133,23 @@ export default class OrchestratorResourcesStepComponent extends Component {
                 );
             })
             .map((v) => {
-                const driverName = v.driver?.name ?? v.driver_name ?? null;
-                const located = hasPosition(v);
+                const info = this.args.vehicleInfo?.[v.public_id] ?? null;
+                const driverInfo = info?.driver_id ? this.args.driverInfo?.[info.driver_id] : null;
+                const driverName = v.driver?.name ?? v.driver_name ?? driverInfo?.name ?? null;
+                const located = hasPosition(v) || Boolean(info?.location);
                 const weight = parseFloat(v.payload_capacity);
                 const volume = parseFloat(v.payload_capacity_volume);
-                const capacity = [isFinite(weight) && weight > 0 ? `${weight.toLocaleString()} kg` : null, isFinite(volume) && volume > 0 ? `${volume.toLocaleString()} m³` : null]
-                    .filter(Boolean)
-                    .join(' · ');
+                const capacity = info
+                    ? capacityLabel(info.capacity, this.intl)
+                    : [isFinite(weight) && weight > 0 ? `${weight.toLocaleString()} kg` : null, isFinite(volume) && volume > 0 ? `${volume.toLocaleString()} m³` : null]
+                          .filter(Boolean)
+                          .join(' · ');
                 const shiftStart = clock(v.time_window_start);
                 const shiftEnd = clock(v.time_window_end);
+                const vehicleShift = shiftStart && shiftEnd ? `${shiftStart} – ${shiftEnd}` : null;
+                const home = info?.home_place ?? null;
+                const skills = [...new Set([...(info ? (info.skills ?? []) : skillNames(v.skills)), ...(driverInfo?.skills ?? [])])];
+                const notInRun = (this.args.selectedVehicleIds?.size ?? 0) > 0 && !selected.has(v.public_id);
                 return {
                     vehicle: v,
                     id: v.public_id,
@@ -119,10 +163,22 @@ export default class OrchestratorResourcesStepComponent extends Component {
                     plate: v.plate_number,
                     callSign: v.call_sign,
                     capacity,
-                    skills: skillNames(v.skills),
-                    shift: shiftStart && shiftEnd ? `${shiftStart} – ${shiftEnd}` : null,
-                    maxTasks: v.max_tasks || null,
-                    startLabel: located ? (startHome ? this.intl.t('orchestrator.canvas.start-home') : this.intl.t('orchestrator.canvas.start-here')) : null,
+                    skills,
+                    shift: shiftLabel(driverInfo?.shift) ?? vehicleShift,
+                    maxTasks: info?.max_tasks || v.max_tasks || null,
+                    returns: Boolean(info?.return_to_depot),
+                    home,
+                    startLabel: startHome
+                        ? home
+                            ? this.intl.t('orchestrator.canvas.start-home-at', { place: home.name || home.address || home.id })
+                            : located
+                              ? this.intl.t('orchestrator.canvas.no-home-hub')
+                              : null
+                        : located
+                          ? this.intl.t('orchestrator.canvas.start-here')
+                          : null,
+                    startWarn: startHome && !home,
+                    suggested: (this.args.highlight === 'vehicles' && notInRun) || (this.args.highlight === 'start' && !located),
                     selected: selected.has(v.public_id),
                 };
             });
@@ -144,6 +200,8 @@ export default class OrchestratorResourcesStepComponent extends Component {
                 );
             })
             .map((d) => ({
+                skills: this.args.driverInfo?.[d.public_id]?.skills ?? skillNames(d.skills),
+                shift: shiftLabel(this.args.driverInfo?.[d.public_id]?.shift),
                 driver: d,
                 id: d.public_id,
                 name: d.name ?? d.public_id,
@@ -179,7 +237,7 @@ export default class OrchestratorResourcesStepComponent extends Component {
         const selected = this.args.selectedVehicleIds ?? new Set();
         const vehicles = this.args.vehicles ?? [];
         const pool = selected.size ? vehicles.filter((v) => selected.has(v.public_id)) : vehicles;
-        return pool.filter((v) => !hasPosition(v)).map((v) => v.call_sign || v.plate_number || v.display_name || v.public_id);
+        return pool.filter((v) => !hasPosition(v) && !this.args.vehicleInfo?.[v.public_id]?.location).map((v) => v.call_sign || v.plate_number || v.display_name || v.public_id);
     }
 
     get vehicleCount() {
