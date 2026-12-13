@@ -11,8 +11,20 @@ export default class ManagementFuelTransactionsIndexController extends Controlle
     @service modalsManager;
     @service notifications;
     @service hostRouter;
+    @service('universe/resource-view-service') resourceView;
 
-    @tracked queryParams = ['page', 'limit', 'sort', 'query', 'provider', 'sync_status', 'vehicle', 'connection', 'transaction_at'];
+    /** query params, with the filter params of registered columns */
+    @tracked queryParams = this.resourceView.queryParamsFor('fleet-ops', 'fuel-transaction', [
+        'page',
+        'limit',
+        'sort',
+        'query',
+        'provider',
+        'sync_status',
+        'vehicle',
+        'connection',
+        'transaction_at',
+    ]);
     @tracked page = 1;
     @tracked limit;
     @tracked sort = '-transaction_at';

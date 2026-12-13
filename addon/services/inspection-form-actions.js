@@ -4,7 +4,7 @@ import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import copyToClipboard from '@fleetbase/ember-core/utils/copy-to-clipboard';
 import { normalizeFieldGroups, serializeFieldGroups } from '../utils/inspection-form-structure';
-import { PANEL_DEFAULTS, closePanelsThen } from '../utils/context-panel';
+import { PANEL_DEFAULTS, closePanelsThen, registeredPanelTabs } from '../utils/context-panel';
 
 /** A link's life when nobody chooses; the server applies the same when left blank. */
 const DEFAULT_LINK_TTL_HOURS = 72;
@@ -21,6 +21,7 @@ function defaultLinkExpiry() {
 }
 
 export default class InspectionFormActionsService extends ResourceActionService {
+    @service('universe/menu-service') menuService;
     @service fetch;
     @service notifications;
     @service intl;
@@ -71,6 +72,7 @@ export default class InspectionFormActionsService extends ResourceActionService 
                 tabs: [
                     { key: 'overview', label: this.intl.t('inspection.form.overview'), component: 'inspection-form/details' },
                     { key: 'submissions', label: this.intl.t('inspection.form.submissions'), component: 'inspection-form/details/submissions' },
+                    ...registeredPanelTabs(this.menuService, 'fleet-ops:component:inspection-form:details'),
                 ],
                 ...PANEL_DEFAULTS,
                 ...options,

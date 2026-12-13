@@ -1,9 +1,13 @@
 import ResourceActionService from '@fleetbase/ember-core/services/resource-action';
+import { inject as service } from '@ember/service';
 import { task } from 'ember-concurrency';
 import { isNone } from '@ember/utils';
 import serializePayload from '../utils/serialize-payload';
+import { registeredPanelTabs } from '../utils/context-panel';
 
 export default class ServiceRateActionsService extends ResourceActionService {
+    @service('universe/menu-service') menuService;
+
     modelNamePath = 'service_name';
 
     get defaultCurrency() {
@@ -58,6 +62,7 @@ export default class ServiceRateActionsService extends ResourceActionService {
                         label: this.intl.t('common.overview'),
                         component: 'service-rate/details',
                     },
+                    ...registeredPanelTabs(this.menuService, 'fleet-ops:component:service-rate:details'),
                 ],
             });
         },

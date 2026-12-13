@@ -1,9 +1,10 @@
 import ResourceActionService from '@fleetbase/ember-core/services/resource-action';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
-import { PANEL_DEFAULTS, closePanelsThen } from '../utils/context-panel';
+import { PANEL_DEFAULTS, closePanelsThen, registeredPanelTabs } from '../utils/context-panel';
 
 export default class FuelReportActionsService extends ResourceActionService {
+    @service('universe/menu-service') menuService;
     @service driverActions;
     @service vehicleActions;
 
@@ -47,7 +48,10 @@ export default class FuelReportActionsService extends ResourceActionService {
                 fuelReport,
                 title: fuelReport?.name ?? `Fuel reported on ${fuelReport?.createdAt ?? ''}`.trim(),
                 actionButtons: [{ icon: 'pencil', permission: 'fleet-ops update fuel-report', fn: () => closePanelsThen(this.resourceContextPanel, () => this.panel.edit(fuelReport)) }],
-                tabs: [{ key: 'overview', label: this.intl.t('common.overview'), component: 'fuel-report/details' }],
+                tabs: [
+                    { key: 'overview', label: this.intl.t('common.overview'), component: 'fuel-report/details' },
+                    ...registeredPanelTabs(this.menuService, 'fleet-ops:component:fuel-report:details'),
+                ],
                 ...PANEL_DEFAULTS,
                 ...options,
             });
