@@ -67,6 +67,7 @@ export const FLEET_OPS_PAGE_SECTIONS = [
         icon: 'circle-nodes',
         items: [
             ['menu.orders', 'map-location-dot', 'operations.orders', 'fleet-ops list order'],
+            ['menu.routes', 'route', 'operations.routes', 'fleet-ops list route'],
             ['menu.orchestrator', 'circle-nodes', 'operations.orchestrator', 'fleet-ops list order'],
             ['menu.scheduler', 'calendar-day', 'operations.scheduler', 'fleet-ops list order'],
             ['menu.order-config', 'diagram-project', 'operations.order-config', 'fleet-ops list order-config'],
