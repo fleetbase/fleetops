@@ -5,14 +5,38 @@ import { action } from '@ember/object';
 import { debug } from '@ember/debug';
 import { scheduleOnce } from '@ember/runloop';
 import { task, timeout } from 'ember-concurrency';
+import { format } from 'date-fns';
 import { colorForId, darkenColor, waypointIconHtml } from '../utils/route-colors';
 import { decodePolyline } from '../utils/tracking-live-source';
+import { matchesFilter, matchesQuery, lateMinutes, STOP_TIMINGS } from '../utils/route-timing';
+import { boundsOf } from './map/control-column';
 
 /** Coalesce a burst of `manifest.changed` (an optimise, a drag) into one reload. */
 const LIVE_DEBOUNCE_MS = 700;
 /** How long a row stays green ("Just changed") and the live toast stays up. */
 const FLASH_MS = 6000;
 const TOAST_MS = 10000;
+
+/** The ids the canvas Routes page draws under on the shared live map (S1). */
+export const ROUTES_OVERLAY = 'routes-page';
+
+/** The rail's filters (S1): every route, then the Scope filters it shares. */
+export const RAIL_FILTERS = ['all', 'active', 'delayed', 'completed'];
+
+/** The colour of a driver's proposed order on the map (dashed), as in the legend. */
+const PROPOSED_COLOR = '#c4b5fd';
+
+function timeOf(value, shiftMs = 0) {
+    if (!value) return null;
+    const date = new Date(new Date(value).getTime() + shiftMs);
+    return Number.isNaN(date.getTime()) ? null : format(date, 'HH:mm');
+}
+
+/** A numbered stop on the shared map, in its timing's colours (`.fleetops-stop-num`). */
+export function stopNumberHtml(number, timing, color, { size = 24, lock = null } = {}) {
+    const badge = lock ? `<span class="fleetops-stop-num-lock is-${lock}" aria-hidden="true"></span>` : '';
+    return `<span class="fleetops-stop-num is-map is-${timing ?? 'upcoming'}" style="--route:${color};width:${size}px;height:${size}px">${number}${badge}</span>`;
+}
 
 function todayString() {
     const now = new Date();
@@ -40,6 +64,7 @@ export default class RoutesBoardComponent extends Component {
     @service notifications;
     @service intl;
     @service hostRouter;
+    @service mapManager;
 
     @tracked manifests = [];
     @tracked pendingProposals = 0;
@@ -48,8 +73,17 @@ export default class RoutesBoardComponent extends Component {
     @tracked live = false;
     @tracked justChanged = [];
     @tracked toast = null;
+    /* Canvas (S1): the rail's filter and search, and the open route's plan (for its locks and proposals on the map). */
+    @tracked filter = 'all';
+    @tracked query = '';
+    @tracked searchOpen = false;
+    @tracked plan = null;
 
     layerGroup = null;
+    /** What the canvas page drew on the shared map, to take off again. */
+    #drawn = [];
+    #drawnKey = null;
+    #fittedFor = null;
     drawnOn = null;
     drawnFor = null;
     element = null;
@@ -66,6 +100,15 @@ export default class RoutesBoardComponent extends Component {
         super.willDestroy(...arguments);
         this.unsubscribe();
         this.clearLayers();
+        if (this.isCanvas) {
+            this.drawShared.cancelAll();
+            this.clearShared();
+        }
+    }
+
+    /** The canvas layout (S1): the shared live map, a rail of the day's routes and the route as a sheet. */
+    get isCanvas() {
+        return Boolean(this.args.canvas);
     }
 
     get date() {
@@ -89,6 +132,105 @@ export default class RoutesBoardComponent extends Component {
                 progressStyle: `width: ${manifest.total ? Math.round((manifest.done / manifest.total) * 100) : 0}%; background-color: ${color};`,
             };
         });
+    }
+
+    /* -- Canvas rail (S1) ------------------------------------------------------------- */
+
+    get filters() {
+        return RAIL_FILTERS.map((filter) => ({
+            filter,
+            label: this.intl.t(`routes-board.canvas.filter.${filter}`),
+            count: this.manifests.filter((manifest) => matchesFilter(manifest, filter)).length,
+            pressed: this.filter === filter,
+        }));
+    }
+
+    /** The rail's cards: the rows the filter and search keep, with what each card says. */
+    get cards() {
+        return this.rows
+            .filter((row) => matchesFilter(row, this.filter) && matchesQuery(row, this.query))
+            .map((row) => {
+                const state = row.state ?? 'scheduled';
+                const late = lateMinutes(row.late_s);
+                const stops = row.stops ?? [];
+                let finish;
+                if (state === 'completed') {
+                    finish = this.intl.t('routes-board.canvas.done-at', { time: timeOf(row.completed_at ?? row.finish_at) ?? '—' });
+                } else if (state === 'scheduled' && !row.done && stops[0]?.estimated_arrival) {
+                    finish = this.intl.t('routes-board.canvas.starts', { time: timeOf(stops[0].estimated_arrival) });
+                } else if (row.finish_at) {
+                    const time = timeOf(row.finish_at, (row.late_s ?? 0) * 1000);
+                    finish = late ? this.intl.t('routes-board.canvas.finish-late', { time, late }) : this.intl.t('routes-board.finish', { time });
+                }
+                return {
+                    row,
+                    id: row.id,
+                    state,
+                    stateLabel: this.intl.t(`live-map-drawer.route-listing.state.${state}`),
+                    name: row.driver?.name ?? this.intl.t('routes-board.no-driver'),
+                    vehicle: row.carried_over ? null : (row.vehicle?.plate_number ?? row.vehicle?.name ?? null),
+                    doneOf: this.intl.t('routes-board.done-of', { done: row.done ?? 0, total: row.total ?? 0 }),
+                    finish,
+                    finishLate: Boolean(late) && state !== 'completed',
+                    carriedOver: row.carried_over
+                        ? this.intl.t('routes-board.carried-over', { date: row.scheduled_date ? format(new Date(`${row.scheduled_date}T12:00:00`), 'd MMM') : '' })
+                        : null,
+                    strip: stops.map((stop, index) => ({
+                        timing: stop.timing ?? 'upcoming',
+                        title: this.intl.t('live-map-drawer.route-listing.stop-title', {
+                            number: index + 1,
+                            name: stop.name ?? '',
+                            timing: this.intl.t(`live-map-drawer.route-listing.timing.${stop.timing ?? 'upcoming'}`),
+                        }),
+                    })),
+                    stripLabel: this.intl.t('live-map-drawer.route-listing.strip-label', {
+                        done: row.done ?? 0,
+                        total: row.total ?? 0,
+                        delayed: stops.filter((stop) => stop.timing === 'delayed').length,
+                        missed: stops.filter((stop) => stop.timing === 'not_visited').length,
+                    }),
+                };
+            });
+    }
+
+    /** The open route's day row: its state, lateness and each stop's timing for the sheet. */
+    get selectedRow() {
+        return this.manifests.find((manifest) => manifest.id === this.args.manifestId) ?? null;
+    }
+
+    get legend() {
+        return STOP_TIMINGS.map((timing) => ({ timing, label: this.intl.t(`live-map-drawer.route-listing.timing.${timing}`) }));
+    }
+
+    @action setFilter(filter) {
+        this.filter = filter;
+    }
+
+    @action toggleSearch() {
+        this.searchOpen = !this.searchOpen;
+        if (!this.searchOpen) this.query = '';
+    }
+
+    @action setQuery(event) {
+        this.query = event.target.value;
+    }
+
+    @action focusInput(element) {
+        element.focus();
+    }
+
+    /** Review ›: the first route with a driver change waiting opens. */
+    @action reviewPending() {
+        const row = this.manifests.find((manifest) => manifest.pending_proposals > 0);
+        if (row && typeof this.args.onSelectManifest === 'function') {
+            this.args.onSelectManifest(row.id);
+        }
+    }
+
+    /** The sheet read its route: its locks and the driver's proposed order go on the map. */
+    @action receivePlan(plan) {
+        this.plan = plan ?? null;
+        this.draw();
     }
 
     @task({ restartable: true }) *load() {
@@ -219,6 +361,10 @@ export default class RoutesBoardComponent extends Component {
      * chosen, it is drawn last (on top), heavier and at full strength; the others fade back.
      */
     draw() {
+        if (this.isCanvas) {
+            this.drawShared.perform();
+            return;
+        }
         const L = this.leaflet;
         const map = this.map;
         if (!L || !map) return;
@@ -329,6 +475,167 @@ export default class RoutesBoardComponent extends Component {
             map.fitBounds(bounds, { paddingTopLeft: [left, gap], paddingBottomRight: [right, gap], maxZoom: 16 });
         } catch (error) {
             debug(`[routes-board] fit bounds: ${error.message}`);
+        }
+    }
+
+    /* -- Canvas map (S1): drawn on the shared live map through mapManager ------------ */
+
+    /** What the drawing depends on, so a live reload that changed nothing draws nothing. */
+    get drawKey() {
+        const plan = this.plan?.manifest?.id === this.args.manifestId ? this.plan : null;
+        return JSON.stringify([
+            this.args.manifestId ?? null,
+            plan ? [plan.manifest.revision, (plan.proposals ?? []).map((proposal) => proposal.id)] : null,
+            this.manifests.map((row) => [row.id, row.route?.polyline?.length ?? 0, (row.stops ?? []).map((stop) => `${stop.id}:${stop.timing}`)]),
+        ]);
+    }
+
+    @task({ restartable: true }) *drawShared() {
+        try {
+            yield this.mapManager.waitForMap?.();
+        } catch (error) {
+            debug(`[routes-board] shared map: ${error?.message ?? error}`);
+            return;
+        }
+        if (this.isDestroying || this.isDestroyed) return;
+
+        const key = this.drawKey;
+        if (key !== this.#drawnKey) {
+            this.clearShared();
+            this.#drawnKey = key;
+            yield* this.drawRoutes();
+        }
+        this.fitShared();
+    }
+
+    *routesToDraw() {
+        const selectedId = this.args.manifestId;
+        const rows = this.rows;
+        const hasSelected = Boolean(selectedId && rows.some((row) => row.id === selectedId));
+        const ordered = hasSelected ? [...rows.filter((row) => row.id !== selectedId), ...rows.filter((row) => row.id === selectedId)] : rows;
+        for (const row of ordered) {
+            yield { row, selected: hasSelected && row.id === selectedId, faded: hasSelected && row.id !== selectedId };
+        }
+    }
+
+    /** Every route of the day; the chosen one last (on top), numbered by timing, the others faint. A task step, so a restart stops it. */
+    *drawRoutes() {
+        const map = this.mapManager;
+        const L = this.leaflet;
+        const plan = this.plan?.manifest?.id === this.args.manifestId ? this.plan : null;
+        const locks = new Map((plan?.stops ?? []).filter((stop) => stop.locked).map((stop) => [stop.id, stop.locked_by === 'driver' ? 'pinned' : 'locked']));
+        const roundJoins = { lineCap: 'round', lineJoin: 'round' };
+
+        for (const { row, selected, faded } of this.routesToDraw()) {
+            const color = row.color;
+            const waypoints = (row.stops ?? []).filter((stop) => stop.location && Number.isFinite(stop.location.latitude) && Number.isFinite(stop.location.longitude));
+            const { line, road } = this.lineOf(row, waypoints);
+            // A route's line or stop opens it; the open one's stay open.
+            const select = () => row.id !== this.args.manifestId && this.select(row);
+
+            if (line.length > 1) {
+                if (selected) {
+                    this.addOverlay(`${row.id}:casing`, line, { color: darkenColor(color, 60), weight: 9, opacity: 0.6, leafletOptions: { ...roundJoins, interactive: false } });
+                }
+                const main = this.addOverlay(`${row.id}:line`, line, {
+                    color,
+                    weight: selected ? 5 : faded ? 3 : 4,
+                    opacity: faded ? 0.35 : 1,
+                    leafletOptions: { ...roundJoins, dashArray: road ? null : '8 8' },
+                });
+                main?.on?.('click', select);
+                main?.bindTooltip?.(row.driver?.name ?? row.id, { sticky: true });
+            }
+
+            for (const [index, waypoint] of waypoints.entries()) {
+                const id = `${ROUTES_OVERLAY}:${row.id}:stop:${index}`;
+                const { latitude, longitude } = waypoint.location;
+                const title = `${row.driver?.name ?? row.id} · ${waypoint.sequence}. ${(waypoint.name ?? '').trim()}`;
+                const size = selected ? 24 : faded ? 10 : 14;
+                const html = selected
+                    ? stopNumberHtml(waypoint.sequence, waypoint.timing, color, { lock: locks.get(waypoint.id) })
+                    : `<span class="fleetops-routes-dot ${faded ? 'is-faded' : ''}" style="--route:${color};width:${size}px;height:${size}px"></span>`;
+                const content = document.createElement('div');
+                content.innerHTML = html;
+                this.#drawn.push({ kind: 'marker', id });
+                yield map.addMarker?.(id, latitude, longitude, {
+                    title,
+                    zIndexOffset: selected ? 1000 + index : faded ? 0 : 500,
+                    content: content.firstElementChild,
+                    waypointLabel: String(waypoint.sequence),
+                    waypointColor: color,
+                    icon: L?.divIcon ? L.divIcon({ html, className: 'fleetops-routes-marker', iconSize: [size, size], iconAnchor: [size / 2, size / 2] }) : undefined,
+                    onClick: select,
+                });
+            }
+        }
+
+        // The driver's proposed order, dashed (S1's legend: Proposed by driver).
+        const proposal = (plan?.proposals ?? []).find((entry) => ['sequence', 'pin'].includes(entry.change) && (entry.detail?.after ?? []).length > 1);
+        if (proposal) {
+            const where = new Map((plan.stops ?? []).filter((stop) => stop.location).map((stop) => [stop.id, [stop.location.latitude, stop.location.longitude]]));
+            const before = (proposal.detail.before ?? []).map((entry) => entry.id);
+            const after = proposal.detail.after.map((entry) => entry.id);
+            // Only the stretch that changes, from the stop before the first move to the last move.
+            const first = after.findIndex((id, index) => before[index] !== id);
+            const last = after.length - 1 - [...after].reverse().findIndex((id, index) => before[before.length - 1 - index] !== id);
+            const stretch = first >= 0 ? after.slice(Math.max(0, first - 1), last + 1) : [];
+            const points = stretch.map((id) => where.get(id)).filter(Boolean);
+            if (points.length > 1) {
+                this.addOverlay('proposal', points, { color: PROPOSED_COLOR, weight: 3, opacity: 1, leafletOptions: { ...roundJoins, dashArray: '6 6', interactive: false } });
+            }
+        }
+    }
+
+    addOverlay(suffix, line, options) {
+        const id = `${ROUTES_OVERLAY}:${suffix}`;
+        this.#drawn.push({ kind: 'overlay', id });
+        return this.mapManager.addPolyline?.(id, line, options);
+    }
+
+    clearShared() {
+        const map = this.mapManager;
+        for (const { kind, id } of this.#drawn) {
+            try {
+                if (kind === 'marker') {
+                    map.removeMarker?.(id);
+                } else {
+                    map.removeOverlay?.(id);
+                }
+            } catch (error) {
+                debug(`[routes-board] clear shared map: ${error?.message ?? error}`);
+            }
+        }
+        this.#drawn = [];
+        this.#drawnKey = null;
+    }
+
+    /** Fit once per day and chosen route, clear of the rail (left) and the route sheet (right). */
+    fitShared() {
+        const selectedId = this.args.manifestId;
+        const key = `${this.date}|${selectedId ?? ''}`;
+        if (this.#fittedFor === key) return;
+
+        const rows = selectedId ? this.manifests.filter((row) => row.id === selectedId) : this.manifests;
+        const points = rows.flatMap((row) => (row.stops ?? []).map((stop) => stop.location).filter(Boolean));
+        const bounds = boundsOf(points);
+        if (!bounds) return;
+        this.#fittedFor = key;
+
+        const gap = 40;
+        const rail = this.element?.querySelector('.fleetops-routes-rail')?.getBoundingClientRect();
+        const sheet = this.element?.querySelector('.fleetops-routes-sheet')?.getBoundingClientRect();
+        const width = window.innerWidth;
+        let left = rail && rail.width ? rail.right + gap : gap;
+        let right = sheet && sheet.width ? width - sheet.left + gap : gap;
+        if (width - left - right < width / 3) {
+            left = gap;
+            right = gap;
+        }
+        try {
+            this.mapManager.fitBounds(bounds, { paddingTopLeft: [left, gap + 24], paddingBottomRight: [right, gap + 24], maxZoom: 16, animate: true });
+        } catch (error) {
+            debug(`[routes-board] fit shared map: ${error?.message ?? error}`);
         }
     }
 
