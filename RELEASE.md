@@ -1,14 +1,17 @@
-> v0.7.5 ~ "Saving a driver from the Console"
+> v0.7.6 ~ "Extension tabs on every details view, and integrated vendor webhooks"
 
 ---
 ## Fixed
 
-- **Saving a driver from the Console no longer fails with `Column 'rating_count' cannot be null`.** The Console sent the driver's rating figures back as empty on every save, and the server wrote them. A driver's `rating_average` and `rating_count` are worked out from customers' ratings, so creating or updating a driver from the Console now leaves them alone. ([fleetbase/fleetbase#805](https://github.com/fleetbase/fleetbase/issues/805))
+- fix: integrated vendor webhook default and Lalamove callbacks ([#450](https://github.com/fleetbase/fleetops/pull/450))
+- fix: details views render the tabs registered for them ([#451](https://github.com/fleetbase/fleetops/pull/451))
+
+_Draft: rewrite each line for readers before release, and add any security fixes merged from advisories._
 
 ---
 ## Upgrading
 
-- No migration and no new requirements.
+- To be confirmed before release.
 
 ---
 ## Need help?
