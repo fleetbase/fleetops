@@ -113,6 +113,25 @@ export function trimOutliers(points) {
     return kept.length ? kept : valid;
 }
 
+const AUTO_ZONE_KEY = 'fleetops:orchestrator:auto-zone:';
+
+/** The zone the Orchestrator last snapped a tab's window to by itself, if any. */
+function readAutoZone(tabId) {
+    try {
+        return window.localStorage?.getItem(AUTO_ZONE_KEY + tabId) ?? null;
+    } catch {
+        return null;
+    }
+}
+
+function writeAutoZone(tabId, zone) {
+    try {
+        window.localStorage?.setItem(AUTO_ZONE_KEY + tabId, zone);
+    } catch {
+        // storage unavailable: entry then keeps whatever zone the window has
+    }
+}
+
 export default class OrchestratorWorkbenchComponent extends Component {
     @service store;
     @service fetch;
@@ -1419,16 +1438,28 @@ export default class OrchestratorWorkbenchComponent extends Component {
         this.setStep('plans');
     }
 
-    /** Snap the window to the step's zone; on mount only when the user hasn't placed it. */
+    /**
+     * Snap the window to the step's zone. On entry it snaps unless the user placed the
+     * window themselves: a zone the Orchestrator set for a step (Review's bottom half,
+     * say) is its own, remembered per tab, so coming back opens on Pool at the left again.
+     */
     _snapForStep({ initial = false } = {}) {
         const workspace = this.workspace;
         const tab = workspace?.activeTab;
         if (!tab?.id || typeof workspace.snapTab !== 'function') return;
         const zone = CANVAS_STEP_ZONES[this.step] ?? 'left-third';
         const current = tab.window?.zone ?? null;
-        if (initial && current) return;
+        if (initial && current && !this._isOwnZone(tab.id, current)) return;
         if (current === zone && !tab.window?.minimized) return;
         workspace.snapTab(tab.id, zone);
+        writeAutoZone(tab.id, zone);
+    }
+
+    /** Whether the window's zone is one the Orchestrator set (else the user placed it). */
+    _isOwnZone(tabId, zone) {
+        const own = readAutoZone(tabId);
+        // Before this was remembered, a step's zone could only have come from the step.
+        return own ? own === zone : Object.values(CANVAS_STEP_ZONES).includes(zone);
     }
 
     @action onCanvasInsert(element) {
