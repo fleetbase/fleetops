@@ -5,6 +5,9 @@ namespace Fleetbase\FleetOps\Http\Resources\v1\Orchestrator;
 use Fleetbase\FleetOps\Http\Resources\v1\Index\Driver;
 use Fleetbase\FleetOps\Http\Resources\v1\Index\Payload;
 use Fleetbase\FleetOps\Http\Resources\v1\Index\Vehicle;
+use Fleetbase\FleetOps\Models\Contact;
+use Fleetbase\FleetOps\Models\Vendor;
+use Fleetbase\FleetOps\Orchestration\Support\OrchestrationPayloadBuilder;
 use Fleetbase\Http\Resources\FleetbaseResource;
 
 /**
@@ -111,6 +114,36 @@ class Order extends FleetbaseResource
 
             // Meta
             'meta'                  => $this->meta ?? [],
+
+            // What the capacity engines weigh the order as: { value, unit: 'kg', source }
+            'weight'                => OrchestrationPayloadBuilder::orderWeight($this->resource),
+
+            // The customer, small: { id, name, type: contact|vendor }, null when none
+            'customer'              => $this->customerSummary(),
+        ];
+    }
+
+    /**
+     * The order's customer as { id, name, type }: type is `contact` or `vendor`
+     * (else the model's short name). Null when the order has none.
+     */
+    protected function customerSummary(): ?array
+    {
+        $customer = $this->resource->relationLoaded('customer') ? $this->resource->getRelation('customer') : null;
+        if (!$customer) {
+            return null;
+        }
+
+        $type = match (true) {
+            $customer instanceof Contact => 'contact',
+            $customer instanceof Vendor  => 'vendor',
+            default                      => strtolower(class_basename($customer)),
+        };
+
+        return [
+            'id'   => $customer->public_id ?? $customer->uuid,
+            'name' => $customer->name,
+            'type' => $type,
         ];
     }
 }

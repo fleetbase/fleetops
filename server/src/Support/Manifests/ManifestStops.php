@@ -175,6 +175,54 @@ class ManifestStops
     }
 
     /**
+     * What taking an order's stops still to do off the route saves, priced as fit() prices
+     * an insertion: the same start, the same matrix (road, else straight line) and the
+     * same walk, once with the order's stops and once without them. Null when the route
+     * holds none of the order's stops still to do.
+     *
+     * @return array{saved_duration_s: int, saved_distance_m: int, saved_late_s: int, stops: int, measured: ?string, matrix: ?string}|null
+     */
+    public function saving(Manifest $manifest, string $orderUuid): ?array
+    {
+        $state   = ManifestSequencer::make()->state($manifest);
+        $rest    = $this->rest($state['all']);
+        $without = array_values(array_filter($rest, fn ($stop) => $stop->order_uuid !== $orderUuid));
+        $removed = count($rest) - count($without);
+        if ($removed === 0) {
+            return null;
+        }
+
+        $points  = [];
+        $indexOf = [];
+        foreach ($rest as $stop) {
+            $p = ManifestSequencer::pointOf($stop->place);
+            if ($p) {
+                $indexOf[$stop->uuid] = count($points) + 1;
+                $points[]             = $p;
+            }
+        }
+        $origin = $state['origin'] ?? ($points[0] ?? null);
+        if (!$origin || !$points) {
+            // Nothing to drive to: taking the stops off saves no driving.
+            return ['saved_duration_s' => 0, 'saved_distance_m' => 0, 'saved_late_s' => 0, 'stops' => $removed, 'measured' => null, 'matrix' => null];
+        }
+        array_unshift($points, $origin);
+
+        $matrix = MatrixProvider::matrix($points, $manifest->company_uuid, 'manifest-remove:' . $manifest->uuid . ':' . (int) $manifest->revision);
+        $with   = $this->walk($rest, null, 0, $indexOf, -1, 0, $matrix, $state);
+        $less   = $this->walk($without, null, 0, $indexOf, -1, 0, $matrix, $state);
+
+        return [
+            'saved_duration_s' => (int) round(max(0, $with['drive'] - $less['drive'])),
+            'saved_distance_m' => (int) round(max(0, $with['distance'] - $less['distance'])),
+            'saved_late_s'     => (int) round(max(0, $with['late'] - $less['late'])),
+            'stops'            => $removed,
+            'measured'         => $matrix['engine'] === 'haversine' ? 'straight_line' : 'road',
+            'matrix'           => $matrix['engine'],
+        ];
+    }
+
+    /**
      * Drive the stops still to do in order, the new one at `$insertAt` (null: not at all).
      * Stops with no place are passed over. Returns drive seconds, metres and seconds late.
      */

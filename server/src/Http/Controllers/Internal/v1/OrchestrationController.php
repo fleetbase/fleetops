@@ -19,6 +19,7 @@ use Fleetbase\FleetOps\Orchestration\Contracts\OrchestrationEngineInterface;
 use Fleetbase\FleetOps\Orchestration\Engines\DriverAssignmentEngine;
 use Fleetbase\FleetOps\Orchestration\Engines\RouteSequencingEngine;
 use Fleetbase\FleetOps\Orchestration\OrchestrationEngineRegistry;
+use Fleetbase\FleetOps\Orchestration\Support\OrchestrationPayloadBuilder;
 use Fleetbase\FleetOps\Orchestration\Support\OrchestratorSettings;
 use Fleetbase\FleetOps\Orchestration\Support\ConsolidatedPickup;
 use Fleetbase\FleetOps\Orchestration\Support\RouteMetrics;
@@ -27,6 +28,7 @@ use Fleetbase\FleetOps\Support\Dispatch\DispatchDate;
 use Fleetbase\FleetOps\Support\Dispatch\ManifestPublisher;
 use Fleetbase\FleetOps\Support\Manifests\ManifestBuilder;
 use Fleetbase\FleetOps\Support\Manifests\ManifestEvents;
+use Fleetbase\FleetOps\Support\Manifests\ManifestSequencer;
 use Fleetbase\FleetOps\Support\Routing\RoutingProviderPolicy;
 use Fleetbase\FleetOps\Traits\AuthorizesMethods;
 use Fleetbase\Http\Controllers\Controller;
@@ -75,6 +77,7 @@ class OrchestrationController extends Controller
             'importOrders'          => 'import order',
             'runs'                  => 'list order',
             'showRun'               => 'list order',
+            'resources'             => 'list order',
         ]);
     }
 
@@ -85,11 +88,26 @@ class OrchestrationController extends Controller
      * custom_field_values — unlike the lightweight Index/Order resource used by
      * the tabular orders view, which intentionally omits them for performance.
      *
+     * Query: `unassigned` (1: no vehicle yet), `limit` (500, at most 1000),
+     * `date` (Y-m-d: only orders whose scheduled_at falls on that day) and
+     * `include_undated` (1, with `date`: orders with no scheduled_at too).
+     *
+     * Each order carries `weight` ({ value, unit: 'kg', source }) and
+     * `customer` ({ id, name, type }) besides the Index/Order fields.
+     *
      * GET /int/v1/fleet-ops/orchestrator/orders
      */
     public function orders(Request $request): JsonResponse
     {
         $companyUuid = $this->companyUuid();
+
+        $date = null;
+        if ($request->filled('date')) {
+            $date = DispatchDate::normalize($request->input('date'));
+            if (!$date) {
+                return response()->json(['error' => 'date must be a date (Y-m-d).'], 422);
+            }
+        }
 
         $query = $this->orchestratorOrdersQuery($companyUuid);
 
@@ -117,6 +135,16 @@ class OrchestrationController extends Controller
 
         if ($request->boolean('unassigned')) {
             $query->whereNull('vehicle_assigned_uuid');
+        }
+
+        if ($date) {
+            $includeUndated = $request->boolean('include_undated');
+            $query->where(function ($q) use ($date, $includeUndated) {
+                $q->whereDate('scheduled_at', $date);
+                if ($includeUndated) {
+                    $q->orWhereNull('scheduled_at');
+                }
+            });
         }
 
         $query->with([
@@ -843,6 +871,7 @@ class OrchestrationController extends Controller
         }
 
         $this->markPlanRunCommitted($request->input('plan_run_id'), $companyUuid);
+        $this->recordPlanRunManifests($request->input('plan_run_id'), $companyUuid, $manifests);
 
         $published = [];
         $scheduled = [];
@@ -903,6 +932,24 @@ class OrchestrationController extends Controller
             ->where('company_uuid', $companyUuid)
             ->whereNull('committed_at')
             ->update(['committed_at' => now()]);
+    }
+
+    /**
+     * Keep on the run the public ids of the manifests its commit made or
+     * updated (`manifest_ids`), added to any an earlier commit of it kept.
+     */
+    protected function recordPlanRunManifests(mixed $planRunId, ?string $companyUuid, array $manifestIds): void
+    {
+        if (!is_string($planRunId) || $planRunId === '' || empty($manifestIds)) {
+            return;
+        }
+
+        $run = OrchestrationRun::where('public_id', $planRunId)->where('company_uuid', $companyUuid)->first();
+        if (!$run) {
+            return;
+        }
+
+        $run->update(['manifest_ids' => array_values(array_unique([...(array) ($run->manifest_ids ?? []), ...$manifestIds]))]);
     }
 
     protected function manifestPublisher(): ManifestPublisher
@@ -1083,7 +1130,146 @@ class OrchestrationController extends Controller
             'created_at'     => $run->created_at?->toIso8601String(),
             'committed_at'   => $run->committed_at?->toIso8601String(),
             'status'         => $run->committed_at ? 'committed' : 'draft',
+            'manifest_ids'   => array_values((array) ($run->manifest_ids ?? [])),
         ];
+    }
+
+    /**
+     * The vehicles and drivers the Orchestrator plans with, as the engines read
+     * them, for one day (`date`, Y-m-d; today by default).
+     *
+     * 200 { date,
+     *   vehicles: [{ id, uuid, name, plate_number, status, online, driver_id,
+     *     capacity: { weight_kg, volume_m3, pallets, parcels }, skills: string[],
+     *     max_tasks, return_to_depot, location: { latitude, longitude } | null,
+     *     home_place: { id, name, address, location: { latitude, longitude } | null } | null }],
+     *   drivers: [{ id, uuid, name, status, online, vehicle_id, skills: string[],
+     *     shift: { start, end } | null, location: { latitude, longitude } | null }] }
+     *
+     * `capacity` is what the capacity engines fill (OrchestrationPayloadBuilder::vehicleCapacity),
+     * `skills` the identifiers respect_skills matches (the skills column), and `shift`
+     * the day's live schedule items: the first one's start to the last one's end.
+     *
+     * GET /int/v1/fleet-ops/orchestrator/resources
+     */
+    public function resources(Request $request): JsonResponse
+    {
+        $date = Carbon::today()->toDateString();
+        if ($request->filled('date')) {
+            $date = DispatchDate::normalize($request->input('date'));
+            if (!$date) {
+                return response()->json(['error' => 'date must be a date (Y-m-d).'], 422);
+            }
+        }
+
+        $limit       = min(max((int) $request->input('limit', 300), 1), 1000);
+        $companyUuid = $this->companyUuid();
+
+        return response()->json([
+            'date'     => $date,
+            'vehicles' => $this->orchestratorVehicles($companyUuid, $limit)->map(fn (Vehicle $vehicle) => $this->vehicleSummary($vehicle))->values(),
+            'drivers'  => $this->orchestratorDrivers($companyUuid, $date, $limit)->map(fn (Driver $driver) => $this->driverSummary($driver, $date))->values(),
+        ]);
+    }
+
+    protected function orchestratorVehicles(?string $companyUuid, int $limit)
+    {
+        return Vehicle::where('company_uuid', $companyUuid)
+            ->with(['homePlace', 'driver' => fn ($q) => $q->without(['vehicle'])])
+            ->limit($limit)
+            ->get();
+    }
+
+    protected function orchestratorDrivers(?string $companyUuid, string $date, int $limit)
+    {
+        return Driver::where('company_uuid', $companyUuid)
+            ->with([
+                'vehicle',
+                'scheduleItems' => fn ($q) => $q->whereDate('start_at', $date)->whereIn('status', Driver::LIVE_SHIFT_STATUSES)->orderBy('start_at'),
+            ])
+            ->limit($limit)
+            ->get();
+    }
+
+    /** One vehicle of `resources`. */
+    protected function vehicleSummary(Vehicle $vehicle): array
+    {
+        $home = $vehicle->relationLoaded('homePlace') ? $vehicle->homePlace : null;
+
+        return [
+            'id'              => $vehicle->public_id,
+            'uuid'            => $vehicle->uuid,
+            'name'            => $vehicle->display_name,
+            'plate_number'    => $vehicle->plate_number,
+            'status'          => $vehicle->status,
+            'online'          => (bool) $vehicle->online,
+            'driver_id'       => $vehicle->relationLoaded('driver') ? $vehicle->driver?->public_id : null,
+            'capacity'        => OrchestrationPayloadBuilder::vehicleCapacity($vehicle),
+            'skills'          => static::skillNames($vehicle->skills),
+            'max_tasks'       => $vehicle->max_tasks !== null ? (int) $vehicle->max_tasks : null,
+            'return_to_depot' => (bool) $vehicle->return_to_depot,
+            'location'        => static::latLng($vehicle),
+            'home_place'      => $home ? [
+                'id'       => $home->public_id,
+                'name'     => $home->name,
+                'address'  => $home->address,
+                'location' => static::latLng($home),
+            ] : null,
+        ];
+    }
+
+    /** One driver of `resources`. */
+    protected function driverSummary(Driver $driver, string $date): array
+    {
+        return [
+            'id'         => $driver->public_id,
+            'uuid'       => $driver->uuid,
+            'name'       => $driver->name,
+            'status'     => $driver->status,
+            'online'     => (bool) $driver->online,
+            'vehicle_id' => $driver->relationLoaded('vehicle') ? $driver->vehicle?->public_id : null,
+            'skills'     => static::skillNames($driver->skills),
+            'shift'      => static::shiftOn($driver, $date),
+            'location'   => static::latLng($driver),
+        ];
+    }
+
+    /**
+     * The driver's shift on `$date` from their schedule items (loaded or not):
+     * the live items starting that day, first start to last end. Null without one.
+     *
+     * @return array{start: ?string, end: ?string}|null
+     */
+    public static function shiftOn(Driver $driver, string $date): ?array
+    {
+        $items = collect($driver->relationLoaded('scheduleItems') ? $driver->scheduleItems : $driver->scheduleItems()->whereDate('start_at', $date)->get())
+            ->filter(fn ($item) => $item->start_at && Carbon::parse($item->start_at)->toDateString() === $date && in_array($item->status, Driver::LIVE_SHIFT_STATUSES, true))
+            ->values();
+        if ($items->isEmpty()) {
+            return null;
+        }
+
+        $start = $items->map(fn ($item) => Carbon::parse($item->start_at))->min();
+        $ends  = $items->filter(fn ($item) => $item->end_at)->map(fn ($item) => Carbon::parse($item->end_at));
+
+        return [
+            'start' => $start->toIso8601String(),
+            'end'   => $ends->isEmpty() ? null : $ends->max()->toIso8601String(),
+        ];
+    }
+
+    /** The string skill identifiers of a skills column (what respect_skills matches). */
+    protected static function skillNames(mixed $skills): array
+    {
+        return array_values(array_unique(array_filter((array) ($skills ?? []), fn ($skill) => is_string($skill) && $skill !== '')));
+    }
+
+    /** { latitude, longitude } of a model's location, null when it has none. */
+    protected static function latLng(mixed $subject): ?array
+    {
+        $point = ManifestSequencer::pointOf($subject);
+
+        return $point ? ['latitude' => (float) $point->getLat(), 'longitude' => (float) $point->getLng()] : null;
     }
 
     /**

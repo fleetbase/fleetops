@@ -14,6 +14,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * `unassigned_reasons` is keyed by order public id:
  *   { "order_x": { "reason": "no_available_vehicle", "message": "..." } }
+ *
+ * `manifest_ids` holds the public ids of the manifests a commit of the run
+ * made or updated (null until it is committed).
  */
 class OrchestrationRun extends Model
 {
@@ -36,6 +39,7 @@ class OrchestrationRun extends Model
         'unassigned',
         'unassigned_reasons',
         'summary',
+        'manifest_ids',
         'committed_at',
     ];
 
@@ -46,6 +50,7 @@ class OrchestrationRun extends Model
         'unassigned'         => Json::class,
         'unassigned_reasons' => Json::class,
         'summary'            => Json::class,
+        'manifest_ids'       => Json::class,
         'committed_at'       => 'datetime',
     ];
 }

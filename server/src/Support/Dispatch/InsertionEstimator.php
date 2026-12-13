@@ -91,6 +91,42 @@ class InsertionEstimator
     }
 
     /**
+     * What taking the order off the route it is on now saves (ManifestStops::saving, the
+     * same pricing as fit), so a move can be weighed: what it adds there against what it
+     * saves here. Null when it is on no route, or the route cannot be priced.
+     *
+     * @return array{manifest_id: string, driver_id: ?string, minutes_saved: float, km_saved: float, saved_duration_s: int, saved_distance_m: int, saved_late_s: int, measured: ?string}|null
+     */
+    public function source(Order $order, ?Manifest $manifest): ?array
+    {
+        if (!$manifest) {
+            return null;
+        }
+
+        try {
+            $saving = ManifestStops::make()->saving($manifest, $order->uuid);
+        } catch (\Throwable $e) {
+            Log::warning('A route could not be priced for a removal', ['manifest' => $manifest->public_id, 'error' => $e->getMessage()]);
+
+            return null;
+        }
+        if (!$saving) {
+            return null;
+        }
+
+        return [
+            'manifest_id'      => $manifest->public_id,
+            'driver_id'        => $manifest->driver?->public_id,
+            'minutes_saved'    => round($saving['saved_duration_s'] / 60, 1),
+            'km_saved'         => round($saving['saved_distance_m'] / 1000, 2),
+            'saved_duration_s' => $saving['saved_duration_s'],
+            'saved_distance_m' => $saving['saved_distance_m'],
+            'saved_late_s'     => $saving['saved_late_s'],
+            'measured'         => $saving['measured'],
+        ];
+    }
+
+    /**
      * Where the order would be visited: its drop-off, or its last waypoint.
      */
     public function orderPoint(Order $order): ?Point

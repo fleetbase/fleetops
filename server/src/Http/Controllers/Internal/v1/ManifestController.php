@@ -322,7 +322,11 @@ class ManifestController extends Controller
      * can be sent straight to `manifests/{id}/orders`.
      * 200 { order, scheduled_date, candidates: [{ manifest_id, driver_id, driver_name, vehicle_id, status,
      *       position, after_stop_id, added_duration_s, added_distance_m, added_late_s, extra_km,
-     *       extra_minutes, measured, stop_count }] }
+     *       extra_minutes, measured, stop_count }],
+     *       source: null | { manifest_id, driver_id, minutes_saved, km_saved, saved_duration_s,
+     *       saved_distance_m, saved_late_s, measured } }
+     * `source` is what taking the order off the open route it is on now saves, priced the
+     * same way (ManifestStops::saving); null when it is on no route.
      */
     public function bestFit(Request $request): JsonResponse
     {
@@ -356,6 +360,7 @@ class ManifestController extends Controller
             'order'          => $order->public_id,
             'scheduled_date' => $date,
             'candidates'     => $estimator->bestFit($order, $manifests),
+            'source'         => $estimator->source($order, $this->routeReassignment()->routeOf($order)),
         ]);
     }
 

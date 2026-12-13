@@ -1132,6 +1132,7 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                         $router->get('preview', 'OrchestrationController@preview');
                                         $router->get('runs', 'OrchestrationController@runs');
                                         $router->get('runs/{id}', 'OrchestrationController@showRun');
+                                        $router->get('resources', 'OrchestrationController@resources');
                                         $router->get('engines', 'OrchestrationController@engines');
                                         $router->post('import-orders', 'OrchestrationController@importOrders');
                                         $router->get('order-config-fields', 'OrchestrationController@orderConfigFields');

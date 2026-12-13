@@ -59,6 +59,13 @@ class FleetOpsOrchestrationCommitControllerProbe extends OrchestrationController
         $this->committedRuns[] = [$planRunId, $companyUuid];
     }
 
+    public array $runManifests = [];
+
+    protected function recordPlanRunManifests(mixed $planRunId, ?string $companyUuid, array $manifestIds): void
+    {
+        $this->runManifests[] = [$planRunId, $companyUuid, $manifestIds];
+    }
+
     protected function manifestPublisher(): ManifestPublisher
     {
         return $this->publisher ??= new FleetOpsManifestPublisherFake();
@@ -886,6 +893,8 @@ test('orchestration commit books a publish for each new route and reports the on
             ['schedule', 'manifest_public_2', '2026-08-01T05:00:00+00:00'],
         ])
         ->and($controller->committedRuns)->toBe([['plan_1', 'company-uuid']])
+        // The run keeps the routes its commit wrote.
+        ->and($controller->runManifests)->toBe([['plan_1', 'company-uuid', ['manifest_public_1', 'manifest_public_2']]])
         // An order without a time is dated at the start of the plan's day.
         ->and($controller->orders['order_a']->getAttributes()['scheduled_at'])->toStartWith('2026-08-01 00:00:00');
 });

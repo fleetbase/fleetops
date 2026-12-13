@@ -42,7 +42,7 @@ beforeEach(function () {
 
     covManifests_Db::$connection->getSchemaBuilder()->create('orchestration_runs', function ($table) {
         $table->increments('id');
-        foreach (['uuid', 'public_id', 'company_uuid', 'created_by_uuid', 'mode', 'engine', 'scheduled_date', 'order_ids', 'assignments', 'unassigned', 'unassigned_reasons', 'summary', 'committed_at'] as $column) {
+        foreach (['uuid', 'public_id', 'company_uuid', 'created_by_uuid', 'mode', 'engine', 'scheduled_date', 'order_ids', 'assignments', 'unassigned', 'unassigned_reasons', 'summary', 'manifest_ids', 'committed_at'] as $column) {
             $table->string($column)->nullable();
         }
         $table->timestamps();

@@ -45,6 +45,62 @@ class OrchestrationPayloadBuilder
     }
 
     /**
+     * One entity's weight in kg, from its weight and weight_unit (kg assumed).
+     */
+    protected static function entityWeightKg($entity): float
+    {
+        $rawWeight = (float) ($entity->weight ?? 0);
+
+        return match (strtolower($entity->weight_unit ?? 'kg')) {
+            'g', 'gram', 'grams'               => $rawWeight / 1000,
+            'lb', 'lbs', 'pound', 'pounds'     => $rawWeight * 0.453592,
+            'oz', 'ounce', 'ounces'            => $rawWeight * 0.0283495,
+            't', 'ton', 'tonne', 'tonnes'      => $rawWeight * 1000,
+            default                            => $rawWeight, // kg assumed
+        };
+    }
+
+    /**
+     * The order's weight as the capacity engines read it (computePayloadDemand): the
+     * payload entities' weights summed in kg, else the order's `weight_kg` meta for an
+     * order whose payload has no entities. Unrounded (to the gram), unlike the demand
+     * vector. `source` is entities, meta or null (no weight known: value 0).
+     *
+     * @return array{value: float, unit: string, source: ?string}
+     */
+    public static function orderWeight(Order $order): array
+    {
+        $payload = $order->payload;
+        if ($payload && $payload->entities && $payload->entities->isNotEmpty()) {
+            $total = 0.0;
+            foreach ($payload->entities as $entity) {
+                $total += static::entityWeightKg($entity);
+            }
+
+            return ['value' => round($total, 3), 'unit' => 'kg', 'source' => 'entities'];
+        }
+
+        $meta = static::safeMeta($order, 'weight_kg');
+
+        return is_numeric($meta)
+            ? ['value' => round((float) $meta, 3), 'unit' => 'kg', 'source' => 'meta']
+            : ['value' => 0.0, 'unit' => 'kg', 'source' => null];
+    }
+
+    /**
+     * The vehicle's capacity as the engines read it (buildVehicleCapacity), by name:
+     * weight in kg, volume in m³, pallets and parcels.
+     *
+     * @return array{weight_kg: int, volume_m3: float, pallets: int, parcels: int}
+     */
+    public static function vehicleCapacity(Vehicle $vehicle): array
+    {
+        [$weight, $litres, $pallets, $parcels] = static::buildVehicleCapacity($vehicle);
+
+        return ['weight_kg' => $weight, 'volume_m3' => round($litres / 1000, 3), 'pallets' => $pallets, 'parcels' => $parcels];
+    }
+
+    /**
      * Compute the multi-dimensional capacity demand for a payload by aggregating
      * its entities' weight and volume values.
      *
@@ -70,16 +126,7 @@ class OrchestrationPayloadBuilder
 
             foreach ($payload->entities as $entity) {
                 // --- Weight ---
-                $rawWeight  = (float) ($entity->weight ?? 0);
-                $weightUnit = strtolower($entity->weight_unit ?? 'kg');
-                $weightKg   = match ($weightUnit) {
-                    'g', 'gram', 'grams'               => $rawWeight / 1000,
-                    'lb', 'lbs', 'pound', 'pounds'     => $rawWeight * 0.453592,
-                    'oz', 'ounce', 'ounces'            => $rawWeight * 0.0283495,
-                    't', 'ton', 'tonne', 'tonnes'      => $rawWeight * 1000,
-                    default                            => $rawWeight, // kg assumed
-                };
-                $totalWeightKg += $weightKg;
+                $totalWeightKg += static::entityWeightKg($entity);
 
                 // --- Volume (L × W × H → m³ → litres) ---
                 $l    = (float) ($entity->length ?? 0);
