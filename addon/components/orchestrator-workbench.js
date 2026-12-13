@@ -55,6 +55,8 @@ export default class OrchestratorWorkbenchComponent extends Component {
     // ── Plan state ────────────────────────────────────────────────────────────
 
     @tracked proposedPlan = null;
+    /** The server's id for the last plan run, sent with the commit. */
+    @tracked planRunId = null;
     @tracked routeSummaries = {};
     @tracked unassignedAfterRun = [];
     @tracked orchestratorRunMessage = null;
@@ -233,6 +235,7 @@ export default class OrchestratorWorkbenchComponent extends Component {
         // Clear any routing controls from a previous run before starting a new one
         this._clearRoutingControls();
         this.proposedPlan = null;
+        this.planRunId = null;
         this.isCommitted = false;
         this.manualOverrides = {};
         this.routeSummaries = {};
@@ -312,6 +315,9 @@ export default class OrchestratorWorkbenchComponent extends Component {
             }
             this.proposedPlan = merged;
             this.unassignedAfterRun = result.unassigned ?? [];
+            // The server keeps each run; committing names the last one so the
+            // run is marked committed and the Plans list can open it again.
+            this.planRunId = result.plan_run_id ?? null;
             // Track which phase modes have been executed so the UI can adapt
             // (e.g. group by driver when assign_drivers has run).
             const ranTypes = new Set(this.ranPhaseTypes);
@@ -370,11 +376,13 @@ export default class OrchestratorWorkbenchComponent extends Component {
             const result = yield this.fetch.post('fleet-ops/orchestrator/commit', {
                 assignments: finalAssignments,
                 publish: true,
+                plan_run_id: this.planRunId,
             });
 
             this.notifications.success(this.intl.t('orchestrator.committed', { count: result?.committed?.length ?? finalAssignments.length }));
             this.isCommitted = true;
             this.proposedPlan = null;
+            this.planRunId = null;
             this.unassignedAfterRun = [];
             this.manualOverrides = {};
             this.routeSummaries = {};
@@ -387,6 +395,7 @@ export default class OrchestratorWorkbenchComponent extends Component {
     @action discardPlan() {
         this._clearRoutingControls();
         this.proposedPlan = null;
+        this.planRunId = null;
         this.unassignedAfterRun = [];
         this.manualOverrides = {};
         this.isCommitted = false;
@@ -397,6 +406,7 @@ export default class OrchestratorWorkbenchComponent extends Component {
     @action clearRunError() {
         this.runError = null;
         this.proposedPlan = null;
+        this.planRunId = null;
         this.unassignedAfterRun = [];
         this.orchestratorRunMessage = null;
         this.ranPhaseTypes = new Set();

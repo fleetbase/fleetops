@@ -72,6 +72,8 @@ class OrchestrationController extends Controller
             'engines'               => 'list order',
             'orderConfigFields'     => 'list order',
             'importOrders'          => 'import order',
+            'runs'                  => 'list order',
+            'showRun'               => 'list order',
         ]);
     }
 
@@ -982,6 +984,80 @@ class OrchestrationController extends Controller
         return response()->json([
             'engines' => array_values(array_filter($this->registry->available(), fn ($engine) => RoutingProviderPolicy::allows($engine['id'], $companyUuid))),
         ]);
+    }
+
+    /**
+     * The plan runs of one day (`date`, Y-m-d; today by default), newest first:
+     * each run's scope, engine, how many orders it placed and left out, who ran
+     * it and whether it was committed. The Orchestrator's Plans list reads it.
+     *
+     * GET /int/v1/fleet-ops/orchestrator/runs
+     */
+    public function runs(Request $request): JsonResponse
+    {
+        $date = $request->filled('date') ? Carbon::parse($request->input('date'))->toDateString() : Carbon::today()->toDateString();
+        $runs = OrchestrationRun::where('company_uuid', $this->companyUuid())
+            ->where(function ($query) use ($date) {
+                // A run planned for the day, or one with no day that ran on it.
+                $query->whereDate('scheduled_date', $date)->orWhere(function ($query) use ($date) {
+                    $query->whereNull('scheduled_date')->whereDate('created_at', $date);
+                });
+            })
+            ->latest()
+            ->limit(50)
+            ->get();
+
+        return response()->json([
+            'date' => $date,
+            'runs' => $runs->map(fn (OrchestrationRun $run) => $this->runSummary($run))->values(),
+        ]);
+    }
+
+    /**
+     * One plan run in full: its summary plus the assignments it proposed and
+     * the orders it left out with their reasons, so a committed plan can be
+     * opened again and drawn.
+     *
+     * GET /int/v1/fleet-ops/orchestrator/runs/{id}
+     */
+    public function showRun(string $id): JsonResponse
+    {
+        $run = OrchestrationRun::where('company_uuid', $this->companyUuid())->where('public_id', $id)->first();
+        if (!$run) {
+            return response()->json(['error' => 'Plan run not found.'], 404);
+        }
+
+        return response()->json([
+            'run' => array_merge($this->runSummary($run), [
+                'order_ids'          => $run->order_ids ?? [],
+                'assignments'        => $run->assignments ?? [],
+                'unassigned'         => $run->unassigned ?? [],
+                'unassigned_reasons' => $run->unassigned_reasons ?: (object) [],
+                'summary'            => $run->summary ?? [],
+            ]),
+        ]);
+    }
+
+    /** What the Plans list shows of a run. */
+    protected function runSummary(OrchestrationRun $run): array
+    {
+        $orders   = count($run->order_ids ?? []);
+        $left     = count($run->unassigned ?? []);
+        $creator  = $run->created_by_uuid ? DB::table('users')->where('uuid', $run->created_by_uuid)->value('name') : null;
+
+        return [
+            'id'             => $run->public_id,
+            'mode'           => $run->mode,
+            'engine'         => $run->engine,
+            'scheduled_date' => $run->scheduled_date?->toDateString(),
+            'orders'         => $orders,
+            'placed'         => max(0, $orders - $left),
+            'unassigned'     => $left,
+            'created_by'     => $creator,
+            'created_at'     => $run->created_at?->toIso8601String(),
+            'committed_at'   => $run->committed_at?->toIso8601String(),
+            'status'         => $run->committed_at ? 'committed' : 'draft',
+        ];
     }
 
     /**
