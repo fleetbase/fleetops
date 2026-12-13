@@ -50,6 +50,21 @@ export default class NavigatorAppDisplaySettingsComponent extends Component {
         super(...arguments);
         this.load.perform();
         this.loadOrderConfigs.perform();
+        this.args.onRegister?.(this);
+    }
+
+    willDestroy() {
+        super.willDestroy(...arguments);
+        this.args.onRegister?.(null, this);
+    }
+
+    /** The page's Save and Discard. */
+    saveForPage() {
+        return this.save.perform({ quiet: true });
+    }
+
+    reload() {
+        return this.load.perform();
     }
 
     /** The organisation's order types, for the ones drivers may create orders with. */
@@ -209,13 +224,16 @@ export default class NavigatorAppDisplaySettingsComponent extends Component {
         this.settings = { ...this.settings, driverCreatedOrdersNeedReview: event.target.checked };
     }
 
-    @task *save() {
+    @task *save({ quiet = false } = {}) {
         try {
             const { navigatorAppSettings } = yield this.fetch.post('fleet-ops/settings/navigator-app-settings', { navigatorAppSettings: this.settings });
             this.settings = { ...this.settings, ...(navigatorAppSettings ?? {}) };
-            this.notifications.success(this.intl.t('navigator-app-display-settings.saved'));
+            if (!quiet) {
+                this.notifications.success(this.intl.t('navigator-app-display-settings.saved'));
+            }
         } catch (error) {
             this.notifications.serverError(error);
+            throw error;
         }
     }
 }

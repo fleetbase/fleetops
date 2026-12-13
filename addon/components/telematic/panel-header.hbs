@@ -1,0 +1,7 @@
+{{#if this.isCanvas}}
+    <SheetHead @icon="satellite-dish" @photoUrl={{@resource.provider_descriptor.icon}} @title={{this.title}} @meta={{this.sheetMeta}} @pills={{this.sheetPills}} @header={{this.args}}>
+        {{yield}}
+    </SheetHead>
+{{else}}
+    <Layout::Resource::Panel::Header @resource={{@resource}} @title={{this.title}} @actionButtons={{@actionButtons}} @onPressCancel={{@onPressCancel}} @authSchema={{@authSchema}} />
+{{/if}}

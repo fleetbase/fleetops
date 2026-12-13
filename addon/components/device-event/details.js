@@ -145,7 +145,7 @@ export default class DeviceEventDetailsComponent extends Component {
 
     @action openTelematic() {
         if (this.telematicRouteModel) {
-            return this.hostRouter.transitionTo('console.fleet-ops.connectivity.telematics.details', this.telematicRouteModel);
+            return this.hostRouter.transitionTo('console.fleet-ops.connectivity.telematics.index.details', this.telematicRouteModel);
         }
     }
 }

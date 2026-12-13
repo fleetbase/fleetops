@@ -106,15 +106,15 @@ menu:
     analytics: Analytics
     reports: Reports
     settings: Settings
-    navigator-app: Navigator App
-    customer-apps: Customer Apps
+    navigator-app: Navigator app
+    customer-apps: Customer apps
     payments: Payments
     notifications: Notifications
-    push-apps: Push Apps
+    push-apps: Push apps
     routing: Routing
     dispatch: Dispatch
     map: Map
-    custom-fields: Custom Fields
+    custom-fields: Custom fields
     order-board: Order Board
     avatars: Avatars
     scheduling: Scheduling
@@ -1910,6 +1910,19 @@ order-config-manager:
         glance-automatic: '{count, plural, =0 {Nothing happens automatically} one {# thing happens automatically} other {# things happen automatically}}'
         glance-policies: '{count, plural, =0 {Every policy at its default} one {# policy setting changed from the defaults} other {# policy settings changed from the defaults}}'
 place:
+    marker:
+        title: Map marker
+        shape: Shape
+        shape-tile: Tile
+        shape-badge: Badge
+        icon: Icon
+        icon-building: Building
+        icon-warehouse: Warehouse
+        icon-store: Store
+        icon-home: Home
+        icon-flag: Flag
+        icon-dot: Dot
+        color: Colour
     fields:
         details: Place Details
         building: Building
@@ -2263,11 +2276,11 @@ admin:
         places: Places
 
 entity-field-editing-settings:
-    entitiy-field-editing-settings: Entity Field Editing Settings
+    entitiy-field-editing-settings: Item editing
     entity-field-editing-settings-help-text: These settings determine which fields of an entity are editable by a driver via Navigator App
-    select-order-config: Select Order Config
+    select-order-config: Order type
     select-order-config-help-text: Select an order config which these settings will apply to
-    enable-driver-to-edit-entity-fields: Allow driver to edit entity details
+    enable-driver-to-edit-entity-fields: Drivers edit item details
     enable-driver-to-edit-entity-fields-help-text: Enabling this toggle grants the driver permission to modify specific entity fields chosen below.
 
 navigator-app-review-settings:
@@ -2295,11 +2308,13 @@ navigator-app-review-settings:
     turned-off: App Review access is off.
     regenerated: New code created.
 customer-app-review-settings:
-    title: App Review
+    title: App review
     lede: Apple and Google test your customer app before it goes live, and their reviewers can't receive a text message. Turn this on to let them sign in as a test customer with a phone number and a code you give the app store.
     'on': 'On'
     'off': 'Off'
-    phone-label: Reviewer phone number
+    access-label: Review sign-in
+    access-sub: For Apple and Google reviewers
+    phone-label: Reviewer phone
     phone-help: A test number that is never texted. The code decides which organization it signs in to. It is different from Navigator's, because a customer and a driver are different accounts.
     code-label: Sign-in code
     code-new: Copy this code now. It is only shown once.
@@ -2445,7 +2460,9 @@ navigator-app-display-settings:
     group-hours: Shifts and hours
     group-hours-help: Shifts, breaks, and the driving-hours rules the app counts against.
 navigator-app-version-override:
-    title: App updates for your drivers
+    title: App updates
+    platform-ios: iOS
+    platform-android: Android
     help-text: Leave a field empty to use the instance's setting, shown greyed out. A version below the minimum must update from the required date; below the latest is offered the update.
     intro: Tell your drivers when a newer Navigator app is out, and when they must install it. Set it per platform, iOS and Android.
     when: Use it after you publish a new version of your app, or to stop drivers working on a version that is too old. Most organisations only fill in the latest version and the store link.
@@ -2776,18 +2793,21 @@ vehicle-papers:
         previous: Previous
         next: Next
 driver-onboard-settings:
-    driver-onboard-settings: Driver Onboard Settings
-    enable-driver-onboard-from-app: Enable driver onboard from Navigator App
+    driver-onboard-settings: Sign-up
+    sign-up-help: How new drivers get an account in the Navigator app.
+    enable-driver-onboard-from-app: Drivers sign up in the app
     enable-driver-onboard-from-app-help-text: Enabling this setting allows drivers to independently onboard (create their own account) via the Navigator App.
-    select-onboard-method: Select driver onboard method
+    select-onboard-method: Sign-up method
+    method-invite: Invite only
+    method-button: Sign-up button
     select-onboard-method-help-text: This setting determines how drivers are permitted to create their accounts through the Navigator App. Choose 'Invite' if drivers need to receive an email invitation to create their account. Select 'Button' if you wish to enable a button within the app that allows anyone to create a driver account.
-    require-driver-to-upload-onboard-documents: Require driver to upload onboard documents
+    require-driver-to-upload-onboard-documents: Require documents
     require-driver-to-upload-onboard-documents-help-text: This setting enforces documents that a driver must provide before their account can be created.
     required-onboard-documents: Required onboard documents
     required-onboard-documents-help-text: Input all the onboard documents required for a driver to provide below using the "Add onboard document" button.
     enter-document-name: For example, Driving licence
     add-onboard-document: Add onboard document
-    join-title: Sign-up code for new drivers
+    join-title: Sign-up code
     join-help: A new driver opens Navigator, taps "Get started" and either scans this QR code or types the code. Scanning also connects the app to this server.
     join-qr-alt: QR code a new driver scans to sign up
     join-download: Download
@@ -3723,10 +3743,24 @@ route-list:
     more-waypoints: more waypoints
 
 settings:
+    units:
+        days: days
+        hours: hours
+        minutes: min
+        seconds: sec
+        metres: m
+        km-h: km/h
     push-apps:
-        title: Push Apps
+        title: Push apps
+        apps: Apps
+        app: App
+        col-app: App
+        col-ios: iOS
+        col-android: Android
+        col-devices: Devices
+        col-key: Key
         intro: 'Add one push app for each mobile app you publish, such as your customer app or your driver app. The same app on iOS and Android is one push app, even when its iOS bundle ID and Android package name are different. Navigator, and apps that register devices without a push app key, use the push settings your system administrator set up.'
-        add: Add push app
+        add: App
         new-title: New push app
         edit-title: 'Edit {name}'
         name: App name
@@ -3734,9 +3768,9 @@ settings:
         name-help: 'Only shown to you, to tell your apps apart. For example, the app’s name on the App Store or Google Play.'
         on: Send push notifications
         on-help: 'Turn off to stop sending to this app’s devices without deleting its settings.'
-        ios: Apple Push Notification service (iOS)
+        ios: Apple (iOS)
         ios-help: 'Fill this in if your iOS app gets its push tokens from Apple. If your iOS app gets them from Firebase instead (common in Flutter and React Native apps that use Firebase Messaging), you can leave this empty and fill in Firebase below. Leave it empty if you have no iOS app.'
-        bundle-id: iOS bundle ID
+        bundle-id: Bundle ID
         bundle-id-placeholder: com.acme.driver
         bundle-id-help: 'Your iOS app’s Bundle Identifier, in Xcode under your app target → General. It doesn’t have to match your Android package name. One bundle ID per push app: if you publish more than one iOS app, such as a separate staging app, add a push app for each. They can share the same push key.'
         key-id: Key ID
@@ -3745,7 +3779,7 @@ settings:
         team-id: Team ID
         team-id-placeholder: TEAM123456
         team-id-help: '10 letters and numbers, under Membership details in your Apple Developer account.'
-        p8: Push key (.p8 file)
+        p8: Push key (.p8)
         p8-placeholder: '-----BEGIN PRIVATE KEY-----'
         p8-help: 'Open the AuthKey_….p8 file you downloaded when you created the key, and paste everything in it. Apple lets you download it only once. One key works for every app in your Apple team.'
         p8-saved: 'A push key is saved. Leave this empty to keep it, or paste a new one to replace it.'
@@ -3754,15 +3788,15 @@ settings:
         environment-both: Production, then sandbox
         environment-production: Production only
         environment-sandbox: Sandbox only
-        android: Firebase Cloud Messaging (Android, and iOS apps that use Firebase)
+        android: Firebase (Android)
         android-help: 'Sends to your Android app, and to your iOS app too if it gets its push tokens from Firebase. Leave it empty if the app doesn’t use Firebase.'
         no-package-name: 'There’s no Android package name to enter. Firebase works out which app a push is for from each device’s token, so your package name can differ from your iOS bundle ID. Your app and this service account just need to be in the same Firebase project.'
         firebase-ios: 'If your iOS app uses Firebase for push, upload your Apple push key in Firebase too: Project settings → Cloud Messaging → Apple app configuration.'
-        service-account: Firebase service account key (JSON)
+        service-account: Service account (JSON)
         service-account-placeholder: 'Paste the contents of the service account JSON file'
         service-account-help: 'In the Firebase console: Project settings → Service accounts → Generate new private key. Paste the whole file. It isn’t google-services.json or GoogleService-Info.plist; those are the files your app is built with.'
         service-account-saved: 'The service account for the Firebase project {project} is saved. Leave this empty to keep it, or paste a new one to replace it.'
-        android-channel: Android notification channel ID (optional)
+        android-channel: Channel ID
         android-channel-placeholder: default
         android-channel-help: 'The ID of a notification channel your Android app creates, so these pushes use its sound and importance. Leave empty to use the app’s default channel.'
         key: Push app key
@@ -3794,23 +3828,29 @@ settings:
         delete-body: '{count, plural, =0 {Its settings are deleted.} one {Its settings are deleted, and its # device stops getting pushes until the app registers again with another key.} other {Its settings are deleted, and its # devices stop getting pushes until the app registers again with another key.}}'
     dispatch:
         title: Fleet-Ops Dispatch
-        adhoc-orders: Adhoc dispatch defaults
+        adhoc-orders: Ad-hoc dispatch
+        notice: Defaults for every order config that offers orders to nearby drivers.
         intro: Company-wide defaults for offering orders to nearby drivers.
         override-banner: These apply to every order config that offers orders to nearby drivers and leaves these settings empty. An order config can set its own values on its Policies tab.
         override-count: '{count, plural, one {# config sets its own values.} other {# configs set their own values.}}'
         strategy: How orders are offered
         strategy-placeholder: One driver at a time
         strategy-help-text: 'One at a time offers the order to the nearest driver first, then the next if they decline or run out of time. All at once offers it to every nearby driver, and the first to accept gets it.'
-        offer-timeout: Time each driver has to accept
+        offer-timeout: Time to accept
+        offer-timeout-sub: Per driver, before the next is offered
         offer-timeout-placeholder: '90'
         offer-timeout-help-text: Between 10 and 600. Leave empty for 90 seconds. Give drivers long enough to open the app and read the offer.
         offer-timeout-error: Enter a number between 10 and 600.
-        ping-radius: Search radius around the pickup
+        ping-radius: Search radius
+        ping-radius-sub: Around the pickup
         ping-radius-placeholder: '6000'
         ping-radius-help-text: 'Drivers farther from the pickup aren’t offered the order. Leave empty for 6,000 m.'
         seconds: seconds
         metres: metres
-        section-configs: Order configs that offer orders to drivers
+        section-configs: Order configs that offer orders
+        section-configs-help: Order configs that offer orders to nearby drivers, and whether they use these defaults. A config sets its own on its Policies tab.
+        sets-own-tag: Sets its own
+        uses-defaults-tag: Uses defaults
         uses-defaults: Uses these defaults
         sets-own: 'Sets its own: {settings}'
         setting-strategy: how orders are offered
@@ -3820,17 +3860,19 @@ settings:
     telematics:
         telematics-settings: Telematics Settings
         intro: Choose how long your organization keeps device events and position history within the limits set by your system administrator.
-        use-system-default: Use system default
+        use-system-default: Use the system default
         history-policy-maximum: 'Your administrator allows up to {days} days of history. Unlimited retention is not available.'
         history-policy-unlimited: Your administrator allows unlimited history. Set the retention period to 0 to keep history forever.
-        device-events: Device Events Retention
-        event-retention-days: Keep device events for (days)
+        device-events: Device events
+        device-events-help: Telemetry updates and provider alerts from your devices.
+        event-retention-days: Keep events for
         event-retention-days-help: Events older than this are permanently deleted. Applies to telemetry updates and provider alerts alike.
         event-compact-after-days: Strip raw payloads after (days)
         event-compact-after-days-help: Events older than this keep their type, severity, location and normalized data, but the raw provider payload is removed. Raw payloads are the bulk of each event's size.
         compaction-warning: Raw payloads are only stripped from events that are kept. Set this lower than the event retention or set it to 0 to disable compaction.
-        positions: Position History Retention
-        position-retention-days: Keep positions for (days)
+        positions: Position history
+        positions-help: Where your vehicles and trailers have been, for route replay and history views.
+        position-retention-days: Keep positions for
         position-retention-days-help: Vehicle and trailer position history older than this is permanently deleted. Route replay and history views only reach back this far.
         inbox: Delivery Inbox & Sync Run Retention
         processed-retention-hours: Keep processed deliveries for (hours)
@@ -3869,44 +3911,86 @@ settings:
     notifications:
         fleet-ops-notification-settings: Fleet-Ops Notification Settings
         fleet-ops-notifications: Fleet-Ops Notifications
-        configure-notifications: Configure Notifications
-        select-notifiables: Select Notifiables
+        configure-notifications: Who is notified
+        configure-notifications-help: Choose who hears about each event. A notifiable gets it by email or SMS, as its settings allow.
+        events-count: '{count} events'
+        find-event: Find an event
+        no-event-matches: No event matches “{query}”.
+        select-notifiables: Nobody
     routing:
         fleet-ops-routing-settings: Fleet-Ops Routing Settings
         fleet-ops-routing: Fleet-Ops Routing
-        configure-routing: Configure Routing
+        configure-routing: Routing service
         select-routing-service: Select Routing Service
         routing-service: Routing Service
         routing-service-help-text: Select the service that plots routes on the map and measures each order's distance, time and live ETA.
         select-routing-distance-unit: Select Routing Distance Unit
         routing-distance-unit: Routing Distance Unit
         routing-distance-unit-help-text: The unit used for calculating distance and routes.
+        service: Service
+        service-sub: Plots routes and live ETAs
+        optimization-engine: Optimization engine
+        optimization-engine-help: The engine that puts an order's stops in order before its route is drawn.
+        distance-unit: Distance unit
+        kilometres: Kilometres
+        miles: Miles
+        routing-section-help: The services that draw each order's route and measure its distance, time and live ETA. Valhalla and OSRM can be self-hosted.
+        own-osrm: Use my own OSRM server
+        osrm-host: Host
+        osrm-host-help: A public OSRM server this organization's routes, distances and ETAs use. Private network addresses are refused.
+        tracking: Tracking intelligence
+        tracking-help: Live ETAs, remaining distance and route lines use the routing service above. These settings only tune tracking.
+        traffic-eta: Traffic-aware ETA
+        traffic-eta-help: Use the provider's traffic data where it has it.
+        advanced: Advanced
+        summary-cache: Summary cache
+        summary-cache-help: How long the final tracking summary is kept before it is worked out again.
+        route-cache: Route cache
+        route-cache-help: How long a provider's route answer is kept.
+        stale-after: Stale location after
+        stale-after-help: How long without a position before a driver's location is shown as stale.
+        fallback-speed: Fallback speed
+        fallback-speed-help: The speed used for ETAs when no routing provider can answer.
+        alerts: Operational alerts
+        alerts-help: Notifications dispatch gets while orders are under way.
+        late-departures: Late departures
+        late-departures-sub: Not departed after pickup + grace
+        grace-period: Grace period
+        route-deviations: Route deviations
+        route-deviations-sub: Vehicle drifts off the active route
+        deviation-threshold: Threshold
+        prolonged-stoppages: Prolonged stoppages
+        prolonged-stoppages-sub: Stopped during an active trip
+        stoppage-duration: Duration
     map:
         fleet-ops-map-settings: Fleet-Ops Map Settings
         fleet-ops-map: Fleet-Ops Map
-        configure-map: Configure Map
-        map-provider: Map Provider
+        configure-map: Map
+        map-section-help: The map behind your windows and on the Live Fleet Map widget.
+        map-provider: Provider
         map-provider-help-text: Choose the map engine used to render the live operations map. Leaflet uses OpenStreetMap tiles and requires no API key. Google Maps requires a valid Google Maps JavaScript API key.
         select-map-provider: Select map provider
-        leaflet-tile-url: Leaflet Tile Provider URL
+        leaflet-tile-url: Tile URL
         leaflet-tile-url-help-text: Optional custom XYZ tile provider URL template used by the Leaflet map. Leave blank to use the default OpenStreetMap tiles which require no API key. Use this to point Leaflet at your own tile provider, including keyed providers such as CARTO.
-        leaflet-dark-tile-url: Leaflet Dark Mode Tile Provider URL
+        leaflet-dark-tile-url: Dark mode tile URL
         leaflet-dark-tile-url-help-text: Optional tile provider URL used when the console is in dark mode. Leave blank to fall back to the tile provider URL above, or the default OpenStreetMap tiles.
-        google-maps-map-type: Map Type
+        google-maps-map-type: Map type
         google-maps-map-type-help-text: The default map style to display when Google Maps is active.
         select-map-type: Select map type
-        show-traffic-layer: Show Traffic Layer
+        show-traffic-layer: Traffic layer
         show-traffic-layer-help-text: Overlay real-time traffic conditions on the Google Maps view.
-        show-transit-layer: Show Transit Layer
+        show-transit-layer: Transit layer
         show-transit-layer-help-text: Overlay public transit routes on the Google Maps view.
         settings-saved: Map settings saved successfully.
         settings-save-failed: Failed to save map settings. Please try again.
-        default-view: Default Map View
+        default-view: Default view
         default-view-help-text: Where the live map and the Live Fleet Map widget open. A default center is used instead of the browser's location. Without one, the map opens near your active orders or your browser's location, then in your company's country.
-        default-center: Default Center
+        default-center: Default centre
+        default-center-sub: Blank uses the browser's location
+        fit-to-vehicles-sub: Otherwise the centre below
         default-center-help-text: Enter coordinates or select a point from the map. Leave blank to locate users automatically.
         clear-default-center: Clear default center
-        default-zoom: Default Zoom
+        default-zoom: Default zoom
         default-zoom-help-text: Zoom level from 1 (whole world) to 20 (street level) used with the default center. Defaults to 12.
         fit-to-vehicles: Fit to my vehicles
         fit-to-vehicles-help-text: When the map opens, frame every vehicle that has a position. If no vehicle has a position yet, the default center is used.
@@ -3920,8 +4004,12 @@ settings:
         payment-settings: Payment Settings
         account-not-setup-for-payments: Your account is not setup to accept payments yet.
         to-accept-payments: To accept and process payments, you must complete the onboard process via Stripe.
-        system-stripe-not-setup: This system is unable to acceot or process payments at this time, contact the system administrator to configure payments.
+        system-stripe-not-setup: This system is unable to accept or process payments at this time, contact the system administrator to configure payments.
         loading-settings: Loading payment settings...
+        take-payments: Take payments for orders
+        take-payments-sub: Customers pay when they book. Stripe holds the money and pays it out to you.
+        connect-stripe: Connect Stripe
+        stripe-not-set-up: Stripe isn't set up on this server yet. Ask an admin to add its keys.
         onboard:
             header-title: Payments Onboard
             title-completed: Onboarding was completed successfully!
@@ -3933,24 +4021,28 @@ settings:
             button-in-progress: Onboard in progress
     scheduling:
         scheduling-settings: Scheduling Settings
-        materialisation: Materialisation
-        horizon-days: Schedule Horizon (Days)
+        materialisation: Shifts
+        horizon-days: Schedule ahead
         horizon-days-help: How many days ahead to generate shift items when a schedule template is applied.
-        default-shift-duration: Default Shift Duration (Hours)
+        default-shift-duration: Default shift
         default-shift-duration-help: The default number of hours for a shift when no end time is specified.
-        hours-of-service: Hours of Service Limits
-        hos-daily-limit: Daily Driving Limit (Hours)
+        hours-of-service: Hours of service
+        hos-daily-limit: Daily driving limit
         hos-daily-limit-help: Maximum hours a driver is permitted to drive in a single day.
-        hos-weekly-limit: Weekly Driving Limit (Hours)
+        hos-weekly-limit: Weekly driving limit
         hos-weekly-limit-help: Maximum hours a driver is permitted to drive in a rolling 7-day period.
         behaviour: Behaviour
-        auto-activate-schedule: Auto-Activate Schedule
+        auto-activate-schedule: Activate schedules automatically
+        auto-activate-schedule-sub: When the first shift is created
         auto-activate-schedule-help: Automatically transition a schedule from Draft to Active when the first shift is created.
-        notify-drivers: Notify Drivers on Shift Changes
+        notify-drivers: Notify drivers of shift changes
         notify-drivers-help: Send a push notification to drivers when their shifts are created, updated, or deleted.
-        schedule-templates: Reusable Schedule Templates
+        schedule-templates: Templates
+        schedule-templates-help: Shift patterns you can apply to any driver's schedule.
+        shifts-help: How far ahead shifts are created from a template, and how long a shift lasts when it has no end time.
+        hours-of-service-help: The most a driver may drive. The scheduler warns when a shift would go over.
         no-templates: No reusable templates have been created yet.
-        new-template: New Template
+        new-template: Template
         edit-template: Edit Template
         delete-template: Delete Template
         delete-template-confirm: Are you sure you want to delete the template "{name}"? This will not affect existing schedules.
@@ -4004,17 +4096,19 @@ part:
 
 orchestrator:
     settings-title: Orchestrator Settings
-    engine-settings: Allocation Engine
-    active-engine: Active Allocation Engine
+    engine-settings: Allocation engine
+    engine-settings-help: How orders are matched to drivers and vehicles when allocation runs.
+    active-engine: Engine
     active-engine-help: Select which allocation engine is used to assign orders to drivers and vehicles.
-    auto-allocate-on-create: Auto-Allocate on Order Creation
+    auto-allocate-on-create: Allocate new orders automatically
     auto-allocate-on-create-label: Automatically run allocation when a new order is created.
-    auto-reallocate-on-complete: Auto Re-Allocate on Delivery Completion
+    auto-reallocate-on-complete: Re-allocate when a delivery completes
     auto-reallocate-on-complete-label: Re-run allocation when a delivery is completed to fill freed capacity.
-    constraint-settings: Allocation Constraints
-    max-travel-time: Max Travel Time (seconds)
+    constraint-settings: Constraints
+    max-travel-time: Max travel time
     max-travel-time-help: Maximum travel time in seconds a driver may be assigned. Leave 0 for no limit.
-    balance-workload: Balance Workload
+    balance-workload: Balance workload
+    balance-workload-sub: Spread orders evenly across drivers
     balance-workload-label: Distribute orders evenly across available drivers and vehicles.
     settings-saved: Orchestrator settings saved.
     workbench-title: Orchestrator Workbench
@@ -4185,7 +4279,8 @@ orchestrator:
     status-dispatched: Dispatched
     status-started: Started
     # Card fields settings
-    card-fields: Card Fields
+    card-fields: Order card fields
+    card-fields-count: '{count} shown'
     card-fields-description: Configure which fields are displayed on order cards in the workbench. Fields are grouped by order config so you can tailor the view for each order type.
     card-fields-saved: Order card fields saved.
     save-card-fields: Save Card Fields
@@ -4684,8 +4779,13 @@ resource-summary:
         zones: Zones
 tracking-page:
     settings:
-        title: 'Tracking Page'
-        menu: 'Tracking Page'
+        title: 'Tracking page'
+        light: 'Light'
+        dark: 'Dark'
+        support: 'Support'
+        support-sub: 'Blank uses your organization'
+        sms-unavailable-sub: 'Needs an SMS provider'
+        menu: 'Tracking page'
         saved: 'Tracking page settings saved.'
         load-failed: "We couldn't load the tracking page settings."
         load-failed-help: 'Reload the page to try again. If it keeps happening, check that you have permission to view these settings.'
@@ -4695,7 +4795,7 @@ tracking-page:
         slug: 'Page address'
         slug-checking: 'Checking the address...'
         open-page: 'Open the page'
-        generic-page-allowed: 'Allow tracking on the shared page'
+        generic-page-allowed: 'Shared page'
         generic-page-allowed-help: 'Lets customers look up your tracking numbers at {url}. Turn it off to keep tracking on your own page only.'
         links-target: 'Links in emails and labels'
         links-target-help: 'Which page your notifications and labels send customers to.'
@@ -4705,7 +4805,7 @@ tracking-page:
         branding: 'Branding'
         display-name: 'Display name'
         logo-help: 'The page uses your organization logo. Without one it shows a monogram of the display name.'
-        accent: 'Accent colour'
+        accent: 'Accent'
         accent-hex: 'Accent colour as a hex value'
         placeholder-slug: 'your-company'
         placeholder-phone: '+1 555 010 0100'
@@ -4715,36 +4815,36 @@ tracking-page:
         contrast-ok: 'Text on this colour is readable ({ratio}:1).'
         contrast-low: 'Text on this colour is hard to read ({ratio}:1). Choose a darker or lighter colour.'
         accent-help: 'Used for buttons, progress and highlights. The text colour on it is chosen automatically.'
-        accent-dark: 'Accent colour in dark mode'
+        accent-dark: 'Accent in dark mode'
         accent-dark-auto: 'Automatic'
         support-phone: 'Support phone'
         support-email: 'Support email'
         website: 'Website'
         support-help: "Leave these empty to use your organization's details. Customers' calls and messages go here."
-        powered-by: 'Show "Powered by Fleetbase"'
+        powered-by: 'Powered by Fleetbase'
         powered-by-help: 'A small line in the page footer.'
-        theme: 'Light and dark'
+        theme: 'Appearance'
         theme-system: "Follow the customer's device"
         theme-light: 'Always light'
         default-language: 'Default language'
-        languages: 'Languages customers can choose'
+        languages: 'Languages'
         access: 'Access'
-        public-status: 'Show the status without verification'
+        public-status: 'Status without verification'
         public-status-help: 'With only a tracking number, customers see the delivery stage and the date of the last update. Turn it off to show nothing until they verify.'
         channel-sms: 'Verify by text message'
         channel-sms-help: 'Sends a 6-digit code to the phone number on the order.'
         channel-sms-unavailable: "No SMS provider is configured for this instance, so codes can't be sent by text message."
         channel-email: 'Verify by email'
         channel-email-help: 'Sends a 6-digit code to the email address on the order.'
-        session-hours: 'Stay verified for (hours)'
+        session-hours: 'Stay verified for'
         session-hours-help: 'How long a device stays verified after a correct code. Between 1 and 168 hours.'
         account-sign-in: 'Let customers sign in'
         account-sign-in-help: 'Customers with a customer portal account can sign in to see all their orders without a code.'
-        account-upsell: 'Suggest creating an account'
+        account-upsell: 'Suggest an account'
         account-upsell-help: 'After delivery, verified customers without an account are invited to create one.'
         customer-portal-missing: 'Install the Customer Portal extension to let customers sign in and see all their orders.'
         code-rules: 'Codes have 6 digits and expire after 10 minutes. After 3 wrong codes, codes pause for 5 minutes.'
-        visibility: 'What verified customers see'
+        visibility: 'Verified customers see'
         visibility-map: 'Live map'
         visibility-map-help: "The route and the vehicle's position while it is on its way to the customer."
         visibility-driver_name: "Driver's first name"
@@ -5024,7 +5124,8 @@ driver-pay:
     tab: 'Pay'
     eyebrow-settings: 'Settings'
     eyebrow-plans: 'Settings · Driver pay plans'
-    plans-title: 'Driver pay plans'
+    plans-title: 'Driver pay'
+    plans-help: 'How drivers are paid per job. Each driver is on one plan; the default plan covers everyone else.'
     plans-subtitle: 'Each plan is one way of paying. Give every driver a plan; anyone without one gets the default.'
     plans: 'Plans'
     new-plan: 'New plan'
@@ -5047,7 +5148,7 @@ driver-pay:
     start-fixed: 'Fixed per job'
     start-hourly: 'Hourly'
     start-distance: 'By distance'
-    payouts-title: 'Payouts, for every plan'
+    payouts-title: 'Payouts'
     paid-out-every: 'Paid out every'
     payout-week-on: 'Week, on {day}'
     currency: 'Currency'
@@ -5412,3 +5513,16 @@ manifest-panel:
         more: Load more
         revert: Revert
         reverted: Change put back.
+
+avatar-manager:
+    avatars-count: '{count, plural, =0 {No avatars yet} one {# avatar} other {# avatars}}'
+    drop-files: Drop SVG or PNG files
+    drop-hint: square, 64px or larger
+    choose-files: Choose files
+    drop-to-upload: Drop to upload
+    invalid: Only SVG and PNG files
+    uploading: Uploading
+    delete: Delete avatar
+    delete-title: 'Delete {name}?'
+    delete-body: Markers that use it go back to the default avatar.
+    empty: Upload a marker for this type and pick it on any record.

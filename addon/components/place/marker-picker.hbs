@@ -1,0 +1,50 @@
+<div class="fleetops-marker-picker" ...attributes>
+    <div class="fleetops-marker-picker-row" role="radiogroup" aria-label={{t "place.marker.shape"}}>
+        <span class="fleetops-marker-picker-label">{{t "place.marker.shape"}}</span>
+        {{#each this.shapes as |option|}}
+            <button
+                type="button"
+                role="radio"
+                class="fleetops-marker-option {{if option.isSelected 'is-selected'}}"
+                aria-checked={{if option.isSelected "true" "false"}}
+                aria-label={{t (concat "place.marker.shape-" option.shape)}}
+                title={{t (concat "place.marker.shape-" option.shape)}}
+                disabled={{@disabled}}
+                data-test-marker-shape={{option.shape}}
+                {{on "click" (fn this.choose "shape" option.shape)}}
+            ><span class="fleetops-marker-option-image" {{set-css-var "--fleetops-marker" (concat "url('" option.url "')")}}></span></button>
+        {{/each}}
+    </div>
+    <div class="fleetops-marker-picker-row" role="radiogroup" aria-label={{t "place.marker.icon"}}>
+        <span class="fleetops-marker-picker-label">{{t "place.marker.icon"}}</span>
+        {{#each this.glyphs as |option|}}
+            <button
+                type="button"
+                role="radio"
+                class="fleetops-marker-option {{if option.isSelected 'is-selected'}}"
+                aria-checked={{if option.isSelected "true" "false"}}
+                aria-label={{t (concat "place.marker.icon-" option.glyph)}}
+                title={{t (concat "place.marker.icon-" option.glyph)}}
+                disabled={{@disabled}}
+                data-test-marker-glyph={{option.glyph}}
+                {{on "click" (fn this.choose "glyph" option.glyph)}}
+            ><span class="fleetops-marker-option-image" {{set-css-var "--fleetops-marker" (concat "url('" option.url "')")}}></span></button>
+        {{/each}}
+    </div>
+    <div class="fleetops-marker-picker-row" role="radiogroup" aria-label={{t "place.marker.color"}}>
+        <span class="fleetops-marker-picker-label">{{t "place.marker.color"}}</span>
+        {{#each this.colors as |option|}}
+            <button
+                type="button"
+                role="radio"
+                class="fleetops-marker-swatch {{if option.isSelected 'is-selected'}}"
+                aria-checked={{if option.isSelected "true" "false"}}
+                aria-label={{option.color}}
+                disabled={{@disabled}}
+                data-test-marker-color={{option.color}}
+                {{set-css-var "--fleetops-swatch" option.color}}
+                {{on "click" (fn this.choose "color" option.color)}}
+            ></button>
+        {{/each}}
+    </div>
+</div>

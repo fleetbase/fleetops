@@ -72,44 +72,28 @@ export default class FuelIntegrationHubComponent extends Component {
         return dates.length ? fuelDate(Math.max(...dates)) : 'Not synced';
     }
 
+    /** The stat strip under the window bar: four figures, each with its next step. */
     get kpiWidgets() {
         return [
+            { label: 'Connected integrations', value: this.activeConnectionCount, help: `${this.providers.length} available`, action: 'Connect', actionType: 'create' },
+            { label: 'Last sync', value: this.lastSyncLabel, help: 'Latest completed import', action: 'Review', actionType: 'review' },
             {
-                icon: 'gas-pump',
-                label: 'Connected integrations',
-                value: this.activeConnectionCount,
-                help: 'Fuel card and fuel management accounts',
-                action: 'Connect integration',
-                actionType: 'create',
-                accentClass: 'fleetops-connectivity-kpi-accent-blue',
-            },
-            {
-                icon: 'clock-rotate-left',
-                label: 'Last sync',
-                value: this.lastSyncLabel,
-                help: 'Most recent completed import',
-                action: 'Review sync',
-                actionType: 'review',
-                accentClass: 'fleetops-connectivity-kpi-accent-green',
-            },
-            {
-                icon: 'triangle-exclamation',
                 label: 'Unmatched in latest runs',
                 value: this.unmatchedTransactionsCount,
-                help: this.unmatchedTransactionsCount > 0 ? 'Need vehicle or trip matching' : 'No unmatched count',
-                action: 'Review matches',
+                help: this.unmatchedTransactionsCount > 0 ? 'Need a vehicle or order' : 'All matched',
+                action: 'Match',
                 actionType: 'transactions',
-                accentClass: 'fleetops-connectivity-kpi-accent-amber',
+                isWarning: this.unmatchedTransactionsCount > 0,
             },
-            {
-                icon: 'receipt',
-                label: 'Latest import spend',
-                value: this.formatSpend,
-                help: `${this.formatLiters} imported`,
-                action: 'Open ledger',
-                actionType: 'transactions',
-                accentClass: 'fleetops-connectivity-kpi-accent-rose',
-            },
+            { label: 'Latest import spend', value: this.formatSpend, help: `${this.formatLiters} imported`, action: 'Transactions', actionType: 'transactions' },
+        ];
+    }
+
+    /** The table header's buttons: reload and connect an integration. */
+    get actionButtons() {
+        return [
+            ...(this.args.onRefresh ? [{ id: 'refresh', icon: 'refresh', helpText: 'Reload', onClick: this.args.onRefresh }] : []),
+            { id: 'create', text: 'Connect integration', type: 'primary', icon: 'plus', permission: 'fleet-ops create fuel-provider-connection', onClick: this.createIntegration },
         ];
     }
 

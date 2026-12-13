@@ -1,125 +1,132 @@
-<Layout::Section::Header @title="Fleet-Ops Routing & Tracking">
-    <Button
-        @type="primary"
-        @size="sm"
-        @icon="save"
-        @text={{t "common.save-changes"}}
-        @onClick={{perform this.saveSettings}}
-        @disabled={{this.saveSettings.isRunning}}
-        @isLoading={{or this.saveSettings.isRunning this.getSettings.isRunning}}
-    />
-</Layout::Section::Header>
-
-<Layout::Section::Body class="overflow-y-scroll-i h-full">
-    <div class="container mx-auto h-screen">
-        <div class="max-w-3xl my-10 mx-auto space-y-6">
-            <ContentPanel @title={{t "settings.routing.configure-routing"}} @open={{true}} @wrapperClass="bordered-classic">
-                <InputGroup @name={{t "settings.routing.routing-service"}} @helpText={{t "settings.routing.routing-service-help-text"}}>
-                    <Select
-                        @value={{this.displayEngine}}
-                        @options={{this.routeEngine.availableServices}}
-                        @optionLabel="name"
-                        @optionValue="key"
-                        @onSelect={{fn (mut this.displayEngine)}}
-                        @placeholder={{t "settings.routing.select-routing-service"}}
-                        class="w-full"
-                    />
-                </InputGroup>
-                <InputGroup @name="Routing Optimization Engine" @helpText="Choose which engine should optimize stop order before the route is rendered.">
-                    <Select
-                        @value={{this.optimizationEngine}}
-                        @options={{this.routeOptimization.availableServices}}
-                        @optionLabel="name"
-                        @optionValue="key"
-                        @onSelect={{fn (mut this.optimizationEngine)}}
-                        @placeholder="Select route optimization engine"
-                        class="w-full"
-                    />
-                </InputGroup>
-                <InputGroup @name={{t "settings.routing.routing-distance-unit"}} @helpText={{t "settings.routing.routing-distance-unit-help-text"}}>
-                    <Select
-                        @value={{this.routingUnit}}
-                        @options={{this.routingUnitOptions}}
-                        @optionLabel="label"
-                        @optionValue="value"
-                        @onSelect={{fn (mut this.routingUnit)}}
-                        @placeholder={{t "settings.routing.select-routing-distance-unit"}}
-                        class="w-full"
-                    />
-                </InputGroup>
-            </ContentPanel>
-            {{#if this.usesOsrm}}
-                <ContentPanel @title="OSRM Server" @open={{true}} @wrapperClass="bordered-classic">
-                    <InputGroup @name="Use my own OSRM server" @helpText={{this.osrmSystemHelpText}}>
-                        <Toggle @isToggled={{this.osrmUseOwnServer}} @onToggle={{fn (mut this.osrmUseOwnServer)}} data-test-osrm-use-own />
-                    </InputGroup>
-                    {{#if this.osrmUseOwnServer}}
-                        <InputGroup @name="OSRM Host" @helpText="A public OSRM server this organization's routes, distances and ETAs use. Private network addresses are refused.">
-                            <Input @value={{this.osrmHost}} placeholder="https://osrm.example.com" class="w-full form-input" data-test-osrm-host />
-                        </InputGroup>
-                    {{/if}}
-                </ContentPanel>
+<Settings::Page @title={{t "settings.routing.fleet-ops-routing-settings"}} @isLoading={{this.getSettings.isRunning}}>
+    <Settings::Section @title={{t "settings.routing.configure-routing"}} @tip={{t "settings.routing.routing-section-help"}}>
+        <Settings::Row @label={{t "settings.routing.service"}} @sub={{t "settings.routing.service-sub"}} @tip={{t "settings.routing.routing-service-help-text"}}>
+            <Select
+                @value={{this.displayEngine}}
+                @options={{this.routeEngine.availableServices}}
+                @optionLabel="name"
+                @optionValue="key"
+                @onSelect={{fn (mut this.displayEngine)}}
+                @placeholder={{t "settings.routing.select-routing-service"}}
+            />
+        </Settings::Row>
+        {{#if this.usesOsrm}}
+            <Settings::Row @label={{t "settings.routing.own-osrm"}} @sub={{this.osrmSystemHelpText}}>
+                <Toggle @isToggled={{this.osrmUseOwnServer}} @onToggle={{fn (mut this.osrmUseOwnServer)}} data-test-osrm-use-own />
+            </Settings::Row>
+            {{#if this.osrmUseOwnServer}}
+                <Settings::Row @label={{t "settings.routing.osrm-host"}} @tip={{t "settings.routing.osrm-host-help"}} @indent={{true}}>
+                    <Input @value={{this.osrmHost}} placeholder="https://osrm.example.com" class="form-input" aria-label={{t "settings.routing.osrm-host"}} data-test-osrm-host />
+                </Settings::Row>
             {{/if}}
-            <ContentPanel @title="Tracking Intelligence" @open={{true}} @wrapperClass="bordered-classic">
-                <p class="mb-2 text-sm text-gray-600 dark:text-gray-400">
-                    Live ETAs, remaining distance and route lines use the routing service selected above, the same one that measures each order's distance and time. These settings only tune
-                    tracking behaviour.
-                </p>
-                <div class="flex justify-end">
-                    <Button
-                        @type="default"
-                        @size="xs"
-                        @icon={{if this.showTrackingAdvancedSettings "chevron-up" "chevron-down"}}
-                        @text="Advanced Settings"
-                        @onClick={{this.toggleTrackingAdvancedSettings}}
+        {{/if}}
+        <Settings::Row @label={{t "settings.routing.optimization-engine"}} @tip={{t "settings.routing.optimization-engine-help"}}>
+            <Select
+                @value={{this.optimizationEngine}}
+                @options={{this.routeOptimization.availableServices}}
+                @optionLabel="name"
+                @optionValue="key"
+                @onSelect={{fn (mut this.optimizationEngine)}}
+                @placeholder={{t "settings.routing.optimization-engine"}}
+            />
+        </Settings::Row>
+        <Settings::Row @label={{t "settings.routing.distance-unit"}} @tip={{t "settings.routing.routing-distance-unit-help-text"}}>
+            <Settings::Choice
+                @label={{t "settings.routing.distance-unit"}}
+                @value={{this.routingUnit}}
+                @options={{array (hash label=(t "settings.routing.kilometres") value="km") (hash label=(t "settings.routing.miles") value="mi")}}
+                @onChange={{fn (mut this.routingUnit)}}
+            />
+        </Settings::Row>
+    </Settings::Section>
+
+    <Settings::Section @title={{t "settings.routing.tracking"}} @tip={{t "settings.routing.tracking-help"}}>
+        <Settings::Row @label={{t "settings.routing.traffic-eta"}} @tip={{t "settings.routing.traffic-eta-help"}}>
+            <Toggle @isToggled={{this.trackingTrafficEnabled}} @onToggle={{fn (mut this.trackingTrafficEnabled)}} />
+        </Settings::Row>
+        <button
+            type="button"
+            class="fb-settings-row fb-settings-disclosure"
+            aria-expanded={{if this.showTrackingAdvancedSettings "true" "false"}}
+            data-settings-ignore
+            {{on "click" this.toggleTrackingAdvancedSettings}}
+        >
+            <FaIcon @icon={{if this.showTrackingAdvancedSettings "chevron-up" "chevron-down"}} @size="xs" />
+            {{t "settings.routing.advanced"}}
+            <span class="fb-settings-disclosure-count">· 4</span>
+        </button>
+        {{#if this.showTrackingAdvancedSettings}}
+            <Settings::Row @label={{t "settings.routing.summary-cache"}} @tip={{t "settings.routing.summary-cache-help"}} @indent={{true}}>
+                <Settings::Unit @unit={{t "settings.units.seconds"}}>
+                    <Input @type="number" @value={{this.trackingCacheTtlSeconds}} min="15" max="300" class="form-input" aria-label={{t "settings.routing.summary-cache"}} />
+                </Settings::Unit>
+            </Settings::Row>
+            <Settings::Row @label={{t "settings.routing.route-cache"}} @tip={{t "settings.routing.route-cache-help"}} @indent={{true}}>
+                <Settings::Unit @unit={{t "settings.units.seconds"}}>
+                    <Input @type="number" @value={{this.trackingRouteCacheTtlSeconds}} min="60" max="1800" class="form-input" aria-label={{t "settings.routing.route-cache"}} />
+                </Settings::Unit>
+            </Settings::Row>
+            <Settings::Row @label={{t "settings.routing.stale-after"}} @tip={{t "settings.routing.stale-after-help"}} @indent={{true}}>
+                <Settings::Unit @unit={{t "settings.units.seconds"}}>
+                    <Input @type="number" @value={{this.trackingStaleLocationThresholdSeconds}} min="30" max="3600" class="form-input" aria-label={{t "settings.routing.stale-after"}} />
+                </Settings::Unit>
+            </Settings::Row>
+            <Settings::Row @label={{t "settings.routing.fallback-speed"}} @tip={{t "settings.routing.fallback-speed-help"}} @indent={{true}}>
+                <Settings::Unit @unit={{t "settings.units.km-h"}}>
+                    <Input @type="number" @value={{this.trackingDefaultVehicleSpeedKph}} min="1" max="160" class="form-input" aria-label={{t "settings.routing.fallback-speed"}} />
+                </Settings::Unit>
+            </Settings::Row>
+        {{/if}}
+    </Settings::Section>
+
+    <Settings::Section @title={{t "settings.routing.alerts"}} @tip={{t "settings.routing.alerts-help"}}>
+        <Settings::Row @label={{t "settings.routing.late-departures"}} @sub={{t "settings.routing.late-departures-sub"}}>
+            <Toggle @isToggled={{this.lateDepartureAlertsEnabled}} @onToggle={{fn (mut this.lateDepartureAlertsEnabled)}} />
+        </Settings::Row>
+        {{#if this.lateDepartureAlertsEnabled}}
+            <Settings::Row @label={{t "settings.routing.grace-period"}} @indent={{true}}>
+                <Settings::Unit @unit={{t "settings.units.minutes"}}>
+                    <Input @type="number" @value={{this.lateDepartureGracePeriodMinutes}} min="0" max="1440" class="form-input" aria-label={{t "settings.routing.grace-period"}} />
+                </Settings::Unit>
+            </Settings::Row>
+        {{/if}}
+        <Settings::Row @label={{t "settings.routing.route-deviations"}} @sub={{t "settings.routing.route-deviations-sub"}}>
+            <Toggle @isToggled={{this.routeDeviationAlertsEnabled}} @onToggle={{fn (mut this.routeDeviationAlertsEnabled)}} />
+        </Settings::Row>
+        {{#if this.routeDeviationAlertsEnabled}}
+            <Settings::Row @label={{t "settings.routing.deviation-threshold"}} @indent={{true}}>
+                <Settings::Unit @unit={{t "settings.units.metres"}}>
+                    <Input
+                        @type="number"
+                        @value={{this.routeDeviationDistanceThresholdMeters}}
+                        min="0"
+                        max="100000"
+                        class="form-input"
+                        aria-label={{t "settings.routing.deviation-threshold"}}
                     />
-                </div>
-                {{#if this.showTrackingAdvancedSettings}}
-                    <div class="mt-2 space-y-4 rounded-md border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-800">
-                        <InputGroup @name="Traffic-Aware ETA" @helpText="Use provider traffic data when supported.">
-                            <Toggle @isToggled={{this.trackingTrafficEnabled}} @onToggle={{fn (mut this.trackingTrafficEnabled)}} />
-                        </InputGroup>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <InputGroup @name="Summary Cache TTL" @helpText="Seconds to cache the final tracking summary.">
-                                <Input @type="number" @value={{this.trackingCacheTtlSeconds}} min="15" max="300" class="form-input w-full" />
-                            </InputGroup>
-                            <InputGroup @name="Route Cache TTL" @helpText="Seconds to cache provider route responses.">
-                                <Input @type="number" @value={{this.trackingRouteCacheTtlSeconds}} min="60" max="1800" class="form-input w-full" />
-                            </InputGroup>
-                            <InputGroup @name="Stale Location Threshold" @helpText="Seconds before driver location is marked stale.">
-                                <Input @type="number" @value={{this.trackingStaleLocationThresholdSeconds}} min="30" max="3600" class="form-input w-full" />
-                            </InputGroup>
-                            <InputGroup @name="Fallback Speed" @helpText="Kilometers per hour used by the calculated provider.">
-                                <Input @type="number" @value={{this.trackingDefaultVehicleSpeedKph}} min="1" max="160" class="form-input w-full" />
-                            </InputGroup>
-                        </div>
-                    </div>
-                {{/if}}
-            </ContentPanel>
-            <ContentPanel @title="Operational Alerts" @open={{true}} @wrapperClass="bordered-classic">
-                <InputGroup @name="Late Departures" @helpText="Notify when an order has not departed after the scheduled pickup window plus the configured grace period.">
-                    <Toggle @isToggled={{this.lateDepartureAlertsEnabled}} @onToggle={{fn (mut this.lateDepartureAlertsEnabled)}} />
-                </InputGroup>
-                <InputGroup @name="Late Departure Grace Period" @helpText="Minutes after scheduled pickup before the order is considered late to depart.">
-                    <Input @type="number" @value={{this.lateDepartureGracePeriodMinutes}} min="0" max="1440" class="form-input w-full" />
-                </InputGroup>
-                <InputGroup @name="Route Deviations" @helpText="Notify when tracked vehicle location drifts beyond the configured distance from the active route.">
-                    <Toggle @isToggled={{this.routeDeviationAlertsEnabled}} @onToggle={{fn (mut this.routeDeviationAlertsEnabled)}} />
-                </InputGroup>
-                <InputGroup @name="Route Deviation Threshold" @helpText="Meters from the active route before a deviation alert is eligible.">
-                    <Input @type="number" @value={{this.routeDeviationDistanceThresholdMeters}} min="0" max="100000" class="form-input w-full" />
-                </InputGroup>
-                <InputGroup @name="Prolonged Stoppages" @helpText="Notify when a vehicle remains stopped beyond the configured duration during an active trip.">
-                    <Toggle @isToggled={{this.prolongedStoppageAlertsEnabled}} @onToggle={{fn (mut this.prolongedStoppageAlertsEnabled)}} />
-                </InputGroup>
-                <InputGroup @name="Prolonged Stoppage Duration" @helpText="Minutes stopped before a stoppage alert is eligible.">
-                    <Input @type="number" @value={{this.prolongedStoppageDurationThresholdMinutes}} min="0" max="1440" class="form-input w-full" />
-                </InputGroup>
-            </ContentPanel>
-            <RegistryYield @registry="fleet-ops:template:settings:routing" as |RegistryComponent|>
-                <RegistryComponent @controller={{this}} />
-            </RegistryYield>
-        </div>
-        <Spacer @height="600px" />
-    </div>
-</Layout::Section::Body>
+                </Settings::Unit>
+            </Settings::Row>
+        {{/if}}
+        <Settings::Row @label={{t "settings.routing.prolonged-stoppages"}} @sub={{t "settings.routing.prolonged-stoppages-sub"}}>
+            <Toggle @isToggled={{this.prolongedStoppageAlertsEnabled}} @onToggle={{fn (mut this.prolongedStoppageAlertsEnabled)}} />
+        </Settings::Row>
+        {{#if this.prolongedStoppageAlertsEnabled}}
+            <Settings::Row @label={{t "settings.routing.stoppage-duration"}} @indent={{true}}>
+                <Settings::Unit @unit={{t "settings.units.minutes"}}>
+                    <Input
+                        @type="number"
+                        @value={{this.prolongedStoppageDurationThresholdMinutes}}
+                        min="0"
+                        max="1440"
+                        class="form-input"
+                        aria-label={{t "settings.routing.stoppage-duration"}}
+                    />
+                </Settings::Unit>
+            </Settings::Row>
+        {{/if}}
+    </Settings::Section>
+
+    <RegistryYield @registry="fleet-ops:template:settings:routing" as |RegistryComponent|>
+        <RegistryComponent @controller={{this}} />
+    </RegistryYield>
+</Settings::Page>

@@ -1,5 +1,6 @@
 import { MenuItem, Widget, ExtensionComponent } from '@fleetbase/ember-core/contracts';
 import { registerWindowSkeleton } from '@fleetbase/ember-ui/utils/window-loading';
+import { registerWindowDocs } from '@fleetbase/ember-ui/utils/window-docs';
 
 /*
  * IMPORTANT: the console's extensions generator copies this file verbatim into the host app
@@ -8,6 +9,32 @@ import { registerWindowSkeleton } from '@fleetbase/ember-ui/utils/window-loading
  * `@fleetbase/fleetops-engine/*`. Anything the engine shares with it is defined here and
  * re-exported from the engine's utils.
  */
+
+/** The guide each Fleet-Ops section's window opens (📖), by route under `console.fleet-ops`. */
+const WINDOW_DOCS = {
+    operations: 'fleet-ops/operations/orders/overview',
+    'operations.service-rates': 'fleet-ops/operations/service-rates/overview',
+    'management.fleets': 'fleet-ops/resources/fleets/overview',
+    'management.vendors': 'fleet-ops/resources/vendors/overview',
+    'management.drivers': 'fleet-ops/resources/drivers/overview',
+    'management.vehicles': 'fleet-ops/resources/vehicles/overview',
+    'management.trailers': 'fleet-ops/resources/trailers/overview',
+    'management.places': 'fleet-ops/resources/places/overview',
+    'management.contacts': 'fleet-ops/resources/contacts/overview',
+    'management.fuel-reports': 'fleet-ops/resources/fuel-reports/overview',
+    'management.issues': 'fleet-ops/resources/issues/overview',
+    'connectivity.telematics': 'fleet-ops/connectivity/telematics/overview',
+    'connectivity.devices': 'fleet-ops/connectivity/devices/overview',
+    'connectivity.sensors': 'fleet-ops/connectivity/sensors/overview',
+    'connectivity.events': 'fleet-ops/connectivity/events/overview',
+    'maintenance.schedules': 'fleet-ops/maintenance/schedules/overview',
+    'maintenance.work-orders': 'fleet-ops/maintenance/work-orders/overview',
+    'maintenance.equipment': 'fleet-ops/maintenance/equipment/overview',
+    'maintenance.parts': 'fleet-ops/maintenance/parts/overview',
+    'maintenance.inspection-forms': 'fleet-ops/maintenance/inspections/overview',
+    'analytics.reports': 'fleet-ops/analytics/reports/overview',
+    'settings.payments': 'fleet-ops/settings/payments',
+};
 
 /**
  * Name Fleet-Ops registers its live map under with `universe.registerBackdrop`.
@@ -103,20 +130,22 @@ export const FLEET_OPS_PAGE_SECTIONS = [
         title: 'menu.settings',
         icon: 'gear',
         items: [
-            ['menu.navigator-app', 'location-arrow', 'settings.navigator-app', 'fleet-ops view navigator-settings'],
-            ['menu.customer-apps', 'mobile-screen-button', 'settings.customer-apps', 'fleet-ops view customer-app-settings'],
-            ['menu.map', 'map', 'settings.map', 'fleet-ops view map-settings'],
-            ['menu.payments', 'cash-register', 'settings.payments', 'fleet-ops view payments'],
-            ['menu.notifications', 'bell', 'settings.notifications', 'fleet-ops view notification-settings'],
-            ['menu.push-apps', 'mobile-screen', 'settings.push-apps', 'fleet-ops view notification-settings'],
-            ['menu.routing', 'route', 'settings.routing', 'fleet-ops view routing-settings'],
-            ['menu.dispatch', 'paper-plane', 'settings.dispatch', 'fleet-ops view routing-settings'],
-            ['menu.orchestrator', 'circle-nodes', 'settings.orchestrator', 'fleet-ops view routing-settings'],
-            ['menu.scheduling', 'calendar-days', 'settings.scheduling', 'fleet-ops view scheduling-settings'],
-            ['tracking-page.settings.menu', 'magnifying-glass-location', 'settings.tracking-page', 'fleet-ops view tracking-page-settings'],
-            ['menu.telematics-settings', 'satellite-dish', 'settings.telematics', 'fleet-ops view telematics-settings'],
-            ['menu.custom-fields', 'pen-to-square', 'settings.custom-fields', 'fleet-ops list custom-field'],
-            ['menu.avatars', 'icons', 'settings.avatars', 'fleet-ops list avatar'],
+            ['menu.dispatch', 'paper-plane', 'settings.dispatch', 'fleet-ops view routing-settings', 'Operations'],
+            ['menu.orchestrator', 'circle-nodes', 'settings.orchestrator', 'fleet-ops view routing-settings', 'Operations'],
+            ['menu.routing', 'route', 'settings.routing', 'fleet-ops view routing-settings', 'Operations'],
+            ['menu.scheduling', 'calendar-days', 'settings.scheduling', 'fleet-ops view scheduling-settings', 'Operations'],
+            ['menu.map', 'map', 'settings.map', 'fleet-ops view map-settings', 'Operations'],
+            ['menu.navigator-app', 'location-arrow', 'settings.navigator-app', 'fleet-ops view navigator-settings', 'Drivers'],
+            ['driver-pay.menu', 'money-bill-wave', 'settings.driver-pay', 'fleet-ops view navigator-settings', 'Drivers'],
+            ['vehicle-papers.menu-settings', 'file-shield', 'settings.vehicle-papers', 'fleet-ops view vehicle', 'Drivers'],
+            ['menu.customer-apps', 'mobile-screen-button', 'settings.customer-apps', 'fleet-ops view customer-app-settings', 'Customers'],
+            ['tracking-page.settings.menu', 'magnifying-glass-location', 'settings.tracking-page', 'fleet-ops view tracking-page-settings', 'Customers'],
+            ['menu.notifications', 'bell', 'settings.notifications', 'fleet-ops view notification-settings', 'Customers'],
+            ['menu.push-apps', 'mobile-screen', 'settings.push-apps', 'fleet-ops view notification-settings', 'Customers'],
+            ['menu.payments', 'cash-register', 'settings.payments', 'fleet-ops view payments', 'Customers'],
+            ['menu.custom-fields', 'pen-to-square', 'settings.custom-fields', 'fleet-ops list custom-field', 'Data'],
+            ['menu.avatars', 'icons', 'settings.avatars', 'fleet-ops list avatar', 'Data'],
+            ['menu.telematics-settings', 'satellite-dish', 'settings.telematics', 'fleet-ops view telematics-settings', 'Data'],
         ],
     },
 ];
@@ -194,7 +223,7 @@ export function buildFleetOpsPagePanels(t) {
         priority: sectionIndex,
         _isMenuPanel: true,
         [CANVAS_PAGES_FLAG]: true,
-        items: section.items.map(([label, icon, route, permission], index) => ({
+        items: section.items.map(([label, icon, route, permission, group], index) => ({
             id: `fleet-ops:${route}`,
             title: translate(t, label),
             icon,
@@ -203,6 +232,7 @@ export function buildFleetOpsPagePanels(t) {
             ...(FLEET_OPS_PAGE_COUNTS[route] ? { countModel: FLEET_OPS_PAGE_COUNTS[route], countsUrl: FLEET_OPS_COUNTS_URL } : {}),
             priority: index,
             section: section.slug,
+            ...(group ? { group: translate(t, group) } : {}),
             _isPanelItem: true,
             [CANVAS_PAGES_FLAG]: true,
         })),
@@ -241,6 +271,11 @@ export default {
         const workspace = app.lookup('service:workspace');
         if (typeof workspace?.registerHome === 'function') {
             workspace.registerHome('console.fleet-ops', { title: 'Orders · Map', within: 'console.fleet-ops.operations.orders', query: { layout: 'map' } });
+        }
+
+        // Each window's 📖 opens its section's guide beside it.
+        for (const [route, slug] of Object.entries(WINDOW_DOCS)) {
+            registerWindowDocs(`console.fleet-ops.${route}`, slug);
         }
 
         // While a window goes to the scheduler it draws the scheduler's shape, not a table.

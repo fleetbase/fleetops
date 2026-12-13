@@ -1,21 +1,5 @@
 <div class="oc-page">
-    <div class="flex flex-row items-center justify-between px-6 py-2 gap-2">
-        <div class="flex flex-row items-center gap-2">
-            {{#unless this.config.core_service}}
-                <Button
-                    @type="primary"
-                    @icon="save"
-                    @text={{t "order-config-manager.activity-flow.save-activity-flow"}}
-                    @onClick={{perform this.save}}
-                    @isLoading={{not this.save.isIdle}}
-                    @permission="fleet-ops update order-config"
-                />
-                <Button @type="default" @icon="rotate" @text={{t "order-config-manager.flow.reset"}} @onClick={{this.resetConfig}} @disabled={{cannot "fleet-ops update order-config"}} />
-            {{/unless}}
-            <span class="oc-line__help">{{t "order-config-manager.flow.click-a-step"}}</span>
-        </div>
-    </div>
-    <div class="px-6 pb-4">
+    <div class="oc-flow-stage">
         <div class="oc-flow-canvas {{if this.isFullscreen 'oc-flow-canvas--fullscreen'}}" data-test-flow-canvas>
             <div class="activity-flow-graph-container" {{did-insert this.setupGraphScrollContainer}}>
                 <JointGraph @onSetup={{this.initializeGraph}} />
@@ -33,6 +17,14 @@
                     <button type="button" class="oc-flow-tool" data-test-flow-tidy {{on "click" this.tidyLayout}}>
                         <FaIcon @icon="sitemap" @size="xs" />{{t "order-config-manager.flow.tidy-layout"}}
                     </button>
+                    {{#if (and (not this.config.core_service) (can "fleet-ops update order-config"))}}
+                        <button type="button" class="oc-flow-tool" title={{t "order-config-manager.flow.click-a-step"}} data-test-flow-reset {{on "click" this.resetConfig}}>
+                            <FaIcon @icon="rotate" @size="xs" />{{t "order-config-manager.flow.reset"}}
+                        </button>
+                        <button type="button" class="oc-flow-tool oc-flow-tool--primary" disabled={{not this.save.isIdle}} data-test-flow-save {{on "click" (perform this.save)}}>
+                            <FaIcon @icon={{if this.save.isIdle "save" "spinner"}} @spin={{not this.save.isIdle}} @size="xs" />{{t "order-config-manager.activity-flow.save-activity-flow"}}
+                        </button>
+                    {{/if}}
                 </div>
                 <button type="button" class="oc-flow-events" data-test-order-events-button {{on "click" this.openOrderEvents}}>
                     <FaIcon @icon="bolt" @size="sm" />
@@ -62,15 +54,6 @@
                         @icon="expand"
                         @size="xs"
                     /></button>
-                <button
-                    type="button"
-                    aria-label={{if this.isFullscreen (t "order-config-manager.flow.exit-fullscreen") (t "order-config-manager.flow.fullscreen")}}
-                    title={{if this.isFullscreen (t "order-config-manager.flow.exit-fullscreen") (t "order-config-manager.flow.fullscreen")}}
-                    aria-pressed={{if this.isFullscreen "true" "false"}}
-                    {{on "click" this.toggleFullscreen}}
-                >
-                    <FaIcon @icon={{if this.isFullscreen "down-left-and-up-right-to-center" "up-right-and-down-left-from-center"}} @size="xs" />
-                </button>
             </div>
         </div>
     </div>

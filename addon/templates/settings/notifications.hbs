@@ -1,39 +1,39 @@
-<Layout::Section::Header @title={{t "settings.notifications.fleet-ops-notification-settings"}}>
-    <Button
-        @type="primary"
-        @size="sm"
-        @icon="save"
-        @text={{t "common.save-changes"}}
-        @onClick={{perform this.saveSettings}}
-        @disabled={{this.saveSettings.isRunning}}
-        @isLoading={{or this.saveSettings.isRunning this.getSettings.isRunning}}
-    />
-</Layout::Section::Header>
+<Settings::Page @title={{t "settings.notifications.fleet-ops-notification-settings"}} @isLoading={{this.getSettings.isRunning}}>
+    <label class="fb-settings-search">
+        <FaIcon @icon="magnifying-glass" @size="sm" aria-hidden="true" />
+        <input
+            type="search"
+            value={{this.eventQuery}}
+            placeholder={{t "settings.notifications.find-event"}}
+            aria-label={{t "settings.notifications.find-event"}}
+            {{on "input" this.updateEventQuery}}
+        />
+    </label>
 
-<Layout::Section::Body class="overflow-y-scroll-i h-full">
-    <div class="container mx-auto h-screen">
-        <div class="max-w-3xl my-10 mx-auto space-y-6">
-            <ContentPanel @title={{t "settings.notifications.configure-notifications"}} @open={{true}} @wrapperClass="bordered-classic">
-                {{#each this.registry as |notification|}}
-                    <InputGroup @name={{titleize notification.name}} @helpText={{notification.description}}>
-                        <div class="fleetbase-model-select fleetbase-power-select ember-model-select">
-                            <PowerSelectMultiple
-                                @searchEnabled={{true}}
-                                @searchField="label"
-                                @options={{this.notifiables}}
-                                @selected={{get this.notificationSettings (concat (get-notification-key notification.definition notification.name) ".notifiables")}}
-                                @onChange={{fn this.onSelectNotifiable notification}}
-                                @placeholder={{t "settings.notifications.select-notifiables"}}
-                                @triggerClass="form-select form-input form-input-sm flex-1"
-                                as |notifiable|
-                            >
-                                {{notifiable.label}}
-                            </PowerSelectMultiple>
-                        </div>
-                    </InputGroup>
-                {{/each}}
-            </ContentPanel>
-        </div>
-    </div>
-    <Spacer @height="600px" />
-</Layout::Section::Body>
+    <Settings::Section
+        @title={{t "settings.notifications.configure-notifications"}}
+        @tip={{t "settings.notifications.configure-notifications-help"}}
+        @count={{t "settings.notifications.events-count" count=this.registry.length}}
+    >
+        {{#each this.filteredRegistry as |notification|}}
+            <Settings::Row @label={{titleize notification.name}} @tip={{notification.description}}>
+                <div class="fleetbase-model-select fleetbase-power-select ember-model-select fb-settings-notifiables">
+                    <PowerSelectMultiple
+                        @searchEnabled={{true}}
+                        @searchField="label"
+                        @options={{this.notifiables}}
+                        @selected={{get this.notificationSettings (concat (get-notification-key notification.definition notification.name) ".notifiables")}}
+                        @onChange={{fn this.onSelectNotifiable notification}}
+                        @placeholder={{t "settings.notifications.select-notifiables"}}
+                        @triggerClass="form-select form-input form-input-sm flex-1"
+                        as |notifiable|
+                    >
+                        {{notifiable.label}}
+                    </PowerSelectMultiple>
+                </div>
+            </Settings::Row>
+        {{else}}
+            <div class="fb-settings-empty">{{t "settings.notifications.no-event-matches" query=this.eventQuery}}</div>
+        {{/each}}
+    </Settings::Section>
+</Settings::Page>

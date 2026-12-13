@@ -18295,3 +18295,971 @@ body[data-theme='light'] .fleetops-scheduler-status.is-active {
         }
     }
 }
+
+/* Settings › Scheduling: a template's colour beside its name. */
+.fleetops-schedule-template-swatch {
+    display: inline-block;
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+}
+
+/* Settings › Map: the default centre's picker spans the card. */
+.fleetops-settings-map-center {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    width: 100%;
+}
+
+.fleetops-settings-map-center > :first-child {
+    width: 100%;
+}
+
+/* Settings › Orchestrator: order card fields, one group at a time. */
+.fleetops-card-fields-groups {
+    padding: 12px 16px 0;
+}
+
+.fleetops-card-fields-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px 16px;
+    padding: 14px 16px 16px;
+}
+
+.fleetops-card-fields-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font-size: 12.5px;
+    cursor: pointer;
+}
+
+.fleetops-card-fields-option > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-card-fields-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+}
+
+/* Settings › Navigator app: app versions, a column per platform. */
+.fleetops-version-head,
+.fleetops-version-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 168px 168px;
+    gap: 10px;
+}
+
+.fleetops-version-head {
+    min-height: 34px;
+    color: var(--fb-muted);
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+.fleetops-version-row > input.form-input {
+    width: 100%;
+    min-width: 0;
+}
+
+.fleetops-version-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+}
+
+.fleetops-version-notes {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+/* The join code: QR beside the code and its actions. */
+.fleetops-join-code {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.fleetops-join-code-qr {
+    padding: 6px;
+    border: 1px solid var(--fb-border);
+    border-radius: 10px;
+    background-color: #fff;
+}
+
+.fleetops-join-code-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.fleetops-join-code-actions {
+    display: flex;
+    gap: 6px;
+}
+
+.fleetops-card-fields-grid.is-flush {
+    padding: 0;
+}
+
+/* Settings › Push apps */
+.fleetops-push-app-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 6px;
+    border-radius: 999px;
+    background-color: var(--fb-muted);
+    vertical-align: middle;
+}
+
+.fleetops-push-app-dot.is-on {
+    background-color: var(--fb-ok);
+}
+
+.fleetops-push-app-key {
+    display: inline-block;
+    max-width: 140px;
+    overflow: hidden;
+    color: var(--fb-muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+    cursor: copy;
+}
+
+.fleetops-mono-input {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+}
+
+/* Settings › Payments › Onboard: Stripe's embedded onboarding, on white as Stripe draws it. */
+.fleetops-stripe-onboarding {
+    min-height: 80px;
+    background-color: #fff;
+}
+
+.fleetops-stripe-onboarding.is-idle {
+    display: none;
+}
+
+/* Settings › Driver pay: the ways to start, under the empty card. */
+.fleetops-driver-pay-starts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+}
+
+/* The plan's details in a sheet: the sheet is the surface. */
+.driver-pay-drawer-sheet .driver-pay-drawer,
+body[data-theme='dark'] .driver-pay-drawer-sheet .driver-pay-drawer {
+    height: auto;
+    overflow: visible;
+    border: 0;
+    background: transparent;
+}
+
+.driver-pay-drawer-sheet .driver-pay-drawer__sec,
+body[data-theme='dark'] .driver-pay-drawer-sheet .driver-pay-drawer__sec {
+    padding-right: 0;
+    padding-left: 0;
+    border-color: var(--fb-border);
+    color: var(--fb-text);
+}
+
+.driver-pay-drawer-sheet .driver-pay-drawer__actions {
+    padding-right: 0;
+    padding-left: 0;
+}
+
+/* Settings › Tracking page: the form, and the preview beside it while there is room. */
+.fleetops-tracking-settings {
+    display: grid;
+    grid-template-columns: minmax(0, 680px) 300px;
+    gap: 28px;
+    align-items: start;
+    justify-content: center;
+}
+
+.fleetops-tracking-settings-form {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    min-width: 0;
+}
+
+.fleetops-tracking-settings-preview {
+    position: sticky;
+    top: 0;
+}
+
+.fleetops-tracking-preview-card {
+    padding: 16px;
+}
+
+@container (max-width: 1040px) {
+    .fleetops-tracking-settings {
+        grid-template-columns: minmax(0, 680px);
+    }
+
+    .fleetops-tracking-settings-preview {
+        position: static;
+    }
+}
+
+.fleetops-tracking-slug {
+    display: flex;
+    align-items: stretch;
+    width: 280px;
+    height: 34px;
+    overflow: hidden;
+    border: 1px solid var(--fb-border);
+    border-radius: 8px;
+}
+
+.fleetops-tracking-slug:focus-within {
+    border-color: var(--fb-accent);
+}
+
+.fleetops-tracking-slug-base {
+    display: flex;
+    align-items: center;
+    max-width: 150px;
+    padding: 0 8px;
+    overflow: hidden;
+    border-right: 1px solid var(--fb-border);
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body .fleetops-tracking-slug > input.form-input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.fleetops-tracking-swatch {
+    width: 34px;
+    height: 34px;
+    padding: 2px;
+    border: 1px solid var(--fb-border);
+    border-radius: 8px;
+    background: transparent;
+    cursor: pointer;
+}
+
+body .fb-settings-row-control > input.form-input.fleetops-tracking-hex {
+    width: 110px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    text-transform: uppercase;
+}
+
+.fleetops-tracking-languages {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px 14px;
+}
+
+/* Settings › Avatars: a type switch, a slim drop zone, then marker tiles on a bit of map. */
+.fleetops-avatars {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.fleetops-avatars-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.fleetops-avatars-drop {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1.5px dashed var(--fb-border);
+    border-radius: 12px;
+    color: var(--fb-text);
+    font-size: 13px;
+}
+
+.fleetops-avatars-drop.active {
+    border-color: var(--fb-accent);
+    background-color: var(--fb-accent-subtle, var(--fb-subtle));
+}
+
+.fleetops-avatars-drop-icon {
+    color: var(--fb-muted);
+}
+
+.fleetops-avatars-drop-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.fleetops-avatars-drop-text > strong {
+    font-weight: 600;
+}
+
+.fleetops-avatars-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 10px;
+}
+
+.fleetops-avatars-empty {
+    grid-column: 1 / -1;
+    border: 1px solid var(--fb-border);
+    border-radius: 12px;
+}
+
+.fleetops-avatar-tile {
+    overflow: hidden;
+    border: 1px solid var(--fb-border);
+    border-radius: 12px;
+    background-color: var(--fb-surface);
+}
+
+.fleetops-avatar-tile-map {
+    position: relative;
+    display: grid;
+    height: 88px;
+    background-color: var(--fb-map-land, var(--fb-subtle));
+    background-image:
+        linear-gradient(90deg, transparent 46%, var(--fb-map-road, var(--fb-border)) 46%, var(--fb-map-road, var(--fb-border)) 54%, transparent 54%),
+        linear-gradient(0deg, transparent 60%, var(--fb-map-water, transparent) 60%);
+    place-items: center;
+}
+
+.fleetops-avatar-tile-map > img {
+    max-width: 44px;
+    max-height: 52px;
+    filter: drop-shadow(0 2px 3px rgb(0 0 0 / 25%));
+}
+
+.fleetops-avatar-tile-progress {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    left: 8px;
+    height: 4px;
+    overflow: hidden;
+    border-radius: 2px;
+    background-color: var(--fb-border);
+}
+
+.fleetops-avatar-tile-progress > span {
+    display: block;
+    width: var(--fleetops-progress, 0%);
+    height: 100%;
+    background-color: var(--fb-accent);
+}
+
+.fleetops-avatar-tile-foot {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 6px 0 10px;
+    border-top: 1px solid var(--fb-border);
+}
+
+.fleetops-avatar-tile-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Place › Map marker: shape, icon and colour, each as the marker it makes. */
+.fleetops-marker-picker {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.fleetops-marker-picker-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.fleetops-marker-picker-label {
+    width: 56px;
+    color: var(--fb-muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.fleetops-marker-option {
+    display: grid;
+    width: 40px;
+    height: 44px;
+    border: 1px solid var(--fb-border);
+    border-radius: 9px;
+    background-color: var(--fb-subtle);
+    place-items: center;
+}
+
+.fleetops-marker-option-image {
+    width: 23px;
+    height: 29px;
+    background: var(--fleetops-marker) center / contain no-repeat;
+}
+
+.fleetops-marker-option.is-selected,
+.fleetops-marker-swatch.is-selected {
+    border-color: var(--fb-accent);
+    box-shadow: 0 0 0 1px var(--fb-accent);
+}
+
+.fleetops-marker-swatch {
+    width: 22px;
+    height: 22px;
+    border: 2px solid var(--fb-surface);
+    border-radius: 999px;
+    background-color: var(--fleetops-swatch);
+    box-shadow: 0 0 0 1px var(--fb-border);
+}
+
+.fleetops-marker-option:disabled,
+.fleetops-marker-swatch:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+/* Connectivity Hub: stat strip and the connections table, providers in a rail beside them. */
+.fleetops-hub {
+    display: flex;
+    height: 100%;
+    min-height: 0;
+    container-type: inline-size;
+}
+
+.fleetops-hub-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+
+.fleetops-stat-strip {
+    display: grid;
+    flex-shrink: 0;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.fleetops-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: 10px 16px;
+}
+
+.fleetops-stat + .fleetops-stat {
+    border-left: 1px solid var(--fb-border);
+}
+
+.fleetops-stat-label {
+    color: var(--fb-muted);
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+.fleetops-stat-value {
+    color: var(--fb-text);
+    font-size: 20px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+}
+
+.fleetops-stat.is-warning .fleetops-stat-value {
+    color: var(--fb-warn);
+}
+
+.fleetops-stat-help {
+    overflow: hidden;
+    color: var(--fb-muted);
+    font-size: 11.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-stat-action {
+    color: var(--fb-accent);
+    font-weight: 600;
+}
+
+.fleetops-hub-rail {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    width: 300px;
+    overflow-y: auto;
+    border-left: 1px solid var(--fb-border);
+}
+
+.fleetops-hub-rail-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 48px;
+    margin: 0;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--fb-border);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.fleetops-hub-provider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.fleetops-hub-provider-icon {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    border-radius: 7px;
+    object-fit: contain;
+}
+
+.fleetops-hub-provider-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    font-size: 12px;
+}
+
+.fleetops-hub-provider-text > strong {
+    color: var(--fb-text);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.fleetops-hub-provider-text > span {
+    overflow: hidden;
+    color: var(--fb-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-hub-provider-state {
+    cursor: pointer;
+}
+
+@container (max-width: 900px) {
+    .fleetops-hub-rail {
+        display: none;
+    }
+}
+
+@container (max-width: 640px) {
+    .fleetops-stat-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .fleetops-stat:nth-child(3) {
+        border-left: 0;
+    }
+
+    .fleetops-stat:nth-child(n + 3) {
+        border-top: 1px solid var(--fb-border);
+    }
+}
+
+/* Connect / edit a provider connection, as a sheet over the hub. */
+.fleetops-telematic-form-sheet-tools {
+    display: flex;
+    gap: 6px;
+    padding: 10px 16px 0;
+}
+
+.fleetops-hub-provider-icon.is-glyph {
+    display: grid;
+    background-color: var(--fb-info-subtle);
+    color: var(--fb-info);
+    place-items: center;
+}
+
+/* A fuel integration's window: a stat strip, then its section. */
+.fleetops-fuel-integration {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.fleetops-stat-value.is-small {
+    font-size: 15px;
+}
+
+.fleetops-fuel-integration-error {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 12px 16px 0;
+}
+
+.fleetops-fuel-integration-body {
+    flex: 1;
+    min-width: 0;
+}
+
+/* A fuel purchase, as a sheet over the transactions: figures, matching, then the provider's data. */
+.fleetops-fuel-tx {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px;
+}
+
+.fleetops-stat-strip.is-boxed {
+    overflow: hidden;
+    border: 1px solid var(--fb-border);
+    border-radius: 12px;
+}
+
+.fleetops-stat-strip.is-three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.fleetops-fuel-tx-match {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.fleetops-fuel-tx-match-icon {
+    display: grid;
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    border-radius: 8px;
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+    place-items: center;
+}
+
+.fleetops-fuel-tx-match-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+    font-size: 12.5px;
+}
+
+.fleetops-fuel-tx-review {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    background-color: var(--fb-subtle);
+}
+
+.fleetops-fuel-tx-review > .fb-settings-muted {
+    flex: 1;
+    font-size: 12px;
+}
+
+.fleetops-fuel-tx-kv {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 8px 16px;
+    margin: 0;
+    padding: 12px 14px;
+    font-size: 12.5px;
+}
+
+.fleetops-fuel-tx-kv > dt {
+    color: var(--fb-muted);
+}
+
+.fleetops-fuel-tx-kv > dd {
+    margin: 0;
+    color: var(--fb-text);
+    overflow-wrap: anywhere;
+}
+
+/* Order configs: the configs in a list pane, the chosen one's header and tabs beside it. */
+.fleetops-oc {
+    display: flex;
+    height: 100%;
+    min-height: 0;
+}
+
+.fleetops-oc-list {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    width: 248px;
+    border-right: 1px solid var(--fb-border);
+}
+
+.fleetops-oc-list-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 52px;
+    padding: 0 10px;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.fleetops-oc-search {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    min-width: 0;
+    margin: 0;
+    padding: 0 9px;
+    border: 1px solid var(--fb-border);
+    border-radius: 8px;
+    background-color: var(--fb-surface);
+    color: var(--fb-muted);
+}
+
+.fleetops-oc-search > input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--fb-text);
+    font-size: 13px;
+    outline: none;
+    box-shadow: none;
+}
+
+.fleetops-oc-list-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 0;
+    padding: 8px;
+    overflow-y: auto;
+}
+
+.fleetops-oc-list-loading {
+    display: grid;
+    padding: 24px;
+    place-items: center;
+}
+
+.fleetops-oc-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 10px;
+    text-align: left;
+}
+
+.fleetops-oc-item:hover {
+    background-color: var(--fb-subtle);
+}
+
+.fleetops-oc-item.is-active {
+    background-color: var(--fb-accent-subtle, var(--fb-subtle));
+}
+
+.fleetops-oc-item-tile,
+.fleetops-oc-head-tile {
+    display: grid;
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    border-radius: 8px;
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+    place-items: center;
+}
+
+.fleetops-oc-item.is-active .fleetops-oc-item-tile,
+.fleetops-oc-head-tile {
+    background-color: var(--fb-accent);
+    color: #fff;
+}
+
+.fleetops-oc-item-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    font-size: 11.5px;
+}
+
+.fleetops-oc-item-text > strong {
+    overflow: hidden;
+    color: var(--fb-text);
+    font-size: 13px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-oc-item.is-active .fleetops-oc-item-text > strong {
+    color: var(--fb-accent);
+}
+
+.fleetops-oc-item-text > span {
+    color: var(--fb-muted);
+}
+
+.fleetops-oc-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+
+.fleetops-oc-head {
+    flex-shrink: 0;
+    padding: 14px 20px 0;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.fleetops-oc-head-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.fleetops-oc-head-tile {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+}
+
+.fleetops-oc-head-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.fleetops-oc-head-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.fleetops-oc-head-title > h2 {
+    margin: 0;
+    color: var(--fb-text);
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.fleetops-oc-head-meta {
+    margin-top: 2px;
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.fleetops-oc-tabs {
+    display: flex;
+    gap: 2px;
+    margin-top: 10px;
+    overflow-x: auto;
+}
+
+.fleetops-oc-tab {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px;
+    border-bottom: 2px solid transparent;
+    color: var(--fb-muted);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.fleetops-oc-tab[aria-current='page'] {
+    border-bottom-color: var(--fb-accent);
+    color: var(--fb-text);
+    font-weight: 600;
+}
+
+.fleetops-oc-tab:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+.fleetops-oc-content {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.fleetops-oc-empty {
+    margin: 40px auto;
+}
+
+@container (max-width: 720px) {
+    .fleetops-oc-list {
+        width: 200px;
+    }
+}
+
+/* The activity flow fills its tab in the order config window; its tools float on the graph. */
+.fleetops-oc-content:has(.oc-flow-stage) {
+    overflow: hidden;
+}
+
+.fleetops-oc-content > .oc-page:has(.oc-flow-stage) {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.oc-flow-stage {
+    flex: 1;
+    min-height: 0;
+    padding: 12px 16px 16px;
+}
+
+.fleetops-oc-content .oc-flow-stage > .oc-flow-canvas {
+    height: 100%;
+    min-height: 22rem;
+}

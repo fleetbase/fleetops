@@ -1,5 +1,5 @@
-<Layout::Section::Header @title={{t "settings.payments.payments"}}>
-    {{#if this.hasStripeConnectAccount}}
+{{#if this.hasStripeConnectAccount}}
+    <Layout::Section::Header @title={{t "settings.payments.payments"}}>
         <div class="flex flex-row items-center space-x-2">
             {{#each-in @model.amount_totals as |currency total|}}
                 <div class="flex flex-row space-x-1 px-2 py-0.5 border border-gray-200 dark:border-gray-700 rounded-md bg-white dark:bg-gray-800">
@@ -8,14 +8,12 @@
                 </div>
             {{/each-in}}
         </div>
-    {{/if}}
-</Layout::Section::Header>
+    </Layout::Section::Header>
+{{/if}}
 
 <Layout::Section::Body class="overflow-y-scroll-i h-full">
     {{#if this.lookupStripeConnectAccount.isRunning}}
-        <div class="flex items-center justify-center flex-1 p-4">
-            <Spinner @loadingMessage={{t "settings.payments.loading-settings"}} @loadingMessageClass="ml-2 text-black dark:text-white" @wrapperClass="flex flex-row items-center" />
-        </div>
+        <Settings::Page @isLoading={{true}} />
     {{else}}
         {{#if this.hasStripeConnectAccount}}
             <Table
@@ -44,36 +42,28 @@
                 }}
             />
         {{else}}
-            <div class="container">
-                <div class="max-w-3xl mx-auto mt-4">
-                    <div class="content">
-                        <div class="flex flex-col items-center justify-center">
-                            <InfoBlock @type="info" @icon="triangle-exclamation" @iconWrapperClass="leading-5" class="w-full">
-                                <h2 id="title" class="text-base">
-                                    {{t "settings.payments.account-not-setup-for-payments"}}
-                                </h2>
-                                <span id="subtitle">
-                                    {{t "settings.payments.to-accept-payments"}}
-                                </span>
-                                {{#if this.isStripeEnabled}}
-                                    <Button
-                                        @type="primary"
-                                        @size="lg"
-                                        @icon="flag-checkered"
-                                        @text="Start payments onboard"
-                                        @onClick={{transition-to "settings.payments.onboard"}}
-                                        @permission="fleet-ops onboard payments"
-                                        @wrapperClass="mt-4 mb-1"
-                                    />
-                                {{/if}}
-                            </InfoBlock>
-                            {{#unless this.isStripeEnabled}}
-                                <InfoBlock @type="warning" @text={{t "settings.payments.system-stripe-not-setup"}} class="mt-4" />
-                            {{/unless}}
-                        </div>
-                    </div>
+            <Settings::Page @title={{t "settings.payments.payments"}}>
+                <div class="fb-settings-card fb-settings-hero">
+                    <span class="fb-settings-hero-icon"><FaIcon @icon="credit-card" /></span>
+                    <strong>{{t "settings.payments.take-payments"}}</strong>
+                    <span class="fb-settings-muted">{{t "settings.payments.take-payments-sub"}}</span>
+                    {{#if this.isStripeEnabled}}
+                        <Button
+                            @type="primary"
+                            @size="sm"
+                            @icon="flag-checkered"
+                            @text={{t "settings.payments.connect-stripe"}}
+                            @onClick={{transition-to "settings.payments.onboard"}}
+                            @permission="fleet-ops onboard payments"
+                        />
+                    {{/if}}
                 </div>
-            </div>
+                {{#unless this.isStripeEnabled}}
+                    <div class="fb-settings-notice is-warning"><FaIcon @icon="triangle-exclamation" /><span class="fb-settings-notice-text">{{t
+                                "settings.payments.stripe-not-set-up"
+                            }}</span></div>
+                {{/unless}}
+            </Settings::Page>
         {{/if}}
     {{/if}}
 </Layout::Section::Body>

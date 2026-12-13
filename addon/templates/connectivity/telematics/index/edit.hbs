@@ -1,0 +1,18 @@
+<Sheet @title={{concat "Edit " (or @model.name @model.provider)}} @width="lg" @onClose={{this.cancel}} class="fleetops-telematic-form-sheet">
+    <:body>
+        <div class="fleetops-telematic-form-sheet-tools">
+            <Button @icon="plug" @text="Test connection" @size="xs" @onClick={{this.openConnectionTestDialog}} />
+            <Button @icon="eye" @text="View" @size="xs" @onClick={{this.view}} />
+        </div>
+        <Telematic::Settings
+            @resource={{@model}}
+            @controller={{this}}
+            @saveLabel="Save changes"
+            @savingLabel="Saving changes"
+            @footerHelp="Changes affect sync, webhooks and device discovery."
+            @isSaving={{this.save.isRunning}}
+            @onCancel={{this.cancel}}
+            @onSave={{perform this.save @model}}
+        />
+    </:body>
+</Sheet>

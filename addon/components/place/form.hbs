@@ -44,6 +44,10 @@
 
     <CustomField::Yield @subject={{@resource}} @wrapperClass="bordered-top" />
 
+    <ContentPanel @title={{t "place.marker.title"}} @open={{true}} @wrapperClass="bordered-top">
+        <Place::MarkerPicker @place={{@resource}} @disabled={{cannot-write @resource}} />
+    </ContentPanel>
+
     <ContentPanel @title={{t "avatar-picker.avatar"}} @open={{true}} @wrapperClass="bordered-top">
         <AvatarPicker @model={{@resource}} @defaultAvatar={{config "defaultValues.placeAvatar"}} @disabled={{cannot-write @resource}} />
     </ContentPanel>

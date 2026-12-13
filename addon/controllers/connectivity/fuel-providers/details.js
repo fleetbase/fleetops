@@ -71,9 +71,9 @@ export default class ConnectivityFuelProvidersIndexDetailsController extends Con
     get tabs() {
         return [
             { route: 'connectivity.fuel-providers.details.index', label: 'Overview' },
-            { route: 'connectivity.fuel-providers.details.sync', label: 'Sync' },
-            { route: 'connectivity.fuel-providers.details.matching', label: 'Matching' },
             { route: 'connectivity.fuel-providers.details.transactions', label: 'Transactions' },
+            { route: 'connectivity.fuel-providers.details.matching', label: 'Matching' },
+            { route: 'connectivity.fuel-providers.details.sync', label: 'Sync runs' },
         ].map((tab) => ({
             ...tab,
             active: this.hostRouter.currentRouteName?.endsWith(tab.route),

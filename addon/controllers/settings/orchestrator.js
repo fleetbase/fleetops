@@ -24,6 +24,7 @@ export default class SettingsOrchestratorController extends Controller {
     @tracked maxTravelTimeSeconds = 3600;
     @tracked balanceWorkload = false;
     @tracked isLoading = false;
+    @tracked cardFields = null;
 
     /**
      * Engine options for the selector dropdown.
@@ -60,10 +61,24 @@ export default class SettingsOrchestratorController extends Controller {
                 max_travel_time_seconds: this.maxTravelTimeSeconds,
                 balance_workload: this.balanceWorkload,
             });
+            if (this.cardFields) {
+                yield this.cardFields.saveSettings.perform({ quiet: true });
+            }
             this.notifications.success(this.intl.t('orchestrator.settings-saved'));
         } catch (error) {
             this.notifications.serverError(error);
         }
+    }
+
+    /** The settings bar's Discard: the saved values again, card fields included. */
+    @action discardSettings() {
+        this.cardFields?.loadData.perform();
+        return this.loadSettings.perform();
+    }
+
+    /** The page's card fields section, saved and reloaded with the page. */
+    @action registerCardFields(component) {
+        this.cardFields = component;
     }
 
     @action selectEngine(engine) {

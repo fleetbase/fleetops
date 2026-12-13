@@ -17,6 +17,29 @@ export default class EntityFieldEditingSettingsComponent extends Component {
     constructor() {
         super(...arguments);
         this.getEntityEditableSettings.perform();
+        this.args.onRegister?.(this);
+    }
+
+    willDestroy() {
+        super.willDestroy(...arguments);
+        this.args.onRegister?.(null, this);
+    }
+
+    /** The page's Save and Discard. */
+    saveForPage() {
+        return this.saveEntityEditingSettings.perform();
+    }
+
+    reload() {
+        return this.getEntityEditableSettings.perform();
+    }
+
+    /** The order type picked in the select, by its id. */
+    @action pickConfig(context, id) {
+        const config = (context.configs ?? []).find((candidate) => candidate.id === id);
+        if (config) {
+            context.selectConfig(config);
+        }
     }
 
     @action onConfigChanged(orderConfig) {
@@ -82,6 +105,7 @@ export default class EntityFieldEditingSettingsComponent extends Component {
             yield this.fetch.post('fleet-ops/settings/entity-editing-settings', { entityEditingSettings });
         } catch (error) {
             this.notifications.serverError(error);
+            throw error;
         }
     }
 

@@ -44,6 +44,7 @@ export default class SettingsTrackingPageController extends Controller {
     @tracked smsAvailable = false;
     @tracked customerPortalInstalled = false;
     @tracked loadFailed = false;
+    @tracked previewTheme = 'light';
 
     /**
      * Take the settings as the server returns them.
@@ -208,5 +209,18 @@ export default class SettingsTrackingPageController extends Controller {
         } catch (error) {
             this.notifications.serverError(error);
         }
+    }
+
+    /** The settings bar's Discard: the saved settings again. */
+    @task *getSettings() {
+        try {
+            this.load(yield this.fetch.get('fleet-ops/settings/tracking-page-settings'));
+        } catch (error) {
+            this.notifications.serverError(error);
+        }
+    }
+
+    @action setPreviewTheme(theme) {
+        this.previewTheme = theme;
     }
 }

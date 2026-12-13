@@ -1,6 +1,7 @@
 import Controller from '@ember/controller';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
+import { fuelMoney } from '../../../../utils/fuel-integration-format';
 import { loadTransactionOrder, openTransactionAction, purchaseGroups } from '../../../../utils/fuel-transaction';
 import { buildIdentityStub } from '../../../../utils/identity-cell-resource';
 import relationValue from '../../../../utils/relation-value';
@@ -12,6 +13,24 @@ export default class ManagementFuelTransactionsIndexDetailsController extends Co
 
     get purchaseGroups() {
         return purchaseGroups(this.model);
+    }
+
+    /** What the purchase came to, first: amount, quantity and odometer. */
+    get stats() {
+        const t = this.model ?? {};
+        const has = (value) => value !== null && value !== undefined && value !== '';
+        const unit = t.metric_unit || 'L';
+        const perUnit = has(t.amount) && Number(t.volume) > 0 ? `${fuelMoney(Number(t.amount) / Number(t.volume), t.currency)}/${unit}` : null;
+        return [
+            { label: 'Amount', value: has(t.amount) ? fuelMoney(t.amount, t.currency) : '—', help: t.currency ?? '' },
+            { label: 'Quantity', value: has(t.volume) ? `${t.volume} ${unit}` : '—', help: perUnit ?? '' },
+            { label: 'Odometer', value: has(t.odometer) ? String(t.odometer) : '—', help: t.plate_number ?? '' },
+        ];
+    }
+
+    /** The sheet header's button: reprocess the purchase. */
+    get actionButtons() {
+        return [{ icon: 'rotate', helpText: 'Reprocess', onClick: () => this.confirmAction('reprocess') }];
     }
 
     /**
