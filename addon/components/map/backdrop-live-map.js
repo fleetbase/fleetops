@@ -1,7 +1,7 @@
 import Component from '@glimmer/component';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
-import { LIVE_MAP_BACKDROP, MANAGED_LIVE_MAP_LAYERS, requestedLayerIds } from '../../utils/canvas-shell';
+import { LIVE_MAP_BACKDROP, MANAGED_LIVE_MAP_LAYERS, requestedLayerFilter, requestedLayerIds } from '../../utils/canvas-shell';
 
 /**
  * `Map::BackdropLiveMap` — the live map as the canvas backdrop.
@@ -37,6 +37,11 @@ export default class MapBackdropLiveMapComponent extends Component {
 
     get state() {
         return this.backdrop?.state ?? null;
+    }
+
+    /** Which drivers, vehicles and places the map shows; see `requestedLayerFilter`. */
+    get layerFilter() {
+        return requestedLayerFilter(this.state);
     }
 
     get isLeaflet() {

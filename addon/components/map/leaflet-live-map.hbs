@@ -27,9 +27,9 @@
             @latitude={{this.latitude}}
             @longitude={{this.longitude}}
             @zoom={{this.zoom}}
-            @drivers={{this.drivers}}
-            @vehicles={{this.vehicles}}
-            @places={{this.places}}
+            @drivers={{this.shownDrivers}}
+            @vehicles={{this.shownVehicles}}
+            @places={{this.shownPlaces}}
             @serviceAreas={{this.serviceAreaActions.serviceAreas}}
             @ready={{this.load.isIdle}}
             @onLoad={{this.didLoadGoogleMap}}
@@ -76,7 +76,7 @@
             />
 
             {{#if this.load.isIdle}}
-                {{#each this.drivers as |driver|}}
+                {{#each this.shownDrivers as |driver|}}
                     <layers.tracking-marker
                         @id={{driver.id}}
                         @publicId={{driver.public_id}}
@@ -97,7 +97,7 @@
                     </layers.tracking-marker>
                 {{/each}}
 
-                {{#each this.vehicles as |vehicle|}}
+                {{#each this.shownVehicles as |vehicle|}}
                     <layers.tracking-marker
                         @id={{vehicle.id}}
                         @publicId={{vehicle.public_id}}
@@ -118,7 +118,7 @@
                     </layers.tracking-marker>
                 {{/each}}
 
-                {{#each this.places as |place|}}
+                {{#each this.shownPlaces as |place|}}
                     <layers.marker
                         @id={{place.id}}
                         @publicId={{place.public_id}}

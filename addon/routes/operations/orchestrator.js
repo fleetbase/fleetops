@@ -1,5 +1,6 @@
 import Route from '@ember/routing/route';
 import { inject as service } from '@ember/service';
+import { CONTEXT_ONLY_LAYERS, ORCHESTRATOR_BACKDROP_OWNER } from '../../utils/canvas-shell';
 
 /**
  * Operations::AllocationRoute
@@ -19,10 +20,16 @@ export default class OperationsAllocationRoute extends Route {
 
     activate() {
         this.sidebar.hide();
+        // On the canvas the map shows only what the Orchestrator draws: its orders, the chosen
+        // drivers' and vehicles' starts and its routes, not the rest of the fleet or the places.
+        if (this.canvasShell?.isCanvas) {
+            this.canvasShell.requestLayers?.(ORCHESTRATOR_BACKDROP_OWNER, { layers: CONTEXT_ONLY_LAYERS });
+        }
     }
 
     deactivate() {
         this.sidebar.show();
+        this.canvasShell?.releaseLayers?.(ORCHESTRATOR_BACKDROP_OWNER);
         // On the canvas the workbench draws on the shared live map, which stays.
         if (this.canvasShell?.isCanvas) {
             return;

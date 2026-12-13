@@ -49,6 +49,8 @@
                             class="orch-stepper-button"
                             disabled={{step.disabled}}
                             aria-current={{if step.current "step"}}
+                            aria-label={{concat step.number ". " step.label " · " step.status}}
+                            title={{concat step.label " · " step.status}}
                             data-test-orch-step={{step.id}}
                             {{on "click" (fn this.setStep step.id)}}
                         >

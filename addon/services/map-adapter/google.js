@@ -91,6 +91,30 @@ function buildWaypointMarkerSvg(label, color) {
     return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
 }
 
+/**
+ * Leaflet-style fit padding as Google's `{ top, right, bottom, left }`: `padding`
+ * ([x, y]) on every side, then `paddingTopLeft` and `paddingBottomRight` ([x, y])
+ * for their sides, so a fit can keep clear of a window over one side of the map.
+ *
+ * @param {Object} options
+ * @returns {Object|null}
+ */
+export function googlePadding(options = {}) {
+    const { padding, paddingTopLeft, paddingBottomRight } = options;
+    if (!padding && !paddingTopLeft && !paddingBottomRight) return null;
+    const [x = 0, y = 0] = Array.isArray(padding) ? padding : [];
+    const result = { top: y, right: x, bottom: y, left: x };
+    if (Array.isArray(paddingTopLeft)) {
+        result.left = paddingTopLeft[0] ?? result.left;
+        result.top = paddingTopLeft[1] ?? result.top;
+    }
+    if (Array.isArray(paddingBottomRight)) {
+        result.right = paddingBottomRight[0] ?? result.right;
+        result.bottom = paddingBottomRight[1] ?? result.bottom;
+    }
+    return result;
+}
+
 export default class GoogleMapsAdapter extends MapAdapterInterface {
     // ─── Internal State ────────────────────────────────────────────────────────
 
@@ -332,7 +356,7 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         const gmBounds = this.#normalizeBounds(bounds);
         if (!gmBounds) return;
         const maxZoom = Number.isFinite(options.maxZoom) ? options.maxZoom : null;
-        const padding = options.paddingBottomRight ?? options.padding ?? null;
+        const padding = googlePadding(options);
 
         if (maxZoom !== null) {
             google.maps.event.addListenerOnce(this._map, 'idle', () => {
@@ -344,7 +368,7 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         }
 
         if (padding) {
-            this._map.fitBounds(gmBounds, { right: padding[0] ?? 0, bottom: padding[1] ?? 0 });
+            this._map.fitBounds(gmBounds, padding);
         } else {
             this._map.fitBounds(gmBounds);
         }

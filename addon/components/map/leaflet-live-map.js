@@ -14,6 +14,7 @@ import getModelName from '@fleetbase/ember-core/utils/get-model-name';
 import ensureLeafletPluginsReady, { hasLeafletPluginsReady } from '../../utils/leaflet-plugin-loader';
 import { FIT_VEHICLES_MAX_ZOOM, isZoom, positionedBounds } from '../../utils/map-default-view';
 import { FLEET_LAYERS } from '../../services/map-layers';
+import { filterLayerRecords } from '../../utils/canvas-shell';
 
 export default class MapLeafletLiveMapComponent extends Component {
     liveViewportReloadDebounceMs = 300;
@@ -57,6 +58,22 @@ export default class MapLeafletLiveMapComponent extends Component {
     @tracked places = [];
     @tracked leafletPluginsReady = hasLeafletPluginsReady();
     _viewportReloadLocks = new Set();
+
+    /**
+     * The drivers, vehicles and places drawn: all of them, unless the canvas backdrop
+     * passes `@layerFilter` (a tool such as the Orchestrator showing only its own).
+     */
+    get shownDrivers() {
+        return filterLayerRecords(this.drivers, this.args.layerFilter, 'drivers');
+    }
+
+    get shownVehicles() {
+        return filterLayerRecords(this.vehicles, this.args.layerFilter, 'vehicles');
+    }
+
+    get shownPlaces() {
+        return filterLayerRecords(this.places, this.args.layerFilter, 'places');
+    }
 
     get tileUrl() {
         return this.mapSettings.getLeafletTileUrl(this.theme);

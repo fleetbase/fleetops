@@ -10,6 +10,7 @@ import { colorForId, darkenColor, waypointIconHtml } from '../utils/route-colors
 import { decodePolyline } from '../utils/tracking-live-source';
 import { matchesFilter, matchesQuery, lateMinutes, STOP_TIMINGS } from '../utils/route-timing';
 import { boundsOf } from './map/control-column';
+import { CONTEXT_ONLY_LAYERS, ROUTES_BACKDROP_OWNER } from '../utils/canvas-shell';
 
 /** Coalesce a burst of `manifest.changed` (an optimise, a drag) into one reload. */
 const LIVE_DEBOUNCE_MS = 700;
@@ -65,6 +66,7 @@ export default class RoutesBoardComponent extends Component {
     @service intl;
     @service hostRouter;
     @service mapManager;
+    @service canvasShell;
 
     @tracked manifests = [];
     @tracked pendingProposals = 0;
@@ -238,11 +240,22 @@ export default class RoutesBoardComponent extends Component {
             const response = yield this.fetch.get('fleet-ops/manifests/day', { date: this.date });
             this.manifests = response?.manifests ?? [];
             this.pendingProposals = response?.pending_proposals ?? 0;
+            this.showRouteResources();
         } catch (error) {
             this.notifications.serverError(error);
         }
         this.loaded = true;
         this.draw();
+    }
+
+    /** On the canvas the live map shows only the drivers and vehicles of the day's routes. */
+    showRouteResources() {
+        if (!this.isCanvas) return;
+        const drivers = this.manifests.map((manifest) => manifest.driver?.id).filter(Boolean);
+        const vehicles = this.manifests.map((manifest) => manifest.vehicle?.id).filter(Boolean);
+        this.canvasShell.requestLayers?.(ROUTES_BACKDROP_OWNER, {
+            layers: [...CONTEXT_ONLY_LAYERS, { id: 'drivers', ids: drivers }, { id: 'vehicles', ids: vehicles }],
+        });
     }
 
     @task({ restartable: true }) *reloadSoon() {

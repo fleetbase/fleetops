@@ -11,6 +11,18 @@ export { LIVE_MAP_BACKDROP, LIVE_MAP_BACKDROP_ROUTES } from '../extension';
 export const DEFAULT_LIVE_MAP_LAYERS = ['drivers', 'vehicles'];
 
 /**
+ * A request for none of the live map's own layers: a tool (the Orchestrator, the
+ * Routes page) shows only what it draws, with no other drivers, vehicles or places.
+ *
+ * @type {String[]}
+ */
+export const CONTEXT_ONLY_LAYERS = ['context'];
+
+/** Backdrop owners of the map tools, shared by each tool's route and its component. */
+export const ORCHESTRATOR_BACKDROP_OWNER = 'fleetops:orchestrator';
+export const ROUTES_BACKDROP_OWNER = 'fleetops:routes';
+
+/**
  * Every layer category the live map backdrop manages visibility for.
  *
  * @type {String[]}
@@ -102,6 +114,61 @@ export function requestedLayerIds(state) {
     }
 
     return ids.size ? [...ids] : [...DEFAULT_LIVE_MAP_LAYERS];
+}
+
+/**
+ * What the live map shows of each managed category for a backdrop state, when an
+ * owner asked for something: `false` hides the category, `null` shows all of it,
+ * a Set shows only those ids. A layer may be `{ id: 'drivers', ids: [...] }` to
+ * narrow a category to the resources a tool is about (the Orchestrator's chosen
+ * drivers, the Routes page's drivers). A request naming no managed category,
+ * e.g. `['context']`, hides them all. Null when nobody asked: show everything.
+ *
+ * @param {Object|null} state `backdrop.state`
+ * @returns {Object|null} `{ drivers, vehicles, places }`
+ */
+export function requestedLayerFilter(state) {
+    const groups = Array.isArray(state?.layers) ? state.layers : [];
+    if (!groups.some((group) => Array.isArray(group?.layers) && group.layers.length)) {
+        return null;
+    }
+
+    const filter = Object.fromEntries(MANAGED_LIVE_MAP_LAYERS.map((category) => [category, false]));
+    for (const group of groups) {
+        for (const layer of Array.isArray(group?.layers) ? group.layers : []) {
+            const id = typeof layer === 'string' ? layer : (layer?.id ?? layer?.type);
+            if (!(id in filter) || filter[id] === null) {
+                continue;
+            }
+            const ids = typeof layer === 'object' && Array.isArray(layer?.ids) ? layer.ids : null;
+            if (ids === null) {
+                filter[id] = null;
+            } else {
+                filter[id] = new Set([...(filter[id] || []), ...ids.filter(Boolean)]);
+            }
+        }
+    }
+
+    return filter;
+}
+
+/**
+ * The resources of one category a layer filter lets through.
+ *
+ * @param {Array} records
+ * @param {Object|null} filter From `requestedLayerFilter`
+ * @param {String} category
+ * @returns {Array}
+ */
+export function filterLayerRecords(records, filter, category) {
+    const rule = filter ? filter[category] : null;
+    if (rule === null || rule === undefined) {
+        return records;
+    }
+    if (rule === false) {
+        return [];
+    }
+    return (records ?? []).filter((record) => rule.has(record?.id) || rule.has(record?.public_id));
 }
 
 /**

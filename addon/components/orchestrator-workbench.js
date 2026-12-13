@@ -3,7 +3,7 @@ import { isArray } from '@ember/array';
 import { inject as service } from '@ember/service';
 import { tracked, cached } from '@glimmer/tracking';
 import { action } from '@ember/object';
-import { later, scheduleOnce, next } from '@ember/runloop';
+import { cancel, later, scheduleOnce, next } from '@ember/runloop';
 import { debug } from '@ember/debug';
 import { task } from 'ember-concurrency';
 import { format as formatDate, addDays, parseISO } from 'date-fns';
@@ -90,6 +90,29 @@ function pinSvgUrl(kind, { color = '#94A3B8', label = '', selected = false, dash
  * The workbench delegates rendering of each panel to dedicated sub-components
  * and only owns cross-cutting state: data, plan, selections, map, and phases.
  */
+/**
+ * The points worth framing: those within reach of the rest. A point much farther from
+ * the middle than the others (a vehicle parked in another country) is left out, so one
+ * stray start doesn't zoom the map out to a continent.
+ *
+ * @param {Array<[Number, Number]>} points
+ * @returns {Array<[Number, Number]>}
+ */
+export function trimOutliers(points) {
+    const valid = points.filter(([lat, lng]) => Number.isFinite(lat) && Number.isFinite(lng));
+    if (valid.length < 3) return valid;
+    const median = (values) => {
+        const sorted = [...values].sort((a, b) => a - b);
+        return sorted[Math.floor(sorted.length / 2)];
+    };
+    const midLat = median(valid.map((p) => p[0]));
+    const midLng = median(valid.map((p) => p[1]));
+    const km = ([lat, lng]) => Math.hypot((lat - midLat) * 111, (lng - midLng) * 111 * Math.cos((midLat * Math.PI) / 180));
+    const reach = Math.max(25, median(valid.map(km)) * 4);
+    const kept = valid.filter((point) => km(point) <= reach);
+    return kept.length ? kept : valid;
+}
+
 export default class OrchestratorWorkbenchComponent extends Component {
     @service store;
     @service fetch;
@@ -265,6 +288,7 @@ export default class OrchestratorWorkbenchComponent extends Component {
 
     willDestroy() {
         super.willDestroy(...arguments);
+        if (this._refitTimer) cancel(this._refitTimer);
         if (this._canvasActive) {
             this._clearCanvasMap();
             this._clearSelectionRing();
@@ -689,7 +713,24 @@ export default class OrchestratorWorkbenchComponent extends Component {
         const ids = new Set(this.selectedOrderIds);
         ids.has(order.public_id) ? ids.delete(order.public_id) : ids.add(order.public_id);
         this.selectedOrderIds = ids;
+        // Ticking orders frames them, once the last tick has settled.
+        this._refitSoon();
         this._scheduleMapDraw();
+    }
+
+    _refitSoon() {
+        if (!this._canvasActive) return;
+        if (this._refitTimer) cancel(this._refitTimer);
+        this._refitTimer = later(
+            this,
+            () => {
+                this._refitTimer = null;
+                if (this.isDestroying || this.isDestroyed) return;
+                this._fitOnDraw = true;
+                this._scheduleMapDraw();
+            },
+            450
+        );
     }
 
     @action clearOrderSelection() {
@@ -2189,17 +2230,30 @@ export default class OrchestratorWorkbenchComponent extends Component {
         } else if (step === 'plans') {
             this._drawRoutes(rows, points);
         } else {
-            if (step === 'pool' || step === 'plan') this._drawPool(points);
-            if (step === 'resources' || step === 'plan') this._drawStarts(points, step === 'resources');
+            // Pool and Plan frame the orders being planned (the ticked ones, else the pool);
+            // Resources frames the chosen starts. A start far from the work is drawn, not framed.
+            const orderPoints = [];
+            const startPoints = [];
+            if (step === 'pool' || step === 'plan') this._drawPool(orderPoints);
+            if (step === 'resources' || step === 'plan') this._drawStarts(startPoints, step === 'resources');
+            const ticked = this._selectedOrderPoints();
+            points.push(...(step === 'resources' ? startPoints : ticked.length ? ticked : orderPoints));
         }
         this._drawSelectionRing();
         if (this._fitOnDraw && points.length) {
             this._fitOnDraw = false;
-            this._fitMap(points);
+            this._fitMap(trimOutliers(points));
         }
         if (isReview || step === 'plans') {
             yield* this._roadLines(rows);
         }
+    }
+
+    /** Every stop of the ticked orders, to frame them. */
+    _selectedOrderPoints() {
+        const selected = this.selectedOrderIds;
+        if (!selected.size) return [];
+        return this.dayOrders.filter((order) => selected.has(order.public_id)).flatMap((order) => this._getOrderStops(order).map((stop) => [stop.lat, stop.lng]));
     }
 
     _drawPool(points) {
