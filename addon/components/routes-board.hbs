@@ -8,7 +8,28 @@
         {{did-update this.didChangeSelection @manifestId}}
         ...attributes
     >
-        <aside class="fleetops-routes-rail" aria-label={{t "routes-board.canvas.rail-label" date=this.date}} data-test-routes-rail>
+        {{#if this.railTucked}}
+            <button
+                type="button"
+                class="fleetops-routes-rail-handle"
+                aria-label={{t "routes-board.canvas.show-routes"}}
+                title={{t "routes-board.canvas.show-routes"}}
+                data-test-routes-rail-show
+                {{on "click" this.toggleRail}}
+            >
+                <FaIcon @icon="route" />
+                <span>{{t "routes-board.title"}}</span>
+                <span class="fleetops-routes-muted">{{this.manifests.length}}</span>
+                <FaIcon @icon="chevron-right" @size="xs" />
+            </button>
+        {{/if}}
+        <aside
+            class="fleetops-routes-rail {{if this.railTucked 'is-tucked'}}"
+            aria-label={{t "routes-board.canvas.rail-label" date=this.date}}
+            aria-hidden={{if this.railTucked "true" "false"}}
+            inert={{this.railTucked}}
+            data-test-routes-rail
+        >
             <div class="fleetops-routes-rail-head">
                 <h2>{{t "routes-board.title"}}</h2>
                 <span class="fleetops-routes-muted">{{if
@@ -28,6 +49,14 @@
                     data-test-routes-refresh
                     {{on "click" (perform this.load)}}
                 ><FaIcon @icon="rotate" @spin={{this.load.isRunning}} /></button>
+                <button
+                    type="button"
+                    class="fleetops-routes-icon"
+                    aria-label={{t "routes-board.canvas.hide-routes"}}
+                    title={{t "routes-board.canvas.hide-routes"}}
+                    data-test-routes-rail-hide
+                    {{on "click" this.toggleRail}}
+                ><FaIcon @icon="chevron-left" /></button>
             </div>
 
             <div class="fleetops-routes-rail-day">
@@ -170,6 +199,7 @@
                 @onClose={{this.closePanel}}
                 @onChanged={{this.panelChanged}}
                 @onPlan={{this.receivePlan}}
+                @onFocusStop={{this.focusStop}}
             />
         {{/if}}
     </div>

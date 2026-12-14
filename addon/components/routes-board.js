@@ -18,8 +18,11 @@ const LIVE_DEBOUNCE_MS = 700;
 const FLASH_MS = 6000;
 const TOAST_MS = 10000;
 
-/** The ids the canvas Routes page draws under on the shared live map (S1). */
-export const ROUTES_OVERLAY = 'routes-page';
+/**
+ * The ids the canvas Routes page draws under on the shared live map (S1). Under `route:`, which
+ * the live map treats as transient and leaves alone: anything else it sweeps on its next refresh.
+ */
+export const ROUTES_OVERLAY = 'route:routes-page';
 
 /** The rail's filters (S1): every route, then the Scope filters it shares. */
 export const RAIL_FILTERS = ['all', 'active', 'delayed', 'completed'];
@@ -31,6 +34,16 @@ function timeOf(value, shiftMs = 0) {
     if (!value) return null;
     const date = new Date(new Date(value).getTime() + shiftMs);
     return Number.isNaN(date.getTime()) ? null : format(date, 'HH:mm');
+}
+
+/** A hover card for a route or a stop on the map: a bold title over muted lines. */
+function tipHtml(title, lines = []) {
+    const escape = (value) => String(value ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const body = lines
+        .filter(Boolean)
+        .map((line) => `<div style="opacity:.75">${escape(line)}</div>`)
+        .join('');
+    return `<div style="font-weight:600">${escape(title)}</div>${body}`;
 }
 
 /** A numbered stop on the shared map, in its timing's colours (`.fleetops-stop-num`). */
@@ -80,12 +93,15 @@ export default class RoutesBoardComponent extends Component {
     @tracked query = '';
     @tracked searchOpen = false;
     @tracked plan = null;
+    /** The rail shown (false) or tucked away (true) by hand; null: tucked while a route is open. */
+    @tracked railOverride = null;
 
     layerGroup = null;
     /** What the canvas page drew on the shared map, to take off again. */
     #drawn = [];
     #drawnKey = null;
     #fittedFor = null;
+    #focusRing = null;
     drawnOn = null;
     drawnFor = null;
     element = null;
@@ -105,6 +121,7 @@ export default class RoutesBoardComponent extends Component {
         if (this.isCanvas) {
             this.drawShared.cancelAll();
             this.clearShared();
+            this.clearFocusRing();
         }
     }
 
@@ -270,6 +287,9 @@ export default class RoutesBoardComponent extends Component {
 
     /** After render, so the route panel that opens or closes with the choice is measured when fitting. */
     @action didChangeSelection() {
+        // A route opened or closed: the rail follows again (tucks while one is open).
+        this.railOverride = null;
+        this.clearFocusRing();
         scheduleOnce('afterRender', this, this.draw);
     }
 
@@ -291,6 +311,30 @@ export default class RoutesBoardComponent extends Component {
         if (typeof this.args.onChangeDate === 'function') {
             this.args.onChangeDate(`${next.getFullYear()}-${pad(next.getMonth() + 1)}-${pad(next.getDate())}`);
         }
+    }
+
+    /** The rail slides away while a route's sheet is open, unless it was shown or hidden by hand. */
+    get railTucked() {
+        return this.railOverride ?? Boolean(this.args.manifestId);
+    }
+
+    @action toggleRail() {
+        this.railOverride = !this.railTucked;
+    }
+
+    /** Close in on a stop of the open route: the leg into it, from the stop before. */
+    @action focusStop(stop) {
+        const row = this.selectedRow;
+        const located = (entry) => entry?.location && Number.isFinite(entry.location.latitude) && Number.isFinite(entry.location.longitude);
+        const target = (row?.stops ?? []).find((entry) => entry.id === stop?.id) ?? stop;
+        if (!located(target)) return;
+        const stops = (row?.stops ?? []).filter(located);
+        const index = stops.findIndex((entry) => entry.id === target.id);
+        const before = index > 0 ? stops[index - 1] : null;
+        const points = [before, target].filter(Boolean).map((entry) => entry.location);
+        this.focusedStopId = target.id;
+        this.drawFocusRing(target);
+        this.fitPoints(points, 17);
     }
 
     @action select(row) {
@@ -546,37 +590,73 @@ export default class RoutesBoardComponent extends Component {
             // A route's line or stop opens it; the open one's stay open.
             const select = () => row.id !== this.args.manifestId && this.select(row);
 
+            const driverName = row.driver?.name ?? row.id;
+            const routeTip = tipHtml(driverName, [
+                [row.vehicle?.plate_number ?? row.vehicle?.name, `${waypoints.length} stops`].filter(Boolean).join(' · '),
+                waypoints
+                    .slice(0, 4)
+                    .map((waypoint) => `${waypoint.sequence}. ${(waypoint.name ?? '').trim()}`)
+                    .join(', ') + (waypoints.length > 4 ? ' …' : ''),
+            ]);
             if (line.length > 1) {
-                if (selected) {
-                    this.addOverlay(`${row.id}:casing`, line, { color: darkenColor(color, 60), weight: 9, opacity: 0.6, leafletOptions: { ...roundJoins, interactive: false } });
+                // A white casing under a bold line, as the Orchestrator draws a plan, so it reads over satellite and traffic.
+                if (!faded) {
+                    this.addOverlay(`${row.id}:casing`, line, {
+                        color: '#FFFFFF',
+                        weight: selected ? 11 : 8,
+                        opacity: 0.9,
+                        zIndex: selected ? 410 : 300,
+                        tooltip: routeTip,
+                        tooltipOptions: { html: true },
+                        leafletOptions: { ...roundJoins },
+                    });
                 }
                 const main = this.addOverlay(`${row.id}:line`, line, {
                     color,
-                    weight: selected ? 5 : faded ? 3 : 4,
+                    weight: selected ? 6 : faded ? 3 : 4.5,
                     opacity: faded ? 0.35 : 1,
+                    zIndex: selected ? 411 : faded ? 200 : 301,
+                    tooltip: routeTip,
+                    tooltipOptions: { html: true },
                     leafletOptions: { ...roundJoins, dashArray: road ? null : '8 8' },
                 });
                 main?.on?.('click', select);
-                main?.bindTooltip?.(row.driver?.name ?? row.id, { sticky: true });
+                main?.addListener?.('click', select);
             }
 
             for (const [index, waypoint] of waypoints.entries()) {
                 const id = `${ROUTES_OVERLAY}:${row.id}:stop:${index}`;
                 const { latitude, longitude } = waypoint.location;
                 const title = `${row.driver?.name ?? row.id} · ${waypoint.sequence}. ${(waypoint.name ?? '').trim()}`;
-                const size = selected ? 24 : faded ? 10 : 14;
+                const eta = timeOf(waypoint.eta);
+                const windowText = waypoint.window_end ? `${timeOf(waypoint.window_start) ?? ''} – ${timeOf(waypoint.window_end)}` : '';
+                const tooltip = tipHtml(`${waypoint.sequence}. ${(waypoint.name ?? '').trim()}`, [
+                    [waypoint.role ? waypoint.role.charAt(0).toUpperCase() + waypoint.role.slice(1) : '', waypoint.order?.tracking_number].filter(Boolean).join(' · '),
+                    [eta ? `ETA ${eta}` : '', windowText].filter(Boolean).join(' · '),
+                    driverName,
+                ]);
+                const size = selected ? 30 : faded ? 10 : 16;
                 const html = selected
-                    ? stopNumberHtml(waypoint.sequence, waypoint.timing, color, { lock: locks.get(waypoint.id) })
+                    ? stopNumberHtml(waypoint.sequence, waypoint.timing, color, { size, lock: locks.get(waypoint.id) })
                     : `<span class="fleetops-routes-dot ${faded ? 'is-faded' : ''}" style="--route:${color};width:${size}px;height:${size}px"></span>`;
                 const content = document.createElement('div');
                 content.innerHTML = html;
                 this.#drawn.push({ kind: 'marker', id });
                 yield map.addMarker?.(id, latitude, longitude, {
-                    title,
+                    title: faded ? title : '',
+                    tooltip: faded ? undefined : tooltip,
+                    tooltipOptions: faded ? undefined : { html: true },
                     zIndexOffset: selected ? 1000 + index : faded ? 0 : 500,
                     content: content.firstElementChild,
-                    waypointLabel: String(waypoint.sequence),
-                    waypointColor: color,
+                    // Google without a map id draws images: the open route's numbered stops, the others' dots.
+                    ...(selected
+                        ? { waypointLabel: String(waypoint.sequence), waypointColor: color }
+                        : {
+                              iconUrl: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(
+                                  `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${size / 2 - 1.5}" fill="${color}" stroke="#fff" stroke-width="2"${faded ? ' opacity="0.5"' : ''}/></svg>`
+                              )}`,
+                              iconSize: [size, size],
+                          }),
                     icon: L?.divIcon ? L.divIcon({ html, className: 'fleetops-routes-marker', iconSize: [size, size], iconAnchor: [size / 2, size / 2] }) : undefined,
                     onClick: select,
                 });
@@ -631,25 +711,65 @@ export default class RoutesBoardComponent extends Component {
 
         const rows = selectedId ? this.manifests.filter((row) => row.id === selectedId) : this.manifests;
         const points = rows.flatMap((row) => (row.stops ?? []).map((stop) => stop.location).filter(Boolean));
+        if (!boundsOf(points)) return;
+        this.#fittedFor = key;
+        this.fitPoints(points, 16);
+    }
+
+    /**
+     * Fit locations ({ latitude, longitude }) into the map the rail and the sheet leave free, closely
+     * (between whole zoom steps). The rail counts only while it is shown, the sheet while a route is open.
+     */
+    fitPoints(points, maxZoom = 16) {
         const bounds = boundsOf(points);
         if (!bounds) return;
-        this.#fittedFor = key;
-
-        const gap = 40;
-        const rail = this.element?.querySelector('.fleetops-routes-rail')?.getBoundingClientRect();
-        const sheet = this.element?.querySelector('.fleetops-routes-sheet')?.getBoundingClientRect();
+        const gap = 48;
+        const rail = this.railTucked ? null : this.element?.querySelector('.fleetops-routes-rail')?.getBoundingClientRect();
+        const sheet = this.args.manifestId ? document.querySelector('.fleetops-routes-sheet .fb-sheet-panel, .fleetops-routes-sheet')?.getBoundingClientRect() : null;
         const width = window.innerWidth;
-        let left = rail && rail.width ? rail.right + gap : gap;
+        let left = rail && rail.width ? rail.right + gap : gap + 64;
         let right = sheet && sheet.width ? width - sheet.left + gap : gap;
         if (width - left - right < width / 3) {
             left = gap;
             right = gap;
         }
         try {
-            this.mapManager.fitBounds(bounds, { paddingTopLeft: [left, gap + 24], paddingBottomRight: [right, gap + 24], maxZoom: 16, animate: true });
+            this.mapManager.fitBounds(bounds, { paddingTopLeft: [left, gap + 72], paddingBottomRight: [right, gap + 120], maxZoom, animate: true, fractionalZoom: true });
         } catch (error) {
             debug(`[routes-board] fit shared map: ${error?.message ?? error}`);
         }
+    }
+
+    /** Ring the stop chosen in the sheet. */
+    drawFocusRing(stop) {
+        this.clearFocusRing();
+        const L = this.leaflet;
+        const html = '<span class="fleetops-routes-focus-ring"></span>';
+        const content = document.createElement('div');
+        content.innerHTML = html;
+        const id = `${ROUTES_OVERLAY}:focus`;
+        this.#focusRing = id;
+        try {
+            this.mapManager.addMarker?.(id, stop.location.latitude, stop.location.longitude, {
+                zIndexOffset: 3000,
+                content: content.firstElementChild,
+                icon: L?.divIcon ? L.divIcon({ html, className: 'fleetops-routes-marker', iconSize: [44, 44], iconAnchor: [22, 22] }) : undefined,
+                iconUrl: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44"><circle cx="22" cy="22" r="19" fill="none" stroke="#fff" stroke-width="6"/><circle cx="22" cy="22" r="19" fill="none" stroke="#2563EB" stroke-width="3"/></svg>')}`,
+                iconSize: [44, 44],
+            });
+        } catch (error) {
+            debug(`[routes-board] focus ring: ${error?.message ?? error}`);
+        }
+    }
+
+    clearFocusRing() {
+        if (!this.#focusRing) return;
+        try {
+            this.mapManager.removeMarker?.(this.#focusRing);
+        } catch {
+            // already gone
+        }
+        this.#focusRing = null;
     }
 
     /* -- Live ------------------------------------------------------------------------ */

@@ -307,7 +307,13 @@
                                 >
                                     <span class="fleetops-routes-grip" title={{t "manifest-panel.drag"}}><FaIcon @icon="grip-vertical" /></span>
                                     <span class="fleetops-stop-num is-{{this.timingOf stop}}">{{stop.sequence}}</span>
-                                    <span class="fleetops-routes-stop-main">
+                                    <button
+                                        type="button"
+                                        class="fleetops-routes-stop-main is-focusable"
+                                        title={{t "manifest-panel.canvas.show-on-map"}}
+                                        data-test-route-stop-focus={{stop.id}}
+                                        {{on "click" (fn this.focusStop stop)}}
+                                    >
                                         <span class="fleetops-routes-stop-name">
                                             <strong class="fleetops-routes-ellipsis">{{stop.name}}</strong>
                                             {{#if (this.proposedNumber stop)}}
@@ -338,7 +344,7 @@
                                                 <span class="is-info">{{t "manifest-panel.canvas.next"}}</span>
                                             {{/if}}
                                         </span>
-                                    </span>
+                                    </button>
                                     <span class="fleetops-routes-stop-when">
                                         {{#if (this.etaOf stop)}}
                                             <span><span class="fleetops-routes-muted">{{t "manifest-panel.canvas.eta"}}</span>

@@ -5795,6 +5795,8 @@ routes-board:
     live-moved: '{count, plural, one {# waypoint moved} other {# waypoints moved}}'
     open: Open
     canvas:
+        show-routes: Show routes
+        hide-routes: Hide routes
         rail-label: Routes for {date}
         count-today: '{count} today'
         count: '{count, plural, one {# route} other {# routes}}'
@@ -5913,6 +5915,7 @@ manifest-panel:
         revert: Revert
         reverted: Change put back.
     canvas:
+        show-on-map: Show on the map
         online: online
         offline: offline
         locked-count: '{count} locked'

@@ -23191,6 +23191,9 @@ body .fleetops-oc-content .flow-activity-link-label-text {
 
 /* The day's routes: a glass rail docked left, from the top bar to the taskbar. */
 .fleetops-routes-rail {
+    transition:
+        transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        opacity 160ms ease;
     position: fixed;
     top: var(--fb-inset-top);
     bottom: var(--fb-inset-bottom);
@@ -23502,14 +23505,17 @@ body[data-theme='dark'] .fleetops-routes-date {
 
 /* The map's legend, a glass strip beside the rail. */
 .fleetops-routes-legend {
+    /* Above the tabs dock, centred: out of the way of the rail and the route sheet. */
     position: fixed;
-    top: var(--fb-inset-top);
-    left: calc(var(--fb-inset-left) + 338px);
+    bottom: var(--fb-inset-bottom);
+    left: 50%;
     z-index: calc(var(--fb-z-sheet) - 1);
     display: flex;
     align-items: center;
-    gap: 12px;
-    max-width: calc(100vw - var(--fb-inset-left) - 338px - var(--fb-inset-right) - 452px);
+    justify-content: center;
+    gap: 14px;
+    max-width: calc(100vw - var(--fb-inset-left) - var(--fb-inset-right) - 24px);
+    transform: translateX(-50%);
     height: 32px;
     padding: 0 12px;
     overflow: hidden;
@@ -28023,4 +28029,82 @@ button.orch-stop:hover {
     align-items: center;
     gap: 8px;
     font-size: 11.5px;
+}
+
+/* The routes rail slides away to the left (by hand, or while a route's sheet is open); a handle brings it back. */
+.fleetops-routes-rail.is-tucked {
+    transform: translateX(calc(-100% - var(--fb-inset-left) - 24px));
+    opacity: 0;
+    pointer-events: none;
+}
+
+.fleetops-routes-rail-handle {
+    position: fixed;
+    top: var(--fb-inset-top);
+    left: calc(var(--fb-inset-left) + 10px);
+    z-index: calc(var(--fb-z-sheet) - 1);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--fb-chrome-border);
+    border-radius: 10px;
+    background-color: var(--fb-chrome);
+    box-shadow: var(--fb-shadow-chrome);
+    backdrop-filter: blur(14px);
+    color: var(--fb-text);
+    font-size: 12.5px;
+    font-weight: 600;
+    pointer-events: auto;
+    animation: fleetops-routes-handle-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.fleetops-routes-rail-handle:hover {
+    background-color: var(--fb-surface);
+}
+
+@keyframes fleetops-routes-handle-in {
+    from {
+        transform: translateX(-12px);
+        opacity: 0;
+    }
+}
+
+/* A stop's text in the route sheet shows it on the map. */
+.fleetops-routes-stop-main.is-focusable {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.fleetops-routes-stop-main.is-focusable:hover .fleetops-routes-stop-name strong {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+/* The stop chosen in the sheet, ringed on the map. */
+.fleetops-routes-focus-ring {
+    display: block;
+    width: 44px;
+    height: 44px;
+    border: 3px solid var(--fb-accent, #2563eb);
+    border-radius: 999px;
+    box-shadow:
+        0 0 0 3px rgba(255, 255, 255, 0.9),
+        inset 0 0 0 3px rgba(255, 255, 255, 0.9);
+    pointer-events: none;
+}
+
+/* The driver's name sits right over its details in the sheet header. */
+.fleetops-routes-sheet-name > h2 {
+    line-height: 20px;
+}
+
+.fleetops-routes-sheet-title {
+    justify-content: center;
 }

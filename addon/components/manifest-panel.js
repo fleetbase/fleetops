@@ -628,6 +628,11 @@ export default class ManifestPanelComponent extends Component {
 
     /* -- Words --------------------------------------------------------------------- */
 
+    /** Show a stop on the map: the page closes in on it. */
+    @action focusStop(stop) {
+        this.args.onFocusStop?.(stop);
+    }
+
     @action roleOf(stop) {
         if (stop.kind && stop.kind !== 'order_point') return this.intl.t(`manifest-panel.kind.${stop.kind}`);
         return this.intl.t(`manifest-panel.role.${stop.role ?? 'waypoint'}`);
