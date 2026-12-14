@@ -42,7 +42,8 @@
             {{! Q1/Q2: one control column, bottom right; its buttons toggle active orders, Scope and Layers. }}
             <Map::ControlColumn />
             <Map::Search />
-            {{#if this.orderListOverlay.isOpen}}
+            {{! Out of the way while an order is open; back when it closes. }}
+            {{#if (and this.orderListOverlay.isOpen (not this.isOrderOpen))}}
                 <Map::ActiveOrdersPanel @rowActions={{this.rowActions}} @bulkActions={{this.bulkActions}} />
             {{/if}}
             {{#if this.geofence.isDrawing}}

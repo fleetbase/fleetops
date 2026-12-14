@@ -93,6 +93,11 @@ export default class OperationsOrdersIndexDetailsRoute extends Route {
     async setupController(controller, model) {
         super.setupController(...arguments);
 
+        // Opened from another tab (the table, the board): the order opens on the home tab's map.
+        if (controller.index?.moveOrderHome?.(model)) {
+            return;
+        }
+
         // Change layout to map
         controller.index?.changeLayout?.('map');
 

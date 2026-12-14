@@ -166,7 +166,7 @@ export default class OperationsOrdersIndexController extends Controller {
                 id: 'view',
                 label: this.intl.t('common.view-resource', { resource: this.intl.t('resource.order') }),
                 icon: 'eye',
-                fn: this.orderActions.transition.view,
+                fn: this.viewOrder,
                 permission: 'fleet-ops view order',
             },
             {
@@ -268,9 +268,8 @@ export default class OperationsOrdersIndexController extends Controller {
                 sticky: true,
                 label: this.intl.t('column.id'),
                 valuePath: 'public_id',
-                cellComponent: 'table/cell/link-to',
-                route: 'operations.orders.index.details',
-                onLinkClick: this.orderActions.transition.view,
+                cellComponent: 'table/cell/anchor',
+                action: this.viewOrder,
                 permission: 'fleet-ops view order',
                 resizable: true,
                 sortable: true,
@@ -281,7 +280,10 @@ export default class OperationsOrdersIndexController extends Controller {
                 id: 'tracking-number-tracking-number',
                 label: this.intl.t('column.tracking'),
                 valuePath: 'tracking_number.tracking_number',
-                cellComponent: 'click-to-copy',
+                // The tracking number opens the order too, as its ID does.
+                cellComponent: 'table/cell/anchor',
+                action: this.viewOrder,
+                permission: 'fleet-ops view order',
                 resizable: true,
                 sortable: true,
                 filterable: true,
@@ -581,6 +583,46 @@ export default class OperationsOrdersIndexController extends Controller {
     constructor() {
         super(...arguments);
         this.orderSocketEvents.startCompany();
+    }
+
+    /** Whether an order's details are open over the map. */
+    get isOrderOpen() {
+        return String(this.hostRouter.currentRouteName ?? '').startsWith(`${ORDERS_INDEX_ROUTE}.details`);
+    }
+
+    /**
+     * Open an order. An order shows on the live map, which is the home tab's: from another tab (the
+     * table, the board) it opens on the home tab, the other tab keeping its view.
+     */
+    @action viewOrder(order) {
+        this.#focusHomeTab();
+        return this.orderActions.transition.view(order);
+    }
+
+    /**
+     * An order opening in a tab other than the home tab (by a link): it opens on the home tab's map
+     * instead. Whether it moved (the details route then stops setting up here).
+     */
+    moveOrderHome(order) {
+        if (!order || !this.#focusHomeTab()) {
+            return false;
+        }
+        this.orderActions.transition.view(order);
+        return true;
+    }
+
+    /** On the canvas, from a tab other than the home tab: focus the home tab. Whether it did. */
+    #focusHomeTab() {
+        const workspace = this.workspace;
+        if (!this.canvasShell.isCanvas || typeof workspace?.isHomeTab !== 'function') {
+            return false;
+        }
+        const tab = workspace.activeTab;
+        const home = workspace.tabs?.find((open) => workspace.isHomeTab(open));
+        if (!tab || !home || tab === home) {
+            return false;
+        }
+        return Boolean(workspace.focusTab(home.id));
     }
 
     @action changeLayout(mode) {
