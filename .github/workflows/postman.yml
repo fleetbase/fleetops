@@ -38,7 +38,9 @@ jobs:
       # published image, not the branch under review. The workflow checks this
       # repository out at the commit under test and swaps it into the container.
       overlay-package: fleetbase/fleetops-api
-      # v0.7.4 needs core-api 2.0.6, which isn't tagged yet. Link its release branch until it is.
+      # Test against the core-api release this one ships with. Composer refuses core-api <=2.0.8
+      # (security advisories), so the old release/v2.0.6 overlay no longer installs. Remove this
+      # once core-api 2.0.9 is tagged and the published image carries it.
       extra-overlays: |
-        fleetbase/core-api@release/v2.0.6 fleetbase/core-api
+        fleetbase/core-api@release/v2.0.9 fleetbase/core-api
     secrets: inherit
