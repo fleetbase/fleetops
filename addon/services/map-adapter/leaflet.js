@@ -259,6 +259,14 @@ export default class LeafletAdapter extends MapAdapterInterface {
         }
     }
 
+    /** Show or hide a marker without taking it off the map. */
+    setMarkerVisible(id, visible) {
+        const marker = this._markers.get(id);
+        marker?.setOpacity?.(visible ? 1 : 0);
+        const element = marker?.getElement?.();
+        if (element) element.style.pointerEvents = visible ? '' : 'none';
+    }
+
     setMarkerRotation(id, degrees) {
         const marker = this._markers.get(id);
         if (!marker) return;
@@ -307,6 +315,7 @@ export default class LeafletAdapter extends MapAdapterInterface {
             color: options.color ?? '#3388ff',
             weight: options.weight ?? 3,
             opacity: options.opacity ?? 1,
+            ...(options.dashed ? { dashArray: `${(options.weight ?? 3) * 2} ${(options.weight ?? 3) * 2}` } : {}),
             ...options.leafletOptions,
             ...(options.tooltip ? { interactive: true } : {}),
         }).addTo(this._map);
@@ -321,6 +330,11 @@ export default class LeafletAdapter extends MapAdapterInterface {
 
         this._overlays.set(id, polyline);
         return polyline;
+    }
+
+    /** Move a line drawn with addPolyline to new points, in place. */
+    setPolylinePath(id, coordinates) {
+        this._overlays.get(id)?.setLatLngs?.(coordinates);
     }
 
     addCircle(id, lat, lng, radiusMeters, options = {}) {

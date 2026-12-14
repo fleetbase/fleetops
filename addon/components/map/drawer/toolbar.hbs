@@ -1,0 +1,7 @@
+{{#if this.target}}
+    {{#in-element this.target insertBefore=null}}
+        <div class="fleetops-scope-tools" data-test-scope-tools ...attributes>{{yield}}</div>
+    {{/in-element}}
+{{else}}
+    <div class="fleetops-scope-tools is-inline" data-test-scope-tools ...attributes>{{yield}}</div>
+{{/if}}

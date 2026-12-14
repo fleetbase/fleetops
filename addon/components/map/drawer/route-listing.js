@@ -9,13 +9,17 @@ import { format } from 'date-fns';
 import { boundsOf } from '../control-column';
 import { decodePolyline } from '../../../utils/tracking-live-source';
 import { colorForId } from '../../../utils/route-colors';
+import RouteDriver from '../../../utils/route-driver';
 import { ROUTE_FILTERS, STOP_TIMINGS, matchesFilter, matchesQuery, filterCounts, nextStop, lateMinutes, stopGlyph } from '../../../utils/route-timing';
 
 /** How often the tab refreshes the day's routes while it is open, in ms. */
 export const REFRESH_MS = 60000;
 
-/** The ids the chosen route's line and stops are drawn under on the live map. */
-export const ROUTE_OVERLAY = 'scope-route';
+/**
+ * The ids the day's routes are drawn under on the live map. Under `route:`, which the live map
+ * leaves alone on its refresh (anything else it sweeps).
+ */
+export const ROUTE_OVERLAY = 'route:scope';
 
 /** Each stop timing's colour on the map, as in the strip. */
 export const TIMING_COLORS = { on_time: '#16a34a', delayed: '#d97706', not_visited: '#dc2626', current: '#2563eb', upcoming: '#64748b' };
@@ -129,8 +133,17 @@ export function laneAxis(routes = [], now = Date.now()) {
     return { start: startMs, end: startMs + hours * HOUR_MS, hours };
 }
 
-function stopMarkerHtml(number, color) {
-    return `<div style="width:24px;height:24px;border-radius:50%;background:${color};border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);color:#fff;font:700 11px/20px ui-sans-serif,system-ui,sans-serif;text-align:center">${number}</div>`;
+function stopMarkerHtml(number, color, size = 24) {
+    return `<div style="width:${size}px;height:${size}px;border-radius:50%;background:${color};border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);color:#fff;font:700 ${size > 26 ? 13 : 11}px/${size - 4}px ui-sans-serif,system-ui,sans-serif;text-align:center">${number}</div>`;
+}
+
+/** A hover card for a route or a stop on the map: a bold title over muted lines. */
+function tipHtml(title, lines = []) {
+    const escape = (value) => String(value ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    return `<div style="font-weight:600">${escape(title)}</div>${lines
+        .filter(Boolean)
+        .map((line) => `<div style="opacity:.75">${escape(line)}</div>`)
+        .join('')}`;
 }
 
 function timeOf(value) {
@@ -166,6 +179,7 @@ export default class MapDrawerRouteListingComponent extends Component {
     @service mapDrawer;
     @service notifications;
     @service abilities;
+    @service socket;
 
     @tracked routes = [];
     @tracked loaded = false;
@@ -195,6 +209,8 @@ export default class MapDrawerRouteListingComponent extends Component {
     #geometry = new Map();
     #drawn = [];
     #ring = null;
+    #driver = null;
+    #fitted = false;
 
     constructor() {
         super(...arguments);
@@ -238,6 +254,9 @@ export default class MapDrawerRouteListingComponent extends Component {
     onDrawerToggled = (context) => {
         if (context?.isMinimized) {
             this.onDrawerClosed();
+        } else {
+            // Open again: the day's routes come back onto the map.
+            this.drawRoutes.perform();
         }
     };
 
@@ -254,6 +273,7 @@ export default class MapDrawerRouteListingComponent extends Component {
             const response = yield this.fetch.get('fleet-ops/manifests/day', { geometry: 0 });
             this.routes = Array.isArray(response?.manifests) ? response.manifests : [];
             this.mapDrawer.setCount?.('Routes', this.routes.length);
+            this.drawRoutes.perform();
         } catch (error) {
             debug("Could not load the day's routes: " + error?.message);
         } finally {
@@ -901,80 +921,162 @@ export default class MapDrawerRouteListingComponent extends Component {
         this.query = event.target.value;
     }
 
-    /** Draw the route on the map and fit it into view; choosing it again clears it. */
+    /** Focus a route on the map (the others fade) and fit it into view; choosing it again shows them all. */
     @action selectRoute(row) {
-        if (this.selectedId === row.id) {
-            this.selectedId = null;
-            this.removeRoute();
-            return;
-        }
-
-        this.selectedId = row.id;
-        const bounds = boundsOf((row.route.stops ?? []).map((stop) => ({ latitude: stop.location?.latitude, longitude: stop.location?.longitude })));
-        if (bounds) {
-            this.mapManager.fitBounds(bounds, { padding: [48, 48], maxZoom: 15, animate: true });
-        }
-        return this.drawRoute.perform(row.route);
+        this.selectedId = this.selectedId === row.id ? null : row.id;
+        const route = this.selectedId ? row.route : null;
+        this.fitRoutes(route ? [route] : this.routes, route ? 16 : 14);
+        return this.drawRoutes.perform();
     }
 
-    /** The chosen route's road line (fetched once), then its line and numbered stops. */
-    @task({ restartable: true }) *drawRoute(route) {
-        let polyline = route.route?.polyline ?? this.#geometry.get(route.id);
-        if (polyline === undefined && (route.stops ?? []).length >= 2) {
-            try {
-                const response = yield this.fetch.get('fleet-ops/manifests/day', { manifest: route.id, geometry: 1 });
-                polyline = response?.manifests?.[0]?.route?.polyline ?? null;
-            } catch (error) {
-                debug('Could not load the route line: ' + error?.message);
-                polyline = null;
-            }
-            this.#geometry.set(route.id, polyline);
+    /** Fit routes into the map above the Scope sheet, closely (between whole zoom steps). */
+    fitRoutes(routes, maxZoom) {
+        const points = routes.flatMap((route) => (route.stops ?? []).map((stop) => stop.location).filter(Boolean));
+        if (routes.length === 1 && routes[0].driver?.location) points.push(routes[0].driver.location);
+        const bounds = boundsOf(points);
+        if (!bounds) return;
+        const sheet = document.querySelector('.next-drawer-panel')?.getBoundingClientRect();
+        const bottom = sheet && sheet.height ? Math.max(48, window.innerHeight - sheet.top + 64) : 48;
+        try {
+            this.mapManager.fitBounds(bounds, { paddingTopLeft: [96, 96], paddingBottomRight: [72, bottom], maxZoom, animate: true, fractionalZoom: true });
+        } catch (error) {
+            debug('Could not fit the routes: ' + error?.message);
         }
+    }
 
-        if (this.selectedId !== route.id || this.isDestroying) {
-            return;
+    /** Each route's road line, fetched once per revision (the minute's refresh leaves them out). */
+    *loadGeometry() {
+        const missing = this.routes.filter((route) => (route.stops ?? []).length >= 2 && !this.#geometry.has(`${route.id}:${route.revision}`));
+        if (!missing.length) return;
+        try {
+            const response = yield this.fetch.get('fleet-ops/manifests/day', { geometry: 1 });
+            for (const route of response?.manifests ?? []) {
+                this.#geometry.set(`${route.id}:${route.revision}`, route.route?.polyline ?? null);
+            }
+        } catch (error) {
+            debug('Could not load the route lines: ' + error?.message);
         }
+        for (const route of missing) {
+            if (!this.#geometry.has(`${route.id}:${route.revision}`)) this.#geometry.set(`${route.id}:${route.revision}`, null);
+        }
+    }
+
+    /**
+     * The day's routes on the live map while the tab is open, each in its colour (as on the Routes
+     * page): a bold line over a white casing and numbered stops; with one chosen, the others fade to
+     * thin lines and dots and its driver shows live, dashed to their next stop.
+     */
+    @task({ restartable: true }) *drawRoutes() {
+        yield* this.loadGeometry();
+        if (this.isDestroying || this.isDestroyed) return;
 
         this.clearRoute();
-        const { line, road } = routeLine(polyline, route.stops);
         const map = this.mapManager;
-        if (line.length > 1) {
-            const roundJoins = { lineCap: 'round', lineJoin: 'round', interactive: false };
-            map.addPolyline?.(`${ROUTE_OVERLAY}:casing`, line, { color: '#1e3a8a', weight: 9, opacity: 0.55, leafletOptions: roundJoins });
-            map.addPolyline?.(`${ROUTE_OVERLAY}:line`, line, { color: '#3b82f6', weight: 5, opacity: 1, leafletOptions: { ...roundJoins, dashArray: road ? null : '8 8' } });
-            this.#drawn.push({ kind: 'overlay', id: `${ROUTE_OVERLAY}:casing` }, { kind: 'overlay', id: `${ROUTE_OVERLAY}:line` });
+        const L = typeof window !== 'undefined' ? window.L : null;
+        // The first time the tab draws, the day's routes come into view.
+        if (!this.#fitted && this.routes.length && !this.selectedId) {
+            this.#fitted = true;
+            this.fitRoutes(this.routes, 14);
+        }
+        const chosen = this.routes.find((route) => route.id === this.selectedId) ?? null;
+        const ordered = chosen ? [...this.routes.filter((route) => route !== chosen), chosen] : this.routes;
+        const roundJoins = { lineCap: 'round', lineJoin: 'round' };
+
+        for (const route of ordered) {
+            const selected = route === chosen;
+            const faded = Boolean(chosen) && !selected;
+            const color = colorForId(route.driver?.id ?? route.id);
+            const name = route.driver?.name ?? route.id;
+            const pick = () => this.selectedId !== route.id && this.selectRoute({ id: route.id, route });
+            const { line, road } = routeLine(this.#geometry.get(`${route.id}:${route.revision}`), route.stops);
+            const tip = tipHtml(name, [[route.vehicle?.plate_number ?? route.vehicle?.name, `${route.done ?? 0} / ${route.total ?? 0} stops`].filter(Boolean).join(' · ')]);
+
+            if (line.length > 1) {
+                if (!faded) {
+                    this.#add('overlay', `${route.id}:casing`, (id) =>
+                        map.addPolyline?.(id, line, {
+                            color: '#FFFFFF',
+                            weight: selected ? 11 : 8,
+                            opacity: 0.9,
+                            zIndex: selected ? 410 : 300,
+                            tooltip: tip,
+                            tooltipOptions: { html: true },
+                            onClick: pick,
+                            leafletOptions: roundJoins,
+                        })
+                    );
+                }
+                this.#add('overlay', `${route.id}:line`, (id) =>
+                    map.addPolyline?.(id, line, {
+                        color,
+                        weight: selected ? 6 : faded ? 3 : 4.5,
+                        opacity: faded ? 0.35 : 1,
+                        zIndex: selected ? 411 : faded ? 200 : 301,
+                        dashed: !road,
+                        tooltip: tip,
+                        tooltipOptions: { html: true },
+                        onClick: pick,
+                        leafletOptions: { ...roundJoins, dashArray: road ? null : '8 8' },
+                    })
+                );
+            }
+
+            for (const [index, stop] of (route.stops ?? []).entries()) {
+                const { latitude, longitude } = stop.location ?? {};
+                if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) continue;
+                const size = selected ? 30 : faded ? 10 : 24;
+                const fill = color;
+                const html = faded ? `<span class="fleetops-routes-dot is-faded" style="--route:${color};width:${size}px;height:${size}px"></span>` : stopMarkerHtml(index + 1, fill, size);
+                const content = document.createElement('div');
+                content.innerHTML = html;
+                const eta = timeOf(stop.estimated_arrival);
+                const stopTip = tipHtml(`${index + 1}. ${stop.name ?? ''}`, [
+                    eta ? `ETA ${eta}` : '',
+                    this.intl.t(`live-map-drawer.route-listing.timing.${stop.timing ?? 'upcoming'}`),
+                    name,
+                ]);
+                yield this.#add('marker', `${route.id}:stop:${index}`, (id) =>
+                    map.addMarker?.(id, latitude, longitude, {
+                        zIndexOffset: selected ? 1000 + index : faded ? 0 : 500,
+                        content: content.firstElementChild,
+                        ...(faded
+                            ? {
+                                  iconUrl: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(
+                                      `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${size / 2 - 1.5}" fill="${color}" stroke="#fff" stroke-width="2" opacity="0.5"/></svg>`
+                                  )}`,
+                                  iconSize: [size, size],
+                                  title: `${name} · ${index + 1}. ${stop.name ?? ''}`,
+                              }
+                            : { waypointLabel: String(index + 1), waypointColor: fill, tooltip: stopTip, tooltipOptions: { html: true } }),
+                        icon: L?.divIcon ? L.divIcon({ html, className: 'fleetops-scope-stop-marker', iconSize: [size, size], iconAnchor: [size / 2, size / 2] }) : undefined,
+                        onClick: pick,
+                    })
+                );
+            }
         }
 
-        const L = typeof window !== 'undefined' ? window.L : null;
-        for (const [index, stop] of (route.stops ?? []).entries()) {
-            const { latitude, longitude } = stop.location ?? {};
-            if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
-                continue;
-            }
-            const id = `${ROUTE_OVERLAY}:stop:${index}`;
-            const color = TIMING_COLORS[stop.timing] ?? TIMING_COLORS.upcoming;
-            const html = stopMarkerHtml(index + 1, color);
-            const content = document.createElement('div');
-            content.innerHTML = html;
-            this.#drawn.push({ kind: 'marker', id });
-            // Leaflet takes `icon`, Google's advanced markers `content`, its classic ones the waypoint label.
-            yield map.addMarker?.(id, latitude, longitude, {
-                title: `${index + 1}. ${stop.name ?? ''}`,
-                zIndexOffset: 1000 + index,
-                content: content.firstElementChild,
-                waypointLabel: String(index + 1),
-                waypointColor: color,
-                icon: L?.divIcon ? L.divIcon({ html, className: 'fleetops-scope-stop-marker', iconSize: [24, 24], iconAnchor: [12, 12] }) : undefined,
-            });
+        // The chosen route's driver, live.
+        if (chosen?.driver) {
+            this.#driver ??= new RouteDriver({ mapManager: map, socket: this.socket, prefix: ROUTE_OVERLAY });
+            this.#driver.show({ driver: chosen.driver, color: colorForId(chosen.driver.id ?? chosen.id), next: nextStop(chosen) });
+        } else {
+            this.#driver?.clear();
         }
     }
 
-    /** Stop drawing and take the chosen route off the map. */
+    #add(kind, suffix, draw) {
+        const id = `${ROUTE_OVERLAY}:${suffix}`;
+        this.#drawn.push({ kind, id });
+        return draw(id);
+    }
+
+    /** Stop drawing and take the routes (and the driver) off the map. */
     removeRoute() {
-        this.drawRoute.cancelAll();
+        this.drawRoutes.cancelAll();
         this.drawRing.cancelAll();
         this.removeRing();
         this.clearRoute();
+        this.#driver?.clear();
     }
 
     clearRoute() {
@@ -995,7 +1097,10 @@ export default class MapDrawerRouteListingComponent extends Component {
 
     @action flyToStop(row, stop, event) {
         event?.stopPropagation();
-        this.selectedId = row.id;
+        if (this.selectedId !== row.id) {
+            this.selectedId = row.id;
+            this.drawRoutes.perform();
+        }
         const { latitude, longitude } = stop.location ?? {};
         if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
             this.mapManager.flyTo(latitude, longitude, 16, { animate: true, duration: 0.8 });

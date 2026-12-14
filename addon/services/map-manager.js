@@ -297,6 +297,10 @@ export default class MapManagerService extends Service {
         return this.adapter?.getMarker(id) ?? null;
     }
 
+    setMarkerVisible(id, visible) {
+        return this.adapter?.setMarkerVisible?.(id, visible);
+    }
+
     hasMarker(id) {
         return this.adapter?.hasMarker(id) ?? false;
     }
@@ -317,6 +321,10 @@ export default class MapManagerService extends Service {
 
     removeOverlay(id) {
         return this.adapter?.removeOverlay(id);
+    }
+
+    setPolylinePath(id, coordinates) {
+        return this.adapter?.setPolylinePath?.(id, coordinates);
     }
 
     clearOverlays() {

@@ -28108,3 +28108,101 @@ button.orch-stop:hover {
 .fleetops-routes-sheet-title {
     justify-content: center;
 }
+
+/* -- Scope tabs: one header and one table look (as the Routes tab) ------------------------- */
+
+/* A tab's search and filters in the Scope header, beside the tabs. */
+.fleetops-scope-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.fleetops-scope-tools.is-inline {
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+/* Selects and date fields in the header at the search field's height. */
+.fleetops-scope-tools .form-input,
+.fleetops-scope-tools .form-select,
+.fleetops-scope-tools .ember-power-select-trigger {
+    height: 28px;
+    min-height: 28px;
+    border-color: var(--fb-border);
+    border-radius: 7px;
+    font-size: 12px;
+}
+
+.fleetops-scope-tool-button {
+    display: inline-flex;
+    align-items: center;
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: 7px;
+    background: transparent;
+    color: var(--fb-muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.fleetops-scope-tool-button:hover {
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+/* A row under the header for what isn't a filter (the positions replay). */
+.fleetops-scope-subbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 6px 14px;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+/* Each tab's table as the routes table: compact muted heads, 38px rows, hover and hairlines. */
+.fleetops-scope-table .next-table-wrapper {
+    border: 0;
+    background: transparent;
+}
+
+.fleetops-scope-table .next-table-wrapper table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.fleetops-scope-table .next-table-wrapper table thead tr th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    height: 28px;
+    padding: 0 10px;
+    border-bottom: 1px solid var(--fb-border);
+    background-color: var(--fb-chrome-solid, var(--fb-chrome));
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-align: left;
+    text-transform: none;
+    white-space: nowrap;
+}
+
+.fleetops-scope-table .next-table-wrapper table tbody tr td {
+    height: 38px;
+    padding: 0 10px;
+    border-bottom: 1px solid var(--fb-border);
+    color: var(--fb-text);
+    font-size: 12.5px;
+    white-space: nowrap;
+}
+
+.fleetops-scope-table .next-table-wrapper table tbody tr:hover > td {
+    background-color: var(--fb-subtle);
+}
+
+.fleetops-scope-table .next-table-wrapper table tbody tr td:first-child {
+    font-weight: 600;
+}

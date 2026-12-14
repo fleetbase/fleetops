@@ -1,22 +1,10 @@
 <div class="geofence-events-panel flex flex-col h-full" ...attributes>
-    <div class="flex items-center justify-between px-4 py-2.5 border-b border-gray-200 dark:border-gray-700">
-        <div class="flex items-center space-x-2">
-            <FaIcon @icon="map-pin" class="text-blue-500 w-4 h-4" />
-            <h3 class="text-sm font-semibold text-gray-900 dark:text-white">Geofence Events</h3>
-            {{#if this.events.length}}
-                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300">
-                    {{this.events.length}}
-                </span>
-            {{/if}}
-        </div>
-        <button
-            type="button"
-            class="text-[11px] text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
-            {{on "click" this.clearFeed}}
-        >
-            Clear
-        </button>
-    </div>
+    <Map::Drawer::Toolbar>
+        {{#if this.events.length}}
+            <span class="fleetops-route-listing-muted">{{this.events.length}}</span>
+        {{/if}}
+        <button type="button" class="fleetops-scope-tool-button" data-test-geofence-clear {{on "click" this.clearFeed}}>Clear</button>
+    </Map::Drawer::Toolbar>
 
     {{#if this.isLoading}}
         <div class="flex items-center justify-center py-8">
@@ -88,7 +76,8 @@
                                         {{#if event.dwellMinutes}}
                                             <span class="inline-flex items-center gap-1">
                                                 <FaIcon @icon="clock" @size="xs" class="text-gray-400" />
-                                                {{event.dwellMinutes}} min
+                                                {{event.dwellMinutes}}
+                                                min
                                             </span>
                                         {{/if}}
 
@@ -96,7 +85,8 @@
                                             {{#if event.longitude}}
                                                 <span class="inline-flex items-center gap-1">
                                                     <FaIcon @icon="location-dot" @size="xs" class="text-gray-400" />
-                                                    {{event.latitude}}, {{event.longitude}}
+                                                    {{event.latitude}},
+                                                    {{event.longitude}}
                                                 </span>
                                             {{/if}}
                                         {{/if}}

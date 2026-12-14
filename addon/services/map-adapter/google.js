@@ -554,10 +554,27 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
 
     setMarkerRotation(id, degrees) {
         const marker = this._markers.get(id);
+        // A classic marker's image can't turn: one drawn from `iconSvg` is drawn again, turned.
+        if (marker && !marker.content && typeof marker.__iconSvg === 'function' && marker.setIcon) {
+            const icon = marker.getIcon?.();
+            marker.setIcon({ ...icon, url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(marker.__iconSvg(degrees))}` });
+            return;
+        }
         if (!marker?.content) return;
         // Apply rotation to the content element
         marker.content.style.transform = `rotate(${degrees}deg)`;
         marker.content.style.transformOrigin = 'center center';
+    }
+
+    /** Show or hide a marker without taking it off the map. */
+    setMarkerVisible(id, visible) {
+        const marker = this._markers.get(id);
+        if (!marker) return;
+        if (typeof marker.setVisible === 'function') {
+            marker.setVisible(Boolean(visible));
+        } else if (marker.content) {
+            marker.content.style.visibility = visible ? '' : 'hidden';
+        }
     }
 
     removeMarker(id) {
@@ -626,12 +643,23 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         const path = this.#normalizeLinePath(coordinates);
         if (!path) return null;
 
+        // Google draws a dashed line as a repeated dash symbol over an invisible stroke.
+        const dash = options.dashed
+            ? [
+                  {
+                      icon: { path: 'M 0,-1 0,1', strokeOpacity: options.opacity ?? 1, strokeColor: options.color ?? '#3388ff', strokeWeight: options.weight ?? 3, scale: 2 },
+                      offset: '0',
+                      repeat: `${(options.weight ?? 3) * 4}px`,
+                  },
+              ]
+            : null;
         const polyline = new google.maps.Polyline({
             path,
             map: this._map,
             strokeColor: options.color ?? '#3388ff',
             strokeWeight: options.weight ?? 3,
-            strokeOpacity: options.opacity ?? 1,
+            strokeOpacity: dash ? 0 : (options.opacity ?? 1),
+            ...(dash ? { icons: dash } : {}),
             zIndex: options.zIndex ?? undefined,
             clickable: Boolean(options.tooltip || options.onClick),
         });
@@ -645,6 +673,13 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
 
         this._overlays.set(id, polyline);
         return polyline;
+    }
+
+    /** Move a line drawn with addPolyline to new points, in place. */
+    setPolylinePath(id, coordinates) {
+        const line = this._overlays.get(id);
+        const path = this.#normalizeLinePath(coordinates);
+        if (line?.setPath && path) line.setPath(path);
     }
 
     addCircle(id, lat, lng, radiusMeters, options = {}) {
@@ -2322,6 +2357,9 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         }
 
         const marker = new google.maps.Marker(markerOptions);
+        if (typeof options.iconSvg === 'function') {
+            marker.__iconSvg = options.iconSvg;
+        }
 
         if (typeof options.onClick === 'function') {
             marker.addListener('click', options.onClick);

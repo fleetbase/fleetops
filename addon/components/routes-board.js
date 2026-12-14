@@ -11,6 +11,8 @@ import { decodePolyline } from '../utils/tracking-live-source';
 import { matchesFilter, matchesQuery, lateMinutes, STOP_TIMINGS } from '../utils/route-timing';
 import { boundsOf } from './map/control-column';
 import { CONTEXT_ONLY_LAYERS, ROUTES_BACKDROP_OWNER } from '../utils/canvas-shell';
+import RouteDriver from '../utils/route-driver';
+import { nextStop } from '../utils/route-timing';
 
 /** Coalesce a burst of `manifest.changed` (an optimise, a drag) into one reload. */
 const LIVE_DEBOUNCE_MS = 700;
@@ -102,6 +104,7 @@ export default class RoutesBoardComponent extends Component {
     #drawnKey = null;
     #fittedFor = null;
     #focusRing = null;
+    #driver = null;
     drawnOn = null;
     drawnFor = null;
     element = null;
@@ -122,6 +125,7 @@ export default class RoutesBoardComponent extends Component {
             this.drawShared.cancelAll();
             this.clearShared();
             this.clearFocusRing();
+            this.#driver?.clear();
         }
     }
 
@@ -268,8 +272,10 @@ export default class RoutesBoardComponent extends Component {
     /** On the canvas the live map shows only the drivers and vehicles of the day's routes. */
     showRouteResources() {
         if (!this.isCanvas) return;
-        const drivers = this.manifests.map((manifest) => manifest.driver?.id).filter(Boolean);
-        const vehicles = this.manifests.map((manifest) => manifest.vehicle?.id).filter(Boolean);
+        // The open route's driver is drawn by the page itself (live, in the route's colour), so not twice.
+        const open = this.manifests.find((manifest) => manifest.id === this.args.manifestId);
+        const drivers = this.manifests.map((manifest) => manifest.driver?.id).filter((id) => id && id !== open?.driver?.id);
+        const vehicles = this.manifests.map((manifest) => manifest.vehicle?.id).filter((id) => id && id !== open?.vehicle?.id);
         this.canvasShell.requestLayers?.(ROUTES_BACKDROP_OWNER, {
             layers: [...CONTEXT_ONLY_LAYERS, { id: 'drivers', ids: drivers }, { id: 'vehicles', ids: vehicles }],
         });
@@ -290,6 +296,7 @@ export default class RoutesBoardComponent extends Component {
         // A route opened or closed: the rail follows again (tucks while one is open).
         this.railOverride = null;
         this.clearFocusRing();
+        this.showRouteResources();
         scheduleOnce('afterRender', this, this.draw);
     }
 
@@ -563,6 +570,18 @@ export default class RoutesBoardComponent extends Component {
             yield* this.drawRoutes();
         }
         this.fitShared();
+        this.showDriver();
+    }
+
+    /** The open route's driver, live: where they are, turned to their heading, dashed to their next stop. */
+    showDriver() {
+        const row = this.args.manifestId ? this.rows.find((entry) => entry.id === this.args.manifestId) : null;
+        if (!row?.driver) {
+            this.#driver?.clear();
+            return;
+        }
+        this.#driver ??= new RouteDriver({ mapManager: this.mapManager, socket: this.socket, prefix: ROUTES_OVERLAY });
+        this.#driver.show({ driver: row.driver, color: row.color, next: nextStop(row) });
     }
 
     *routesToDraw() {
@@ -635,8 +654,10 @@ export default class RoutesBoardComponent extends Component {
                     [eta ? `ETA ${eta}` : '', windowText].filter(Boolean).join(' · '),
                     driverName,
                 ]);
-                const size = selected ? 30 : faded ? 10 : 16;
-                const html = selected
+                // Numbered while no route is open, and on the open one; the others fade to dots.
+                const numbered = !faded;
+                const size = selected ? 30 : faded ? 10 : 24;
+                const html = numbered
                     ? stopNumberHtml(waypoint.sequence, waypoint.timing, color, { size, lock: locks.get(waypoint.id) })
                     : `<span class="fleetops-routes-dot ${faded ? 'is-faded' : ''}" style="--route:${color};width:${size}px;height:${size}px"></span>`;
                 const content = document.createElement('div');
@@ -649,7 +670,7 @@ export default class RoutesBoardComponent extends Component {
                     zIndexOffset: selected ? 1000 + index : faded ? 0 : 500,
                     content: content.firstElementChild,
                     // Google without a map id draws images: the open route's numbered stops, the others' dots.
-                    ...(selected
+                    ...(numbered
                         ? { waypointLabel: String(waypoint.sequence), waypointColor: color }
                         : {
                               iconUrl: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(
@@ -675,7 +696,7 @@ export default class RoutesBoardComponent extends Component {
             const stretch = first >= 0 ? after.slice(Math.max(0, first - 1), last + 1) : [];
             const points = stretch.map((id) => where.get(id)).filter(Boolean);
             if (points.length > 1) {
-                this.addOverlay('proposal', points, { color: PROPOSED_COLOR, weight: 3, opacity: 1, leafletOptions: { ...roundJoins, dashArray: '6 6', interactive: false } });
+                this.addOverlay('proposal', points, { color: PROPOSED_COLOR, weight: 3, opacity: 1, dashed: true, leafletOptions: { ...roundJoins, dashArray: '6 6', interactive: false } });
             }
         }
     }
@@ -711,6 +732,9 @@ export default class RoutesBoardComponent extends Component {
 
         const rows = selectedId ? this.manifests.filter((row) => row.id === selectedId) : this.manifests;
         const points = rows.flatMap((row) => (row.stops ?? []).map((stop) => stop.location).filter(Boolean));
+        // The open route's driver is in view too, with the stops still to come.
+        const driverAt = selectedId ? rows[0]?.driver?.location : null;
+        if (driverAt) points.push(driverAt);
         if (!boundsOf(points)) return;
         this.#fittedFor = key;
         this.fitPoints(points, 16);

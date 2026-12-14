@@ -522,6 +522,22 @@ class ManifestDispatchController extends Controller
         ];
     }
 
+    /** A model's position as { latitude, longitude }, or null when it has none (or sits at 0,0). */
+    protected static function positionOf($model): ?array
+    {
+        $point = $model?->location;
+        if (!$point || !method_exists($point, 'getLat')) {
+            return null;
+        }
+        $lat = (float) $point->getLat();
+        $lng = (float) $point->getLng();
+        if ($lat === 0.0 && $lng === 0.0) {
+            return null;
+        }
+
+        return ['latitude' => $lat, 'longitude' => $lng];
+    }
+
     protected function summary(Manifest $manifest, int $pending): array
     {
         $stops   = $manifest->relationLoaded('stops') ? $manifest->stops : $manifest->stops()->get();
@@ -538,7 +554,17 @@ class ManifestDispatchController extends Controller
             'status'            => $manifest->status,
             'revision'          => (int) $manifest->revision,
             'scheduled_date'    => $manifest->scheduled_date?->toDateString(),
-            'driver'            => $driver ? ['id' => $driver->public_id, 'name' => $driver->name, 'phone' => $driver->phone, 'photo_url' => $driver->photo_url, 'online' => (bool) $driver->online] : null,
+            'driver'            => $driver ? [
+                'id'        => $driver->public_id,
+                'uuid'      => $driver->uuid,
+                'name'      => $driver->name,
+                'phone'     => $driver->phone,
+                'photo_url' => $driver->photo_url,
+                'online'    => (bool) $driver->online,
+                // Where the driver is, else their vehicle: the Routes page draws them from here and follows the socket.
+                'location'  => static::positionOf($driver) ?? ($vehicle ? static::positionOf($vehicle) : null),
+                'heading'   => is_numeric($driver->heading) ? (float) $driver->heading : null,
+            ] : null,
             'vehicle'           => $vehicle ? ['id' => $vehicle->public_id, 'name' => $vehicle->display_name, 'plate_number' => $vehicle->plate_number] : null,
             'total'             => $stops->count(),
             'done'              => $done,
