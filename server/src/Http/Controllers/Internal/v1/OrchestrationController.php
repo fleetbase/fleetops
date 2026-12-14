@@ -1102,9 +1102,11 @@ class OrchestrationController extends Controller
             ->limit(50)
             ->get();
 
+        $names = $this->runResourceNames($runs);
+
         return response()->json([
             'date' => $date,
-            'runs' => $runs->map(fn (OrchestrationRun $run) => $this->runSummary($run))->values(),
+            'runs' => $runs->map(fn (OrchestrationRun $run) => $this->runSummary($run, $names))->values(),
         ]);
     }
 
@@ -1134,11 +1136,37 @@ class OrchestrationController extends Controller
     }
 
     /** What the Plans list shows of a run. */
-    protected function runSummary(OrchestrationRun $run): array
+    protected function runSummary(OrchestrationRun $run, ?array $names = null): array
     {
         $orders   = count($run->order_ids ?? []);
         $left     = count($run->unassigned ?? []);
         $creator  = $run->created_by_uuid ? DB::table('users')->where('uuid', $run->created_by_uuid)->value('name') : null;
+        $names ??= $this->runResourceNames(collect([$run]));
+
+        // Each route of the run: who drives it, in what, with how many orders, how far and how long.
+        $routes = [];
+        foreach ((array) ($run->assignments ?? []) as $assignment) {
+            $vehicleId = data_get($assignment, 'vehicle_id');
+            if (!$vehicleId) {
+                continue;
+            }
+            $driverId             = data_get($assignment, 'driver_id');
+            $routes[$vehicleId] ??= [
+                'vehicle_id' => $vehicleId,
+                'vehicle'    => $names['vehicles'][$vehicleId] ?? null,
+                'driver_id'  => $driverId,
+                'driver'     => $driverId ? ($names['drivers'][$driverId] ?? null) : null,
+                'orders'     => 0,
+                'distance'   => null,
+                'duration'   => null,
+            ];
+            $routes[$vehicleId]['orders']++;
+            $routes[$vehicleId]['distance'] ??= data_get($assignment, 'route_distance');
+            $routes[$vehicleId]['duration'] ??= data_get($assignment, 'route_duration');
+        }
+        $routes   = array_values($routes);
+        $distance = array_sum(array_map(fn ($route) => (float) ($route['distance'] ?? 0), $routes));
+        $duration = array_sum(array_map(fn ($route) => (float) ($route['duration'] ?? 0), $routes));
 
         return [
             'id'             => $run->public_id,
@@ -1153,7 +1181,48 @@ class OrchestrationController extends Controller
             'committed_at'   => $run->committed_at?->toIso8601String(),
             'status'         => $run->committed_at ? 'committed' : 'draft',
             'manifest_ids'   => array_values((array) ($run->manifest_ids ?? [])),
+            'routes'         => $routes,
+            'distance'       => $distance > 0 ? (int) round($distance) : null,
+            'duration'       => $duration > 0 ? (int) round($duration) : null,
         ];
+    }
+
+    /**
+     * The names of the drivers and vehicles the runs' assignments use, keyed by
+     * public id, read in one query each for the whole list.
+     *
+     * @return array{drivers: array<string, string>, vehicles: array<string, string>}
+     */
+    protected function runResourceNames($runs): array
+    {
+        $driverIds  = [];
+        $vehicleIds = [];
+        foreach ($runs as $run) {
+            foreach ((array) ($run->assignments ?? []) as $assignment) {
+                if ($id = data_get($assignment, 'driver_id')) {
+                    $driverIds[$id] = true;
+                }
+                if ($id = data_get($assignment, 'vehicle_id')) {
+                    $vehicleIds[$id] = true;
+                }
+            }
+        }
+
+        $drivers = empty($driverIds) ? [] : DB::table('drivers')
+            ->leftJoin('users', 'users.uuid', '=', 'drivers.user_uuid')
+            ->where('drivers.company_uuid', $this->companyUuid())
+            ->whereIn('drivers.public_id', array_keys($driverIds))
+            ->pluck('users.name', 'drivers.public_id')
+            ->filter()
+            ->all();
+        $vehicles = empty($vehicleIds) ? [] : DB::table('vehicles')
+            ->where('company_uuid', $this->companyUuid())
+            ->whereIn('public_id', array_keys($vehicleIds))
+            ->get(['public_id', 'plate_number', 'make', 'model'])
+            ->mapWithKeys(fn ($vehicle) => [$vehicle->public_id => trim(implode(' · ', array_filter([$vehicle->plate_number, trim(($vehicle->make ?? '') . ' ' . ($vehicle->model ?? ''))])))])
+            ->all();
+
+        return ['drivers' => $drivers, 'vehicles' => $vehicles];
     }
 
     /**

@@ -4600,6 +4600,10 @@ orchestrator:
         n-unplaced: '{count} unplaced'
         committed-by: 'Committed {time} by {name}'
         run-by: 'Run by {name}'
+        draft: Draft
+        placed: placed
+        n-routes-word: '{count, plural, one {route} other {routes}}'
+        more-routes: '+{count, plural, one {# more route} other {# more routes}}'
         adjust-in-routes: Adjust in Routes
         open-in-review: Open in Review
         no-runs: 'No plans for {day} yet.'

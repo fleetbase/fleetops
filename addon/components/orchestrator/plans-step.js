@@ -12,6 +12,31 @@ function clock(iso) {
     return isNaN(date.getTime()) ? '' : formatDate(date, 'HH:mm');
 }
 
+/** Metres as "12.3 km". */
+function km(metres) {
+    return metres ? `${(metres / 1000).toFixed(1)} km` : '';
+}
+
+/** Seconds as "2h 13m" or "45m". */
+function hm(seconds) {
+    if (!seconds) return '';
+    const minutes = Math.round(seconds / 60);
+    return minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m`;
+}
+
+/** "Ken Driver" → "KD". */
+function initials(name) {
+    return String(name ?? '')
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0].toUpperCase())
+        .join('');
+}
+
+/** How many routes a run card lists before "+n more". */
+const ROUTES_SHOWN = 3;
+
 /**
  * Orchestrator::PlansStep
  *
@@ -41,16 +66,30 @@ export default class OrchestratorPlansStepComponent extends Component {
         const opened = this.args.openedRun?.id;
         return (this.args.runs ?? [])
             .filter((run) => this.filter === 'all' || run.status === this.filter)
-            .map((run) => ({
-                run,
-                id: run.id,
-                time: clock(run.created_at),
-                committedTime: clock(run.committed_at),
-                isCommitted: run.status === 'committed',
-                isOpen: opened === run.id,
-                engine: run.engine ?? '',
-                mode: run.mode ? this.intl.t(`orchestrator.mode-${String(run.mode).replace(/_/g, '-')}`) : '',
-            }));
+            .map((run) => {
+                const routes = (run.routes ?? []).map((route) => ({
+                    ...route,
+                    name: route.driver ?? route.vehicle ?? route.vehicle_id,
+                    initials: initials(route.driver ?? route.vehicle) || '?',
+                    figures: [this.intl.t('orchestrator.canvas.n-orders', { count: route.orders }), km(route.distance), hm(route.duration)].filter(Boolean).join(' · '),
+                }));
+                return {
+                    run,
+                    id: run.id,
+                    time: clock(run.created_at),
+                    committedTime: clock(run.committed_at),
+                    isCommitted: run.status === 'committed',
+                    isOpen: opened === run.id,
+                    engine: run.engine ? String(run.engine).charAt(0).toUpperCase() + String(run.engine).slice(1) : '',
+                    mode: run.mode ? this.intl.t(`orchestrator.mode-${String(run.mode).replace(/_/g, '-')}`) : '',
+                    allPlaced: run.orders > 0 && !run.unassigned,
+                    distance: km(run.distance),
+                    duration: hm(run.duration),
+                    routes: routes.slice(0, ROUTES_SHOWN),
+                    moreRoutes: Math.max(routes.length - ROUTES_SHOWN, 0),
+                    routeCount: routes.length,
+                };
+            });
     }
 
     @action setFilter(filter) {

@@ -20,25 +20,50 @@
                 <div class="orch-card orch-run {{if row.isOpen 'is-open'}}" data-test-orch-run={{row.id}}>
                     <button type="button" class="orch-run-head" aria-expanded={{if row.isOpen "true" "false"}} {{on "click" (fn this.choose row)}}>
                         <span class="orch-run-title">
-                            <strong>{{row.time}}</strong>
-                            <span class="orch-mono orch-muted">{{row.id}}</span>
+                            <strong class="orch-run-time">{{row.time}}</strong>
+                            <span class="orch-mono orch-muted orch-run-id">{{row.id}}</span>
+                            <span class="orch-grow"></span>
                             {{#if row.isCommitted}}
-                                <span class="orch-pill is-ok">{{t "orchestrator.canvas.committed"}}</span>
+                                <span class="orch-pill is-ok"><FaIcon @icon="check" @size="xs" /> {{t "orchestrator.canvas.committed"}}</span>
                             {{else}}
-                                <span class="orch-pill">{{t "orchestrator.canvas.not-committed"}}</span>
+                                <span class="orch-pill">{{t "orchestrator.canvas.draft"}}</span>
                             {{/if}}
                         </span>
-                        <span class="orch-run-line">
-                            {{t "orchestrator.canvas.run-figures" orders=row.run.orders placed=row.run.placed}}
-                            {{#if row.run.unassigned}} · <span class="orch-warn-text">{{t "orchestrator.canvas.n-unplaced" count=row.run.unassigned}}</span>{{/if}}
-                            {{#if row.engine}} · {{row.engine}}{{/if}}{{#if row.mode}} · {{row.mode}}{{/if}}
+                        <span class="orch-run-stats">
+                            <span class="orch-run-stat {{if row.run.unassigned 'is-warn' (if row.allPlaced 'is-ok')}}">
+                                <strong>{{row.run.placed}}/{{row.run.orders}}</strong>
+                                {{t "orchestrator.canvas.placed"}}
+                            </span>
+                            <span class="orch-run-stat"><strong>{{row.routeCount}}</strong> {{t "orchestrator.canvas.n-routes-word" count=row.routeCount}}</span>
+                            {{#if row.distance}}<span class="orch-run-stat"><strong>{{row.distance}}</strong></span>{{/if}}
+                            {{#if row.duration}}<span class="orch-run-stat">{{t "orchestrator.canvas.driving" time=row.duration}}</span>{{/if}}
                         </span>
-                        <span class="orch-run-line orch-muted">
-                            {{#if row.isCommitted}}
-                                {{t "orchestrator.canvas.committed-by" time=row.committedTime name=(or row.run.created_by "—")}}
-                            {{else}}
-                                {{t "orchestrator.canvas.run-by" name=(or row.run.created_by "—")}}
-                            {{/if}}
+                        {{#if row.routes.length}}
+                            <span class="orch-run-people">
+                                {{#each row.routes key="vehicle_id" as |route|}}
+                                    <span class="orch-run-person">
+                                        <span class="orch-avatar">{{route.initials}}</span>
+                                        <span class="orch-run-person-text">
+                                            <strong>{{route.name}}</strong>
+                                            <span class="orch-muted">{{if route.driver route.vehicle ""}}{{if (and route.driver route.vehicle) " · "}}{{route.figures}}</span>
+                                        </span>
+                                    </span>
+                                {{/each}}
+                                {{#if row.moreRoutes}}
+                                    <span class="orch-muted orch-run-more">{{t "orchestrator.canvas.more-routes" count=row.moreRoutes}}</span>
+                                {{/if}}
+                            </span>
+                        {{/if}}
+                        <span class="orch-run-foot orch-muted">
+                            {{#if row.engine}}<span>{{row.engine}}{{#if row.mode}} · {{row.mode}}{{/if}}</span>{{/if}}
+                            <span class="orch-grow"></span>
+                            <span>
+                                {{#if row.isCommitted}}
+                                    {{t "orchestrator.canvas.committed-by" time=row.committedTime name=(or row.run.created_by "—")}}
+                                {{else}}
+                                    {{t "orchestrator.canvas.run-by" name=(or row.run.created_by "—")}}
+                                {{/if}}
+                            </span>
                         </span>
                     </button>
                     {{#if row.isOpen}}

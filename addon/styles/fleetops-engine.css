@@ -27904,3 +27904,123 @@ button.orch-stop:hover {
     background: color-mix(in srgb, var(--fb-danger) 16%, transparent);
     color: var(--fb-danger);
 }
+
+/* Plans: the filter tabs sit evenly under the window bar, and each run is a card with its figures and drivers. */
+.orch-plans > .orch-toolbar {
+    padding: 10px 14px;
+}
+
+.orch-plans .orch-run {
+    flex-shrink: 0;
+    margin-bottom: 8px;
+}
+
+.orch-plans .orch-run-head {
+    gap: 8px;
+    padding: 12px 14px;
+}
+
+.orch-run-time {
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+.orch-run-id {
+    overflow: hidden;
+    font-size: 11.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.orch-run-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.orch-run-stat {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 6px;
+    background: var(--fb-subtle);
+    color: var(--fb-muted);
+    font-size: 11.5px;
+    line-height: 22px;
+    white-space: nowrap;
+}
+
+.orch-run-stat > strong {
+    color: var(--fb-text);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.orch-run-stat.is-ok > strong {
+    color: var(--fb-ok);
+}
+
+.orch-run-stat.is-warn > strong {
+    color: var(--fb-warn);
+}
+
+.orch-run-people {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-top: 8px;
+    border-top: 1px solid var(--fb-border);
+}
+
+.orch-run-person {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.orch-run-person .orch-avatar {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    background: var(--fb-accent-subtle, var(--fb-subtle));
+    color: var(--fb-accent);
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.orch-run-person-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    font-size: 12px;
+    line-height: 1.3;
+}
+
+.orch-run-person-text > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.orch-run-person-text .orch-muted {
+    font-size: 11.5px;
+}
+
+.orch-run-more {
+    padding-left: 32px;
+    font-size: 11.5px;
+}
+
+.orch-run-foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11.5px;
+}
