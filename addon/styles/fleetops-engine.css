@@ -24788,11 +24788,6 @@ body[data-theme='dark'] .fleetops-routes-date {
     filter: brightness(1.08);
 }
 
-.orch-btn.is-success {
-    border-color: var(--fb-ok);
-    background: var(--fb-ok);
-}
-
 .orch-btn.is-danger {
     color: var(--fb-critical);
 }

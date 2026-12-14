@@ -269,7 +269,7 @@
                             {{t "orchestrator.canvas.check-again"}}
                         </button>
                     {{else}}
-                        <button type="button" class="orch-btn is-primary is-success" disabled={{not this.canImport}} data-test-orch-import-confirm {{on "click" (perform this.importRows)}}>
+                        <button type="button" class="orch-btn is-primary" disabled={{not this.canImport}} data-test-orch-import-confirm {{on "click" (perform this.importRows)}}>
                             <FaIcon @icon="file-import" @size="xs" />
                             {{if this.importRows.isRunning (t "orchestrator.importing") (t "orchestrator.canvas.import-n" count=this.importableOrderCount)}}
                         </button>
