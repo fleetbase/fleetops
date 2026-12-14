@@ -620,7 +620,16 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
             strokeColor: options.color ?? '#3388ff',
             strokeWeight: options.weight ?? 3,
             strokeOpacity: options.opacity ?? 1,
+            zIndex: options.zIndex ?? undefined,
+            clickable: Boolean(options.tooltip || options.onClick),
         });
+
+        if (options.tooltip) {
+            polyline.__tooltipCleanup = this.#attachLineTooltip(polyline, options.tooltip, options.tooltipOptions ?? {});
+        }
+        if (typeof options.onClick === 'function') {
+            polyline.addListener('click', options.onClick);
+        }
 
         this._overlays.set(id, polyline);
         return polyline;
@@ -2315,6 +2324,38 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         }
 
         return marker;
+    }
+
+    /** A hover card that follows the pointer along a line. */
+    #attachLineTooltip(line, tooltipContent, options = {}) {
+        let tooltipEl = null;
+        const show = (event) => {
+            const dom = event?.domEvent;
+            if (!dom) return;
+            if (!tooltipEl) {
+                tooltipEl = document.createElement('div');
+                tooltipEl.className = 'fleetops-google-hover-tooltip';
+                if (options.html) {
+                    tooltipEl.innerHTML = tooltipContent;
+                } else {
+                    tooltipEl.textContent = tooltipContent;
+                }
+                document.body.appendChild(tooltipEl);
+            }
+            tooltipEl.style.display = 'block';
+            tooltipEl.style.left = `${dom.clientX + window.scrollX + 14}px`;
+            tooltipEl.style.top = `${dom.clientY + window.scrollY}px`;
+        };
+        const hide = () => {
+            if (tooltipEl) tooltipEl.style.display = 'none';
+        };
+        const listeners = [line.addListener('mouseover', show), line.addListener('mousemove', show), line.addListener('mouseout', hide)];
+
+        return () => {
+            listeners.forEach((listener) => listener?.remove?.());
+            tooltipEl?.remove();
+            tooltipEl = null;
+        };
     }
 
     #attachClassicMarkerTooltip(marker, tooltipContent, options = {}) {

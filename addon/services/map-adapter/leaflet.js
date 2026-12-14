@@ -298,7 +298,16 @@ export default class LeafletAdapter extends MapAdapterInterface {
             weight: options.weight ?? 3,
             opacity: options.opacity ?? 1,
             ...options.leafletOptions,
+            ...(options.tooltip ? { interactive: true } : {}),
         }).addTo(this._map);
+
+        // A hover card that follows the pointer along the line.
+        if (options.tooltip) {
+            polyline.bindTooltip(options.tooltip, { sticky: true, direction: 'right', offset: [14, 0], ...(options.tooltipOptions?.leaflet ?? {}) });
+        }
+        if (typeof options.onClick === 'function') {
+            polyline.on('click', options.onClick);
+        }
 
         this._overlays.set(id, polyline);
         return polyline;

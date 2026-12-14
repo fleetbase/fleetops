@@ -26,9 +26,9 @@ export function localDay(value) {
 }
 
 /** Markup of a map pin, shared by Leaflet (divIcon html) and Google (content element). */
-function pinHtml(kind, { color = '#94A3B8', label = '', selected = false, dashed = false } = {}) {
+function pinHtml(kind, { color = '#94A3B8', label = '', selected = false, dashed = false, faded = false } = {}) {
     const text = String(label ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-    return `<span class="fleetops-orch-pin is-${kind}${selected ? ' is-selected' : ''}${dashed ? ' is-dashed' : ''}" style="--orch-pin:${color}">${text}</span>`;
+    return `<span class="fleetops-orch-pin is-${kind}${selected ? ' is-selected' : ''}${dashed ? ' is-dashed' : ''}${faded ? ' is-faded' : ''}" style="--orch-pin:${color}">${text}</span>`;
 }
 
 /** An address without the place's name in front ("HUB - 55 Ubi Ave" → "55 Ubi Ave"), as places often store it. */
@@ -50,7 +50,7 @@ function pinTip(title, lines = []) {
     return `<div class="fleetops-google-hover-tooltip__title">${escapeTip(title)}</div>${meta.join('')}`;
 }
 
-const PIN_SIZES = { pool: 12, start: 24, stop: 20, unplaced: 18, ring: 30 };
+const PIN_SIZES = { pool: 12, start: 24, stop: 20, unplaced: 18, ring: 30, focus: 34 };
 
 /**
  * Prefix of everything the window draws on the shared map. The live map sweeps
@@ -63,7 +63,7 @@ const MAP_ID_PREFIX = 'route:orchestrator:';
  * The same pin as an SVG image, for Google maps without a map id (classic
  * markers take an icon URL, not an element). Sized to PIN_SIZES and centred.
  */
-function pinSvgUrl(kind, { color = '#94A3B8', label = '', selected = false, dashed = false } = {}) {
+function pinSvgUrl(kind, { color = '#94A3B8', label = '', selected = false, dashed = false, faded = false } = {}) {
     const size = PIN_SIZES[kind] ?? 16;
     const c = size / 2;
     const text = String(label ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
@@ -76,6 +76,10 @@ function pinSvgUrl(kind, { color = '#94A3B8', label = '', selected = false, dash
         body =
             `<rect x="1" y="1" width="${size - 2}" height="${size - 2}" rx="7" fill="#fff" stroke="${color}" stroke-width="2"${dash}/>` +
             (text ? `<text x="${c}" y="${c}" font-size="10" fill="${color}" ${font}>${text}</text>` : '');
+    } else if (kind === 'focus') {
+        body =
+            `<rect x="2" y="2" width="${size - 4}" height="${size - 4}" rx="10" fill="${color}" stroke="#fff" stroke-width="3"/>` +
+            (text ? `<text x="${c}" y="${c}" font-size="15" fill="#fff" ${font}>${text}</text>` : '');
     } else if (kind === 'unplaced') {
         body = `<rect x="4" y="4" width="${size - 8}" height="${size - 8}" fill="#D97706" stroke="#fff" stroke-width="2" transform="rotate(45 ${c} ${c})"/>`;
     } else {
@@ -85,6 +89,8 @@ function pinSvgUrl(kind, { color = '#94A3B8', label = '', selected = false, dash
             `<circle cx="${c}" cy="${c}" r="${selected ? r - 2 : r}" fill="${color}" stroke="#fff" stroke-width="2"${dash}/>` +
             (text ? `<text x="${c}" y="${c}" font-size="10" fill="#fff" ${font}>${text}</text>` : '');
     }
+    // An order not ticked while others are: smaller and faint.
+    if (faded) body = `<g opacity="0.3" transform="translate(${c} ${c}) scale(0.65) translate(${-c} ${-c})">${body}</g>`;
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${body}</svg>`;
     return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
 }
@@ -2532,6 +2538,9 @@ export default class OrchestratorWorkbenchComponent extends Component {
                 color: options.color ?? '#3B82F6',
                 weight: options.weight ?? 4,
                 opacity: options.opacity ?? 0.9,
+                zIndex: options.zIndex,
+                tooltip: options.tooltip,
+                tooltipOptions: options.tooltip ? { html: true } : undefined,
                 leafletOptions: { lineCap: 'round', lineJoin: 'round', interactive: false, dashArray: options.dashed ? '6 8' : null },
             });
             this._drawn.push({ kind: 'overlay', id });
@@ -2585,7 +2594,7 @@ export default class OrchestratorWorkbenchComponent extends Component {
             // Resources frames the chosen starts. A start far from the work is drawn, not framed.
             const orderPoints = [];
             const startPoints = [];
-            if (step === 'pool' || step === 'plan') this._drawPool(orderPoints);
+            if (step === 'pool' || step === 'plan') this._drawPool(orderPoints, { onlyTicked: step === 'plan' });
             if (step === 'resources' || step === 'plan') this._drawStarts(startPoints, step === 'resources');
             const ticked = this._selectedOrderPoints();
             points.push(...(step === 'resources' ? startPoints : ticked.length ? ticked : orderPoints));
@@ -2597,6 +2606,8 @@ export default class OrchestratorWorkbenchComponent extends Component {
         }
         if (isReview || step === 'plans') {
             yield* this._roadLines(rows);
+        } else if (step === 'pool' || step === 'plan') {
+            yield* this._poolRoadLegs();
         }
     }
 
@@ -2607,37 +2618,103 @@ export default class OrchestratorWorkbenchComponent extends Component {
         return this.dayOrders.filter((order) => selected.has(order.public_id)).flatMap((order) => this._getOrderStops(order).map((stop) => [stop.lat, stop.lng]));
     }
 
-    _drawPool(points) {
+    /**
+     * The pool on the map. Nothing ticked: every order's drop-off and the pickups they share.
+     * Orders ticked: each ticked order's pickup and drop-off, joined, and the rest as faint dots
+     * to tick from (Pool) or not at all (Plan, `onlyTicked`).
+     */
+    _drawPool(points, { onlyTicked = false } = {}) {
         const selected = this.selectedOrderIds;
+        const anyTicked = selected.size > 0;
         const pickups = new Set();
+        const legs = [];
         for (const order of this.dayOrders) {
             const stops = this._getOrderStops(order);
             const last = stops.at(-1);
             if (!last) continue;
-            for (const stop of stops.slice(0, -1)) {
-                const key = `${stop.lat.toFixed(5)},${stop.lng.toFixed(5)}`;
-                if (pickups.has(key)) continue;
-                pickups.add(key);
-                this._addPin(`pickup:${key}`, stop.lat, stop.lng, 'pool', {
-                    color: '#64748B',
-                    dashed: true,
-                    tooltip: pinTip(`${this.intl.t('orchestrator.canvas.pickup')} · ${stop.name || stop.address}`, [stop.name ? stop.address : '']),
-                });
-            }
             const isSelected = selected.has(order.public_id);
-            this._addPin(`pool:${order.public_id}`, last.lat, last.lng, 'pool', {
-                color: isSelected ? '#3B82F6' : '#94A3B8',
-                selected: isSelected,
-                tooltip: pinTip(`${order.tracking ?? order.public_id} · ${this.intl.t('orchestrator.canvas.dropoff')}`, [
-                    last.name,
-                    last.address,
-                    order.customer_name ?? order.customer?.name,
-                    this.formatTimeWindow(order.time_window_start, order.time_window_end),
-                    isSelected ? this.intl.t('orchestrator.canvas.tip-ticked') : this.intl.t('orchestrator.canvas.tip-tick'),
-                ]),
-                onClick: () => this.toggleOrderSelection(order),
-            });
+            if (anyTicked && !isSelected && onlyTicked) continue;
+            const tracking = order.tracking ?? order.public_id;
+            const customer = order.customer_name ?? order.customer?.name;
+            const window = this.formatTimeWindow(order.time_window_start, order.time_window_end);
+            if (!anyTicked || isSelected) {
+                for (const stop of stops.slice(0, -1)) {
+                    const key = `${stop.lat.toFixed(5)},${stop.lng.toFixed(5)}`;
+                    const pickupTip = pinTip(`${isSelected ? tracking + ' · ' : ''}${this.intl.t('orchestrator.canvas.pickup')} · ${stop.name || stop.address}`, [
+                        stop.name ? withoutName(stop.address, stop.name) : '',
+                        isSelected ? customer : '',
+                    ]);
+                    if (!pickups.has(key)) {
+                        pickups.add(key);
+                        // A ticked order's pickup: a large P square; else a small dashed dot.
+                        this._addPin(
+                            `pickup:${key}`,
+                            stop.lat,
+                            stop.lng,
+                            isSelected ? 'focus' : 'pool',
+                            isSelected ? { color: '#7C3AED', label: 'P', tooltip: pickupTip, z: 950 } : { color: '#64748B', dashed: true, tooltip: pickupTip }
+                        );
+                    }
+                    if (isSelected) {
+                        legs.push({
+                            key: `${order.public_id}:${key}`,
+                            from: [stop.lat, stop.lng],
+                            to: [last.lat, last.lng],
+                            tooltip: pinTip(tracking, [`${stop.name || stop.address} → ${last.name || withoutName(last.address, last.name)}`, customer, window]),
+                        });
+                    }
+                }
+            }
+            const faded = anyTicked && !isSelected;
+            const dropTip = pinTip(`${tracking} · ${this.intl.t('orchestrator.canvas.dropoff')}`, [
+                last.name,
+                withoutName(last.address, last.name),
+                customer,
+                window,
+                isSelected ? this.intl.t('orchestrator.canvas.tip-ticked') : this.intl.t('orchestrator.canvas.tip-tick'),
+            ]);
+            // A ticked order's drop-off: a large D; the rest small, and faint while others are ticked.
+            this._addPin(
+                `pool:${order.public_id}`,
+                last.lat,
+                last.lng,
+                isSelected ? 'focus' : 'pool',
+                isSelected
+                    ? { color: '#2563EB', label: 'D', tooltip: dropTip, z: 1000, onClick: () => this.toggleOrderSelection(order) }
+                    : { color: faded ? '#CBD5E1' : '#94A3B8', faded, tooltip: dropTip, onClick: () => this.toggleOrderSelection(order) }
+            );
             points.push([last.lat, last.lng]);
+        }
+        this._poolLegs = legs;
+        for (const leg of legs) this._drawPoolLeg(leg, this._geometry?.get(`leg:${leg.key}`) ?? [leg.from, leg.to]);
+    }
+
+    /** A ticked order's leg: a white casing under a bold line, so it reads over satellite and traffic colours. */
+    _drawPoolLeg(leg, coordinates) {
+        for (const id of leg.lineIds ?? []) this._removeDrawn(id);
+        leg.lineIds = [
+            this._addLine(`pool-case:${leg.key}`, coordinates, { color: '#FFFFFF', weight: 10, opacity: 0.95, zIndex: 899, tooltip: leg.tooltip }),
+            this._addLine(`pool-leg:${leg.key}`, coordinates, { color: '#2563EB', weight: 6, opacity: 1, zIndex: 900, tooltip: leg.tooltip }),
+        ].filter(Boolean);
+    }
+
+    /** The ticked orders' pickup → drop-off legs by road, fetched once each and swapped for the straight line. */
+    *_poolRoadLegs() {
+        this._geometry ??= new Map();
+        const gen = this._mapGen;
+        for (const leg of this._poolLegs ?? []) {
+            const key = `leg:${leg.key}`;
+            if (this._geometry.has(key)) continue;
+            try {
+                const result = yield this.routeEngine.compute(this.routeEngine.getDisplayEngine('osrm'), [leg.from, leg.to]);
+                const coordinates = result?.coordinates?.length > 1 ? result.coordinates : null;
+                this._geometry.set(key, coordinates);
+                if (!coordinates || gen !== this._mapGen) continue;
+                this._drawPoolLeg(leg, coordinates);
+            } catch (error) {
+                this._geometry.set(key, null);
+                debug('[Orchestrator] no road line for ' + leg.key + ': ' + error?.message);
+            }
         }
     }
 
@@ -2703,7 +2780,12 @@ export default class OrchestratorWorkbenchComponent extends Component {
                 });
             }
             const cached = this._geometryFor(row);
-            row._lineId = this._addLine(`route:${row.vehicleId}`, cached ?? line, { color, dashed: row.rejected, opacity: row.rejected ? 0.6 : 0.9 });
+            row._tip = pinTip(`${row.name} · ${row.vehicleLabel ?? ''}`, [
+                this.intl.t('orchestrator.canvas.tip-route', { orders: row.stopCount, stops: row.waypointCount }),
+                row.stops.map((stop) => stop.tracking).join(', '),
+                row.startFinish,
+            ]);
+            row._lineId = this._addLine(`route:${row.vehicleId}`, cached ?? line, { color, dashed: row.rejected, opacity: row.rejected ? 0.6 : 0.9, tooltip: row._tip });
             for (const load of row.loads ?? []) {
                 if (isFinite(load.lat) && isFinite(load.lng) && load.lat !== null) {
                     this._addPin(`load:${row.vehicleId}:${load.position}`, load.lat, load.lng, 'start', {
@@ -2783,7 +2865,12 @@ export default class OrchestratorWorkbenchComponent extends Component {
                 this._geometry.set(key, coordinates);
                 if (!coordinates || gen !== this._mapGen) continue;
                 if (row._lineId) this._removeDrawn(row._lineId);
-                row._lineId = this._addLine(`road:${row.vehicleId}`, coordinates, { color: row.rejected ? '#64748B' : row.color, dashed: row.rejected, opacity: row.rejected ? 0.6 : 0.9 });
+                row._lineId = this._addLine(`road:${row.vehicleId}`, coordinates, {
+                    color: row.rejected ? '#64748B' : row.color,
+                    dashed: row.rejected,
+                    opacity: row.rejected ? 0.6 : 0.9,
+                    tooltip: row._tip,
+                });
             } catch (error) {
                 this._geometry.set(key, null);
                 debug('[Orchestrator] no road line for ' + row.vehicleId + ': ' + error?.message);

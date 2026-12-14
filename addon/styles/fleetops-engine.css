@@ -26821,6 +26821,19 @@ button.orch-stop:hover {
     font-size: 11px;
 }
 
+/* A ticked order's pickup (P) and drop-off (D): large, so they stand out from the pool. */
+.fleetops-orch-pin.is-focus {
+    width: 34px;
+    height: 34px;
+    border: 3px solid #ffffff;
+    border-radius: 10px;
+    background: var(--orch-pin);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.5);
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 700;
+}
+
 .fleetops-orch-pin.is-stop {
     width: 20px;
     height: 20px;
@@ -26859,6 +26872,12 @@ button.orch-stop:hover {
     box-shadow:
         0 0 0 2px #ffffff,
         0 0 0 4px var(--orch-pin);
+}
+
+/* An order not in the plan while others are: still there to tick, but out of the way. */
+.fleetops-orch-pin.is-faded {
+    opacity: 0.25;
+    transform: scale(0.65);
 }
 
 .fleetops-orch-pin.is-dashed {
