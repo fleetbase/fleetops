@@ -163,8 +163,11 @@ export default class MapActiveOrdersPanelComponent extends Component {
             .map((item) => (item.separator ? item : { item, id: item.id, icon: item.icon, label: item.label }));
     }
 
+    /** The menu under its ⋯ (or above it, where it would run past the panel), its right edge at the button's. */
     get menuStyle() {
-        return htmlSafe(`top: ${this.menu?.top ?? 0}px`);
+        const menu = this.menu;
+        const vertical = menu?.bottom !== undefined ? `top: auto; bottom: ${menu.bottom}px` : `top: ${menu?.top ?? 0}px; bottom: auto`;
+        return htmlSafe(`${vertical}; right: ${menu?.right ?? 8}px; left: auto`);
     }
 
     @action registerPanel(element) {
@@ -232,7 +235,20 @@ export default class MapActiveOrdersPanelComponent extends Component {
         const trigger = event?.currentTarget;
         const panel = this.#panel?.getBoundingClientRect();
         const rect = trigger?.getBoundingClientRect?.();
-        this.menu = { row, top: panel && rect ? Math.round(rect.bottom - panel.top + 4) : 0 };
+        const menu = {
+            row,
+            top: panel && rect ? Math.round(rect.bottom - panel.top + 4) : 0,
+            right: panel && rect ? Math.max(8, Math.round(panel.right - rect.right)) : 8,
+        };
+        this.menu = menu;
+        // Too long to fit under the button inside the panel: it opens above it (items 34px, separators 9px, padding 14px).
+        if (panel && rect) {
+            const height = this.menuItems.reduce((sum, entry) => sum + (entry.separator ? 9 : 34), 14);
+            const above = Math.round(panel.bottom - rect.top + 4);
+            if (menu.top + height > panel.height - 8 && panel.height - above - height >= 8) {
+                this.menu = { ...menu, bottom: above };
+            }
+        }
         document.addEventListener('mousedown', this.onOutside, true);
         document.addEventListener('keydown', this.onMenuKeydown);
     }
@@ -243,7 +259,7 @@ export default class MapActiveOrdersPanelComponent extends Component {
     }
 
     @action focusMenu(element) {
-        element.querySelector('[role="menuitem"]')?.focus();
+        element.querySelector('[role="menuitem"]')?.focus({ preventScroll: true });
     }
 
     unlistenMenu() {
