@@ -89,6 +89,10 @@
                 @drivers={{this.availableDrivers}}
                 @selectedVehicleIds={{this.selectedVehicleIds}}
                 @selectedDriverIds={{this.selectedDriverIds}}
+                @mode={{this.resourceMode}}
+                @ignoreVehicleConstraints={{this.ignoreVehicleConstraints}}
+                @onSetMode={{this.setResourceMode}}
+                @onSetIgnoreVehicleConstraints={{this.setIgnoreVehicleConstraints}}
                 @isLoading={{or this.loadAvailableVehicles.isRunning this.loadAvailableDrivers.isRunning}}
                 @startAt={{this.startAt}}
                 @orderCount={{this.runOrderCount}}
@@ -212,7 +216,7 @@
     </div>
 
     {{! Over the map, beside the window: the plan's figures and what the engine couldn't place (Review). }}
-    {{#if (and this.canvasContentElement (eq this.step "review") this.hasProposedPlan)}}
+    {{#if (and this.canvasContentElement (eq this.step "review") this.hasProposedPlan (not-eq this.reviewView "board"))}}
         {{#in-element this.canvasContentElement insertBefore=null}}
             <section class="orch-float orch-plan-summary" aria-label={{t "orchestrator.canvas.proposed-plan"}} data-test-orch-summary>
                 <header class="orch-float-head">

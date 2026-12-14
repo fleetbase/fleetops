@@ -67,6 +67,20 @@ export default class OrchestratorReviewStepComponent extends Component {
         }));
     }
 
+    /** The chosen stop with its route, for the strip under the timeline and board. */
+    get selectedDetail() {
+        const selected = this.args.selectedStop;
+        if (!selected) return null;
+        const row = (this.args.rows ?? []).find((candidate) => candidate.vehicleId === selected.vehicleId);
+        const stop = row?.stops?.find((candidate) => candidate.orderId === selected.orderId);
+        return stop ? { row, stop } : null;
+    }
+
+    @action clearStop() {
+        const selected = this.args.selectedStop;
+        if (selected) this.args.onSelectStop?.(selected.vehicleId, selected.orderId);
+    }
+
     get messages() {
         return [this.args.runMessage, ...(this.args.warnings ?? [])].filter(Boolean);
     }

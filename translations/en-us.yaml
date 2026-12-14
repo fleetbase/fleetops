@@ -4519,6 +4519,25 @@ orchestrator:
         hint-skills: Hazmat, chiller…
         hint-return: Routes end where they started
         hint-balance: Spread stops evenly across drivers
+        pickup: Pickup
+        dropoff: Drop-off
+        waypoint: Stop
+        tip-ticked: In the plan · click to take it out
+        tip-tick: Click to add it to the plan
+        tip-in-plan: In the plan
+        tip-not-in-plan: Not in the plan · click to add
+        tip-route: '{orders, plural, =1 {1 order} other {# orders}} · {stops, plural, =1 {1 stop} other {# stops}}'
+        col-orders-stops: Orders · stops
+        orders-stops: '{orders, plural, =1 {1 order} other {# orders}} · {stops, plural, =1 {1 stop} other {# stops}}'
+        show-stops: Show stops
+        hide-stops: Hide stops
+        stop-detail-close: Close
+        why-each-vehicle: Why each vehicle could not take it
+        mode-drivers-note: Plan by driver. Each driver takes their assigned vehicle. Switching to vehicles clears these ticks.
+        mode-vehicles-note: Plan by vehicle. Each vehicle goes with its assigned driver. Switching to drivers clears these ticks.
+        use-vehicle-limits: Use their vehicles' limits
+        use-vehicle-limits-on: Each driver's vehicle capacity and skills count
+        use-vehicle-limits-off: Planned by the drivers alone; vehicle capacity and skills are ignored
         pickups-first: Load pickups first
         hint-pickups-first: Every pickup before the first delivery
         scope-notice: 'Only the {day} pool and these {drivers} drivers. Orders on other days and routes already on the road are never touched.'

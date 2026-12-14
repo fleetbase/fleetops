@@ -25877,6 +25877,111 @@ button.orch-stop:hover {
     margin-left: 6px;
 }
 
+/* A route's row opens to its stops: the caret says so. */
+.orch-route-caret {
+    display: inline-flex;
+    width: 10px;
+    color: var(--fb-muted);
+}
+
+.orch-route.is-open .orch-route-caret {
+    color: var(--fb-text);
+}
+
+/* An order in a route's list: its tracking line, then where it is picked up and dropped off. */
+.orch-stops .orch-stop {
+    align-items: flex-start;
+    padding: 6px;
+}
+
+.orch-stop-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.orch-stop-body > .orch-stop-text {
+    display: flex;
+    gap: 6px;
+    align-items: baseline;
+}
+
+.orch-waypoints {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.orch-waypoint {
+    display: grid;
+    grid-template-columns: 78px minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 12px;
+}
+
+.orch-waypoint-kind {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--fb-muted);
+    font-size: 11px;
+}
+
+.orch-waypoint.is-pickup .orch-waypoint-kind {
+    color: var(--fb-accent);
+}
+
+.orch-waypoint-place {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.orch-waypoint-place > strong {
+    margin-right: 6px;
+    font-weight: 600;
+}
+
+.orch-waypoint-eta {
+    color: var(--fb-muted);
+    white-space: nowrap;
+}
+
+/* The chosen stop, under the timeline and the board. */
+.orch-stop-detail {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 14px;
+    border-top: 1px solid var(--fb-border);
+    background: var(--fb-subtle);
+}
+
+.orch-stop-detail-head {
+    display: flex;
+    flex: 0 1 260px;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.orch-stop-detail-head > .orch-muted {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.orch-waypoints.is-inline {
+    flex: 1;
+    min-width: 0;
+}
+
 .orch-time {
     height: 24px;
     padding: 0 6px;
@@ -26241,8 +26346,8 @@ button.orch-stop:hover {
 
 .fb-canvas-content > .orch-unplaced {
     top: 0;
-    right: 56px;
-    width: 320px;
+    right: 0;
+    width: 340px;
 }
 
 .orch-unplaced-list {
@@ -27306,7 +27411,8 @@ button.orch-stop:hover {
 
 .orch-board-col {
     display: flex;
-    flex: 0 0 236px;
+    flex: 0 0 280px;
+    width: 280px;
     flex-direction: column;
     min-height: 0;
     border: 1px solid var(--fb-border);
@@ -27437,6 +27543,15 @@ button.orch-stop:hover {
     white-space: nowrap;
 }
 
+.orch-board-card-sub > svg {
+    width: 10px;
+    margin-right: 4px;
+}
+
+.orch-board-card-sub.is-pickup > svg {
+    color: var(--fb-accent);
+}
+
 .orch-board-card-meta {
     display: flex;
     gap: 6px;
@@ -27529,3 +27644,45 @@ button.orch-stop:hover {
 }
 
 /* ── end Orchestrator window ── */
+
+/* Resources: the run's mode, said once under the tabs, and the drivers' vehicle-limits switch. */
+.orch-mode-note {
+    margin: 0;
+    padding: 8px 14px 0;
+    color: var(--fb-muted);
+    font-size: 11.5px;
+}
+
+.orch-mode-switch {
+    margin: 8px 14px 0;
+    padding: 10px 12px;
+    border: 1px solid var(--fb-border);
+    border-radius: var(--fb-radius-card, 12px);
+}
+
+.orch-mode-switch > :first-child {
+    flex: 0 0 40px;
+    margin-top: 1px;
+}
+
+/* Couldn't place: one line per vehicle of the run, saying why it could not take the order. */
+.orch-unplaced-why {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin: 4px 0 0;
+    padding: 6px 8px;
+    border-radius: 8px;
+    background: var(--fb-subtle);
+    font-size: 11.5px;
+    list-style: none;
+}
+
+.orch-unplaced-why > li {
+    color: var(--fb-muted);
+}
+
+.orch-unplaced-why strong {
+    color: var(--fb-text);
+    font-weight: 600;
+}

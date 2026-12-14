@@ -6,18 +6,6 @@
             type="button"
             role="tab"
             class="orch-underline-tab"
-            aria-selected={{if this.isVehicles "true" "false"}}
-            data-test-orch-tab="vehicles"
-            {{on "click" (fn this.setTab "vehicles")}}
-        >
-            <FaIcon @icon="truck" @size="xs" />
-            {{t "orchestrator.available-vehicles"}}
-            <span class="orch-muted">({{@vehicles.length}})</span>
-        </button>
-        <button
-            type="button"
-            role="tab"
-            class="orch-underline-tab"
             aria-selected={{if this.isVehicles "false" "true"}}
             data-test-orch-tab="drivers"
             {{on "click" (fn this.setTab "drivers")}}
@@ -26,7 +14,29 @@
             {{t "orchestrator.available-drivers"}}
             <span class="orch-muted">({{@drivers.length}})</span>
         </button>
+        <button
+            type="button"
+            role="tab"
+            class="orch-underline-tab"
+            aria-selected={{if this.isVehicles "true" "false"}}
+            data-test-orch-tab="vehicles"
+            {{on "click" (fn this.setTab "vehicles")}}
+        >
+            <FaIcon @icon="truck" @size="xs" />
+            {{t "orchestrator.available-vehicles"}}
+            <span class="orch-muted">({{@vehicles.length}})</span>
+        </button>
     </div>
+    <p class="orch-mode-note">{{if this.isVehicles (t "orchestrator.canvas.mode-vehicles-note") (t "orchestrator.canvas.mode-drivers-note")}}</p>
+    {{#unless this.isVehicles}}
+        <div class="orch-switch-row orch-mode-switch" data-test-orch-vehicle-constraints>
+            <Toggle @isToggled={{not @ignoreVehicleConstraints}} @onToggle={{this.toggleVehicleConstraints}} />
+            <div class="orch-switch-text">
+                <span>{{t "orchestrator.canvas.use-vehicle-limits"}}</span>
+                <small>{{if @ignoreVehicleConstraints (t "orchestrator.canvas.use-vehicle-limits-off") (t "orchestrator.canvas.use-vehicle-limits-on")}}</small>
+            </div>
+        </div>
+    {{/unless}}
 
     <div class="orch-toolbar is-stacked">
         <label class="orch-search">

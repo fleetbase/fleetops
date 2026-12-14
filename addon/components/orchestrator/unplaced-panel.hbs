@@ -27,6 +27,13 @@
                         </div>
                         {{#if item.address}}<div class="orch-muted">{{item.address}}</div>{{/if}}
                         <div class="orch-warn-text">{{item.message}}</div>
+                        {{#if item.details.length}}
+                            <ul class="orch-unplaced-why" aria-label={{t "orchestrator.canvas.why-each-vehicle"}} data-test-orch-unplaced-why>
+                                {{#each item.details key="key" as |detail|}}
+                                    <li>{{#if detail.label}}<strong>{{detail.label}}</strong> {{/if}}<span>{{detail.message}}</span></li>
+                                {{/each}}
+                            </ul>
+                        {{/if}}
                         <div class="orch-fixes" role="group" aria-label={{t "orchestrator.canvas.fixes"}}>
                             {{#each item.fixes as |fix|}}
                                 <button

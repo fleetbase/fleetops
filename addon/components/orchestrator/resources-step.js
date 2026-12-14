@@ -97,11 +97,15 @@ function initials(name) {
 export default class OrchestratorResourcesStepComponent extends Component {
     @service intl;
 
-    @tracked tab = 'vehicles';
     @tracked vehicleQuery = '';
     @tracked vehicleFilter = 'all';
     @tracked driverQuery = '';
     @tracked driverFilter = 'all';
+
+    /** The tab is the run's mode: drivers (the default) or vehicles. */
+    get tab() {
+        return this.args.mode === 'vehicles' ? 'vehicles' : 'drivers';
+    }
 
     get isVehicles() {
         return this.tab === 'vehicles';
@@ -264,7 +268,11 @@ export default class OrchestratorResourcesStepComponent extends Component {
     }
 
     @action setTab(tab) {
-        this.tab = tab;
+        this.args.onSetMode?.(tab);
+    }
+
+    @action toggleVehicleConstraints(useThem) {
+        this.args.onSetIgnoreVehicleConstraints?.(!useThem);
     }
 
     @action setFilter(filter) {

@@ -31,6 +31,25 @@ function pinHtml(kind, { color = '#94A3B8', label = '', selected = false, dashed
     return `<span class="fleetops-orch-pin is-${kind}${selected ? ' is-selected' : ''}${dashed ? ' is-dashed' : ''}" style="--orch-pin:${color}">${text}</span>`;
 }
 
+/** An address without the place's name in front ("HUB - 55 Ubi Ave" → "55 Ubi Ave"), as places often store it. */
+function withoutName(address, name) {
+    const text = String(address ?? '');
+    const prefix = String(name ?? '').trim();
+    if (!prefix || !text.toLowerCase().startsWith(prefix.toLowerCase())) return text;
+    return text.slice(prefix.length).replace(/^[\s,\-–·]+/, '') || text;
+}
+
+/** Text made safe to put in a pin's hover card. */
+function escapeTip(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+}
+
+/** A pin's hover card: a title line and muted lines under it (empty lines are left out). */
+function pinTip(title, lines = []) {
+    const meta = lines.filter((line) => line !== null && line !== undefined && line !== '').map((line) => `<div class="fleetops-google-hover-tooltip__meta">${escapeTip(line)}</div>`);
+    return `<div class="fleetops-google-hover-tooltip__title">${escapeTip(title)}</div>${meta.join('')}`;
+}
+
 const PIN_SIZES = { pool: 12, start: 24, stop: 20, unplaced: 18, ring: 30 };
 
 /**
@@ -193,6 +212,10 @@ export default class OrchestratorWorkbenchComponent extends Component {
     @tracked selectedOrderIds = new Set();
     @tracked selectedVehicleIds = new Set();
     @tracked selectedDriverIds = new Set();
+    /** A run plans by drivers (their vehicles go with them) or by vehicles, never a mix. */
+    @tracked resourceMode = 'drivers';
+    /** Drivers only: plan without their assigned vehicles' capacity and skills. */
+    @tracked ignoreVehicleConstraints = false;
 
     // ── Map ───────────────────────────────────────────────────────────────────
 
@@ -509,6 +532,7 @@ export default class OrchestratorWorkbenchComponent extends Component {
                     // load every pickup before the first drop, and where each route starts.
                     pickups_first: phase.pickupsFirst ?? false,
                     start_at: phase.startAt ?? 'current_location',
+                    ignore_vehicle_constraints: this.resourceMode === 'drivers' && this.ignoreVehicleConstraints,
                 },
                 // Pass any assignments from prior phases so the server can use
                 // them for phase-aware order/vehicle resolution without requiring
@@ -789,6 +813,12 @@ export default class OrchestratorWorkbenchComponent extends Component {
     // ── Vehicle selection ─────────────────────────────────────────────────────
 
     @action toggleVehicleSelection(vehicle) {
+        // Planning by drivers: a vehicle's pin picks its driver.
+        if (this.resourceMode === 'drivers') {
+            const driver = this.availableDrivers.find((d) => this._driverVehicleId(d) === vehicle.public_id);
+            if (driver) this.toggleDriverSelection(driver);
+            return;
+        }
         const ids = new Set(this.selectedVehicleIds);
         ids.has(vehicle.public_id) ? ids.delete(vehicle.public_id) : ids.add(vehicle.public_id);
         this.selectedVehicleIds = ids;
@@ -1179,7 +1209,7 @@ export default class OrchestratorWorkbenchComponent extends Component {
                     const place = wp.place ?? wp;
                     const coords = this._placeCoords(place);
                     if (!coords) return null;
-                    return { ...coords, address: place.address ?? '', label: String(idx + 1) };
+                    return { ...coords, address: place.address ?? '', name: place.name ?? '', label: String(idx + 1), stopType: 'waypoint' };
                 })
                 .filter(Boolean);
         }
@@ -1205,6 +1235,7 @@ export default class OrchestratorWorkbenchComponent extends Component {
             stops.push({
                 ...pickupCoords,
                 address: addr,
+                name: pickup?.name || order?.pickup_name || '',
                 label: 'P',
                 stopType: 'pickup',
                 notes: orderNotes,
@@ -1218,6 +1249,7 @@ export default class OrchestratorWorkbenchComponent extends Component {
             stops.push({
                 ...dropoffCoords,
                 address: addr,
+                name: dropoff?.name || order?.dropoff_name || '',
                 label: 'D',
                 stopType: 'dropoff',
                 notes: orderNotes,
@@ -1476,8 +1508,9 @@ export default class OrchestratorWorkbenchComponent extends Component {
         const workspace = this.workspace;
         const tab = workspace?.activeTab;
         if (!tab?.id || typeof workspace.snapTab !== 'function') return;
-        const zone = CANVAS_STEP_ZONES[this.step] ?? 'left-third';
-        if (tab.window?.zone === zone && !tab.window?.minimized) return;
+        // The board needs the room: in Review it fills the canvas; routes and timeline sit under the map.
+        const zone = this.step === 'review' && this.reviewView === 'board' ? null : (CANVAS_STEP_ZONES[this.step] ?? 'left-third');
+        if ((tab.window?.zone ?? null) === zone && !tab.window?.minimized) return;
         workspace.snapTab(tab.id, zone);
     }
 
@@ -1607,6 +1640,20 @@ export default class OrchestratorWorkbenchComponent extends Component {
         this._scheduleMapDraw();
     }
 
+    /** Drivers or vehicles: switching clears the other's ticks, so a run never mixes them. */
+    @action setResourceMode(mode) {
+        const next = mode === 'vehicles' ? 'vehicles' : 'drivers';
+        if (next === this.resourceMode) return;
+        this.resourceMode = next;
+        this.selectedVehicleIds = new Set();
+        this.selectedDriverIds = new Set();
+        this._scheduleMapDraw();
+    }
+
+    @action setIgnoreVehicleConstraints(value) {
+        this.ignoreVehicleConstraints = Boolean(value);
+    }
+
     @action setStartAt(value) {
         this.startAt = value === 'home_hub' ? 'home_hub' : 'current_location';
     }
@@ -1704,6 +1751,7 @@ export default class OrchestratorWorkbenchComponent extends Component {
 
     @action setReviewView(view) {
         this.reviewView = ['timeline', 'board'].includes(view) ? view : 'routes';
+        this._snapForStep();
     }
 
     @action toggleRejected(vehicleId, rejected) {
@@ -1762,7 +1810,11 @@ export default class OrchestratorWorkbenchComponent extends Component {
             // The driver's vehicle must be in the run for the skill to count.
             const vehicleId = this._driverVehicleId(driverId);
             if (vehicleId && (this.selectedVehicleIds.size || this.selectedDriverIds.size) && !this.runVehicles.some((v) => v.public_id === vehicleId)) {
-                this.selectedVehicleIds = new Set([...this.selectedVehicleIds, vehicleId]);
+                if (this.resourceMode === 'drivers') {
+                    this.selectedDriverIds = new Set([...this.selectedDriverIds, driverId]);
+                } else {
+                    this.selectedVehicleIds = new Set([...this.selectedVehicleIds, vehicleId]);
+                }
             }
             yield this.rerunOrders.perform(orderIds);
         } catch (error) {
@@ -1942,6 +1994,12 @@ export default class OrchestratorWorkbenchComponent extends Component {
                 address: order ? (this._getOrderStops(order).at(-1)?.address ?? '') : '',
                 reason: reason?.reason ?? null,
                 message: reason?.message ?? this.intl.t('orchestrator.canvas.no-reason'),
+                // Why each vehicle of the run could not take it, when the server says.
+                details: (reason?.details ?? []).map((detail) => {
+                    const label = [detail.vehicle_label, detail.driver_name].filter(Boolean).join(' · ');
+                    const message = detail.message ?? '';
+                    return { key: `${detail.vehicle_id ?? label}`, label: label && !message.includes(detail.vehicle_label ?? '\u0000') ? label : '', message, reason: detail.reason ?? null };
+                }),
                 window,
                 weight: weight ? `${Math.round(weight).toLocaleString()} kg` : '',
             };
@@ -2163,10 +2221,24 @@ export default class OrchestratorWorkbenchComponent extends Component {
                 if (isLate) late += 1;
                 if (assignment._overridden) moved += 1;
                 kg += order ? this._orderKg(order) : 0;
+                const pickupEta = assignment.pickup_arrival ? this._clock(Math.round((assignment.pickup_arrival * 1000 - base.getTime()) / 60000)) : '';
+                const waypoints = points.map((point, index) => {
+                    const kind = point.stopType ?? (index === points.length - 1 ? 'dropoff' : 'pickup');
+                    const isLast = index === points.length - 1;
+                    return {
+                        kind,
+                        name: point.name || '',
+                        address: withoutName(point.address, point.name),
+                        eta: isLast ? this._clock(arrival) : kind === 'pickup' ? pickupEta : '',
+                    };
+                });
                 stops.push({
                     orderId: assignment.order_id,
                     number: stops.length + 1,
                     order,
+                    waypoints,
+                    customer: order?.customer_name ?? order?.customer?.name ?? '',
+                    weight: order && this._orderKg(order) ? `${this._orderKg(order)} kg` : '',
                     tracking: order?.tracking ?? assignment.order_id,
                     address: last?.address ?? '',
                     lat: last?.lat ?? null,
@@ -2222,6 +2294,7 @@ export default class OrchestratorWorkbenchComponent extends Component {
                 driverId: identity.driverId ?? driverId,
                 stops,
                 stopCount: stops.length,
+                waypointCount: stops.reduce((sum, stop) => sum + Math.max(stop.waypoints.length, 1), 0),
                 distanceM,
                 durationS,
                 distance: this.formatDistance(distanceM),
@@ -2306,6 +2379,12 @@ export default class OrchestratorWorkbenchComponent extends Component {
                 const at = stop.arrival ?? row.startMin ?? from;
                 return {
                     ...stop,
+                    // Where the order goes, for the block's tooltip: pickup → drop-off.
+                    route:
+                        (stop.waypoints ?? [])
+                            .map((point) => point.name || point.address)
+                            .filter(Boolean)
+                            .join(' → ') || stop.address,
                     left: pct(at),
                     width: (stop.service / span) * 100,
                     windowLeft: stop.windowStart !== null ? pct(stop.windowStart) : null,
@@ -2419,7 +2498,10 @@ export default class OrchestratorWorkbenchComponent extends Component {
         let added;
         try {
             added = this.mapManager.addMarker?.(id, lat, lng, {
-                title: options.title ?? '',
+                // A hover card when the pin has one; else the plain title.
+                title: options.tooltip ? '' : (options.title ?? ''),
+                tooltip: options.tooltip,
+                tooltipOptions: options.tooltip ? { html: true } : undefined,
                 zIndexOffset: options.z ?? 0,
                 content: content.firstElementChild,
                 icon: L?.divIcon ? L.divIcon({ html, className: 'fleetops-orch-marker', iconSize: [size, size], iconAnchor: [size / 2, size / 2] }) : undefined,
@@ -2487,7 +2569,12 @@ export default class OrchestratorWorkbenchComponent extends Component {
             for (const item of this.unplacedOrders) {
                 const stop = item.order ? this._getOrderStops(item.order).at(-1) : null;
                 if (stop) {
-                    this._addPin(`unplaced:${item.id}`, stop.lat, stop.lng, 'unplaced', { color: '#F59E0B', label: '!', title: `${item.tracking} — ${item.message}`, z: 900 });
+                    this._addPin(`unplaced:${item.id}`, stop.lat, stop.lng, 'unplaced', {
+                        color: '#F59E0B',
+                        label: '!',
+                        tooltip: pinTip(`${item.tracking} · ${this.intl.t('orchestrator.canvas.couldnt-place')}`, [stop.name, stop.address, item.window, item.message]),
+                        z: 900,
+                    });
                     points.push([stop.lat, stop.lng]);
                 }
             }
@@ -2531,13 +2618,23 @@ export default class OrchestratorWorkbenchComponent extends Component {
                 const key = `${stop.lat.toFixed(5)},${stop.lng.toFixed(5)}`;
                 if (pickups.has(key)) continue;
                 pickups.add(key);
-                this._addPin(`pickup:${key}`, stop.lat, stop.lng, 'pool', { color: '#64748B', dashed: true, title: stop.address });
+                this._addPin(`pickup:${key}`, stop.lat, stop.lng, 'pool', {
+                    color: '#64748B',
+                    dashed: true,
+                    tooltip: pinTip(`${this.intl.t('orchestrator.canvas.pickup')} · ${stop.name || stop.address}`, [stop.name ? stop.address : '']),
+                });
             }
             const isSelected = selected.has(order.public_id);
             this._addPin(`pool:${order.public_id}`, last.lat, last.lng, 'pool', {
                 color: isSelected ? '#3B82F6' : '#94A3B8',
                 selected: isSelected,
-                title: `${order.tracking ?? order.public_id} — ${last.address ?? ''}`,
+                tooltip: pinTip(`${order.tracking ?? order.public_id} · ${this.intl.t('orchestrator.canvas.dropoff')}`, [
+                    last.name,
+                    last.address,
+                    order.customer_name ?? order.customer?.name,
+                    this.formatTimeWindow(order.time_window_start, order.time_window_end),
+                    isSelected ? this.intl.t('orchestrator.canvas.tip-ticked') : this.intl.t('orchestrator.canvas.tip-tick'),
+                ]),
                 onClick: () => this.toggleOrderSelection(order),
             });
             points.push([last.lat, last.lng]);
@@ -2558,7 +2655,7 @@ export default class OrchestratorWorkbenchComponent extends Component {
                 color: isChosen && explicit ? identity.color : isChosen ? identity.color : '#64748B',
                 dashed: !isChosen,
                 label: isChosen ? identity.initials : '',
-                title: `${identity.name} · ${identity.vehicleLabel}`,
+                tooltip: pinTip(identity.name, [identity.vehicleLabel, isChosen ? this.intl.t('orchestrator.canvas.tip-in-plan') : this.intl.t('orchestrator.canvas.tip-not-in-plan')]),
                 z: isChosen ? 800 : 0,
                 onClick: () => this.toggleVehicleSelection(vehicle),
             });
@@ -2594,7 +2691,16 @@ export default class OrchestratorWorkbenchComponent extends Component {
             const line = [...(origin ? [origin] : []), ...row.stops.filter((s) => isFinite(s.lat) && isFinite(s.lng)).map((s) => [s.lat, s.lng])];
             const color = row.rejected ? '#64748B' : row.color;
             if (origin && !row.start?.isHome) {
-                this._addPin(`origin:${row.vehicleId}`, origin[0], origin[1], 'start', { color, label: row.initials ?? '', title: `${row.name} · ${row.vehicleLabel ?? ''}`, z: 650 });
+                this._addPin(`origin:${row.vehicleId}`, origin[0], origin[1], 'start', {
+                    color,
+                    label: row.initials ?? '',
+                    tooltip: pinTip(row.name, [
+                        row.vehicleLabel,
+                        this.intl.t('orchestrator.canvas.starts-current'),
+                        this.intl.t('orchestrator.canvas.tip-route', { orders: row.stopCount, stops: row.waypointCount }),
+                    ]),
+                    z: 650,
+                });
             }
             const cached = this._geometryFor(row);
             row._lineId = this._addLine(`route:${row.vehicleId}`, cached ?? line, { color, dashed: row.rejected, opacity: row.rejected ? 0.6 : 0.9 });
@@ -2618,12 +2724,22 @@ export default class OrchestratorWorkbenchComponent extends Component {
             }
             for (const stop of row.stops) {
                 for (const pickup of stop.pickups) {
-                    this._addPin(`pickup:${row.vehicleId}:${stop.orderId}:${pickup.lat}`, pickup.lat, pickup.lng, 'pool', { color, dashed: true, title: pickup.address });
+                    this._addPin(`pickup:${row.vehicleId}:${stop.orderId}:${pickup.lat}`, pickup.lat, pickup.lng, 'pool', {
+                        color,
+                        dashed: true,
+                        tooltip: pinTip(`${stop.number}. ${stop.tracking} · ${this.intl.t('orchestrator.canvas.pickup')}`, [pickup.name, pickup.address, row.name]),
+                    });
                 }
                 this._addPin(`stop:${row.vehicleId}:${stop.orderId}`, stop.lat, stop.lng, 'stop', {
                     color,
                     label: stop.number,
-                    title: `${row.name} · ${stop.number}. ${stop.address}${stop.eta ? ' · ETA ' + stop.eta : ''}`,
+                    tooltip: pinTip(`${stop.number}. ${stop.tracking} · ${this.intl.t('orchestrator.canvas.dropoff')}`, [
+                        stop.waypoints.at(-1)?.name,
+                        stop.waypoints.at(-1)?.address ?? stop.address,
+                        stop.customer,
+                        [stop.eta ? this.intl.t('orchestrator.canvas.eta', { time: stop.eta }) : '', stop.window].filter(Boolean).join(' · '),
+                        row.name,
+                    ]),
                     z: 500 + stop.number,
                     onClick: () => this.selectStop(row.vehicleId, stop.orderId),
                 });
