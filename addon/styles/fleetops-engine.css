@@ -4369,11 +4369,14 @@ body[data-theme='dark'] .import-mapping-field-hint,
 }
 
 /* The select inside a mapping row — full width, compact */
+/* A 30px control: no vertical padding and a line as tall as the box inside the border, so the text sits centred. */
 select.import-mapping-select {
     width: 100%;
+    height: 30px;
     font-size: 0.72rem !important;
-    padding-top: 3px !important;
-    padding-bottom: 3px !important;
+    line-height: 28px !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
 }
 
 /* Red border on required fields that are not yet mapped */
