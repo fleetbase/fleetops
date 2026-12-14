@@ -444,3 +444,64 @@ test('normalize customer user keeps a staff member of the organization untouched
         ->and($connection->table('model_has_roles')->count())->toBe(0)
         ->and($connection->table('users')->where('uuid', 'user-s1')->value('type'))->toBe('user');
 });
+
+test('normalize customer user refuses a customer account another organization holds', function () {
+    $connection = fleetopsContactCustomerUserBoot();
+    $connection->table('companies')->insert([['uuid' => 'company-1', 'name' => 'Acme'], ['uuid' => 'company-2', 'name' => 'Other']]);
+    $connection->table('users')->insert(['uuid' => 'user-x1', 'company_uuid' => 'company-2', 'name' => 'Other Customer', 'email' => 'other@example.com', 'type' => 'customer', 'status' => 'active']);
+    $connection->table('company_users')->insert(['uuid' => 'cu-x1', 'company_uuid' => 'company-2', 'user_uuid' => 'user-x1', 'status' => 'active']);
+
+    $contact = fleetopsContactCustomerUserContact(['type' => 'customer', 'user_uuid' => 'user-x1']);
+    $user    = User::where('uuid', 'user-x1')->first();
+
+    expect(fn () => $contact->normalizeCustomerUser($user))
+        ->toThrow(CustomerUserConflictException::class, 'This user account cannot be used for a customer account.');
+
+    // Nothing about the account changed: no membership, no role, same organization
+    expect($connection->table('company_users')->where('company_uuid', 'company-1')->count())->toBe(0)
+        ->and($connection->table('model_has_roles')->count())->toBe(0)
+        ->and($connection->table('users')->where('uuid', 'user-x1')->value('company_uuid'))->toBe('company-2');
+});
+
+test('normalize customer user refuses an account whose only tie is a profile in another organization', function () {
+    $connection = fleetopsContactCustomerUserBoot();
+    $connection->table('users')->insert(['uuid' => 'user-x2', 'name' => 'Profile Only', 'type' => 'customer', 'status' => 'active']);
+    $connection->table('contacts')->insert(['uuid' => 'contact-x2', 'company_uuid' => 'company-2', 'user_uuid' => 'user-x2', 'type' => 'customer']);
+
+    $contact = fleetopsContactCustomerUserContact(['type' => 'customer', 'user_uuid' => 'user-x2']);
+
+    expect(fn () => $contact->normalizeCustomerUser(User::where('uuid', 'user-x2')->first()))
+        ->toThrow(CustomerUserConflictException::class);
+});
+
+test('normalize customer user links an account that is a member of the organization', function () {
+    $connection = fleetopsContactCustomerUserBoot();
+    $connection->table('companies')->insert(['uuid' => 'company-1', 'name' => 'Acme']);
+    $connection->table('users')->insert(['uuid' => 'user-m1', 'company_uuid' => 'company-2', 'name' => 'Member', 'type' => 'customer', 'status' => 'active']);
+    $connection->table('company_users')->insert(['uuid' => 'cu-m1', 'company_uuid' => 'company-1', 'user_uuid' => 'user-m1', 'status' => 'active']);
+
+    $contact = fleetopsContactCustomerUserContact(['type' => 'customer', 'user_uuid' => 'user-m1']);
+    $user    = User::where('uuid', 'user-m1')->first();
+
+    expect($contact->normalizeCustomerUser($user))->toBe($user)
+        ->and($connection->table('company_users')->where(['company_uuid' => 'company-1', 'user_uuid' => 'user-m1'])->count())->toBe(1);
+});
+
+test('a verified customer account can be linked across organizations only inside the callback', function () {
+    $connection = fleetopsContactCustomerUserBoot();
+    $connection->table('companies')->insert([['uuid' => 'company-1', 'name' => 'Acme'], ['uuid' => 'company-2', 'name' => 'Other']]);
+    $connection->table('users')->insert(['uuid' => 'user-v1', 'company_uuid' => 'company-2', 'name' => 'Signed In', 'type' => 'customer', 'status' => 'active']);
+    $connection->table('company_users')->insert(['uuid' => 'cu-v1', 'company_uuid' => 'company-2', 'user_uuid' => 'user-v1', 'status' => 'active']);
+
+    $user    = User::where('uuid', 'user-v1')->first();
+    $linked  = fleetopsContactCustomerUserContact(['uuid' => 'contact-v1', 'type' => 'customer', 'user_uuid' => 'user-v1']);
+    $refused = fleetopsContactCustomerUserContact(['uuid' => 'contact-v2', 'type' => 'customer', 'user_uuid' => 'user-v1', 'company_uuid' => 'company-3']);
+
+    expect(Contact::withVerifiedCustomerAccount($user, fn () => $linked->normalizeCustomerUser($user)))->toBe($user)
+        ->and($connection->table('company_users')->where(['company_uuid' => 'company-1', 'user_uuid' => 'user-v1'])->count())->toBe(1);
+
+    // The allowance ends with the callback, even when it throws
+    expect(fn () => Contact::withVerifiedCustomerAccount($user, fn () => throw new RuntimeException('sign-in failed')))
+        ->toThrow(RuntimeException::class, 'sign-in failed');
+    expect(fn () => $refused->normalizeCustomerUser($user))->toThrow(CustomerUserConflictException::class);
+});

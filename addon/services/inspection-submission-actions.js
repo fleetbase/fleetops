@@ -1,9 +1,10 @@
 import ResourceActionService from '@fleetbase/ember-core/services/resource-action';
 import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
-import { PANEL_DEFAULTS, closePanelsThen } from '../utils/context-panel';
+import { PANEL_DEFAULTS, closePanelsThen, registeredPanelTabs } from '../utils/context-panel';
 
 export default class InspectionSubmissionActionsService extends ResourceActionService {
+    @service('universe/menu-service') menuService;
     @service fetch;
     @service notifications;
     @service modalsManager;
@@ -50,6 +51,7 @@ export default class InspectionSubmissionActionsService extends ResourceActionSe
                     { key: 'overview', label: this.intl.t('inspection.record.overview'), component: 'inspection-submission/details' },
                     { key: 'photos', label: this.intl.t('inspection.record.photos'), component: 'inspection-submission/photos' },
                     { key: 'audit', label: this.intl.t('inspection.record.audit'), component: 'resource-activity' },
+                    ...registeredPanelTabs(this.menuService, 'fleet-ops:component:inspection-submission:details'),
                 ],
                 ...PANEL_DEFAULTS,
                 ...options,

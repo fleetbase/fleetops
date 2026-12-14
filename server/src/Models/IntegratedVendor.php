@@ -150,13 +150,26 @@ class IntegratedVendor extends Model
         return $this->belongsTo(\Fleetbase\Models\Company::class);
     }
 
+    /**
+     * An empty webhook url falls back to the provider's listener url. Without a
+     * provider yet there is nothing to point at, so it stays empty.
+     */
     public function setWebhookUrlAttribute($webhookUrl = null)
     {
-        if (empty($webhookUrl)) {
-            $this->attributes['webhook_url'] = Utils::apiUrl('listeners/' . $this->provider);
+        $provider = $this->attributes['provider'] ?? null;
+        if (empty($webhookUrl) && !empty($provider)) {
+            $webhookUrl = $this->defaultWebhookUrl($provider);
         }
 
         $this->attributes['webhook_url'] = $webhookUrl;
+    }
+
+    /**
+     * The listener url for the provider's status callbacks.
+     */
+    protected function defaultWebhookUrl(string $provider): string
+    {
+        return Utils::apiUrl('listeners/' . $provider);
     }
 
     public function getCredential(string $key)

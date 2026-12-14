@@ -3,9 +3,10 @@ import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
 import { format } from 'date-fns';
 import { issueStatuses } from '../utils/fleet-ops-options';
-import { PANEL_DEFAULTS } from '../utils/context-panel';
+import { PANEL_DEFAULTS, registeredPanelTabs } from '../utils/context-panel';
 
 export default class IssueActionsService extends ResourceActionService {
+    @service('universe/menu-service') menuService;
     @service driverActions;
     @service vehicleActions;
 
@@ -55,7 +56,7 @@ export default class IssueActionsService extends ResourceActionService {
                 header: 'issue/panel-header',
                 width: '800px',
                 actionButtons: this.panelActionButtons(issue),
-                tabs: [{ key: 'overview', label: this.intl.t('common.overview'), component: 'issue/details' }],
+                tabs: [{ key: 'overview', label: this.intl.t('common.overview'), component: 'issue/details' }, ...registeredPanelTabs(this.menuService, 'fleet-ops:component:issue:details')],
                 ...PANEL_DEFAULTS,
                 ...options,
             });

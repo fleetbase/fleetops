@@ -162,7 +162,7 @@ class OrderObserver
     public function deleted(Order $order)
     {
         if ($order->isIntegratedVendorOrder()) {
-            $order->facilitator->provider()->callback('onDeleted', $order);
+            $order->facilitator->provider()->callback('onOrderDeleted', $order);
         }
 
         $this->cascadeDelete($order);

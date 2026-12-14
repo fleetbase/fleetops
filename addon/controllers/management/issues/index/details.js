@@ -1,17 +1,23 @@
 import Controller from '@ember/controller';
-import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
+import { isArray } from '@ember/array';
 
 export default class ManagementIssuesIndexDetailsController extends Controller {
     @service hostRouter;
+    @service('universe/menu-service') menuService;
     @service issueActions;
 
-    @tracked tabs = [
-        {
-            route: 'management.issues.index.details.index',
-            label: 'Overview',
-        },
-    ];
+    get tabs() {
+        const registeredTabs = this.menuService.getMenuItems('fleet-ops:component:issue:details');
+
+        return [
+            {
+                route: 'management.issues.index.details.index',
+                label: 'Overview',
+            },
+            ...(isArray(registeredTabs) ? registeredTabs : []),
+        ];
+    }
 
     get actionButtons() {
         return [
