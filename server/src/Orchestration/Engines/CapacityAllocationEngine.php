@@ -26,12 +26,14 @@ class CapacityAllocationEngine implements OrchestrationEngineInterface
 
     public function allocate(Collection $orders, Collection $vehicles, array $options = []): array
     {
-        $respectCapacity = (bool) ($options['respect_capacity'] ?? true);
+        // ignore_vehicle_constraints: no vehicle capacity, and only the driver's skills.
+        $ignoreVehicle   = OrchestrationPayloadBuilder::ignoresVehicleConstraints($options);
+        $respectCapacity = !$ignoreVehicle && (bool) ($options['respect_capacity'] ?? true);
         $respectSkills   = (bool) ($options['respect_skills'] ?? true);
         $balanceWorkload = (bool) ($options['balance_workload'] ?? false);
 
         $tasks       = OrchestrationPayloadBuilder::buildCapacityTasks($orders);
-        $vehiclePool = $this->buildVehiclePool(OrchestrationPayloadBuilder::buildCapacityVehicles($vehicles));
+        $vehiclePool = $this->buildVehiclePool(OrchestrationPayloadBuilder::buildCapacityVehicles($vehicles, $options));
 
         $assignments = [];
         $unassigned  = [];

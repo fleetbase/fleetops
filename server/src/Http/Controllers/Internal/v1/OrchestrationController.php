@@ -19,11 +19,12 @@ use Fleetbase\FleetOps\Orchestration\Contracts\OrchestrationEngineInterface;
 use Fleetbase\FleetOps\Orchestration\Engines\DriverAssignmentEngine;
 use Fleetbase\FleetOps\Orchestration\Engines\RouteSequencingEngine;
 use Fleetbase\FleetOps\Orchestration\OrchestrationEngineRegistry;
+use Fleetbase\FleetOps\Orchestration\Support\ConsolidatedPickup;
 use Fleetbase\FleetOps\Orchestration\Support\OrchestrationPayloadBuilder;
 use Fleetbase\FleetOps\Orchestration\Support\OrchestratorSettings;
-use Fleetbase\FleetOps\Orchestration\Support\ConsolidatedPickup;
 use Fleetbase\FleetOps\Orchestration\Support\RouteMetrics;
 use Fleetbase\FleetOps\Orchestration\Support\UnassignedReasons;
+use Fleetbase\FleetOps\Orchestration\Support\UnplacedDiagnosis;
 use Fleetbase\FleetOps\Support\Dispatch\DispatchDate;
 use Fleetbase\FleetOps\Support\Dispatch\ManifestPublisher;
 use Fleetbase\FleetOps\Support\Manifests\ManifestBuilder;
@@ -418,6 +419,12 @@ class OrchestrationController extends Controller
 
         $ranEngine                    = $result['summary']['engine'] ?? $engineId;
         $result['unassigned_reasons'] = UnassignedReasons::fromResult($result, $ranEngine);
+        // Say, vehicle by vehicle, why each unplaced order did not fit, where the
+        // engine did not already (VROOM's solver, the capacity engine). Driver
+        // assignment and route sequencing have their own, exact reasons.
+        if (!in_array($mode, ['assign_drivers', 'optimize_routes'], true)) {
+            $result['unassigned_reasons'] = UnplacedDiagnosis::explain($result['unassigned_reasons'], $result, $orders, $vehicles, $options, $ranEngine);
+        }
 
         return response()->json($this->withPlanRun($result, $mode, $ranEngine, $scheduledDate, $orders));
     }

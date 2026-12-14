@@ -93,6 +93,17 @@ class VroomOrchestrationEngine implements OrchestrationEngineInterface
             ], $invalidTasks);
         }
 
+        // ignore_vehicle_constraints: no capacity on the vehicles and no amounts on
+        // the jobs (buildVehicles() already left the vehicles' own skills out).
+        $ignoreVehicle = OrchestrationPayloadBuilder::ignoresVehicleConstraints($options);
+        if ($ignoreVehicle) {
+            $routeTasks = array_map(function (array $task) {
+                unset($task['amount']);
+
+                return $task;
+            }, $routeTasks);
+        }
+
         $jobIdReverse = [];
         $profile      = $options['profile'] ?? env('VROOM_PROFILE', 'driving');
 
@@ -111,13 +122,15 @@ class VroomOrchestrationEngine implements OrchestrationEngineInterface
         $vroomPayload = [
             'jobs'      => [],
             'shipments' => [],
-            'vehicles'  => array_map(function (array $v) use ($profile) {
+            'vehicles'  => array_map(function (array $v) use ($profile, $ignoreVehicle) {
                 $vehicle = [
                     'id'          => crc32($v['id']), // VROOM requires integer IDs
                     'description' => json_encode(['vehicle_id' => $v['id'], 'driver_id' => $v['driver_id']]),
                     'start'       => $v['solver_start'] ?? $v['start'],
-                    'capacity'    => $v['capacity'],
                 ];
+                if (!$ignoreVehicle) {
+                    $vehicle['capacity'] = $v['capacity'];
+                }
                 if ($profile) {
                     $vehicle['profile'] = $profile;
                 }
@@ -206,7 +219,7 @@ class VroomOrchestrationEngine implements OrchestrationEngineInterface
         foreach ($routeTasks as $task) {
             if ($this->loadsFirst($task)) {
                 $location                                                        = $task['stops'][0]['location'];
-                $locations[sprintf('%.5f,%.5f', $location[0], $location[1])] = $location;
+                $locations[sprintf('%.5f,%.5f', $location[0], $location[1])]     = $location;
             }
         }
 
@@ -283,11 +296,11 @@ class VroomOrchestrationEngine implements OrchestrationEngineInterface
      */
     protected function placePickupsFirst(array $result, array $vroomResult, Collection $orders, array $vroomVehicles, array $loaded, ?array $hub, array $approach): array
     {
-        $assignments = $result['assignments'];
-        $ordersById  = $orders->keyBy('public_id');
+        $assignments  = $result['assignments'];
+        $ordersById   = $orders->keyBy('public_id');
         $vehiclesById = collect($vroomVehicles)->keyBy('id');
-        $startTime   = now()->timestamp;
-        $routeStarts = [];
+        $startTime    = now()->timestamp;
+        $routeStarts  = [];
         foreach ($vroomResult['routes'] ?? [] as $route) {
             $vehicleId = json_decode($route['description'] ?? '{}', true)['vehicle_id'] ?? null;
             $startStep = collect($route['steps'] ?? [])->firstWhere('type', 'start');
@@ -383,7 +396,7 @@ class VroomOrchestrationEngine implements OrchestrationEngineInterface
     protected function allocateCapacityOnly(Collection $orders, Collection $vehicles, array $options = []): array
     {
         $tasks         = OrchestrationPayloadBuilder::buildCapacityTasks($orders);
-        $vroomVehicles = OrchestrationPayloadBuilder::buildCapacityVehicles($vehicles);
+        $vroomVehicles = OrchestrationPayloadBuilder::buildCapacityVehicles($vehicles, $options);
 
         [$capacityTasks, $invalidTasks] = $this->partitionRouteTasks($tasks);
 
@@ -447,7 +460,7 @@ class VroomOrchestrationEngine implements OrchestrationEngineInterface
     {
         $matrixSize      = count($capacityTasks) + 1;
         $profile         = $options['profile'] ?? 'capacity_only';
-        $respectCapacity = (bool) ($options['respect_capacity'] ?? true);
+        $respectCapacity = !OrchestrationPayloadBuilder::ignoresVehicleConstraints($options) && (bool) ($options['respect_capacity'] ?? true);
         $respectSkills   = (bool) ($options['respect_skills'] ?? true);
         $vehiclePacking  = $this->resolveVehiclePacking($options);
         $fixedCost       = $this->resolveVehicleFixedCost($options);
@@ -599,7 +612,7 @@ class VroomOrchestrationEngine implements OrchestrationEngineInterface
                 if (!$orderId) {
                     continue;
                 }
-                ++$sequence;
+                $sequence++;
                 foreach ($openPickups as $pickupOrderId => $pickupArrival) {
                     $pickups[$pickupOrderId] = [$sequence, $pickupArrival];
                 }

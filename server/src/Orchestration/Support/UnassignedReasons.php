@@ -11,10 +11,12 @@ namespace Fleetbase\FleetOps\Orchestration\Support;
  * solver say only that an order is unassigned. This turns all of them into one
  * shape a dispatcher can act on:
  *
- *   { "order_x": { "reason": "capacity_exceeded", "message": "..." } }
+ *   { "order_x": { "reason": "capacity_exceeded", "message": "...", "details": [...] } }
  *
  * Every id in `unassigned` gets an entry. An order no engine explained gets the
- * running engine's usual cause, or `not_placed`.
+ * running engine's usual cause, or `not_placed`. `details` (one entry per
+ * vehicle: vehicle_id, driver_id, vehicle_label, driver_name, reason, message)
+ * comes from an engine that reports it (greedy) or from UnplacedDiagnosis::explain().
  */
 class UnassignedReasons
 {
@@ -34,6 +36,13 @@ class UnassignedReasons
         'invalid_order'           => 'The order is missing data the engine needs, such as coordinates or a payload.',
         'invalid_task'            => 'The order could not be planned.',
         'not_placed'              => 'The engine did not place this order.',
+        'outside_driver_shift'    => 'No vehicle\'s driver is on shift during this order\'s time window.',
+        'vehicle_no_location'     => 'No vehicle has a location to route from.',
+        // Per-vehicle detail codes (UnplacedDiagnosis): why one vehicle could not take the order.
+        'vehicle_full'            => 'The vehicle does not have enough capacity left for this order.',
+        'vehicle_too_small'       => 'The order is larger than the vehicle\'s total capacity.',
+        'vehicle_no_capacity'     => 'The vehicle has no capacity set for what this order needs.',
+        'single_order_limit'      => 'The vehicle already has its one order (one order per vehicle).',
     ];
 
     /**
@@ -66,7 +75,14 @@ class UnassignedReasons
                     continue;
                 }
 
-                $reasons[(string) $entry['order_id']] = static::describe($entry['reason'] ?? null);
+                $described = static::describe($entry['reason'] ?? null);
+                // An engine that says why each vehicle could not take the order
+                // (greedy) sends `details`; the message then summarises them.
+                if (!empty($entry['details']) && is_array($entry['details'])) {
+                    $described = UnplacedDiagnosis::entry($described['reason'], array_values($entry['details']), $described['reason'] === 'invalid_order' ? $described['message'] : null);
+                }
+
+                $reasons[(string) $entry['order_id']] = $described;
             }
         }
 

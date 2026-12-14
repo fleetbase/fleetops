@@ -138,11 +138,22 @@ test('a dispatcher plans tomorrow, commits it as a draft dated tomorrow, and the
         'mode'           => 'allocate',
         'scheduled_date' => '2026-08-06',
         'vehicle_ids'    => ['vehicle_one'],
-        'options'        => ['engine' => 'greedy'],
+        'options'        => ['engine' => 'greedy', 'allow_multi_order' => false],
     ])));
 
-    // One van, greedy single-order allocation: one order is placed, the other comes back with why.
-    $reason = ['reason' => 'no_available_vehicle', 'message' => 'No vehicle was available for this order.'];
+    // One van, greedy single-order allocation: one order is placed, the other comes back with why, van by van.
+    $reason = [
+        'reason'  => 'no_available_vehicle',
+        'message' => 'The only vehicle doesn\'t fit: vehicle_one already has its one order.',
+        'details' => [[
+            'vehicle_id'    => 'vehicle_one',
+            'driver_id'     => 'driver_one',
+            'vehicle_label' => 'vehicle_one',
+            'driver_name'   => 'Dana Driver',
+            'reason'        => 'single_order_limit',
+            'message'       => 'vehicle_one (Dana Driver): already has its one order (one order per vehicle)',
+        ]],
+    ];
     expect($status)->toBe(200)
         ->and(array_column($plan['assignments'], 'order_id'))->toBe(['order_o1'])
         ->and($plan['unassigned_reasons'])->toBe(['order_o2' => $reason])

@@ -3,7 +3,7 @@
 namespace Fleetbase\FleetOps\Orchestration\Engines;
 
 use Fleetbase\FleetOps\Orchestration\Contracts\OrchestrationEngineInterface;
-use Fleetbase\FleetOps\Orchestration\Support\ConsolidatedPickup;
+use Fleetbase\FleetOps\Orchestration\Support\UnplacedDiagnosis;
 use Illuminate\Support\Collection;
 
 /**
@@ -14,11 +14,26 @@ use Illuminate\Support\Collection;
  *
  * Algorithm:
  *   1. Sort orders by priority (descending) then scheduled_at (ascending).
- *   2. For each order, find the nearest available vehicle (by Haversine distance
- *      from the vehicle/driver location to the order pickup point).
- *   3. Assign the order to that vehicle and mark the vehicle as "occupied" for
- *      the purpose of this run (one order per vehicle per run by default; pass
- *      `allow_multi_order = true` in $options to allow multiple orders per vehicle).
+ *   2. For each order, skip the vehicles that cannot take it (see
+ *      UnplacedDiagnosis::blocker()): not enough capacity left
+ *      (`respect_capacity`, default on), missing required skills
+ *      (`respect_skills`, default on), the driver's shift not overlapping the
+ *      order's window, the vehicle's stop limit, and, with
+ *      `allow_multi_order = false`, a vehicle that already has an order.
+ *   3. Of the rest, take the nearest (Haversine distance from where the vehicle
+ *      is now to the order pickup), then move the vehicle to the order's drop-off
+ *      so its next order is measured from there.
+ *
+ * Options:
+ *   allow_multi_order          bool, default true: a vehicle takes several orders; false means one each
+ *   respect_capacity           bool, default true: weight (kg), volume (m³), pallets and parcels;
+ *                              a dimension the vehicle has no capacity set for (0) is not checked
+ *   respect_skills             bool, default true
+ *   ignore_vehicle_constraints bool, default false: vehicle capacity and vehicle skills are not
+ *                              applied (the driver's skills still are)
+ *
+ * An order no vehicle could take is listed in `summary.unassigned_reasons` with
+ * one detail per vehicle saying why that vehicle could not take it.
  *
  * This engine is registered as 'greedy' in the OrchestrationEngineRegistry and is
  * used automatically when VROOM is unavailable or when the user explicitly
@@ -41,7 +56,8 @@ class GreedyOrchestrationEngine implements OrchestrationEngineInterface
      */
     public function allocate(Collection $orders, Collection $vehicles, array $options = []): array
     {
-        $allowMulti = (bool) ($options['allow_multi_order'] ?? false);
+        $allowMulti = (bool) ($options['allow_multi_order'] ?? true);
+        $diagnosis  = UnplacedDiagnosis::forEngine('greedy', [], array_merge($options, ['allow_multi_order' => $allowMulti]));
 
         // Sort orders: highest priority first, then earliest scheduled_at
         $sorted = $orders->sortBy([
@@ -52,34 +68,33 @@ class GreedyOrchestrationEngine implements OrchestrationEngineInterface
         // Build a mutable list of available vehicles with their current location
         // A vehicle is measured from where its route starts: the driver's or the
         // vehicle's location, or its home hub with start_at = home_hub.
-        $vehiclePool = $vehicles->map(function ($vehicle) use ($options) {
-            $driver   = $vehicle->driver;
-            $location = ConsolidatedPickup::resolveStart($vehicle, $options)['location'];
+        $vehiclePool = $vehicles->map(function ($vehicle) use ($diagnosis) {
+            $profile = $diagnosis->vehicle($vehicle);
 
-            return [
-                'model'     => $vehicle,
-                'id'        => $vehicle->public_id,
-                'driver_id' => $driver?->public_id,
-                'lat'       => $location?->getLat(),
-                'lng'       => $location?->getLng(),
-                'assigned'  => 0,
-            ];
+            return array_merge($profile, [
+                'lat' => $profile['location'][0] ?? null,
+                'lng' => $profile['location'][1] ?? null,
+            ]);
         })->values()->toArray();
 
         $assignments = [];
         $unassigned  = [];
+        $reasons     = [];
 
         foreach ($sorted as $order) {
-            $pickupLat = $order->payload?->pickup?->lat ?? null;
-            $pickupLng = $order->payload?->pickup?->lng ?? null;
+            $profile   = $diagnosis->order($order);
+            $pickupLat = data_get($order, 'payload.pickup.lat');
+            $pickupLng = data_get($order, 'payload.pickup.lng');
 
-            // Find the best vehicle: nearest with capacity remaining
+            // Find the best vehicle: nearest of those the order fits
             $bestIdx  = null;
             $bestDist = PHP_INT_MAX;
+            $details  = [];
 
             foreach ($vehiclePool as $idx => $v) {
-                // In single-order mode, skip vehicles that already have an assignment
-                if (!$allowMulti && $v['assigned'] > 0) {
+                $blocker = $diagnosis->blocker($v, $profile);
+                if ($blocker) {
+                    $details[] = $diagnosis->detail($v, $blocker);
                     continue;
                 }
 
@@ -105,16 +120,22 @@ class GreedyOrchestrationEngine implements OrchestrationEngineInterface
 
             if ($bestIdx === null) {
                 $unassigned[] = $order->public_id;
+                $reasons[]    = [
+                    'order_id' => $order->public_id,
+                    'reason'   => empty($details) ? 'no_available_vehicle' : UnplacedDiagnosis::overallReason($details, 'no_available_vehicle'),
+                    'details'  => $details,
+                ];
                 continue;
             }
 
+            $diagnosis->consume($vehiclePool[$bestIdx], $profile);
             $v = $vehiclePool[$bestIdx];
 
             $assignments[] = [
                 'order_id'   => $order->public_id,
                 'vehicle_id' => $v['id'],
                 'driver_id'  => $v['driver_id'],
-                'sequence'   => ++$vehiclePool[$bestIdx]['assigned'],
+                'sequence'   => $v['assigned'],
                 'arrival'    => null,
                 'duration'   => null,
                 'distance'   => $bestDist < PHP_INT_MAX ? (int) round($bestDist) : null,
@@ -123,8 +144,8 @@ class GreedyOrchestrationEngine implements OrchestrationEngineInterface
             // Update vehicle's "current position" to the order dropoff so the
             // next order assigned to this vehicle is measured from the dropoff.
             if ($allowMulti) {
-                $dropoffLat = $order->payload?->dropoff?->lat;
-                $dropoffLng = $order->payload?->dropoff?->lng;
+                $dropoffLat = data_get($order, 'payload.dropoff.lat');
+                $dropoffLng = data_get($order, 'payload.dropoff.lng');
                 if ($dropoffLat !== null && $dropoffLng !== null) {
                     $vehiclePool[$bestIdx]['lat'] = (float) $dropoffLat;
                     $vehiclePool[$bestIdx]['lng'] = (float) $dropoffLng;
@@ -132,14 +153,19 @@ class GreedyOrchestrationEngine implements OrchestrationEngineInterface
             }
         }
 
+        $summary = [
+            'engine'     => 'greedy',
+            'assigned'   => count($assignments),
+            'unassigned' => count($unassigned),
+        ];
+        if (!empty($reasons)) {
+            $summary['unassigned_reasons'] = $reasons;
+        }
+
         return [
             'assignments' => $assignments,
             'unassigned'  => $unassigned,
-            'summary'     => [
-                'engine'     => 'greedy',
-                'assigned'   => count($assignments),
-                'unassigned' => count($unassigned),
-            ],
+            'summary'     => $summary,
         ];
     }
 

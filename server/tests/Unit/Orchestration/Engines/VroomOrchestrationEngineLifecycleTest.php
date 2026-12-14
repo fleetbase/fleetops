@@ -402,3 +402,25 @@ test('vroom capacity-only allocation maps solver responses and summary metadata'
         ])
         ->and($payload['options'])->toBe(['g' => false]);
 });
+
+test('vroom route allocation leaves vehicle capacity, amounts and vehicle skills out with ignore_vehicle_constraints', function () {
+    $engine  = new FleetOpsVroomLifecycleEngineProbe();
+    $driver  = fleetopsVroomLifecycleDriver('driver_ignore', fleetopsVroomLifecyclePoint(103.84, 1.27));
+    $vehicle = fleetopsVroomLifecycleVehicle('vehicle_ignore', fleetopsVroomLifecyclePoint(103.83, 1.26), $driver);
+    $order   = fleetopsVroomLifecycleOrder('order_ignore', fleetopsVroomLifecyclePayload(
+        fleetopsVroomLifecyclePlace(103.85, 1.28),
+        fleetopsVroomLifecyclePlace(103.90, 1.31),
+    ));
+
+    $engine->allocate(collect([$order]), collect([$vehicle]), ['profile' => 'driving']);
+    $engine->allocate(collect([$order]), collect([$vehicle]), ['profile' => 'driving', 'ignore_vehicle_constraints' => true]);
+    [$kept, $ignored] = $engine->payloads;
+
+    // The vehicle's own skill (fragile) goes; the driver's (cold_chain) stays.
+    expect($kept['vehicles'][0]['capacity'])->toBe([1000, 2000, 4, 20])
+        ->and($kept['vehicles'][0]['skills'])->toHaveCount(2)
+        ->and($kept['shipments'][0])->toHaveKey('amount')
+        ->and($ignored['vehicles'][0])->not->toHaveKey('capacity')
+        ->and($ignored['vehicles'][0]['skills'])->toBe(Fleetbase\FleetOps\Orchestration\Support\OrchestrationPayloadBuilder::resolveSkills(['cold_chain']))
+        ->and($ignored['shipments'][0])->not->toHaveKey('amount');
+});
