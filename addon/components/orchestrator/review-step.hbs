@@ -101,13 +101,33 @@
                                         type="button"
                                         class="orch-tl-stop {{if block.late 'is-late'}} {{if block.selected 'is-selected'}}"
                                         style={{html-safe (concat "left:" block.left "%;width:" block.width "%")}}
-                                        title="{{block.number}}. {{block.tracking}}{{if block.customer (concat ' · ' block.customer)}} — {{block.route}}{{if
-                                            block.eta
-                                            (concat ' · ETA ' block.eta)
-                                        }}{{if block.window (concat ' · ' block.window)}}"
+                                        aria-label="{{block.number}}. {{block.tracking}} — {{block.route}}"
                                         data-test-orch-tl-stop={{block.orderId}}
                                         {{on "click" (fn this.pickStop row block)}}
-                                    >{{block.number}}</button>
+                                    >{{block.number}}
+                                        <Attach::Tooltip @class="clean" @placement="top" @animation="scale">
+                                            <div class="orch-tip" data-test-orch-tl-tip={{block.orderId}}>
+                                                <div class="orch-tip-head">
+                                                    <span class="orch-stop-num" style={{html-safe (concat "--orch-pin:" row.color)}}>{{block.number}}</span>
+                                                    <strong class="orch-mono">{{block.tracking}}</strong>
+                                                    {{#if block.weight}}<span class="orch-muted">{{block.weight}}</span>{{/if}}
+                                                </div>
+                                                {{#if block.customer}}<div class="orch-muted">{{block.customer}}</div>{{/if}}
+                                                <ol class="orch-tip-points">
+                                                    {{#each block.waypoints as |point|}}
+                                                        <li class="is-{{point.kind}}">
+                                                            <span class="orch-tip-kind">{{t (concat "orchestrator.canvas." point.kind)}}</span>
+                                                            <span class="orch-tip-place">{{or point.name point.address}}</span>
+                                                            {{#if point.eta}}<span class="orch-tip-eta">{{point.eta}}</span>{{/if}}
+                                                        </li>
+                                                    {{/each}}
+                                                </ol>
+                                                {{#if block.window}}
+                                                    <div class={{if block.late "orch-danger-text" "orch-muted"}}>{{t "orchestrator.canvas.window-is" window=block.window}}</div>
+                                                {{/if}}
+                                            </div>
+                                        </Attach::Tooltip>
+                                    </button>
                                 {{/each}}
                             {{/if}}
                         </div>
@@ -329,12 +349,12 @@
                             <td class="is-num">{{or row.driving "—"}}</td>
                             <td>
                                 {{#if (not-eq row.load null)}}
-                                    <span class="orch-load {{if (gt row.load 89) 'is-high'}}">
+                                    <span class="orch-load {{if (gt row.load 89) 'is-high'}}" title={{row.loadTitle}}>
                                         <span class="orch-load-bar"><span style={{html-safe (concat "width:" row.loadWidth "%")}}></span></span>
                                         <span>{{row.load}}%</span>
                                     </span>
                                 {{else}}
-                                    <span class="orch-muted">—</span>
+                                    <span class="orch-muted" title={{row.loadTitle}}>—</span>
                                 {{/if}}
                             </td>
                             <td class="orch-nowrap">{{or row.startFinish "—"}}</td>
@@ -379,39 +399,45 @@
                                                 <span>{{t "orchestrator.canvas.load-at" place=load.name count=load.count}}</span>
                                             </li>
                                         {{/each}}
+                                        <li class="orch-itin-head" aria-hidden="true">
+                                            <span></span>
+                                            <span>{{t "orchestrator.canvas.itin-order"}}</span>
+                                            <span>{{t "orchestrator.canvas.pickup"}}</span>
+                                            <span>{{t "orchestrator.canvas.dropoff"}}</span>
+                                            <span>{{t "orchestrator.canvas.itin-window"}}</span>
+                                        </li>
                                         {{#each row.stops key="orderId" as |stop|}}
                                             <li>
                                                 <button
                                                     type="button"
-                                                    class="orch-stop
+                                                    class="orch-itin
                                                         {{if stop.late 'is-late'}}
                                                         {{if (and (eq @selectedStop.vehicleId row.vehicleId) (eq @selectedStop.orderId stop.orderId)) 'is-selected'}}"
+                                                    data-test-orch-itin={{stop.orderId}}
                                                     {{on "click" (fn this.pickStop row stop)}}
                                                 >
                                                     <span class="orch-stop-num" style={{html-safe (concat "--orch-pin:" row.color)}}>{{stop.number}}</span>
-                                                    <span class="orch-stop-body">
-                                                        <span class="orch-stop-text">
-                                                            <strong class="orch-mono">{{stop.tracking}}</strong>
-                                                            {{#if stop.customer}}<span class="orch-muted">{{stop.customer}}</span>{{/if}}
-                                                            {{#if stop.weight}}<span class="orch-muted">· {{stop.weight}}</span>{{/if}}
-                                                        </span>
-                                                        <ol class="orch-waypoints">
-                                                            {{#each stop.waypoints as |point|}}
-                                                                <li class="orch-waypoint is-{{point.kind}}">
-                                                                    <span class="orch-waypoint-kind"><FaIcon
-                                                                            @icon={{if (eq point.kind "pickup") "arrow-up-from-bracket" "location-dot"}}
-                                                                            @size="xs"
-                                                                        />
-                                                                        {{t (concat "orchestrator.canvas." point.kind)}}</span>
-                                                                    <span class="orch-waypoint-place">{{#if point.name}}<strong>{{point.name}}</strong>
-                                                                        {{/if}}<span class="orch-muted">{{point.address}}</span></span>
-                                                                    {{#if point.eta}}<span class="orch-waypoint-eta">{{t "orchestrator.canvas.eta" time=point.eta}}</span>{{/if}}
-                                                                </li>
-                                                            {{/each}}
-                                                        </ol>
+                                                    <span class="orch-itin-order">
+                                                        <strong class="orch-mono">{{stop.tracking}}</strong>
+                                                        <span class="orch-muted">{{stop.customer}}{{#if (and stop.customer stop.weight)}} · {{/if}}{{stop.weight}}</span>
                                                     </span>
-                                                    <span class="orch-stop-side">
+                                                    <span class="orch-itin-point is-pickup">
+                                                        {{#if stop.pickupPoint}}
+                                                            <span class="orch-itin-place" title={{stop.pickupPoint.address}}>{{or stop.pickupPoint.name stop.pickupPoint.address}}</span>
+                                                            <span class="orch-muted">{{if stop.pickupPoint.eta stop.pickupPoint.eta "—"}}{{#if stop.morePoints}}
+                                                                    ·
+                                                                    {{t "orchestrator.canvas.more-points" count=stop.morePoints}}{{/if}}</span>
+                                                        {{else}}
+                                                            <span class="orch-muted">—</span>
+                                                        {{/if}}
+                                                    </span>
+                                                    <span class="orch-itin-point is-dropoff">
+                                                        <span class="orch-itin-place" title={{stop.dropPoint.address}}>{{or stop.dropPoint.name stop.dropPoint.address}}</span>
+                                                        <span class="orch-muted">{{if stop.dropPoint.eta (t "orchestrator.canvas.eta" time=stop.dropPoint.eta) "—"}}</span>
+                                                    </span>
+                                                    <span class="orch-itin-window">
                                                         {{#if stop.window}}<span class={{if stop.late "orch-danger-text" "orch-muted"}}>{{stop.window}}</span>{{/if}}
+                                                        {{#if stop.late}}<span class="orch-tag is-danger">{{t "orchestrator.canvas.late-tag"}}</span>{{/if}}
                                                         {{#if stop.overridden}}<span class="orch-tag">{{t "orchestrator.canvas.by-hand"}}</span>{{/if}}
                                                     </span>
                                                 </button>

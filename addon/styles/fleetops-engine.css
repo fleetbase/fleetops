@@ -26821,6 +26821,31 @@ button.orch-stop:hover {
     font-size: 11px;
 }
 
+/* A planned route's drop-off (numbered) and pickup place (P): bold enough to read over satellite. */
+.fleetops-orch-pin.is-drop {
+    width: 28px;
+    height: 28px;
+    border: 3px solid #ffffff;
+    border-radius: 999px;
+    background: var(--orch-pin);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.5);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.fleetops-orch-pin.is-mark {
+    width: 24px;
+    height: 24px;
+    border: 2.5px solid #ffffff;
+    border-radius: 6px;
+    background: var(--orch-pin);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.5);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+}
+
 /* A ticked order's pickup (P) and drop-off (D): large, so they stand out from the pool. */
 .fleetops-orch-pin.is-focus {
     width: 34px;
@@ -26859,8 +26884,8 @@ button.orch-stop:hover {
 }
 
 .fleetops-orch-pin.is-ring {
-    width: 30px;
-    height: 30px;
+    width: 40px;
+    height: 40px;
     border: 3px solid var(--fb-accent, #2563eb);
     border-radius: 999px;
     background: transparent;
@@ -27704,4 +27729,178 @@ button.orch-stop:hover {
 .orch-unplaced-why strong {
     color: var(--fb-text);
     font-weight: 600;
+}
+
+/* A timeline stop's hover card: the order, its pickup and drop-off with times, the window. Matches the map's hover card. */
+.orch-tip {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 240px;
+    max-width: 320px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(17, 24, 39, 0.96);
+    color: #f9fafb;
+    font-size: 12px;
+    line-height: 1.3;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.3);
+}
+
+.orch-tip .orch-muted {
+    color: #9ca3af;
+}
+
+.orch-tip-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.orch-tip-head .orch-muted {
+    margin-left: auto;
+}
+
+.orch-tip-points {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding: 6px 0 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    list-style: none;
+}
+
+.orch-tip-points > li {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: baseline;
+}
+
+.orch-tip-kind {
+    color: #9ca3af;
+    white-space: nowrap;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.orch-tip-points > li.is-pickup .orch-tip-kind {
+    color: #c4b5fd;
+}
+
+.orch-tip-place {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.orch-tip-eta {
+    font-variant-numeric: tabular-nums;
+}
+
+/* An expanded route: its orders as an itinerary, one line each, the pickup and drop-off in aligned columns. */
+.orch-itin-head,
+.orch-itin {
+    display: grid;
+    grid-template-columns: 20px minmax(150px, 1.1fr) minmax(140px, 1fr) minmax(160px, 1.2fr) minmax(110px, auto);
+    column-gap: 14px;
+    align-items: center;
+}
+
+.orch-itin-head {
+    padding: 2px 10px 6px;
+    color: var(--fb-muted);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.orch-itin {
+    width: 100%;
+    min-height: 44px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    text-align: left;
+}
+
+.orch-itin:hover {
+    background: var(--fb-subtle);
+}
+
+.orch-itin.is-selected {
+    background: var(--fb-surface);
+    box-shadow: inset 0 0 0 1.5px var(--fb-accent);
+}
+
+.orch-stops > li + li > .orch-itin {
+    border-top: 1px solid var(--fb-subtle);
+}
+
+.orch-itin-order,
+.orch-itin-point {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    line-height: 1.3;
+}
+
+.orch-itin-order > span,
+.orch-itin-point > span,
+.orch-itin-place {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.orch-itin-point {
+    position: relative;
+    padding-left: 12px;
+}
+
+.orch-itin-point::before {
+    position: absolute;
+    top: 5px;
+    left: 0;
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--fb-muted);
+    content: '';
+}
+
+.orch-itin-point.is-pickup::before {
+    border-radius: 1px;
+    background: #7c3aed;
+}
+
+.orch-itin-point.is-dropoff::before {
+    background: var(--fb-accent);
+}
+
+.orch-itin-place {
+    font-weight: 500;
+}
+
+.orch-itin-point .orch-muted,
+.orch-itin-order .orch-muted {
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+}
+
+.orch-itin-window {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.orch-tag.is-danger {
+    background: color-mix(in srgb, var(--fb-danger) 16%, transparent);
+    color: var(--fb-danger);
 }

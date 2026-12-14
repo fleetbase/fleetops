@@ -24,6 +24,19 @@ export default class OrchestratorPlanStepComponent extends OrchestratorPhaseBuil
         return (this.args.availableEngines ?? []).find((engine) => engine.id === id)?.name ?? id;
     }
 
+    /** The engine the default pass runs: the one chosen in Orchestrator settings. */
+    get defaultEngineName() {
+        return this.engineName(this.args.defaultEngine ?? 'greedy');
+    }
+
+    /** Edit the default pass: it becomes a phase of its own, so its engine and options can be set. */
+    @action editDefaultPhase() {
+        const phase = this._defaultPhase('allocate');
+        this.args.onPhasesChange?.([phase]);
+        this.editingIndex = 0;
+        this.draftPhase = { ...phase };
+    }
+
     get phaseRows() {
         return (this.args.phases ?? []).map((phase, index) => {
             const parts = [this.engineName(phase.engine)];

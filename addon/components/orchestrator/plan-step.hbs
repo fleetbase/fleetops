@@ -154,12 +154,22 @@
                     </div>
                 {{/if}}
             {{else}}
-                <div class="orch-phase">
+                <div class="orch-phase" data-test-orch-phase-default>
                     <span class="orch-phase-num">1</span>
                     <div class="orch-phase-text">
                         <strong>{{t "orchestrator.mode-allocate"}}</strong>
-                        <span>{{t "orchestrator.canvas.default-phase"}}</span>
+                        <span>{{t "orchestrator.canvas.default-phase" engine=this.defaultEngineName}}</span>
                     </div>
+                    <button
+                        type="button"
+                        class="orch-btn is-icon"
+                        aria-label={{t "orchestrator.canvas.edit-phase"}}
+                        title={{t "orchestrator.canvas.edit-phase"}}
+                        data-test-orch-edit-default-phase
+                        {{on "click" this.editDefaultPhase}}
+                    >
+                        <FaIcon @icon="pencil" @size="xs" />
+                    </button>
                 </div>
             {{/each}}
         </div>

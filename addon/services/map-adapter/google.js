@@ -357,6 +357,8 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         if (!gmBounds) return;
         const maxZoom = Number.isFinite(options.maxZoom) ? options.maxZoom : null;
         const padding = googlePadding(options);
+        // `fractionalZoom`: fit closely, between whole zoom levels.
+        if (options.fractionalZoom) this.setFractionalZoom(true);
 
         if (maxZoom !== null) {
             google.maps.event.addListenerOnce(this._map, 'idle', () => {
@@ -377,6 +379,16 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
     panTo(lat, lng) {
         if (!this._map) return;
         this._map.panTo({ lat, lng });
+    }
+
+    /** Allow zoom levels between whole steps (true), or whole steps only again (false, rounding the current zoom). */
+    setFractionalZoom(enabled) {
+        if (!this._map) return;
+        this._map.setOptions({ isFractionalZoomEnabled: Boolean(enabled) });
+        if (!enabled) {
+            const zoom = this._map.getZoom?.();
+            if (Number.isFinite(zoom) && zoom !== Math.round(zoom)) this._map.setZoom(Math.round(zoom));
+        }
     }
 
     zoomIn() {

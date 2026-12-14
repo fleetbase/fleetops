@@ -147,7 +147,17 @@ export default class LeafletAdapter extends MapAdapterInterface {
         if (!this._map) return;
         // Normalize bounds: accept [[swLat, swLng], [neLat, neLng]] or L.LatLngBounds
         const leafletBounds = bounds instanceof L.LatLngBounds ? bounds : L.latLngBounds(bounds);
-        this._map.fitBounds(leafletBounds, options);
+        // `fractionalZoom`: fit closely, between whole zoom levels.
+        const { fractionalZoom, ...fitOptions } = options;
+        if (fractionalZoom) this.setFractionalZoom(true);
+        this._map.fitBounds(leafletBounds, fitOptions);
+    }
+
+    /** Allow zoom levels between whole steps (true), or snap to whole steps again (false). */
+    setFractionalZoom(enabled) {
+        if (!this._map) return;
+        this._fractionalSnap ??= this._map.options.zoomSnap ?? 1;
+        this._map.options.zoomSnap = enabled ? 0.25 : this._fractionalSnap;
     }
 
     panTo(lat, lng, options = {}) {

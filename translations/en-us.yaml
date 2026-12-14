@@ -4513,7 +4513,7 @@ orchestrator:
         edit-phase: Edit phase
         remove-phase: Remove
         engine-default: Engine from settings
-        default-phase: One pass with the engine from settings
+        default-phase: "One pass with {engine}, the engine set in Orchestrator settings"
         return-to-start: Return to start
         hint-capacity: kg, volume, parcels
         hint-skills: Hazmat, chiller…
@@ -4539,7 +4539,14 @@ orchestrator:
         use-vehicle-limits-on: Each driver's vehicle capacity and skills count
         use-vehicle-limits-off: Planned by the drivers alone; vehicle capacity and skills are ignored
         pickups-first: Load pickups first
-        hint-pickups-first: Every pickup before the first delivery
+        hint-pickups-first: "On: the driver collects every order first (once per pickup place), then delivers them all. Off: each order is picked up and delivered in turn, so the driver may go back to a pickup between deliveries."
+        load-no-capacity: No weight capacity set on this vehicle
+        window-is: "Window {window}"
+        itin-order: Order
+        itin-window: Window
+        late-tag: Late
+        more-points: '+{count, plural, one {# stop} other {# stops}}'
+        load-of: "{kg} kg of {capacity} kg"
         scope-notice: 'Only the {day} pool and these {drivers} drivers. Orders on other days and routes already on the road are never touched.'
         builds-proposal: Builds a proposal to review
         nothing-sent: Nothing is sent to drivers
