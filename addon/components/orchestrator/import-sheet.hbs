@@ -5,7 +5,7 @@
             <div class="orch-import-head">
                 <span class="orch-import-icon" aria-hidden="true"><FaIcon @icon="file-lines" /></span>
                 <div class="orch-import-title">
-                    <strong>{{this.title}}</strong>
+                    <strong title={{this.title}}>{{this.title}}</strong>
                     <span>
                         {{#if this.mappedRows.length}}{{t "orchestrator.canvas.rows-into" count=this.counts.rows day=@dayLabel}}{{else}}{{t
                                 "orchestrator.canvas.into-pool"
