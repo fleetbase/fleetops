@@ -324,3 +324,89 @@ test('allocation resolves organization settings from the orders company regardle
 
     Http::assertSent(fn ($request) => str_starts_with($request->url(), 'https://company-two-vroom.test'));
 })->with([null, 'company-1']);
+
+test('with no vroom key the hosted service gets the hosted routing key in binary mode', function () {
+    $connection = fleetopsVroomBoot();
+    // What `php artisan routing:register` stores: the key in the system valhalla setting, the registration apart.
+    $connection->table('settings')->insert([
+        ['key' => 'valhalla', 'value' => json_encode(['api_host' => 'https://valhalla.routing.fleetbase.io', 'api_key' => 'hosted-key'])],
+        ['key' => 'system.hosted-routing', 'value' => json_encode(['plan' => 'community', 'key_hint' => '-key'])],
+    ]);
+
+    $engine = new VroomOrchestrationEngine();
+    $call   = function (string $method) use ($engine) {
+        $reflection = new ReflectionMethod(VroomOrchestrationEngine::class, $method);
+        $reflection->setAccessible(true);
+
+        return $reflection->invoke($engine);
+    };
+
+    expect($call('resolveVroomBaseUri'))->toBe(VroomOrchestrationEngine::HOSTED_VROOM_HOST)
+        ->and($call('resolveVroomEndpointMode'))->toBe('binary')
+        ->and($call('resolveVroomApiKey'))->toBe('hosted-key');
+
+    Http::fake(['*' => Http::response(['routes' => []], 200)]);
+    $callable = new ReflectionMethod(VroomOrchestrationEngine::class, 'callVroom');
+    $callable->setAccessible(true);
+    $callable->invoke($engine, ['jobs' => []]);
+    Http::assertSent(fn ($request) => $request->url() === 'https://vroom.routing.fleetbase.io?api_key=hosted-key');
+});
+
+test('a vroom key wins over the hosted routing key', function () {
+    $connection = fleetopsVroomBoot();
+    $connection->table('settings')->insert([
+        ['key' => 'valhalla', 'value' => json_encode(['api_host' => 'https://valhalla.routing.fleetbase.io', 'api_key' => 'hosted-key'])],
+        ['key' => 'vroom', 'value' => json_encode(['api_key' => 'vroom-key'])],
+    ]);
+
+    $reflection = new ReflectionMethod(VroomOrchestrationEngine::class, 'resolveVroomApiKey');
+    $reflection->setAccessible(true);
+
+    expect($reflection->invoke(new VroomOrchestrationEngine()))->toBe('vroom-key');
+});
+
+test('the hosted routing key is never sent to another vroom host', function () {
+    $connection = fleetopsVroomBoot();
+    $connection->table('settings')->insert([
+        ['key' => 'valhalla', 'value' => json_encode(['api_host' => 'https://valhalla.routing.fleetbase.io', 'api_key' => 'hosted-key'])],
+        ['key' => 'vroom', 'value' => json_encode(['api_host' => 'https://api.verso-optim.com/vrp/v1'])],
+    ]);
+
+    $engine = new VroomOrchestrationEngine();
+    $call   = function (string $method) use ($engine) {
+        $reflection = new ReflectionMethod(VroomOrchestrationEngine::class, $method);
+        $reflection->setAccessible(true);
+
+        return $reflection->invoke($engine);
+    };
+
+    expect($call('resolveVroomApiKey'))->toBeNull()
+        ->and($call('resolveVroomEndpointMode'))->toBe('saas');
+});
+
+test('a key for the admin own valhalla server is not used for hosted vroom', function () {
+    $connection = fleetopsVroomBoot();
+    $connection->table('settings')->insert([
+        ['key' => 'valhalla', 'value' => json_encode(['api_host' => 'https://valhalla.example.com', 'api_key' => 'own-server-key'])],
+    ]);
+
+    $reflection = new ReflectionMethod(VroomOrchestrationEngine::class, 'resolveVroomApiKey');
+    $reflection->setAccessible(true);
+
+    expect($reflection->invoke(new VroomOrchestrationEngine()))->toBeNull();
+});
+
+test('a null endpoint mode from config resolves to a typed default', function () {
+    fleetopsVroomBoot();
+    // The fleetbase/vroom extension's config sets endpoint_mode to null when VROOM_ENDPOINT_MODE is unset.
+    config(['vroom.endpoint_mode' => null, 'vroom.base_uri' => 'https://api.verso-optim.com/vrp/v1']);
+
+    $reflection = new ReflectionMethod(VroomOrchestrationEngine::class, 'resolveVroomEndpointMode');
+    $reflection->setAccessible(true);
+    expect($reflection->invoke(new VroomOrchestrationEngine()))->toBe('saas');
+
+    config(['vroom.base_uri' => null]);
+    expect($reflection->invoke(new VroomOrchestrationEngine()))->toBe('binary');
+
+    config(['vroom' => null]);
+});

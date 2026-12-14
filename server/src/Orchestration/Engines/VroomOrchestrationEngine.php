@@ -6,6 +6,7 @@ use Fleetbase\FleetOps\Orchestration\Contracts\OrchestrationEngineInterface;
 use Fleetbase\FleetOps\Orchestration\Support\OrchestrationPayloadBuilder;
 use Fleetbase\FleetOps\Support\Routing\HostPolicy;
 use Fleetbase\Models\Setting;
+use Fleetbase\Support\HostedRouting;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -24,17 +25,22 @@ use Illuminate\Support\Facades\Log;
  *   1. Company-level setting  — organization override
  *   2. System-level setting   — admin default
  *   3. Environment/config fallback
- *   4. No key                 — requests are sent without an api_key parameter
+ *   4. Fleetbase Hosted Routing — when the host is the hosted service, the
+ *      install's hosted routing key (system `valhalla` setting, stored by
+ *      `php artisan routing:register`)
+ *   5. No key                 — requests are sent without an api_key parameter
  *      (works for self-hosted VROOM instances that do not require auth)
  *
- *   Base URI and endpoint mode follow the same precedence, with endpoint mode
+ *   Base URI (default: Fleetbase Hosted Routing, vroom.routing.fleetbase.io)
+ *   and endpoint mode follow the same precedence, with endpoint mode
  *   controlling whether requests are posted to `/solve` or directly to the
- *   configured binary host.
+ *   configured binary host. With no mode set it is `binary` for the hosted
+ *   service and `saas` for any other host.
  *
  *   Timeout:  `VROOM_TIMEOUT` env (default 30 s)
  *
- * The VROOM HTTP API endpoint used is `POST {base_uri}/solve`, matching the
- * verso-optim.com hosted service and the fleetbase/vroom extension.
+ * In `saas` mode the endpoint is `POST {base_uri}/solve` (e.g. verso-optim.com);
+ * in `binary` mode it is `POST {base_uri}`, as in the fleetbase/vroom extension.
  */
 class VroomOrchestrationEngine implements OrchestrationEngineInterface
 {
@@ -42,6 +48,11 @@ class VroomOrchestrationEngine implements OrchestrationEngineInterface
      * Arrivals below this (2001-09-09) are offsets from the route start, not unix timestamps.
      */
     protected const ABSOLUTE_TIMESTAMP_THRESHOLD = 1000000000;
+
+    /**
+     * Fleetbase Hosted Routing's VROOM service, the default host (as in the fleetbase/vroom extension).
+     */
+    public const HOSTED_VROOM_HOST = 'https://vroom.routing.fleetbase.io';
 
     /**
      * The company whose VROOM settings apply to the current allocation run.
@@ -566,17 +577,62 @@ class VroomOrchestrationEngine implements OrchestrationEngineInterface
 
     protected function resolveVroomBaseUri(): string
     {
-        return $this->resolveVroomSetting('api_host', config('vroom.base_uri', env('VROOM_HOST', 'https://api.verso-optim.com/vrp/v1')));
+        $default = config('vroom.base_uri', env('VROOM_HOST', static::HOSTED_VROOM_HOST));
+
+        return (string) $this->resolveVroomSetting('api_host', $this->hasConfiguredValue($default) ? $default : static::HOSTED_VROOM_HOST);
     }
 
+    /**
+     * The VROOM key, or for Fleetbase Hosted Routing with no VROOM key, the
+     * install's hosted routing key.
+     */
     protected function resolveVroomApiKey(): ?string
     {
-        return $this->resolveVroomSetting('api_key', env('VROOM_API_KEY'));
+        $apiKey = $this->resolveVroomSetting('api_key', config('vroom.api_key', env('VROOM_API_KEY')));
+        if ($this->hasConfiguredValue($apiKey)) {
+            return (string) $apiKey;
+        }
+
+        return HostedRouting::isHostedHost($this->resolveVroomBaseUri()) ? $this->resolveHostedRoutingKey() : null;
     }
 
+    /**
+     * The configured endpoint mode, or when none is set: `binary` for Fleetbase
+     * Hosted Routing (one endpoint at the host itself), `saas` for any other host.
+     */
     protected function resolveVroomEndpointMode(): string
     {
-        return $this->resolveVroomSetting('endpoint_mode', config('vroom.endpoint_mode', env('VROOM_ENDPOINT_MODE', 'saas')));
+        $mode = $this->resolveVroomSetting('endpoint_mode', config('vroom.endpoint_mode', env('VROOM_ENDPOINT_MODE')));
+        if (in_array($mode, ['saas', 'binary'], true)) {
+            return $mode;
+        }
+
+        return HostedRouting::isHostedHost($this->resolveVroomBaseUri()) ? 'binary' : 'saas';
+    }
+
+    /**
+     * The key core-api's `routing:register` stored in the system `valhalla`
+     * setting (its registration is in `system.hosted-routing`). Used only when
+     * that key belongs to Fleetbase Hosted Routing, so a key for the admin's own
+     * Valhalla server is never sent to the hosted service.
+     */
+    protected function resolveHostedRoutingKey(): ?string
+    {
+        try {
+            $valhalla = Setting::lookup(HostedRouting::VALHALLA_KEY, []);
+            $valhalla = is_array($valhalla) ? $valhalla : [];
+            $key      = data_get($valhalla, 'api_key');
+            $host     = data_get($valhalla, 'api_host');
+            $isHosted = $this->hasConfiguredValue($host) ? HostedRouting::isHostedHost((string) $host) : HostedRouting::registration() !== null;
+
+            if ($isHosted && $this->hasConfiguredValue($key)) {
+                return trim((string) $key);
+            }
+        } catch (\Throwable) {
+            // Setting table may not exist in minimal installs — ignore
+        }
+
+        return null;
     }
 
     protected function resolveVroomSetting(string $key, $default = null)
