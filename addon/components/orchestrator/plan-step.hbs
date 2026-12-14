@@ -173,7 +173,7 @@
                     <Toggle @isToggled={{row.on}} @onToggle={{fn this.toggleConstraint row.key}} />
                     <div class="orch-switch-text">
                         <span>{{row.label}}</span>
-                        {{#if row.hint}}<small>{{row.hint}}</small>{{/if}}
+                        <small>{{row.hint}}</small>
                     </div>
                 </div>
             {{/each}}

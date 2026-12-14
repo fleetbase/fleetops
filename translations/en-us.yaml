@@ -4518,6 +4518,7 @@ orchestrator:
         hint-capacity: kg, volume, parcels
         hint-skills: Hazmat, chiller…
         hint-return: Routes end where they started
+        hint-balance: Spread stops evenly across drivers
         pickups-first: Load pickups first
         hint-pickups-first: Every pickup before the first delivery
         scope-notice: 'Only the {day} pool and these {drivers} drivers. Orders on other days and routes already on the road are never touched.'

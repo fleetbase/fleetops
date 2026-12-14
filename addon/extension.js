@@ -1,6 +1,7 @@
 import { MenuItem, Widget, ExtensionComponent } from '@fleetbase/ember-core/contracts';
 import { registerWindowSkeleton } from '@fleetbase/ember-ui/utils/window-loading';
 import { registerWindowDocs } from '@fleetbase/ember-ui/utils/window-docs';
+import { registerPageSizedWindow } from '@fleetbase/ember-ui/utils/window-sizing';
 
 /*
  * IMPORTANT: the console's extensions generator copies this file verbatim into the host app
@@ -294,6 +295,10 @@ export default {
                 return `${path}?${params.toString()}`;
             });
         }
+
+        // The Orchestrator sizes its window from its step (a column, Review's bottom half),
+        // so a sheet beside it (Import, an order) can take the rest of the canvas.
+        registerPageSizedWindow('console.fleet-ops.operations.orchestrator');
 
         // Each window's 📖 opens its section's guide beside it.
         for (const [route, slug] of Object.entries(WINDOW_DOCS)) {

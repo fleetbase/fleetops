@@ -25580,10 +25580,29 @@ button.orch-check {
 .orch-constraints {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    padding: 12px;
     border: 1px solid var(--fb-border);
     border-radius: var(--fb-radius-card, 12px);
+}
+
+/* One constraint a row: the switch in a fixed column, level with the label, a hairline between rows. */
+.orch-constraints > .orch-switch-row {
+    align-items: flex-start;
+    gap: 12px;
+    padding: 11px 14px;
+}
+
+.orch-constraints > .orch-switch-row + .orch-switch-row {
+    border-top: 1px solid var(--fb-border);
+}
+
+.orch-constraints > .orch-switch-row > :first-child {
+    flex: 0 0 40px;
+    margin-top: 1px;
+}
+
+.orch-constraints .orch-switch-text {
+    gap: 2px;
+    line-height: 1.35;
 }
 
 /* Running overlay */
@@ -26350,8 +26369,19 @@ button.orch-stop:hover {
     border-top: 1px solid var(--fb-border);
 }
 
+/* The Orchestrator sizes its window from its step: a column of a set width for Pool,
+   Resources, Plan and Commit (the zone's third, held between 440px and 520px), so a
+   sheet docked beside it (Import) takes the rest of the canvas. */
+.fb-canvas-content {
+    --orch-column-w: min(100%, clamp(440px, calc(0.3333 * (100% + 12px) - 12px), 520px));
+}
+
+.fb-window.is-framed[data-zone='left-third']:has(.fleetops-orch) {
+    width: var(--orch-column-w);
+}
+
 /* Import: the sheet docked beside the window. The dock is a containing block
-   (transform), so the fixed sheet fills it; it starts after the window's zone. */
+   (transform), so the fixed sheet fills it; it starts after the column and runs to the edge. */
 .fb-canvas-content > .orch-import-dock {
     --fb-inset-top: 0px;
     --fb-inset-right: 0px;
@@ -26361,32 +26391,10 @@ button.orch-stop:hover {
     position: absolute;
     top: 0;
     bottom: 0;
-    left: calc(0.3333 * (100% + 12px));
+    left: calc(var(--orch-column-w) + 12px);
     z-index: var(--fb-z-sheet);
-    width: min(560px, calc(100% - 0.3333 * (100% + 12px)));
+    width: calc(100% - var(--orch-column-w) - 12px);
     transform: translateZ(0);
-}
-
-.fb-canvas-content:has(.fb-window[data-zone='left-half']) > .orch-import-dock {
-    left: calc(0.5 * (100% + 12px));
-    width: min(560px, calc(100% - 0.5 * (100% + 12px)));
-}
-
-.fb-canvas-content:has(.fb-window[data-zone='left-two-thirds']) > .orch-import-dock {
-    left: calc(0.6667 * (100% + 12px));
-    width: calc(100% - 0.6667 * (100% + 12px));
-}
-
-.fb-canvas-content:has(.fb-window[data-zone='left-third']) > .orch-import-dock.is-wide {
-    width: calc(100% - 0.3333 * (100% + 12px));
-}
-
-.fb-canvas-content:has(.fb-window[data-zone='left-half']) > .orch-import-dock.is-wide {
-    width: calc(100% - 0.5 * (100% + 12px));
-}
-
-.fb-canvas-content > .orch-import-dock.is-wide {
-    width: calc(100% - 0.3333 * (100% + 12px));
 }
 
 .orch-import-dock .fb-sheet {

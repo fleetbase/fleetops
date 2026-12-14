@@ -46,7 +46,7 @@ export default class OrchestratorPlanStepComponent extends OrchestratorPhaseBuil
             { key: 'respectCapacity', label: this.intl.t('orchestrator.respect-capacity'), hint: t('hint-capacity'), on: c.respectCapacity },
             { key: 'respectSkills', label: this.intl.t('orchestrator.respect-skills'), hint: t('hint-skills'), on: c.respectSkills },
             { key: 'returnToDepot', label: t('return-to-start'), hint: t('hint-return'), on: c.returnToDepot },
-            { key: 'balanceWorkload', label: this.intl.t('orchestrator.balance-workload'), hint: null, on: c.balanceWorkload },
+            { key: 'balanceWorkload', label: this.intl.t('orchestrator.balance-workload'), hint: t('hint-balance'), on: c.balanceWorkload },
         ];
     }
 
