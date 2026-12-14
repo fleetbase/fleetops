@@ -360,3 +360,16 @@ test('skills match whatever their case, spaces, hyphens or underscores', functio
         ->and(OrchestrationPayloadBuilder::resolveSkills(['cold-chain']))->toBe(OrchestrationPayloadBuilder::resolveSkills(['Cold_Chain']))
         ->and(OrchestrationPayloadBuilder::resolveSkills([], ['Cold Chain' => true]))->toBe(OrchestrationPayloadBuilder::resolveSkills(['cold_chain']));
 });
+
+test('greedy with balance_workload spreads orders across vehicles instead of filling the nearest', function () {
+    $orders = collect(range(1, 6))->map(fn ($i) => greedyFit_order("o{$i}"));
+    $near   = greedyFit_vehicle('near', 'GBB-1', greedyFit_driver('d-near', 'Near'), [1.30, 103.80]);
+    $far    = greedyFit_vehicle('far', 'GBB-2', greedyFit_driver('d-far', 'Far'), [1.40, 103.90]);
+
+    $packed   = (new GreedyOrchestrationEngine())->allocate($orders, collect([$near, $far]), []);
+    $balanced = (new GreedyOrchestrationEngine())->allocate($orders, collect([$near, $far]), ['balance_workload' => true]);
+
+    $count = fn ($result) => collect($result['assignments'])->countBy('vehicle_id')->all();
+    expect($count($packed))->toBe(['near' => 6])
+        ->and($count($balanced))->toBe(['near' => 3, 'far' => 3]);
+});

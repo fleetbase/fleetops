@@ -530,6 +530,21 @@ class OrchestrationController extends Controller
             ->first();
     }
 
+    /** A number from an import cell ("12", "12.5", "1,200"), or null when it holds none. */
+    protected static function importNumber($value): int|float|null
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        $clean = str_replace([',', ' '], '', (string) $value);
+        if (!is_numeric($clean)) {
+            return null;
+        }
+        $number = $clean + 0;
+
+        return $number > 0 ? $number : null;
+    }
+
     protected function orchestratorEngineSetting(): string
     {
         return OrchestratorSettings::engineForCompany($this->companyUuid());
@@ -1533,17 +1548,18 @@ class OrchestrationController extends Controller
                         'order_ref'                 => $firstRow['order_ref'] ?? null,
                         'imported_via_orchestrator' => true,
                         'import_batch_id'           => $batchId,
-                    ]),
+                        // The order's size when it has no entities: what the engines weigh it by.
+                        'weight_kg'                 => static::importNumber($firstRow['weight_kg'] ?? null),
+                        'volume_m3'                 => static::importNumber($firstRow['volume_m3'] ?? null),
+                        'parcels'                   => static::importNumber($firstRow['parcels'] ?? null),
+                    ], fn ($value) => $value !== null && $value !== ''),
                 ]);
 
                 // ── Create Payload ────────────────────────────────────────────
                 $payload = Payload::create([
-                    'company_uuid'       => $companyUuid,
-                    'cod_amount'         => $firstRow['cod_amount'] ?? null,
-                    'cod_currency'       => $firstRow['cod_currency'] ?? null,
-                    'capacity_weight_kg' => $firstRow['weight_kg'] ?? null,
-                    'capacity_volume_m3' => $firstRow['volume_m3'] ?? null,
-                    'capacity_parcels'   => $firstRow['parcels'] ?? null,
+                    'company_uuid' => $companyUuid,
+                    'cod_amount'   => $firstRow['cod_amount'] ?? null,
+                    'cod_currency' => $firstRow['cod_currency'] ?? null,
                 ]);
 
                 $order->setPayload($payload);

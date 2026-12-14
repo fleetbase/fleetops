@@ -57,6 +57,8 @@ class GreedyOrchestrationEngine implements OrchestrationEngineInterface
     public function allocate(Collection $orders, Collection $vehicles, array $options = []): array
     {
         $allowMulti = (bool) ($options['allow_multi_order'] ?? true);
+        // Balance workload: the vehicle with the fewest orders so far takes the next, the nearest of those.
+        $balance    = (bool) ($options['balance_workload'] ?? false);
         $diagnosis  = UnplacedDiagnosis::forEngine('greedy', [], array_merge($options, ['allow_multi_order' => $allowMulti]));
 
         // Sort orders: highest priority first, then earliest scheduled_at
@@ -112,7 +114,9 @@ class GreedyOrchestrationEngine implements OrchestrationEngineInterface
                     $dist = 0; // No pickup location — treat as zero distance
                 }
 
-                if ($dist < $bestDist) {
+                $fewer = $balance && $bestIdx !== null && $v['assigned'] < $vehiclePool[$bestIdx]['assigned'];
+                $same  = !$balance || $bestIdx === null || $v['assigned'] === $vehiclePool[$bestIdx]['assigned'];
+                if ($fewer || ($same && $dist < $bestDist)) {
                     $bestDist = $dist;
                     $bestIdx  = $idx;
                 }
