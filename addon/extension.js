@@ -276,6 +276,25 @@ export default {
             workspace.registerHome('console.fleet-ops', { title: 'Orders · Map', within: 'console.fleet-ops.operations.orders', query: { layout: 'map' } });
         }
 
+        // The orders map draws on the map behind the windows, which a split pane can't show:
+        // beside another page, Orders opens as its table.
+        if (typeof workspace?.registerSplitUrl === 'function') {
+            const router = app.lookup('service:router');
+            workspace.registerSplitUrl((url) => {
+                const name = router?.recognize?.(url)?.name;
+                if (name !== 'console.fleet-ops.operations.orders.index' && name !== 'console.fleet-ops.operations.orders.index.index') {
+                    return;
+                }
+                const [path, query = ''] = url.split('?');
+                const params = new URLSearchParams(query);
+                if ((params.get('layout') ?? 'map') !== 'map') {
+                    return;
+                }
+                params.set('layout', 'table');
+                return `${path}?${params.toString()}`;
+            });
+        }
+
         // Each window's 📖 opens its section's guide beside it.
         for (const [route, slug] of Object.entries(WINDOW_DOCS)) {
             registerWindowDocs(`console.fleet-ops.${route}`, slug);
