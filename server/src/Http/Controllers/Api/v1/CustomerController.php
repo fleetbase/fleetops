@@ -278,11 +278,13 @@ class CustomerController extends Controller
             'user_uuid'    => $user->uuid,
             'type'         => 'customer',
         ]);
+        // The verification code proved the identity, so an account another
+        // organization holds can be linked here.
         if ($contact) {
-            $contact->fill(array_filter($input, fn ($v) => $v !== null && $v !== ''))->save();
+            Contact::withVerifiedCustomerAccount($user, fn () => $contact->fill(array_filter($input, fn ($v) => $v !== null && $v !== ''))->save());
         } else {
             try {
-                $contact = $this->createContact($input);
+                $contact = Contact::withVerifiedCustomerAccount($user, fn () => $this->createContact($input));
             } catch (UserAlreadyExistsException $e) {
                 $contact = $this->findCustomerContact([
                     'company_uuid' => $sessionCompany,
@@ -394,7 +396,9 @@ class CustomerController extends Controller
             return response()->apiError('No company resolved from API credential.', 500);
         }
 
-        $contact = $this->firstOrCreateCustomerContact(
+        // The password proved the account, so one another organization holds
+        // can be linked here.
+        $contact = Contact::withVerifiedCustomerAccount($user, fn () => $this->firstOrCreateCustomerContact(
             [
                 'user_uuid'    => $user->uuid,
                 'company_uuid' => $sessionCompany,
@@ -405,7 +409,7 @@ class CustomerController extends Controller
                 'phone' => $user->phone,
                 'email' => $user->email,
             ]
-        );
+        ));
 
         $token          = $this->createCustomerToken($user, $contact);
         $contact->token = $token->plainTextToken;
@@ -538,8 +542,10 @@ class CustomerController extends Controller
             return response()->apiError('Invalid verification code.');
         }
 
+        // The sign-in code proved the account, so one another organization
+        // holds can be linked here.
         $sessionCompany = $this->sessionCompany();
-        $contact        = $this->firstOrCreateCustomerContact(
+        $contact        = Contact::withVerifiedCustomerAccount($user, fn () => $this->firstOrCreateCustomerContact(
             [
                 'user_uuid'    => $user->uuid,
                 'company_uuid' => $sessionCompany,
@@ -550,7 +556,7 @@ class CustomerController extends Controller
                 'phone' => $user->phone,
                 'email' => $user->email,
             ]
-        );
+        ));
 
         $token          = $this->createCustomerToken($user, $contact);
         $contact->token = $token->plainTextToken;
