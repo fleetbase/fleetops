@@ -17404,6 +17404,21 @@ body .fb-canvas .fleetops-canvas-map-chrome .tab-navigation.fleetops-scope-tabs 
     background-color: transparent;
 }
 
+/* The open tab fills what the header leaves (not the whole sheet, which put its last 44px,
+   the lanes legend or a table's last rows, out of sight) and scrolls within it. */
+body .fb-canvas .fleetops-canvas-map-chrome .tab-navigation.fleetops-scope-tabs {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+body .fb-canvas .fleetops-canvas-map-chrome .tab-navigation.fleetops-scope-tabs > .tab-content {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+    overflow-y: auto;
+}
+
 body .fb-canvas .fleetops-canvas-map-chrome .tab-navigation.fleetops-scope-tabs .tab-items {
     gap: 2px;
 }
@@ -28163,17 +28178,17 @@ button.orch-stop:hover {
 }
 
 /* Each tab's table as the routes table: compact muted heads, 38px rows, hover and hairlines. */
-.fleetops-scope-table .next-table-wrapper {
+body .fb-canvas .fleetops-scope-table .next-table-wrapper {
     border: 0;
     background: transparent;
 }
 
-.fleetops-scope-table .next-table-wrapper table {
+body .fb-canvas .fleetops-scope-table .next-table-wrapper > table {
     width: 100%;
     border-collapse: collapse;
 }
 
-.fleetops-scope-table .next-table-wrapper table thead tr th {
+body .fb-canvas .fleetops-scope-table .next-table-wrapper > table > thead > tr > th {
     position: sticky;
     top: 0;
     z-index: 1;
@@ -28190,7 +28205,8 @@ button.orch-stop:hover {
     white-space: nowrap;
 }
 
-.fleetops-scope-table .next-table-wrapper table tbody tr td {
+body .fb-canvas .fleetops-scope-table .next-table-wrapper > table > tbody > tr > td {
+    background-color: transparent;
     height: 38px;
     padding: 0 10px;
     border-bottom: 1px solid var(--fb-border);
@@ -28199,10 +28215,10 @@ button.orch-stop:hover {
     white-space: nowrap;
 }
 
-.fleetops-scope-table .next-table-wrapper table tbody tr:hover > td {
+body .fb-canvas .fleetops-scope-table .next-table-wrapper > table > tbody > tr:hover > td {
     background-color: var(--fb-subtle);
 }
 
-.fleetops-scope-table .next-table-wrapper table tbody tr td:first-child {
+body .fb-canvas .fleetops-scope-table .next-table-wrapper > table > tbody > tr > td:first-child {
     font-weight: 600;
 }
