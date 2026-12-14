@@ -224,6 +224,21 @@ const ALIASES = {
     entity_destination: ['entity destination', 'item destination', 'deliver to', 'waypoint'],
 };
 
+/**
+ * Whether a file's column name matches an auto-mapping alias. Longer aliases match
+ * anywhere in the name ("pickup lat" in "Pickup Latitude"); short ones ("cod", "ref",
+ * "kg") only as a whole word, so "cod" is not found in "Postal Code".
+ *
+ * @param {String} column
+ * @param {String} alias
+ * @returns {Boolean}
+ */
+export function columnMatchesAlias(column, alias) {
+    const name = String(column ?? '').toLowerCase();
+    if (alias.length > 3) return name.includes(alias);
+    return name.split(/[^a-z0-9]+/).includes(alias);
+}
+
 export default class OrchestratorImportComponent extends Component {
     @service fetch;
     @service notifications;
@@ -593,7 +608,7 @@ export default class OrchestratorImportComponent extends Component {
     _autoMapColumns(columns) {
         this.columnMappings = this.columnMappings.map((mapping) => {
             const aliases = ALIASES[mapping.key] ?? [];
-            const matched = columns.find((col) => aliases.some((alias) => col.toLowerCase().includes(alias)));
+            const matched = columns.find((col) => aliases.some((alias) => columnMatchesAlias(col, alias)));
             return { ...mapping, mappedColumn: matched ?? null };
         });
     }
