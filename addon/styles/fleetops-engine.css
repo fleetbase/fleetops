@@ -24517,6 +24517,34 @@ body[data-theme='dark'] .fleetops-routes-date {
     container-type: inline-size;
 }
 
+/* A hairline scrollbar through the day: 4px, a muted thumb that firms up under the pointer.
+   (Chrome ignores these when scrollbar-width is set, so that stays Firefox-only.) */
+.fleetops-lanes-grid::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+}
+
+.fleetops-lanes-grid::-webkit-scrollbar-track,
+.fleetops-lanes-grid::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+.fleetops-lanes-grid::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background-color: color-mix(in srgb, var(--fb-muted) 45%, transparent);
+}
+
+.fleetops-lanes-grid::-webkit-scrollbar-thumb:hover {
+    background-color: var(--fb-muted);
+}
+
+@supports (-moz-appearance: none) {
+    .fleetops-lanes-grid {
+        scrollbar-color: color-mix(in srgb, var(--fb-muted) 45%, transparent) transparent;
+        scrollbar-width: thin;
+    }
+}
+
 .fleetops-lanes-row {
     position: relative;
     display: flex;
