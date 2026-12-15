@@ -28612,3 +28612,144 @@ body .fb-canvas .fleetops-scope-table .next-table-wrapper > table > tbody > tr >
     font-size: 18px;
     font-weight: 700;
 }
+
+/* ── A device's Vehicle tab: the vehicle in its card, then its latest positions ── */
+.fleetops-device-vehicle {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.fleetops-device-vehicle-photo {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    object-fit: cover;
+}
+
+.fleetops-device-vehicle-name {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.fleetops-device-vehicle-name > strong {
+    overflow: hidden;
+    color: var(--fb-text);
+    font-size: 14px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-device-positions {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fleetops-device-position {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 9px 16px;
+    font-size: 12.5px;
+}
+
+.fleetops-device-position + .fleetops-device-position {
+    border-top: 1px solid var(--fb-border);
+}
+
+.fleetops-device-position-index {
+    display: grid;
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    border-radius: 7px;
+    background-color: var(--fb-info-subtle);
+    color: var(--fb-info);
+    font-size: 11px;
+    font-weight: 700;
+    place-items: center;
+}
+
+.fleetops-device-position-when {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.fleetops-device-position-when > b {
+    color: var(--fb-text);
+    font-weight: 600;
+}
+
+.fleetops-device-position-figures {
+    display: flex;
+    gap: 14px;
+    color: var(--fb-text);
+    font-variant-numeric: tabular-nums;
+}
+
+.fleetops-device-replay {
+    overflow: hidden;
+    border-top: 1px solid var(--fb-border);
+    border-radius: 0 0 var(--fb-radius-card) var(--fb-radius-card);
+}
+
+/* Rows that open the record they name (a schedule's work orders). */
+.fleetops-linked-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fleetops-linked-rows > li + li {
+    border-top: 1px solid var(--fb-border);
+}
+
+.fleetops-linked-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    color: var(--fb-text);
+    font-size: 12.5px;
+}
+
+.fleetops-linked-row:hover {
+    background-color: var(--fb-subtle);
+}
+
+.fleetops-linked-row-icon {
+    display: grid;
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    border-radius: 8px;
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+    place-items: center;
+}
+
+.fleetops-linked-row-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+
+.fleetops-linked-row-text > b {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

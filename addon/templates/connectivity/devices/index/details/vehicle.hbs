@@ -1,12 +1,8 @@
-<div class="flex flex-col gap-3 p-3">
-    <div class="flex flex-col items-start justify-between gap-3">
-        <div class="min-w-0">
-            <h2 class="text-base font-bold text-gray-900 dark:text-gray-100">{{t "device.attachment.title"}}</h2>
-            <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-300">{{t "device.attachment.description"}}</p>
-        </div>
-
-        {{#if this.hasVehicle}}
-            <div class="flex flex-nowrap items-center gap-2 whitespace-nowrap">
+{{! The vehicle this device is attached to: the vehicle and its identity in one card, then its latest positions and replay. }}
+<div class="fleetops-tm-tab">
+    {{#if this.hasVehicle}}
+        <Settings::Section @title={{t "device.attachment.title"}} @tip={{t "device.attachment.description"}}>
+            <:actions>
                 {{#if this.canOpenVehicle}}
                     <Button @icon="eye" @text={{t "device.attachment.open"}} @size="xs" @onClick={{this.openVehicle}} />
                 {{/if}}
@@ -15,125 +11,101 @@
                 {{/if}}
                 <Button @icon="shuffle" @text={{t "device.attachment.change"}} @size="xs" @onClick={{this.attachToVehicle}} />
                 <Button @icon="unlink" @text={{t "device.attachment.detach"}} @size="xs" @type="danger" @onClick={{this.detachFromVehicle}} />
-            </div>
-        {{/if}}
-    </div>
-
-    {{#if this.hasVehicle}}
-        <section class="overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
-            <div class="flex gap-3 p-3">
-                <Image
-                    src={{resource-image this.vehiclePhotoUrl "vehicle"}}
-                    @fallbackSrc={{(placeholder-image "vehicle")}}
-                    alt={{this.vehicleName}}
-                    class="h-20 w-20 flex-shrink-0 rounded-md object-cover shadow-sm"
-                />
-
-                <div class="min-w-0 flex-1">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <h3 class="truncate text-base font-bold text-gray-900 dark:text-gray-100">{{this.vehicleName}}</h3>
-                        {{#if this.vehicleStatus}}
-                            <Badge @status={{this.vehicleStatus}}>{{smart-humanize this.vehicleStatus}}</Badge>
-                        {{/if}}
+            </:actions>
+            <:default>
+                <div class="fleetops-device-vehicle">
+                    <Image
+                        src={{resource-image this.vehiclePhotoUrl "vehicle"}}
+                        @fallbackSrc={{(placeholder-image "vehicle")}}
+                        alt={{this.vehicleName}}
+                        class="fleetops-device-vehicle-photo"
+                    />
+                    <div class="fleetops-device-vehicle-name">
+                        <strong>{{this.vehicleName}}</strong>
+                        <span class="fleetops-tm-muted">{{n-a this.yearMakeModel}}</span>
                     </div>
-
-                    <div class="mt-1 grid grid-cols-1 gap-2 text-xs text-gray-500 dark:text-gray-300 sm:grid-cols-2 lg:grid-cols-4">
-                        <div>
-                            <div class="font-semibold uppercase text-gray-400 dark:text-gray-500">Plate</div>
-                            <div class="truncate text-gray-800 dark:text-gray-100">{{n-a this.plateNumber}}</div>
-                        </div>
-                        <div>
-                            <div class="font-semibold uppercase text-gray-400 dark:text-gray-500">VIN</div>
-                            <div class="truncate text-gray-800 dark:text-gray-100">{{n-a this.vin}}</div>
-                        </div>
-                        <div>
-                            <div class="font-semibold uppercase text-gray-400 dark:text-gray-500">Call Sign</div>
-                            <div class="truncate text-gray-800 dark:text-gray-100">{{n-a this.callSign}}</div>
-                        </div>
-                        <div>
-                            <div class="font-semibold uppercase text-gray-400 dark:text-gray-500">Driver</div>
-                            <div class="truncate text-gray-800 dark:text-gray-100"><Driver::Pill @driver={{resource-relation this.vehicle "driver"}} @titleFallback={{n-a this.vehicleDriverName}} @imageSize="20" @imageClass="w-5 h-5" @titleClass="text-xs" @subtitle={{null}} /></div>
-                        </div>
-                    </div>
-
-                    <div class="mt-3 grid grid-cols-1 gap-2 text-xs text-gray-500 dark:text-gray-300 sm:grid-cols-3">
-                        <div>
-                            <div class="font-semibold uppercase text-gray-400 dark:text-gray-500">Vehicle</div>
-                            <div class="truncate text-gray-800 dark:text-gray-100">{{n-a this.yearMakeModel}}</div>
-                        </div>
-                        <div>
-                            <div class="font-semibold uppercase text-gray-400 dark:text-gray-500">{{t "device.attachment.attached-device"}}</div>
-                            <div class="truncate text-gray-800 dark:text-gray-100"><Device::Pill @device={{this.device}} @imageSize="20" @imageClass="w-5 h-5" @titleClass="text-xs" @subtitle={{null}} /></div>
-                        </div>
-                        <div>
-                            <div class="font-semibold uppercase text-gray-400 dark:text-gray-500">{{t "device.attachment.last-seen"}}</div>
-                            <div class="truncate text-gray-800 dark:text-gray-100">{{n-a (format-date-fns this.device.last_online_at "dd MMM yyyy, HH:mm")}}</div>
-                        </div>
-                    </div>
+                    {{#if this.vehicleStatus}}
+                        <Badge @status={{this.vehicleStatus}}>{{smart-humanize this.vehicleStatus}}</Badge>
+                    {{/if}}
                 </div>
-            </div>
-        </section>
+                <dl class="fleetops-tm-kv is-two">
+                    <div class="fleetops-tm-kv-item">
+                        <dt>Plate</dt>
+                        <dd>{{n-a this.plateNumber}}</dd>
+                    </div>
+                    <div class="fleetops-tm-kv-item">
+                        <dt>VIN</dt>
+                        <dd>{{n-a this.vin}}</dd>
+                    </div>
+                    <div class="fleetops-tm-kv-item">
+                        <dt>Call sign</dt>
+                        <dd>{{n-a this.callSign}}</dd>
+                    </div>
+                    <div class="fleetops-tm-kv-item">
+                        <dt>Driver</dt>
+                        <dd><Driver::Pill
+                                @driver={{resource-relation this.vehicle "driver"}}
+                                @titleFallback={{n-a this.vehicleDriverName}}
+                                @imageSize="20"
+                                @imageClass="w-5 h-5"
+                                @titleClass="text-xs"
+                                @subtitle={{null}}
+                            /></dd>
+                    </div>
+                    <div class="fleetops-tm-kv-item">
+                        <dt>{{t "device.attachment.attached-device"}}</dt>
+                        <dd><Device::Pill @device={{this.device}} @imageSize="20" @imageClass="w-5 h-5" @titleClass="text-xs" @subtitle={{null}} /></dd>
+                    </div>
+                    <div class="fleetops-tm-kv-item">
+                        <dt>{{t "device.attachment.last-seen"}}</dt>
+                        <dd>{{n-a (format-date-fns this.device.last_online_at "dd MMM yyyy, HH:mm")}}</dd>
+                    </div>
+                </dl>
+            </:default>
+        </Settings::Section>
 
-        <section class="overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
-            <div class="flex items-start justify-between gap-3 border-b border-gray-200 px-3 py-2 dark:border-gray-700">
-                <div class="min-w-0">
-                    <h3 class="text-sm font-bold text-gray-900 dark:text-gray-100">{{t "device.attachment.latest-positions"}}</h3>
-                    <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-300">{{t "device.attachment.positions-description"}}</p>
-                </div>
+        <Settings::Section @title={{t "device.attachment.latest-positions"}} @tip={{t "device.attachment.positions-description"}}>
+            <:actions>
                 {{#if this.canOpenVehicle}}
                     <Button @icon="route" @text={{t "device.attachment.full-history"}} @size="xs" @onClick={{this.openVehiclePositions}} />
                 {{/if}}
-            </div>
-
-            {{#if this.hasPositions}}
-                <div class="grid grid-cols-1 gap-0 divide-y divide-gray-100 dark:divide-gray-700">
-                    {{#each this.positions as |position index|}}
-                        <div class="flex flex-wrap items-center justify-between gap-3 px-3 py-2 text-xs">
-                            <div class="flex min-w-0 items-center gap-2">
-                                <div class="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-300">
-                                    <span class="font-bold">{{add index 1}}</span>
-                                </div>
-                                <div class="min-w-0">
-                                    <div class="truncate font-semibold text-gray-900 dark:text-gray-100">{{n-a (format-date-fns position.created_at "dd MMM yyyy, HH:mm")}}</div>
-                                    <div class="truncate text-gray-500 dark:text-gray-400">{{n-a (point-coordinates position.coordinates)}}</div>
-                                </div>
-                            </div>
-                            <div class="grid grid-cols-2 gap-2 text-right text-gray-500 dark:text-gray-400 sm:grid-cols-3">
-                                <div>
-                                    <div class="font-semibold uppercase text-gray-400 dark:text-gray-500">Speed</div>
-                                    <div class="text-gray-800 dark:text-gray-100">{{n-a position.speed}}</div>
-                                </div>
-                                <div>
-                                    <div class="font-semibold uppercase text-gray-400 dark:text-gray-500">Heading</div>
-                                    <div class="text-gray-800 dark:text-gray-100">{{n-a position.heading position.bearing}}</div>
-                                </div>
-                                <div>
-                                    <div class="font-semibold uppercase text-gray-400 dark:text-gray-500">Altitude</div>
-                                    <div class="text-gray-800 dark:text-gray-100">{{n-a position.altitude}}</div>
-                                </div>
-                            </div>
-                        </div>
-                    {{/each}}
-                </div>
-
-                <div class="border-t border-gray-200 dark:border-gray-700">
-                    <PositionsReplay @resource={{this.vehicle}} @mapHeight={{180}} class="max-h-[360px] overflow-hidden" />
-                </div>
-                <Spacer @height="150px" />
-            {{else}}
-                <div class="p-3">
-                    <Telematic::TabEmptyState
-                        @tone="info"
-                        @icon="location-dot"
-                        @title={{t "device.attachment.no-positions"}}
-                        @message={{t "device.attachment.no-positions-message"}}
-                        @primaryText={{t "device.attachment.locate"}}
-                        @primaryIcon="location-dot"
-                        @primaryAction={{this.locateVehicle}}
-                    />
-                </div>
-            {{/if}}
-        </section>
+            </:actions>
+            <:default>
+                {{#if this.hasPositions}}
+                    <ol class="fleetops-device-positions">
+                        {{#each this.positions as |position index|}}
+                            <li class="fleetops-device-position">
+                                <span class="fleetops-device-position-index">{{add index 1}}</span>
+                                <span class="fleetops-device-position-when">
+                                    <b>{{n-a (format-date-fns position.created_at "dd MMM yyyy, HH:mm")}}</b>
+                                    <span class="fleetops-tm-muted">{{n-a (point-coordinates position.coordinates)}}</span>
+                                </span>
+                                <span class="fleetops-device-position-figures">
+                                    <span><span class="fleetops-tm-muted">Speed</span> {{n-a position.speed}}</span>
+                                    <span><span class="fleetops-tm-muted">Heading</span> {{n-a position.heading position.bearing}}</span>
+                                    <span><span class="fleetops-tm-muted">Altitude</span> {{n-a position.altitude}}</span>
+                                </span>
+                            </li>
+                        {{/each}}
+                    </ol>
+                    <div class="fleetops-device-replay">
+                        <PositionsReplay @resource={{this.vehicle}} @mapHeight={{180}} class="max-h-[360px] overflow-hidden" />
+                    </div>
+                {{else}}
+                    <div class="fleetops-tm-table-empty">
+                        <Telematic::TabEmptyState
+                            @tone="info"
+                            @icon="location-dot"
+                            @title={{t "device.attachment.no-positions"}}
+                            @message={{t "device.attachment.no-positions-message"}}
+                            @primaryText={{t "device.attachment.locate"}}
+                            @primaryIcon="location-dot"
+                            @primaryAction={{this.locateVehicle}}
+                        />
+                    </div>
+                {{/if}}
+            </:default>
+        </Settings::Section>
     {{else}}
         <Telematic::TabEmptyState
             @tone="warning"
