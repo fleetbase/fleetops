@@ -203,14 +203,14 @@
     >
         {{! ── The day's routes (s229, left) ─────────────────────────────────── }}
         <section
-            class="routes-board-list absolute left-3 top-3 bottom-3 z-[500] w-[330px] max-w-[calc(100%-1.5rem)] flex flex-col min-h-0 overflow-hidden rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-xl"
+            class="routes-board-list absolute left-3 top-3 bottom-3 z-[500] w-[330px] max-w-[calc(100%-1.5rem)] flex flex-col min-h-0 overflow-hidden rounded-md border border-border bg-surface shadow-xl"
             aria-label={{t "routes-board.title"}}
         >
-            <div class="routes-row px-3.5 py-3 border-b border-gray-200 dark:border-gray-700">
-                <span class="text-sm font-bold flex-1 text-gray-900 dark:text-gray-100">{{t "routes-board.title"}}</span>
+            <div class="routes-row px-3.5 py-3 border-b border-border">
+                <span class="text-sm font-bold flex-1 text-text">{{t "routes-board.title"}}</span>
                 {{#if this.live}}
-                    <span class="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
-                        <span class="inline-block w-2 h-2 rounded-full bg-green-500"></span>
+                    <span class="flex items-center gap-1.5 text-xs text-muted">
+                        <span class="inline-block w-2 h-2 rounded-full bg-ok"></span>
                         {{t "routes-board.live"}}
                     </span>
                 {{/if}}
@@ -225,7 +225,7 @@
                 </div>
 
                 {{#if this.pendingProposals}}
-                    <div class="px-2.5 py-2 rounded-md bg-yellow-100 text-yellow-900 dark:bg-yellow-900 dark:text-yellow-100 text-xs font-semibold">
+                    <div class="px-2.5 py-2 rounded-md bg-warn-subtle text-warn text-xs font-semibold">
                         {{t "routes-board.pending-total" count=this.pendingProposals}}
                     </div>
                 {{/if}}
@@ -235,17 +235,13 @@
                         <a
                             href="javascript:;"
                             class="block rounded-lg border px-3 py-2.5
-                                {{if
-                                    row.justChanged
-                                    'border-green-500 bg-green-50 dark:bg-green-950'
-                                    (if row.isSelected 'border-blue-500 bg-blue-50 dark:bg-gray-800' 'border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800')
-                                }}"
+                                {{if row.justChanged 'border-ok bg-ok-subtle' (if row.isSelected 'border-accent bg-info-subtle' 'border-border hover:bg-subtle')}}"
                             aria-current={{if row.isSelected "true"}}
                             {{on "click" (fn this.select row)}}
                         >
                             <span class="flex items-center gap-2">
                                 <span class="inline-block w-2.5 h-2.5 rounded-full flex-shrink-0" style={{html-safe row.colorStyle}}></span>
-                                <span class="font-semibold text-sm truncate flex-1 text-gray-900 dark:text-gray-100">{{or row.driver.name (t "routes-board.no-driver")}}</span>
+                                <span class="font-semibold text-sm truncate flex-1 text-text">{{or row.driver.name (t "routes-board.no-driver")}}</span>
                                 {{#if row.justChanged}}
                                     <Badge @status="success" @hideStatusDot={{true}}>{{t "routes-board.just-changed"}}</Badge>
                                 {{/if}}
@@ -254,13 +250,13 @@
                                 {{/if}}
                                 <Badge @status={{row.status}} @hideStatusDot={{true}} />
                             </span>
-                            <span class="mt-1 text-xs text-gray-500 dark:text-gray-400 flex flex-wrap gap-x-2">
+                            <span class="mt-1 text-xs text-muted flex flex-wrap gap-x-2">
                                 {{#if row.vehicle}}
                                     <span>{{or row.vehicle.name row.vehicle.plate_number}}</span>
                                 {{/if}}
                                 <span>{{t "routes-board.done-of" done=row.done total=row.total}}</span>
                                 {{#if row.carried_over}}
-                                    <span class="text-yellow-700 dark:text-yellow-400">{{t "routes-board.carried-over" date=(format-date-fns row.scheduled_date "d MMM")}}</span>
+                                    <span class="text-warn">{{t "routes-board.carried-over" date=(format-date-fns row.scheduled_date "d MMM")}}</span>
                                 {{/if}}
                                 {{#if row.finish_at}}
                                     <span>{{t "routes-board.finish" time=(format-date-fns row.finish_at "HH:mm")}}</span>
@@ -269,7 +265,7 @@
                                     <span class="font-mono">{{row.id}}</span>
                                 {{/unless}}
                             </span>
-                            <span class="block mt-2 h-1.5 rounded-full bg-gray-200 dark:bg-gray-700 overflow-hidden">
+                            <span class="block mt-2 h-1.5 rounded-full bg-border overflow-hidden">
                                 <span class="block h-full rounded-full" style={{html-safe row.progressStyle}}></span>
                             </span>
                         </a>
@@ -277,8 +273,8 @@
                 {{else if this.loaded}}
                     {{! s233 state 1 }}
                     <div class="px-2.5 py-10 text-center flex flex-col items-center gap-2">
-                        <span class="text-sm font-bold text-gray-900 dark:text-gray-100">{{t "routes-board.empty"}}</span>
-                        <span class="text-xs leading-relaxed text-gray-500 dark:text-gray-400">{{t "routes-board.empty-hint"}}</span>
+                        <span class="text-sm font-bold text-text">{{t "routes-board.empty"}}</span>
+                        <span class="text-xs leading-relaxed text-muted">{{t "routes-board.empty-hint"}}</span>
                         <div class="routes-row mt-1.5">
                             <Button @size="xs" @text={{t "routes-board.open-orchestrator"}} @onClick={{this.openOrchestrator}} />
                             {{#unless this.isToday}}
@@ -292,11 +288,11 @@
             {{! s233 state 9: a driver changed their route }}
             {{#if this.toast}}
                 <div
-                    class="absolute left-3 right-3 bottom-3 rounded-md px-3 py-2.5 text-xs font-semibold flex items-center gap-2 shadow-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200"
+                    class="absolute left-3 right-3 bottom-3 rounded-md px-3 py-2.5 text-xs font-semibold flex items-center gap-2 shadow-lg border border-border bg-surface text-text"
                     role="status"
                 >
                     <span class="flex-1">{{this.toast.text}}</span>
-                    <a href="javascript:;" class="text-blue-600 dark:text-blue-300" {{on "click" this.openToast}}>{{t "routes-board.open"}}</a>
+                    <a href="javascript:;" class="text-accent" {{on "click" this.openToast}}>{{t "routes-board.open"}}</a>
                 </div>
             {{/if}}
         </section>
@@ -304,7 +300,7 @@
         {{! ── One route (s229, right) ────────────────────────────────────────── }}
         {{#if @manifestId}}
             <section
-                class="routes-board-panel absolute right-3 top-3 bottom-3 z-[500] w-[440px] max-w-[calc(100%-1.5rem)] flex flex-col min-h-0 overflow-hidden rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-xl"
+                class="routes-board-panel absolute right-3 top-3 bottom-3 z-[500] w-[440px] max-w-[calc(100%-1.5rem)] flex flex-col min-h-0 overflow-hidden rounded-md border border-border bg-surface shadow-xl"
                 aria-label={{t "manifest-panel.title"}}
             >
                 <ManifestPanel @manifestId={{@manifestId}} @liveTick={{this.liveTick}} @onClose={{this.closePanel}} @onChanged={{this.panelChanged}} />
