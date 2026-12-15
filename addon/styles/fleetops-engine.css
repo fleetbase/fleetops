@@ -12728,7 +12728,7 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
     flex-direction: column;
     gap: 16px;
     padding: 20px 24px;
-    color: #111827;
+    color: var(--fb-text);
 }
 
 .delivery-attempts-report__head {
@@ -12750,7 +12750,7 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: #6b7280;
+    color: var(--fb-muted);
 }
 
 .delivery-attempts-report__title h1 {
@@ -12767,8 +12767,8 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
     gap: 10px;
     padding: 12px 14px;
     border-radius: 6px;
-    background: #fff;
-    border: 1px solid #e5e7eb;
+    background: var(--fb-surface);
+    border: 1px solid var(--fb-border);
 }
 
 .delivery-attempts-report__field {
@@ -12813,8 +12813,8 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
     gap: 4px;
     padding: 14px 16px;
     border-radius: 6px;
-    background: #fff;
-    border: 1px solid #e5e7eb;
+    background: var(--fb-surface);
+    border: 1px solid var(--fb-border);
 }
 
 .delivery-attempts-report__figure b {
@@ -12825,7 +12825,7 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
 
 .delivery-attempts-report__figure span {
     font-size: 12px;
-    color: #6b7280;
+    color: var(--fb-muted);
 }
 
 .delivery-attempts-report__breakdowns {
@@ -12836,8 +12836,8 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
 }
 
 .delivery-attempts-report__panel {
-    background: #fff;
-    border: 1px solid #e5e7eb;
+    background: var(--fb-surface);
+    border: 1px solid var(--fb-border);
     border-radius: 6px;
     overflow: hidden;
 }
@@ -12847,7 +12847,7 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
     padding: 10px 14px;
     font-size: 13px;
     font-weight: 700;
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid var(--fb-border);
 }
 
 .delivery-attempts-report__bar {
@@ -12863,7 +12863,7 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
     display: block;
     height: 12px;
     border-radius: 0 3px 3px 0;
-    background: #60a5fa;
+    background: var(--fb-accent);
 }
 
 .delivery-attempts-report__bar span:last-child {
@@ -12882,7 +12882,7 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
 .delivery-attempts-report__stack > span {
     display: block;
     height: 16px;
-    border-right: 2px solid #fff;
+    border-right: 2px solid var(--fb-surface);
 }
 
 .delivery-attempts-report__legend {
@@ -12891,7 +12891,7 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
     gap: 6px 14px;
     padding: 0 14px 12px;
     font-size: 12px;
-    color: #374151;
+    color: var(--fb-text);
 }
 
 .delivery-attempts-report__legend span {
@@ -12909,7 +12909,7 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
 
 .delivery-attempts-report__decided,
 .delivery-attempts-report__muted {
-    color: #6b7280;
+    color: var(--fb-muted);
 }
 
 .delivery-attempts-report__decided {
@@ -12930,9 +12930,9 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
     font-weight: 700;
     letter-spacing: 0.05em;
     text-transform: uppercase;
-    color: #6b7280;
-    background: #f9fafb;
-    border-bottom: 1px solid #e5e7eb;
+    color: var(--fb-muted);
+    background: var(--fb-subtle);
+    border-bottom: 1px solid var(--fb-border);
 }
 
 .delivery-attempts-report__table th.text-right,
@@ -12942,7 +12942,7 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
 
 .delivery-attempts-report__table td {
     padding: 9px 12px;
-    border-bottom: 1px solid #f3f4f6;
+    border-bottom: 1px solid var(--fb-border);
     vertical-align: middle;
 }
 
@@ -12951,11 +12951,11 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
 }
 
 .delivery-attempts-report__row:hover td {
-    background: #f9fafb;
+    background: var(--fb-subtle);
 }
 
 .delivery-attempts-report__high {
-    color: #dc2626;
+    color: var(--fb-critical);
 }
 
 .delivery-attempts-report__pager {
@@ -12968,65 +12968,14 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
 .delivery-attempts-report__pager > span {
     flex-grow: 1;
     font-size: 12px;
-    color: #6b7280;
+    color: var(--fb-muted);
 }
 
 .delivery-attempts-report__empty {
     margin: 0;
     padding: 16px 14px;
     font-size: 13px;
-    color: #6b7280;
-}
-
-body[data-theme='dark'] .delivery-attempts-report {
-    color: #f3f4f6;
-}
-
-body[data-theme='dark'] .delivery-attempts-report__eyebrow,
-body[data-theme='dark'] .delivery-attempts-report__figure span,
-body[data-theme='dark'] .delivery-attempts-report__decided,
-body[data-theme='dark'] .delivery-attempts-report__muted,
-body[data-theme='dark'] .delivery-attempts-report__pager > span,
-body[data-theme='dark'] .delivery-attempts-report__empty,
-body[data-theme='dark'] .delivery-attempts-report__table th {
-    color: #9ca3af;
-}
-
-body[data-theme='dark'] .delivery-attempts-report__filters,
-body[data-theme='dark'] .delivery-attempts-report__figure,
-body[data-theme='dark'] .delivery-attempts-report__panel {
-    background: #1f2937;
-    border-color: #374151;
-}
-
-body[data-theme='dark'] .delivery-attempts-report__panel > h4 {
-    border-color: #374151;
-}
-
-body[data-theme='dark'] .delivery-attempts-report__table th {
-    background: #111827;
-    border-color: #374151;
-}
-
-body[data-theme='dark'] .delivery-attempts-report__table td {
-    border-color: #2b3645;
-    color: #e5e7eb;
-}
-
-body[data-theme='dark'] .delivery-attempts-report__row:hover td {
-    background: #263142;
-}
-
-body[data-theme='dark'] .delivery-attempts-report__stack > span {
-    border-color: #1f2937;
-}
-
-body[data-theme='dark'] .delivery-attempts-report__legend {
-    color: #d1d5db;
-}
-
-body[data-theme='dark'] .delivery-attempts-report__high {
-    color: #fca5a5;
+    color: var(--fb-muted);
 }
 
 @media (width <= 1024px) {
@@ -28630,4 +28579,36 @@ body .fb-canvas .fleetops-scope-table .next-table-wrapper > table > tbody > tr >
 
 .fleetops-settings-pager > .fb-settings-muted {
     margin-right: 6px;
+}
+
+/* A page that claims its own window (Delivery attempts, Papers, an extension's page): it scrolls inside the window body. */
+.fleetops-window-page {
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+    color: var(--fb-text);
+}
+
+/* In a window the window bar names the page, so the page's own eyebrow and title step aside. */
+.fb-window-body .fleetops-window-page .delivery-attempts-report__title,
+.fb-window-body .fleetops-window-page .vehicle-papers-eyebrow,
+.fb-window-body .fleetops-window-page .vehicle-papers-page__title h1 {
+    display: none;
+}
+
+.fb-window-body .fleetops-window-page .delivery-attempts-report__head {
+    justify-content: flex-end;
+}
+
+.fleetops-virtual-page {
+    max-width: 768px;
+    margin: 0 auto;
+    padding: 24px 24px 48px;
+}
+
+.fleetops-virtual-page-title {
+    margin: 0 0 16px;
+    color: var(--fb-text);
+    font-size: 18px;
+    font-weight: 700;
 }
