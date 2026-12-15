@@ -115,6 +115,7 @@ export function routeLabelOf(order, intl) {
 }
 
 export default class OperationsSchedulerIndexController extends Controller {
+    @service formSheet;
     @service scheduling;
     @service socket;
     @service store;
@@ -697,7 +698,7 @@ export default class OperationsSchedulerIndexController extends Controller {
 
     _viewShiftEvent(event) {
         const { scheduleItem, driver } = event.extendedProps;
-        this.modalsManager.show('modals/driver-shift', {
+        this.formSheet.show('modals/driver-shift', {
             title: driver ? `${driver.name} — ${this.intl.t('scheduler.shift')}` : this.intl.t('scheduler.shift'),
             scheduleItem,
             driver,
@@ -732,7 +733,7 @@ export default class OperationsSchedulerIndexController extends Controller {
     // -------------------------------------------------------------------------
 
     @action addDriverShift() {
-        this.modalsManager.show('modals/add-driver-shift', {
+        this.formSheet.show('modals/add-driver-shift', {
             title: this.intl.t('scheduler.add-shift'),
             acceptButtonText: this.intl.t('scheduler.create-shift'),
             acceptButtonIcon: 'plus',

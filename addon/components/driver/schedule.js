@@ -28,6 +28,7 @@ import { fromWallClock, toWallClock, userTimezone } from '@fleetbase/ember-ui/ut
  *   <Driver::Schedule @resource={{@driver}} />
  */
 export default class DriverScheduleComponent extends Component {
+    @service formSheet;
     @service notifications;
     @service modalsManager;
     @service store;
@@ -318,7 +319,7 @@ export default class DriverScheduleComponent extends Component {
      */
     @action
     addShift() {
-        this.modalsManager.show('modals/add-driver-shift', {
+        this.formSheet.show('modals/add-driver-shift', {
             title: this.intl.t('scheduler.add-shift'),
             acceptButtonText: this.intl.t('scheduler.create-shift'),
             acceptButtonIcon: 'plus',
@@ -384,7 +385,7 @@ export default class DriverScheduleComponent extends Component {
      */
     @action
     editShift(item) {
-        this.modalsManager.show('modals/driver-shift', {
+        this.formSheet.show('modals/driver-shift', {
             title: this.intl.t('scheduler.edit-shift'),
             acceptButtonText: this.intl.t('common.save-changes'),
             acceptButtonIcon: 'save',

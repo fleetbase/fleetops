@@ -1,4 +1,4 @@
-<Modal::Default @modalIsOpened={{@modalIsOpened}} @options={{@options}} @confirm={{@onConfirm}} @decline={{@onDecline}}>
+<Modals::FormFrame @inSheet={{@inSheet}} @modalIsOpened={{@modalIsOpened}} @modalId={{@modalId}} @options={{@options}} @confirm={{@onConfirm}} @decline={{@onDecline}}>
     <div class="modal-body-container">
         <InputGroup @name={{t "common.select-field" field=(t "resource.equipment")}} @helpText={{t "trailer.help.select-equipment"}}>
             <ModelSelect
@@ -17,4 +17,4 @@
             </ModelSelect>
         </InputGroup>
     </div>
-</Modal::Default>
+</Modals::FormFrame>

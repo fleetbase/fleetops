@@ -12,6 +12,7 @@ import { PANEL_DEFAULTS, closePanelsThen, registeredPanelTabs } from '../utils/c
  * device, equipment and maintenance actions that are specific to trailers.
  */
 export default class TrailerActionsService extends ResourceActionService {
+    @service formSheet;
     @service('universe/menu-service') menuService;
     @service mapManager;
     @service fetch;
@@ -264,7 +265,7 @@ export default class TrailerActionsService extends ResourceActionService {
     @action attachDevice(trailer, options = {}) {
         const trailerName = this.trailerName(trailer);
 
-        this.modalsManager.show('modals/attach-device', {
+        this.formSheet.show('modals/attach-device', {
             title: this.intl.t('trailer.prompts.attach-device-title', { trailerName }),
             acceptButtonText: this.intl.t('trailer.actions.attach-device'),
             acceptButtonIcon: 'link',
@@ -298,7 +299,7 @@ export default class TrailerActionsService extends ResourceActionService {
     @action attachEquipment(trailer, options = {}) {
         const trailerName = this.trailerName(trailer);
 
-        this.modalsManager.show('modals/attach-equipment', {
+        this.formSheet.show('modals/attach-equipment', {
             title: this.intl.t('trailer.prompts.attach-equipment-title', { resourceName: trailerName }),
             acceptButtonText: this.intl.t('trailer.actions.attach-equipment'),
             acceptButtonIcon: 'link',

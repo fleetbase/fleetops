@@ -7,6 +7,7 @@ import { task } from 'ember-concurrency';
 
 export default class ServiceAreaActionsService extends ResourceActionService {
     /** Boundary edits and deletes go through the geofence service, which keeps the map and its panels in step. */
+    @service formSheet;
     @service geofence;
     @tracked serviceAreas = [];
 
@@ -82,7 +83,7 @@ export default class ServiceAreaActionsService extends ResourceActionService {
         create: (attributes = {}, options = {}, saveOptions = {}) => {
             const serviceArea = this.createNewInstance(attributes);
             saveOptions = { ...(options.saveOptions ?? {}), ...(saveOptions ?? {}) };
-            return this.modalsManager.show('modals/resource', {
+            return this.formSheet.show('modals/resource-form', {
                 resource: serviceArea,
                 title: this.intl.t('common.create-a-new-resource', { resource: this.intl.t('resource.service-area')?.toLowerCase() }),
                 acceptButtonText: this.intl.t('common.create-resource', { resource: this.intl.t('resource.service-area') }),
@@ -93,7 +94,7 @@ export default class ServiceAreaActionsService extends ResourceActionService {
         },
         edit: (serviceArea, options = {}, saveOptions = {}) => {
             saveOptions = { ...(options.saveOptions ?? {}), ...(saveOptions ?? {}) };
-            return this.modalsManager.show('modals/resource', {
+            return this.formSheet.show('modals/resource-form', {
                 resource: serviceArea,
                 title: this.intl.t('common.edit-resource-name', { resourceName: serviceArea.name }),
                 acceptButtonText: this.intl.t('common.save-changes'),

@@ -5,6 +5,7 @@ import { action } from '@ember/object';
 import { PANEL_DEFAULTS, closePanelsThen, registeredPanelTabs } from '../utils/context-panel';
 
 export default class VehicleActionsService extends ResourceActionService {
+    @service formSheet;
     @service('universe/menu-service') menuService;
     @service mapManager;
     @service fetch;
@@ -216,7 +217,7 @@ export default class VehicleActionsService extends ResourceActionService {
     }
 
     @action attachDevice(vehicle, options = {}) {
-        this.modalsManager.show('modals/attach-device', {
+        this.formSheet.show('modals/attach-device', {
             title: this.intl.t('vehicle.prompts.attach-device-title', { vehicleName: vehicle.displayName ?? vehicle.name }),
             acceptButtonText: this.intl.t('vehicle.actions.attach-device'),
             acceptButtonIcon: 'link',
@@ -289,7 +290,7 @@ export default class VehicleActionsService extends ResourceActionService {
     @action attachEquipment(vehicle, options = {}) {
         const vehicleName = vehicle.displayName ?? vehicle.display_name ?? vehicle.name;
 
-        this.modalsManager.show('modals/attach-equipment', {
+        this.formSheet.show('modals/attach-equipment', {
             title: this.intl.t('trailer.prompts.attach-equipment-title', { resourceName: vehicleName }),
             acceptButtonText: this.intl.t('vehicle.actions.attach-equipment'),
             acceptButtonIcon: 'link',

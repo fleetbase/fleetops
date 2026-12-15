@@ -4,6 +4,7 @@ import { inject as service } from '@ember/service';
 
 export default class ZoneActionsService extends ResourceActionService {
     /** Boundary edits and deletes go through the geofence service, which keeps the map and its panels in step. */
+    @service formSheet;
     @service geofence;
     constructor() {
         super(...arguments);
@@ -76,7 +77,7 @@ export default class ZoneActionsService extends ResourceActionService {
     modal = {
         create: (attributes = {}, options = {}, saveOptions = {}) => {
             const zone = this.createNewInstance(attributes);
-            return this.modalsManager.show('modals/resource', {
+            return this.formSheet.show('modals/resource-form', {
                 resource: zone,
                 title: this.intl.t('common.create-a-new-resource', { resource: this.intl.t('resource.zone')?.toLowerCase() }),
                 acceptButtonText: this.intl.t('common.create-resource', { resource: this.intl.t('resource.zone') }),
@@ -86,7 +87,7 @@ export default class ZoneActionsService extends ResourceActionService {
             });
         },
         edit: (zone, options = {}, saveOptions = {}) => {
-            return this.modalsManager.show('modals/resource', {
+            return this.formSheet.show('modals/resource-form', {
                 resource: zone,
                 title: this.intl.t('common.edit-resource-name', { resourceName: zone.name }),
                 acceptButtonText: this.intl.t('common.save-changes'),

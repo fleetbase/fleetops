@@ -20,6 +20,7 @@ import { PAPERS_ENDPOINTS, STATUS_RANK, formatPaperDate, dateLocale, daysUntil }
  * Read from `GET vehicles/{id}/documents`; each write returns the same shape.
  */
 export default class VehicleDetailsDocumentsComponent extends Component {
+    @service formSheet;
     @service fetch;
     @service notifications;
     @service intl;
@@ -304,7 +305,7 @@ export default class VehicleDetailsDocumentsComponent extends Component {
             });
         }
 
-        this.modalsManager.show('modals/vehicle-paper-form', {
+        this.formSheet.show('modals/vehicle-paper-form', {
             title: titles[mode],
             vehicleLine: this.vehicleLine,
             needed: Boolean(row.needed),
@@ -313,6 +314,8 @@ export default class VehicleDetailsDocumentsComponent extends Component {
             acceptButtonText: mode === 'renew' ? this.intl.t('vehicle-papers.form.save-renewal') : this.intl.t('vehicle-documents.save'),
             form,
             keepOpen: true,
+            sheetSize: 'lg',
+            decline: () => form.discard(),
             confirm: async (modal) => {
                 if (!form.canSave) {
                     return;

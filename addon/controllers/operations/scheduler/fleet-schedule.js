@@ -47,6 +47,7 @@ function overlapsDay(start, end, day) {
  *   4. events / calendarResources computed properties transform data for FullCalendar
  */
 export default class OperationsSchedulerFleetScheduleController extends Controller {
+    @service formSheet;
     @service modalsManager;
     @service notifications;
     @service store;
@@ -378,7 +379,7 @@ export default class OperationsSchedulerFleetScheduleController extends Controll
     /** Open the driver-shift edit modal for a shift. */
     @action
     editShift(scheduleItem) {
-        this.modalsManager.show('modals/driver-shift', {
+        this.formSheet.show('modals/driver-shift', {
             title: this.intl.t('scheduler.edit-shift'),
             acceptButtonText: this.intl.t('common.save-changes'),
             acceptButtonIcon: 'save',
@@ -439,7 +440,7 @@ export default class OperationsSchedulerFleetScheduleController extends Controll
      */
     @action
     addShiftForDriver(driver) {
-        this.modalsManager.show('modals/add-driver-shift', {
+        this.formSheet.show('modals/add-driver-shift', {
             title: this.intl.t('scheduler.add-shift'),
             acceptButtonText: this.intl.t('scheduler.create-shift'),
             acceptButtonIcon: 'plus',

@@ -28822,3 +28822,25 @@ body .fb-canvas .fleetops-scope-table .next-table-wrapper > table > tbody > tr >
     font-weight: 700;
     place-items: center;
 }
+
+/* ── A form modal shown as a sheet (FormSheetService, Modals::FormFrame) ── */
+.fleetops-form-sheet-body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px 18px 24px;
+    color: var(--fb-text);
+    font-size: 13px;
+}
+
+.fleetops-form-sheet-body.is-flush {
+    padding: 0;
+}
+
+.fleetops-form-sheet-body > .modal-body-container {
+    padding: 0;
+}
+
+.fleetops-form-sheet-body .input-group:last-child {
+    margin-bottom: 0;
+}
