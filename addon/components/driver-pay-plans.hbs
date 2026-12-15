@@ -90,7 +90,7 @@
                     <div class="driver-pay-drawer__sec">
                         <span class="driver-pay-eyebrow">{{t "driver-pay.base"}}</span>
                         <span>{{if this.details.salaried (t "driver-pay.no-pay-per-job") this.details.base}}</span>
-                        <span class="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+                        <span class="fb-settings-muted flex items-center gap-2">
                             <span>{{t "driver-pay.col-in-app"}}</span>
                             <Badge
                                 @status={{if this.details.shown "success" "default"}}
@@ -107,7 +107,7 @@
                                 {{#each this.details.extras as |chip|}}
                                     <span class="driver-pay-chip">{{chip}}</span>
                                 {{else}}
-                                    <span class="text-gray-500 dark:text-gray-400">{{t "driver-pay.no-extras"}}</span>
+                                    <span class="fb-settings-muted">{{t "driver-pay.no-extras"}}</span>
                                 {{/each}}
                             </span>
                         </div>
@@ -177,7 +177,7 @@
 
                     <div class="driver-pay-drawer__sec">
                         <span class="driver-pay-eyebrow">{{t "driver-pay.changes"}}</span>
-                        <span class="text-xs leading-5 text-gray-500 dark:text-gray-400">{{t "driver-pay.changes-help"}}</span>
+                        <span class="fb-settings-muted leading-5">{{t "driver-pay.changes-help"}}</span>
                     </div>
 
                     {{#if this.deleting}}

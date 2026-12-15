@@ -13127,7 +13127,7 @@ body[data-theme='dark'] .delivery-attempts-report__high {
     font-size: 22px;
     line-height: 28px;
     font-weight: 700;
-    color: #111827;
+    color: var(--fb-text);
 }
 
 .driver-pay-eyebrow {
@@ -13136,12 +13136,12 @@ body[data-theme='dark'] .delivery-attempts-report__high {
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: #6b7280;
+    color: var(--fb-muted);
 }
 
 .driver-pay-panel {
-    background: #fff;
-    border: 1px solid #e5e7eb;
+    background: var(--fb-surface);
+    border: 1px solid var(--fb-border);
     border-radius: 6px;
     overflow: hidden;
 }
@@ -13154,8 +13154,8 @@ body[data-theme='dark'] .delivery-attempts-report__high {
     padding: 10px 14px;
     font-size: 13px;
     font-weight: 700;
-    color: #111827;
-    border-bottom: 1px solid #e5e7eb;
+    color: var(--fb-text);
+    border-bottom: 1px solid var(--fb-border);
 }
 
 .driver-pay-panel__body {
@@ -13180,21 +13180,21 @@ body[data-theme='dark'] .delivery-attempts-report__high {
 }
 
 .driver-pay-alert--info {
-    background: #eff6ff;
-    border-color: #bfdbfe;
-    color: #1e3a8a;
+    background: var(--fb-info-subtle);
+    border-color: color-mix(in srgb, var(--fb-info) 30%, transparent);
+    color: var(--fb-info);
 }
 
 .driver-pay-alert--warning {
-    background: #fffbeb;
-    border-color: #fde68a;
-    color: #78350f;
+    background: var(--fb-warn-subtle);
+    border-color: color-mix(in srgb, var(--fb-warn) 30%, transparent);
+    color: var(--fb-warn);
 }
 
 .driver-pay-alert--danger {
-    background: #fef2f2;
-    border-color: #fecaca;
-    color: #7f1d1d;
+    background: var(--fb-critical-subtle);
+    border-color: color-mix(in srgb, var(--fb-critical) 30%, transparent);
+    color: var(--fb-critical);
 }
 
 .driver-pay-line {
@@ -13205,7 +13205,7 @@ body[data-theme='dark'] .delivery-attempts-report__high {
     font-size: 13px;
     line-height: 18px;
     padding: 6px 0;
-    border-top: 1px dashed #e5e7eb;
+    border-top: 1px dashed var(--fb-border);
 }
 
 .driver-pay-line:first-child {
@@ -13213,11 +13213,11 @@ body[data-theme='dark'] .delivery-attempts-report__high {
 }
 
 .driver-pay-line--muted {
-    color: #6b7280;
+    color: var(--fb-muted);
 }
 
 .driver-pay-line--total {
-    border-top: 1px solid #d1d5db;
+    border-top: 1px solid var(--fb-border);
     padding-top: 8px;
 }
 
@@ -13225,7 +13225,7 @@ body[data-theme='dark'] .delivery-attempts-report__high {
     display: inline-flex;
     flex-wrap: wrap;
     align-self: flex-start;
-    border: 1px solid #d1d5db;
+    border: 1px solid var(--fb-border);
     border-radius: 6px;
     overflow: hidden;
 }
@@ -13234,9 +13234,9 @@ body[data-theme='dark'] .delivery-attempts-report__high {
     height: 30px;
     padding: 0 12px;
     border: 0;
-    border-left: 1px solid #d1d5db;
-    background: #fff;
-    color: #374151;
+    border-left: 1px solid var(--fb-border);
+    background: var(--fb-surface);
+    color: var(--fb-text);
     font-size: 12px;
     font-weight: 600;
 }
@@ -13246,8 +13246,8 @@ body[data-theme='dark'] .delivery-attempts-report__high {
 }
 
 .driver-pay-seg button[aria-pressed='true'] {
-    background: #1e3a8a;
-    color: #fff;
+    background: var(--fb-accent);
+    color: var(--fb-accent-fg);
 }
 
 .driver-pay-input {
@@ -13280,9 +13280,9 @@ body[data-theme='dark'] .delivery-attempts-report__high {
     align-items: center;
     flex-shrink: 0;
     padding: 0 0.75rem;
-    border: 1px solid #d1d5db;
-    background: #f9fafb;
-    color: #6b7280;
+    border: 1px solid var(--fb-border);
+    background: var(--fb-subtle);
+    color: var(--fb-muted);
     font-size: 0.875rem;
     white-space: nowrap;
     box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
@@ -13296,12 +13296,6 @@ body[data-theme='dark'] .delivery-attempts-report__high {
 .driver-pay-input__addon--suffix {
     border-left: 0;
     border-radius: 0 0.375rem 0.375rem 0;
-}
-
-body[data-theme='dark'] .driver-pay-input__addon {
-    border-color: #111827;
-    background: #1f2937;
-    color: #e5e7eb;
 }
 
 /* A row of labelled fields that wraps onto new lines instead of running past the panel. */
@@ -13337,11 +13331,7 @@ body[data-theme='dark'] .driver-pay-input__addon {
 }
 
 .driver-pay-bonus-form {
-    border-top: 1px solid #e5e7eb;
-}
-
-body[data-theme='dark'] .driver-pay-bonus-form {
-    border-color: #374151;
+    border-top: 1px solid var(--fb-border);
 }
 
 .driver-pay-editor-grid {
@@ -13365,17 +13355,17 @@ body[data-theme='dark'] .driver-pay-bonus-form {
     min-width: 40px;
     padding: 0 8px;
     border-radius: 14px;
-    border: 1px solid #d1d5db;
-    background: #fff;
+    border: 1px solid var(--fb-border);
+    background: var(--fb-surface);
     font-size: 12px;
     font-weight: 600;
-    color: #374151;
+    color: var(--fb-text);
 }
 
 .driver-pay-day--on {
-    background: #1e3a8a;
-    border-color: #1e3a8a;
-    color: #fff;
+    background: var(--fb-accent);
+    border-color: var(--fb-accent);
+    color: var(--fb-accent-fg);
 }
 
 .driver-pay-table {
@@ -13391,15 +13381,15 @@ body[data-theme='dark'] .driver-pay-bonus-form {
     font-weight: 700;
     letter-spacing: 0.05em;
     text-transform: uppercase;
-    color: #6b7280;
-    background: #f9fafb;
-    border-bottom: 1px solid #e5e7eb;
+    color: var(--fb-muted);
+    background: var(--fb-subtle);
+    border-bottom: 1px solid var(--fb-border);
 }
 
 .driver-pay-table td {
     padding: 10px 12px;
-    border-bottom: 1px solid #f3f4f6;
-    color: #111827;
+    border-bottom: 1px solid var(--fb-border);
+    color: var(--fb-text);
     vertical-align: middle;
 }
 
@@ -13408,18 +13398,18 @@ body[data-theme='dark'] .driver-pay-bonus-form {
 }
 
 .driver-pay-table__row:hover td {
-    background: #f9fafb;
+    background: var(--fb-subtle);
 }
 
 .driver-pay-table__row.is-selected td {
-    background: #eff6ff;
+    background: var(--fb-info-subtle);
 }
 
 .driver-pay-drawer {
     height: 100%;
     overflow-y: auto;
-    background: #fff;
-    border-left: 1px solid #e5e7eb;
+    background: var(--fb-surface);
+    border-left: 1px solid var(--fb-border);
     display: flex;
     flex-direction: column;
 }
@@ -13427,23 +13417,23 @@ body[data-theme='dark'] .driver-pay-bonus-form {
 .driver-pay-drawer__head {
     margin: 0;
     padding: 14px 16px;
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid var(--fb-border);
     font-size: 15px;
     font-weight: 700;
     display: flex;
     align-items: center;
     gap: 8px;
-    color: #111827;
+    color: var(--fb-text);
 }
 
 .driver-pay-drawer__sec {
     padding: 12px 16px;
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid var(--fb-border);
     display: flex;
     flex-direction: column;
     gap: 8px;
     font-size: 13px;
-    color: #111827;
+    color: var(--fb-text);
 }
 
 .driver-pay-drawer__actions {
@@ -13461,11 +13451,11 @@ body[data-theme='dark'] .driver-pay-bonus-form {
     height: 26px;
     padding: 0 10px;
     border-radius: 13px;
-    background: #f3f4f6;
-    border: 1px solid #e5e7eb;
+    background: var(--fb-subtle);
+    border: 1px solid var(--fb-border);
     font-size: 12px;
     font-weight: 600;
-    color: #111827;
+    color: var(--fb-text);
 }
 
 .driver-pay-details__grid {
@@ -13503,16 +13493,16 @@ body[data-theme='dark'] .driver-pay-bonus-form {
     gap: 2px;
     padding: 10px 12px;
     border-radius: 6px;
-    background: #fff;
-    border: 1px solid #e5e7eb;
+    background: var(--fb-surface);
+    border: 1px solid var(--fb-border);
     font-size: 12px;
-    color: #6b7280;
+    color: var(--fb-muted);
 }
 
 .driver-pay-kpi b {
     font-size: 18px;
     line-height: 24px;
-    color: #111827;
+    color: var(--fb-text);
     font-variant-numeric: tabular-nums;
 }
 
@@ -13528,103 +13518,6 @@ body[data-theme='dark'] .driver-pay-bonus-form {
     .driver-pay-details__side {
         max-width: none;
     }
-}
-
-body[data-theme='dark'] .driver-pay-page__title h1,
-body[data-theme='dark'] .driver-pay-panel__head,
-body[data-theme='dark'] .driver-pay-drawer__head,
-body[data-theme='dark'] .driver-pay-drawer__sec,
-body[data-theme='dark'] .driver-pay-table td,
-body[data-theme='dark'] .driver-pay-chip,
-body[data-theme='dark'] .driver-pay-kpi b {
-    color: #f3f4f6;
-}
-
-body[data-theme='dark'] .driver-pay-eyebrow,
-body[data-theme='dark'] .driver-pay-line--muted,
-body[data-theme='dark'] .driver-pay-table th,
-body[data-theme='dark'] .driver-pay-kpi {
-    color: #9ca3af;
-}
-
-body[data-theme='dark'] .driver-pay-panel,
-body[data-theme='dark'] .driver-pay-drawer,
-body[data-theme='dark'] .driver-pay-kpi {
-    background: #1f2937;
-    border-color: #374151;
-}
-
-body[data-theme='dark'] .driver-pay-panel__head,
-body[data-theme='dark'] .driver-pay-drawer__head,
-body[data-theme='dark'] .driver-pay-drawer__sec,
-body[data-theme='dark'] .driver-pay-table th {
-    border-color: #374151;
-}
-
-body[data-theme='dark'] .driver-pay-table th {
-    background: #111827;
-}
-
-body[data-theme='dark'] .driver-pay-table td {
-    border-color: #2b3645;
-}
-
-body[data-theme='dark'] .driver-pay-table__row:hover td {
-    background: #111827;
-}
-
-body[data-theme='dark'] .driver-pay-table__row.is-selected td {
-    background: #172554;
-}
-
-body[data-theme='dark'] .driver-pay-line {
-    border-color: #374151;
-}
-
-body[data-theme='dark'] .driver-pay-line--total {
-    border-color: #4b5563;
-}
-
-body[data-theme='dark'] .driver-pay-chip {
-    background: #111827;
-    border-color: #374151;
-}
-
-body[data-theme='dark'] .driver-pay-seg,
-body[data-theme='dark'] .driver-pay-seg button,
-body[data-theme='dark'] .driver-pay-day {
-    border-color: #4b5563;
-}
-
-body[data-theme='dark'] .driver-pay-seg button,
-body[data-theme='dark'] .driver-pay-day {
-    background: #111827;
-    color: #d1d5db;
-}
-
-body[data-theme='dark'] .driver-pay-seg button[aria-pressed='true'],
-body[data-theme='dark'] .driver-pay-day--on {
-    background: #1e3a8a;
-    border-color: #1e3a8a;
-    color: #fff;
-}
-
-body[data-theme='dark'] .driver-pay-alert--info {
-    background: #172554;
-    border-color: #1e3a8a;
-    color: #bfdbfe;
-}
-
-body[data-theme='dark'] .driver-pay-alert--warning {
-    background: #2a2208;
-    border-color: #78350f;
-    color: #fcd34d;
-}
-
-body[data-theme='dark'] .driver-pay-alert--danger {
-    background: #2a1114;
-    border-color: #7f1d1d;
-    color: #fecaca;
 }
 
 /* Vehicle papers: Settings › Vehicle papers, a vehicle's Papers tab, Maintenance › Papers. */
@@ -13660,7 +13553,7 @@ body[data-theme='dark'] .driver-pay-alert--danger {
     font-size: 22px;
     line-height: 28px;
     font-weight: 700;
-    color: #111827;
+    color: var(--fb-text);
 }
 
 .vehicle-papers-eyebrow,
@@ -13670,7 +13563,7 @@ body[data-theme='dark'] .driver-pay-alert--danger {
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: #6b7280;
+    color: var(--fb-muted);
 }
 
 .vehicle-papers-label {
@@ -13678,11 +13571,11 @@ body[data-theme='dark'] .driver-pay-alert--danger {
     letter-spacing: 0;
     text-transform: none;
     font-weight: 600;
-    color: #374151;
+    color: var(--fb-text);
 }
 
 .vehicle-papers-muted {
-    color: #6b7280;
+    color: var(--fb-muted);
 }
 
 .vehicle-papers-mono {
@@ -13691,17 +13584,17 @@ body[data-theme='dark'] .driver-pay-alert--danger {
 }
 
 .vehicle-papers-link {
-    color: #2563eb;
+    color: var(--fb-accent);
     text-decoration: underline;
 }
 
 .vehicle-papers-panel {
-    background: #fff;
-    border: 1px solid #e5e7eb;
+    background: var(--fb-surface);
+    border: 1px solid var(--fb-border);
     border-radius: 6px;
     overflow: hidden;
     font-size: 13px;
-    color: #111827;
+    color: var(--fb-text);
 }
 
 .vehicle-papers-panel__head {
@@ -13712,8 +13605,8 @@ body[data-theme='dark'] .driver-pay-alert--danger {
     padding: 10px 14px;
     font-size: 13px;
     font-weight: 700;
-    color: #111827;
-    border-bottom: 1px solid #e5e7eb;
+    color: var(--fb-text);
+    border-bottom: 1px solid var(--fb-border);
 }
 
 .vehicle-papers-line {
@@ -13721,7 +13614,7 @@ body[data-theme='dark'] .driver-pay-alert--danger {
     align-items: center;
     gap: 12px;
     padding: 12px 14px;
-    border-bottom: 1px solid #f3f4f6;
+    border-bottom: 1px solid var(--fb-border);
 }
 
 .vehicle-papers-line:last-child {
@@ -13744,7 +13637,7 @@ body[data-theme='dark'] .driver-pay-alert--danger {
 .vehicle-papers-empty {
     margin: 0;
     padding: 16px 14px;
-    color: #6b7280;
+    color: var(--fb-muted);
 }
 
 .vehicle-papers-tag,
@@ -13754,8 +13647,8 @@ body[data-theme='dark'] .driver-pay-alert--danger {
     height: 20px;
     padding: 0 8px;
     border-radius: 4px;
-    background: #e5e7eb;
-    color: #374151;
+    background: var(--fb-border);
+    color: var(--fb-text);
     font-size: 11px;
     font-weight: 700;
     white-space: nowrap;
@@ -13765,8 +13658,8 @@ body[data-theme='dark'] .driver-pay-alert--danger {
     height: 18px;
     padding: 0 5px;
     background: transparent;
-    border: 1px solid #9ca3af;
-    color: #4b5563;
+    border: 1px solid var(--fb-muted);
+    color: var(--fb-muted);
     font-size: 10px;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -13789,21 +13682,21 @@ body[data-theme='dark'] .driver-pay-alert--danger {
 }
 
 .vehicle-papers-alert--info {
-    background: #eff6ff;
-    border-color: #bfdbfe;
-    color: #1e3a8a;
+    background: var(--fb-info-subtle);
+    border-color: color-mix(in srgb, var(--fb-info) 30%, transparent);
+    color: var(--fb-info);
 }
 
 .vehicle-papers-alert--warning {
-    background: #fffbeb;
-    border-color: #fde68a;
-    color: #78350f;
+    background: var(--fb-warn-subtle);
+    border-color: color-mix(in srgb, var(--fb-warn) 30%, transparent);
+    color: var(--fb-warn);
 }
 
 .vehicle-papers-alert--danger {
-    background: #fef2f2;
-    border-color: #fecaca;
-    color: #7f1d1d;
+    background: var(--fb-critical-subtle);
+    border-color: color-mix(in srgb, var(--fb-critical) 30%, transparent);
+    color: var(--fb-critical);
 }
 
 /* Status: colour, glyph and word together. */
@@ -13821,36 +13714,36 @@ body[data-theme='dark'] .driver-pay-alert--danger {
 }
 
 .vehicle-papers-status--valid {
-    background: #d1fae5;
-    color: #065f46;
+    background: var(--fb-ok-subtle);
+    color: var(--fb-ok);
 }
 
 .vehicle-papers-status--expiring {
-    background: #fef3c7;
-    color: #92400e;
+    background: var(--fb-warn-subtle);
+    color: var(--fb-warn);
 }
 
 .vehicle-papers-status--expired {
-    background: #fee2e2;
-    color: #991b1b;
+    background: var(--fb-critical-subtle);
+    color: var(--fb-critical);
 }
 
 .vehicle-papers-status--no_expiry,
 .vehicle-papers-status--replaced {
-    background: #e5e7eb;
-    color: #374151;
+    background: var(--fb-border);
+    color: var(--fb-text);
 }
 
 .vehicle-papers-status--missing {
     background: transparent;
-    border: 1px dashed #ef4444;
-    color: #b91c1c;
+    border: 1px dashed var(--fb-critical);
+    color: var(--fb-critical);
 }
 
 .vehicle-papers-status--not_needed {
     padding: 0;
     background: transparent;
-    color: #6b7280;
+    color: var(--fb-muted);
     font-weight: 500;
 }
 
@@ -13868,26 +13761,26 @@ body[data-theme='dark'] .driver-pay-alert--danger {
     font-weight: 700;
     letter-spacing: 0.05em;
     text-transform: uppercase;
-    color: #6b7280;
-    background: #f9fafb;
-    border-bottom: 1px solid #e5e7eb;
+    color: var(--fb-muted);
+    background: var(--fb-subtle);
+    border-bottom: 1px solid var(--fb-border);
     white-space: nowrap;
 }
 
 .vehicle-papers-table td {
     padding: 9px 12px;
-    border-bottom: 1px solid #f3f4f6;
-    color: #111827;
+    border-bottom: 1px solid var(--fb-border);
+    color: var(--fb-text);
     vertical-align: middle;
 }
 
 .vehicle-papers-table tbody tr.is-selected td,
 .vehicle-papers-table td.is-selected {
-    background: #eff6ff;
+    background: var(--fb-info-subtle);
 }
 
 .vehicle-papers-table td.is-selected {
-    box-shadow: inset 0 0 0 2px #3b82f6;
+    box-shadow: inset 0 0 0 2px var(--fb-focus);
 }
 
 .vehicle-papers-matrix.is-loading {
@@ -13901,8 +13794,8 @@ body[data-theme='dark'] .driver-pay-alert--danger {
     letter-spacing: 0;
     font-size: 13px;
     font-weight: 400;
-    color: #111827;
-    border-bottom: 1px solid #f3f4f6;
+    color: var(--fb-text);
+    border-bottom: 1px solid var(--fb-border);
 }
 
 .vehicle-papers-cell {
@@ -13917,7 +13810,7 @@ body[data-theme='dark'] .driver-pay-alert--danger {
 
 .vehicle-papers-cell:hover,
 .vehicle-papers-cell:focus-visible {
-    box-shadow: 0 0 0 2px #93c5fd;
+    box-shadow: 0 0 0 2px var(--fb-focus-ring-soft);
     outline: none;
 }
 
@@ -13934,15 +13827,15 @@ body[data-theme='dark'] .driver-pay-alert--danger {
     padding: 14px 16px;
     text-align: left;
     border-radius: 6px;
-    background: #fff;
-    border: 1px solid #e5e7eb;
+    background: var(--fb-surface);
+    border: 1px solid var(--fb-border);
     font-size: 12px;
-    color: #6b7280;
+    color: var(--fb-muted);
 }
 
 .vehicle-papers-kpi.is-on {
-    border-color: #3b82f6;
-    background: #eff6ff;
+    border-color: var(--fb-accent);
+    background: var(--fb-info-subtle);
 }
 
 .vehicle-papers-kpi__value {
@@ -13952,23 +13845,23 @@ body[data-theme='dark'] .driver-pay-alert--danger {
     font-size: 22px;
     line-height: 28px;
     font-weight: 800;
-    color: #111827;
+    color: var(--fb-text);
 }
 
 .vehicle-papers-kpi__value--expired svg {
-    color: #dc2626;
+    color: var(--fb-critical);
 }
 
 .vehicle-papers-kpi__value--missing svg {
-    color: #ef4444;
+    color: var(--fb-critical);
 }
 
 .vehicle-papers-kpi__value--expiring svg {
-    color: #d97706;
+    color: var(--fb-warn);
 }
 
 .vehicle-papers-kpi__value--valid svg {
-    color: #059669;
+    color: var(--fb-ok);
 }
 
 .vehicle-papers-filters {
@@ -13985,18 +13878,18 @@ body[data-theme='dark'] .driver-pay-alert--danger {
     height: 30px;
     padding: 0 12px;
     border-radius: 15px;
-    border: 1px solid #d1d5db;
-    background: #fff;
-    color: #374151;
+    border: 1px solid var(--fb-border);
+    background: var(--fb-surface);
+    color: var(--fb-text);
     font-size: 12px;
     font-weight: 600;
     white-space: nowrap;
 }
 
 .vehicle-papers-filter.is-on {
-    background: #111827;
-    border-color: #111827;
-    color: #fff;
+    background: var(--fb-text);
+    border-color: var(--fb-text);
+    color: var(--fb-surface);
 }
 
 .vehicle-papers-search {
@@ -14009,7 +13902,7 @@ body[data-theme='dark'] .driver-pay-alert--danger {
     align-items: center;
     gap: 8px;
     padding: 10px 14px;
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid var(--fb-border);
 }
 
 /* First run. */
@@ -14024,7 +13917,7 @@ body[data-theme='dark'] .driver-pay-alert--danger {
     margin: 0 0 4px;
     font-size: 16px;
     font-weight: 700;
-    color: #111827;
+    color: var(--fb-text);
 }
 
 .vehicle-papers-starter-name {
@@ -14042,7 +13935,7 @@ body[data-theme='dark'] .driver-pay-alert--danger {
     align-items: center;
     gap: 8px;
     font-size: 13px;
-    color: #111827;
+    color: var(--fb-text);
 }
 
 .vehicle-papers-check--top {
@@ -14060,18 +13953,18 @@ body[data-theme='dark'] .driver-pay-alert--danger {
     height: 24px;
     padding: 0 8px;
     border-radius: 12px;
-    background: #f3f4f6;
-    border: 1px solid #e5e7eb;
+    background: var(--fb-subtle);
+    border: 1px solid var(--fb-border);
     font-size: 12px;
     font-weight: 600;
-    color: #111827;
+    color: var(--fb-text);
     white-space: nowrap;
 }
 
 .vehicle-papers-chip--on {
-    background: #dbeafe;
-    border-color: #bfdbfe;
-    color: #1e3a8a;
+    background: var(--fb-info-subtle);
+    border-color: color-mix(in srgb, var(--fb-info) 30%, transparent);
+    color: var(--fb-info);
 }
 
 .vehicle-papers-chip__remove {
@@ -14100,8 +13993,8 @@ body[data-theme='dark'] .driver-pay-alert--danger {
     flex-direction: column;
     height: 100%;
     min-height: 0;
-    background: #fff;
-    color: #111827;
+    background: var(--fb-surface);
+    color: var(--fb-text);
     font-size: 13px;
 }
 
@@ -14110,7 +14003,7 @@ body[data-theme='dark'] .driver-pay-alert--danger {
     align-items: center;
     gap: 10px;
     padding: 14px 16px;
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid var(--fb-border);
     font-size: 15px;
 }
 
@@ -14133,7 +14026,7 @@ body[data-theme='dark'] .driver-pay-alert--danger {
     align-items: center;
     gap: 8px;
     padding: 12px 16px;
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid var(--fb-border);
 }
 
 .vehicle-papers-field {
@@ -14150,7 +14043,7 @@ body[data-theme='dark'] .driver-pay-alert--danger {
 .vehicle-papers-field > legend {
     font-size: 12px;
     font-weight: 600;
-    color: #374151;
+    color: var(--fb-text);
     padding: 0;
     margin-bottom: 5px;
 }
@@ -14161,11 +14054,11 @@ body[data-theme='dark'] .driver-pay-alert--danger {
 
 .vehicle-papers-help {
     font-size: 12px;
-    color: #6b7280;
+    color: var(--fb-muted);
 }
 
 .vehicle-papers-help--danger {
-    color: #b91c1c;
+    color: var(--fb-critical);
 }
 
 .vehicle-papers-type-pick {
@@ -14177,7 +14070,7 @@ body[data-theme='dark'] .driver-pay-alert--danger {
 }
 
 .vehicle-papers-danger-link {
-    color: #dc2626 !important;
+    color: var(--fb-critical) !important;
 }
 
 /* Adding a paper: the file beside what it says. */
@@ -14217,7 +14110,7 @@ body[data-theme='dark'] .driver-pay-alert--danger {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px 16px;
     font-size: 13px;
-    color: #111827;
+    color: var(--fb-text);
 }
 
 .vehicle-papers-fields--compact {
@@ -14240,9 +14133,9 @@ body[data-theme='dark'] .driver-pay-alert--danger {
     align-items: center;
     justify-content: center;
     height: 280px;
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--fb-border);
     border-radius: 6px;
-    background: #f9fafb;
+    background: var(--fb-subtle);
     overflow: hidden;
 }
 
@@ -14256,11 +14149,11 @@ body[data-theme='dark'] .driver-pay-alert--danger {
     width: 100%;
     height: 100%;
     border: 0;
-    background: #fff;
+    background: var(--fb-surface);
 }
 
 .vehicle-papers-file__glyph {
-    color: #9ca3af;
+    color: var(--fb-muted);
 }
 
 .vehicle-papers-file__meta {
@@ -14286,15 +14179,15 @@ body[data-theme='dark'] .driver-pay-alert--danger {
     min-height: 160px;
     padding: 20px;
     text-align: center;
-    border: 2px dashed #d1d5db;
+    border: 2px dashed var(--fb-border);
     border-radius: 8px;
-    color: #6b7280;
+    color: var(--fb-muted);
     font-size: 12px;
 }
 
 .vehicle-papers-drop b {
     font-size: 13px;
-    color: #111827;
+    color: var(--fb-text);
 }
 
 /* The vehicle's Papers tab. */
@@ -14304,7 +14197,7 @@ body[data-theme='dark'] .driver-pay-alert--danger {
     flex-direction: column;
     gap: 12px;
     font-size: 13px;
-    color: #111827;
+    color: var(--fb-text);
 }
 
 .vehicle-papers-tab__head {
@@ -14315,7 +14208,7 @@ body[data-theme='dark'] .driver-pay-alert--danger {
 }
 
 .vehicle-papers-slot {
-    border-bottom: 1px solid #f3f4f6;
+    border-bottom: 1px solid var(--fb-border);
 }
 
 .vehicle-papers-slot:last-child {
@@ -14323,7 +14216,7 @@ body[data-theme='dark'] .driver-pay-alert--danger {
 }
 
 .vehicle-papers-slot--missing {
-    background: #fef2f2;
+    background: var(--fb-critical-subtle);
 }
 
 .vehicle-papers-slot__main {
@@ -14349,7 +14242,7 @@ body[data-theme='dark'] .driver-pay-alert--danger {
 }
 
 .vehicle-papers-slot__line {
-    color: #4b5563;
+    color: var(--fb-muted);
 }
 
 .vehicle-papers-slot__status {
@@ -14373,8 +14266,8 @@ body[data-theme='dark'] .driver-pay-alert--danger {
     margin: 0 14px 12px 60px;
     padding: 8px 10px;
     border-radius: 6px;
-    background: #eff6ff;
-    color: #1e3a8a;
+    background: var(--fb-info-subtle);
+    color: var(--fb-info);
     font-size: 12px;
 }
 
@@ -14388,43 +14281,43 @@ body[data-theme='dark'] .driver-pay-alert--danger {
     height: 42px;
     padding: 9px 6px;
     border-radius: 3px;
-    background: #f9fafb;
-    border: 1px solid #d1d5db;
+    background: var(--fb-subtle);
+    border: 1px solid var(--fb-border);
 }
 
 .vehicle-papers-glyph i {
     display: block;
     height: 2px;
     border-radius: 1px;
-    background: #9ca3af;
+    background: var(--fb-muted);
 }
 
 .vehicle-papers-glyph i:first-child {
     width: 60%;
-    background: #10b981;
+    background: var(--fb-ok);
 }
 
 .vehicle-papers-glyph--expiring i:first-child {
-    background: #f59e0b;
+    background: var(--fb-warn);
 }
 
 .vehicle-papers-glyph--expired i:first-child {
-    background: #ef4444;
+    background: var(--fb-critical);
 }
 
 .vehicle-papers-glyph--no_expiry i:first-child {
-    background: #3b82f6;
+    background: var(--fb-accent);
 }
 
 .vehicle-papers-glyph--none {
     background: transparent;
-    border: 1px dashed #9ca3af;
+    border: 1px dashed var(--fb-muted);
 }
 
 .vehicle-papers-history {
     margin: 0 14px 12px 60px;
     padding-top: 8px;
-    border-top: 1px dashed #e5e7eb;
+    border-top: 1px dashed var(--fb-border);
 }
 
 .vehicle-papers-panel > .vehicle-papers-history {
@@ -14442,7 +14335,7 @@ body[data-theme='dark'] .driver-pay-alert--danger {
     border: 0;
     font-size: 12px;
     font-weight: 600;
-    color: #4b5563;
+    color: var(--fb-muted);
     cursor: pointer;
 }
 
@@ -14473,190 +14366,6 @@ body[data-theme='dark'] .driver-pay-alert--danger {
 }
 
 /* Dark theme. */
-body[data-theme='dark'] .vehicle-papers-page__title h1,
-body[data-theme='dark'] .vehicle-papers-first-run__intro h2,
-body[data-theme='dark'] .vehicle-papers-panel,
-body[data-theme='dark'] .vehicle-papers-panel__head,
-body[data-theme='dark'] .vehicle-papers-table td,
-body[data-theme='dark'] .vehicle-papers-matrix tbody th.vehicle-papers-matrix__vehicle,
-body[data-theme='dark'] .vehicle-papers-kpi__value,
-body[data-theme='dark'] .vehicle-papers-check,
-body[data-theme='dark'] .vehicle-papers-drawer,
-body[data-theme='dark'] .vehicle-papers-fields,
-body[data-theme='dark'] .vehicle-papers-drop b,
-body[data-theme='dark'] .vehicle-papers-tab,
-body[data-theme='dark'] .vehicle-papers-chip {
-    color: #f3f4f6;
-}
-
-body[data-theme='dark'] .vehicle-papers-eyebrow,
-body[data-theme='dark'] .vehicle-papers-muted,
-body[data-theme='dark'] .vehicle-papers-help,
-body[data-theme='dark'] .vehicle-papers-empty,
-body[data-theme='dark'] .vehicle-papers-table th,
-body[data-theme='dark'] .vehicle-papers-kpi,
-body[data-theme='dark'] .vehicle-papers-drop,
-body[data-theme='dark'] .vehicle-papers-slot__line,
-body[data-theme='dark'] .vehicle-papers-history__toggle,
-body[data-theme='dark'] .vehicle-papers-status--not_needed {
-    color: #9ca3af;
-}
-
-body[data-theme='dark'] .vehicle-papers-label,
-body[data-theme='dark'] .vehicle-papers-field > label,
-body[data-theme='dark'] .vehicle-papers-field > legend {
-    color: #e5e7eb;
-}
-
-body[data-theme='dark'] .vehicle-papers-link {
-    color: #93c5fd;
-}
-
-body[data-theme='dark'] .vehicle-papers-panel,
-body[data-theme='dark'] .vehicle-papers-kpi {
-    background: #1f2937;
-    border-color: #374151;
-}
-
-body[data-theme='dark'] .vehicle-papers-drawer {
-    background: #111827;
-}
-
-body[data-theme='dark'] .vehicle-papers-panel__head,
-body[data-theme='dark'] .vehicle-papers-table th,
-body[data-theme='dark'] .vehicle-papers-drawer__head,
-body[data-theme='dark'] .vehicle-papers-drawer__foot,
-body[data-theme='dark'] .vehicle-papers-pager {
-    border-color: #374151;
-}
-
-body[data-theme='dark'] .vehicle-papers-line,
-body[data-theme='dark'] .vehicle-papers-table td,
-body[data-theme='dark'] .vehicle-papers-matrix tbody th.vehicle-papers-matrix__vehicle,
-body[data-theme='dark'] .vehicle-papers-slot,
-body[data-theme='dark'] .vehicle-papers-history {
-    border-color: #2b3645;
-}
-
-body[data-theme='dark'] .vehicle-papers-table th {
-    background: #111827;
-}
-
-body[data-theme='dark'] .vehicle-papers-table tbody tr.is-selected td,
-body[data-theme='dark'] .vehicle-papers-table td.is-selected,
-body[data-theme='dark'] .vehicle-papers-kpi.is-on {
-    background: #172033;
-}
-
-body[data-theme='dark'] .vehicle-papers-kpi.is-on {
-    border-color: #3b82f6;
-}
-
-body[data-theme='dark'] .vehicle-papers-tag {
-    background: #374151;
-    color: #e5e7eb;
-}
-
-body[data-theme='dark'] .vehicle-papers-needed {
-    border-color: #6b7280;
-    color: #d1d5db;
-}
-
-body[data-theme='dark'] .vehicle-papers-status--valid {
-    background: #064e3b;
-    color: #a7f3d0;
-}
-
-body[data-theme='dark'] .vehicle-papers-status--expiring {
-    background: #713f12;
-    color: #fde68a;
-}
-
-body[data-theme='dark'] .vehicle-papers-status--expired {
-    background: #7f1d1d;
-    color: #fecaca;
-}
-
-body[data-theme='dark'] .vehicle-papers-status--no_expiry,
-body[data-theme='dark'] .vehicle-papers-status--replaced {
-    background: #374151;
-    color: #e5e7eb;
-}
-
-body[data-theme='dark'] .vehicle-papers-status--missing {
-    border-color: #f87171;
-    color: #fecaca;
-}
-
-body[data-theme='dark'] .vehicle-papers-filter {
-    background: #111827;
-    border-color: #4b5563;
-    color: #d1d5db;
-}
-
-body[data-theme='dark'] .vehicle-papers-filter.is-on {
-    background: #f9fafb;
-    border-color: #f9fafb;
-    color: #111827;
-}
-
-body[data-theme='dark'] .vehicle-papers-chip {
-    background: #111827;
-    border-color: #374151;
-}
-
-body[data-theme='dark'] .vehicle-papers-chip--on {
-    background: #1e3a8a;
-    border-color: #1e3a8a;
-    color: #bfdbfe;
-}
-
-body[data-theme='dark'] .vehicle-papers-alert--info,
-body[data-theme='dark'] .vehicle-papers-slot__next {
-    background: #172554;
-    border-color: #1e3a8a;
-    color: #bfdbfe;
-}
-
-body[data-theme='dark'] .vehicle-papers-alert--warning {
-    background: #2a2208;
-    border-color: #78350f;
-    color: #fcd34d;
-}
-
-body[data-theme='dark'] .vehicle-papers-alert--danger {
-    background: #2a1114;
-    border-color: #7f1d1d;
-    color: #fecaca;
-}
-
-body[data-theme='dark'] .vehicle-papers-slot--missing {
-    background: #1f1416;
-}
-
-body[data-theme='dark'] .vehicle-papers-glyph {
-    background: #f3f4f6;
-    border-color: #f3f4f6;
-}
-
-body[data-theme='dark'] .vehicle-papers-glyph--none {
-    background: transparent;
-    border-color: #6b7280;
-}
-
-body[data-theme='dark'] .vehicle-papers-file__preview {
-    background: #0b1120;
-    border-color: #374151;
-}
-
-body[data-theme='dark'] .vehicle-papers-drop {
-    border-color: #4b5563;
-}
-
-body[data-theme='dark'] .vehicle-papers-help--danger {
-    color: #fca5a5;
-}
-
 body[data-theme='dark'] .vehicle-papers-danger-link {
     color: #fca5a5 !important;
 }
@@ -28907,4 +28616,18 @@ body .fb-canvas .fleetops-scope-table .next-table-wrapper > table > tbody > tr >
     font-size: 11.5px;
     line-height: 1.6;
     white-space: pre;
+}
+
+/* A settings table's pager: the range, then previous / next, under the table. */
+.fleetops-settings-pager {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    padding: 8px 12px;
+    border-top: 1px solid var(--fb-border);
+}
+
+.fleetops-settings-pager > .fb-settings-muted {
+    margin-right: 6px;
 }

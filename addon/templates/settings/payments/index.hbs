@@ -1,69 +1,84 @@
-{{#if this.hasStripeConnectAccount}}
-    <Layout::Section::Header @title={{t "settings.payments.payments"}}>
-        <div class="flex flex-row items-center space-x-2">
-            {{#each-in @model.amount_totals as |currency total|}}
-                <div class="flex flex-row space-x-1 px-2 py-0.5 border border-gray-200 dark:border-gray-700 rounded-md bg-white dark:bg-gray-800">
-                    <span class="text-sm text-black dark:text-white font-bold">Total {{currency}}:</span>
-                    <span class="text-sm text-black dark:text-white">{{format-currency total currency}}</span>
-                </div>
-            {{/each-in}}
-        </div>
-    </Layout::Section::Header>
-{{/if}}
-
-<Layout::Section::Body class="overflow-y-scroll-i h-full">
-    {{#if this.lookupStripeConnectAccount.isRunning}}
-        <Settings::Page @isLoading={{true}} />
-    {{else}}
+{{! Payments: received customer payments in one card, the totals per currency in the page head; without a Stripe account, the connect hero. }}
+<Settings::Page @title={{t "settings.payments.payments"}} @wide={{this.hasStripeConnectAccount}} @isLoading={{this.lookupStripeConnectAccount.isRunning}}>
+    <:actions>
         {{#if this.hasStripeConnectAccount}}
-            <Table
-                @rows={{@model.data}}
-                @columns={{this.columns}}
-                @selectable={{false}}
-                @canSelectAll={{false}}
-                @onSetup={{fn (mut this.table)}}
-                @pagination={{true}}
-                @paginationMeta={{@model.meta}}
-                @page={{this.page}}
-                @onPageChange={{fn (mut this.page)}}
-                @emptyStateComponent={{component
-                    "table/empty-state"
-                    icon="credit-card"
-                    title="No payment transactions yet"
-                    description="Completed customer payments will appear here once Stripe starts sending transaction records."
-                    filteredTitle="No payments match your filters"
-                    filteredDescription="Adjust filters or refresh the page to review other payment transactions."
-                    primaryText="Refresh"
-                    primaryIcon="refresh"
-                    primaryAction=this.refreshPayments
-                    docsSlug="fleet-ops/settings/payments"
-                    docsTitle="Payments guide"
-                    docsText="Payments guide"
-                }}
-            />
-        {{else}}
-            <Settings::Page @title={{t "settings.payments.payments"}}>
-                <div class="fb-settings-card fb-settings-hero">
-                    <span class="fb-settings-hero-icon"><FaIcon @icon="credit-card" /></span>
-                    <strong>{{t "settings.payments.take-payments"}}</strong>
-                    <span class="fb-settings-muted">{{t "settings.payments.take-payments-sub"}}</span>
-                    {{#if this.isStripeEnabled}}
-                        <Button
-                            @type="primary"
-                            @size="sm"
-                            @icon="flag-checkered"
-                            @text={{t "settings.payments.connect-stripe"}}
-                            @onClick={{transition-to "settings.payments.onboard"}}
-                            @permission="fleet-ops onboard payments"
-                        />
-                    {{/if}}
-                </div>
-                {{#unless this.isStripeEnabled}}
-                    <div class="fb-settings-notice is-warning"><FaIcon @icon="triangle-exclamation" /><span class="fb-settings-notice-text">{{t
-                                "settings.payments.stripe-not-set-up"
-                            }}</span></div>
-                {{/unless}}
-            </Settings::Page>
+            {{#each-in @model.amount_totals as |currency total|}}
+                <span class="fb-settings-tag" data-test-payments-total={{currency}}>Total {{currency}} · {{format-currency total currency}}</span>
+            {{/each-in}}
         {{/if}}
-    {{/if}}
-</Layout::Section::Body>
+    </:actions>
+    <:default>
+        {{#if this.hasStripeConnectAccount}}
+            <Settings::Section @title="Payments received" @tip="Customer payments Stripe has completed for your orders." @count={{or @model.meta.total @model.data.length}}>
+                <:actions>
+                    <Button @size="xs" @icon="refresh" @helpText="Refresh" @onClick={{this.reload}} @isLoading={{this.isReloading}} />
+                </:actions>
+                <:default>
+                    {{#if @model.data.length}}
+                        <div class="fb-settings-table-scroll">
+                            <table class="fb-settings-table" data-test-payments-table>
+                                <thead>
+                                    <tr>
+                                        {{#each this.columns as |column|}}
+                                            <th>{{column.label}}</th>
+                                        {{/each}}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {{#each @model.data as |payment|}}
+                                        <tr>
+                                            {{#each this.columns as |column|}}
+                                                <td class={{column.tdClass}}>
+                                                    {{#if column.cellComponent}}
+                                                        {{component column.cellComponent row=payment column=column value=(get payment column.valuePath)}}
+                                                    {{else if column.isDate}}
+                                                        {{n-a (format-date-fns (get payment column.valuePath) "dd MMM yyyy, HH:mm")}}
+                                                    {{else}}
+                                                        {{n-a (get payment column.valuePath)}}
+                                                    {{/if}}
+                                                </td>
+                                            {{/each}}
+                                        </tr>
+                                    {{/each}}
+                                </tbody>
+                            </table>
+                        </div>
+                        {{#if this.hasPages}}
+                            <div class="fleetops-settings-pager" data-test-payments-pager>
+                                <span class="fb-settings-muted">{{@model.meta.from}}–{{@model.meta.to}} of {{@model.meta.total}}</span>
+                                <Button @size="xs" @icon="chevron-left" @helpText="Previous page" @disabled={{this.isFirstPage}} @onClick={{fn this.goToPage -1}} />
+                                <Button @size="xs" @icon="chevron-right" @helpText="Next page" @disabled={{this.isLastPage}} @onClick={{fn this.goToPage 1}} />
+                            </div>
+                        {{/if}}
+                    {{else}}
+                        <div class="fb-settings-empty">
+                            <span class="fb-settings-empty-title">No payment transactions yet</span>
+                            Completed customer payments appear here once Stripe starts sending transaction records.
+                        </div>
+                    {{/if}}
+                </:default>
+            </Settings::Section>
+        {{else}}
+            <div class="fb-settings-card fb-settings-hero">
+                <span class="fb-settings-hero-icon"><FaIcon @icon="credit-card" /></span>
+                <strong>{{t "settings.payments.take-payments"}}</strong>
+                <span class="fb-settings-muted">{{t "settings.payments.take-payments-sub"}}</span>
+                {{#if this.isStripeEnabled}}
+                    <Button
+                        @type="primary"
+                        @size="sm"
+                        @icon="flag-checkered"
+                        @text={{t "settings.payments.connect-stripe"}}
+                        @onClick={{transition-to "settings.payments.onboard"}}
+                        @permission="fleet-ops onboard payments"
+                    />
+                {{/if}}
+            </div>
+            {{#unless this.isStripeEnabled}}
+                <div class="fb-settings-notice is-warning"><FaIcon @icon="triangle-exclamation" /><span class="fb-settings-notice-text">{{t
+                            "settings.payments.stripe-not-set-up"
+                        }}</span></div>
+            {{/unless}}
+        {{/if}}
+    </:default>
+</Settings::Page>
