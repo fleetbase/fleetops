@@ -1,24 +1,21 @@
-<Overlay
-    @isOpen={{true}}
-    @onLoad={{this.setOverlayContext}}
-    @position="right"
-    @noBackdrop={{true}}
-    @fullHeight={{true}}
-    @isResizeble={{true}}
-    @width="450px"
-    @overlayClass="route-optimization-wizard-panel"
->
-    <Overlay::Header @title="New Route Optimization">
-        <div class="flex flex-1 justify-end">
-            <Button @icon="play" @type="primary" @text="Run" @wrapperClass="mr-2" />
-            <Button @type="default" @icon="times" />
-        </div>
-    </Overlay::Header>
-
-    <Overlay::Body @wrapperClass="px-4 space-y-4 pt-4">
-        {{#each @waypoints as |waypoint|}}
-            <div class="border rounded p-4 flex items-center mb-3">{{waypoint.address}}</div>
-        {{/each}}
-        <Spacer @height="300px" />
-    </Overlay::Body>
-</Overlay>
+{{! A route optimisation from the selected orders: a sheet over the routes on the canvas, the right-hand overlay elsewhere, listing the stops it will plan. }}
+<Layout::OverlaySheet @title="New Route Optimization" @width="md" @classicWidth="450px" @resizable={{true}} @onClose={{this.onPressCancel}} @overlayClass="route-optimization-wizard-panel">
+    <:header>
+        <strong class="route-optimization-wizard-title">New Route Optimization</strong>
+    </:header>
+    <:actions>
+        <Button @icon="play" @type="primary" @size="xs" @text="Run" />
+    </:actions>
+    <:body>
+        <ol class="route-optimization-wizard-stops">
+            {{#each @waypoints as |waypoint index|}}
+                <li class="route-optimization-wizard-stop">
+                    <span class="route-optimization-wizard-stop-index">{{add index 1}}</span>
+                    <span>{{waypoint.address}}</span>
+                </li>
+            {{else}}
+                <li class="fb-settings-empty">Select orders to plan their stops.</li>
+            {{/each}}
+        </ol>
+    </:body>
+</Layout::OverlaySheet>

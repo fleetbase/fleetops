@@ -30,7 +30,7 @@
                 <BasicDropdown @renderInPlace={{true}} as |dd|>
                     <dd.Trigger>
                         <div class="next-org-button-trigger has-selections {{if dd.isOpen 'is-open'}}">
-                            <FaIcon @icon="ellipsis-h" @prefix="fas" class="text-gray-800 dark:text-white" />
+                            <FaIcon @icon="ellipsis-h" @prefix="fas" class="text-text" />
                         </div>
                     </dd.Trigger>
                     <dd.Content>
@@ -57,7 +57,7 @@
             <BasicDropdown @renderInPlace={{true}} as |dd|>
                 <dd.Trigger>
                     <div class="next-org-button-trigger {{if dd.isOpen 'is-open'}}">
-                        <FaIcon @icon="ellipsis-h" @prefix="fas" class="text-gray-900 dark:text-gray-500" />
+                        <FaIcon @icon="ellipsis-h" @prefix="fas" class="text-muted" />
                     </div>
                 </dd.Trigger>
                 <dd.Content>

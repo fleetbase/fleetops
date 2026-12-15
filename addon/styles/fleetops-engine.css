@@ -13960,6 +13960,34 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
     font-size: 12px;
 }
 
+/* The renew sheet's heading: the paper, then the vehicle under it. */
+.vehicle-papers-drawer__title {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    color: var(--fb-text);
+    font-size: 15px;
+}
+
+.vehicle-papers-drawer__title .vehicle-papers-muted {
+    font-size: 12px;
+}
+
+.vehicle-papers-drawer__loading {
+    display: grid;
+    padding: 40px 0;
+    place-items: center;
+}
+
+/* In a sheet's (or the overlay's) footer row, which brings its own padding and rule. */
+.fb-sheet-footer .vehicle-papers-drawer__foot,
+.fb-overlay-sheet-classic-footer .vehicle-papers-drawer__foot {
+    justify-content: flex-end;
+    width: 100%;
+    padding: 0;
+    border-top: 0;
+}
+
 .vehicle-papers-drawer__body {
     flex: 1 1 auto;
     min-height: 0;
@@ -28752,4 +28780,45 @@ body .fb-canvas .fleetops-scope-table .next-table-wrapper > table > tbody > tr >
     font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+/* ── New route optimisation: the stops it will plan, numbered ── */
+.route-optimization-wizard-title {
+    color: var(--fb-text);
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.route-optimization-wizard-stops {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 16px;
+    list-style: none;
+}
+
+.route-optimization-wizard-stop {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--fb-border);
+    border-radius: var(--fb-radius-control);
+    background-color: var(--fb-surface);
+    color: var(--fb-text);
+    font-size: 12.5px;
+}
+
+.route-optimization-wizard-stop-index {
+    display: grid;
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    border-radius: 6px;
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 700;
+    place-items: center;
 }
