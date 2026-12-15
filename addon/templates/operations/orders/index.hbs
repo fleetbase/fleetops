@@ -14,7 +14,7 @@
 {{else}}
     <MapContainer::Topbar class="next-topbar-{{this.layout}}">
         <MapContainer::ViewSwitch>
-            <FaIcon @icon="layer-group" class="mr-2 text-gray-400 dark:text-gray-600" />
+            <FaIcon @icon="layer-group" class="mr-2 text-muted" />
             <button type="button" id="ops-map-view-button" class="{{if (eq this.layout 'map') 'active'}}" {{on "click" (fn this.changeLayout "map")}}>{{t "common.map"}}</button>
             <button
                 type="button"
@@ -117,7 +117,7 @@
             <Layout::Section::Header
                 @title={{t "menu.order-board"}}
                 @subtitle={{@model.length}}
-                @subtitleClass="text-xs text-center font-semibold ml-2 w-6 h-6 rounded-full bg-blue-100 text-blue-900 dark:bg-blue-900 dark:text-blue-100 flex items-center justify-center"
+                @subtitleClass="text-xs text-center font-semibold ml-2 w-6 h-6 rounded-full bg-info-subtle text-accent flex items-center justify-center"
                 @actionsWrapperClass="space-x-1"
             >
                 <div class="flex flex-row items-center space-x-2">

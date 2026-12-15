@@ -194,7 +194,7 @@
                 </button>
                 <button
                     type="button"
-                    class="px-3 py-1 text-xs font-medium border-l border-gray-300 dark:border-gray-600 transition-colors
+                    class="px-3 py-1 text-xs font-medium border-l border-border transition-colors
                         {{if (eq this.viewRange 'week') 'bg-accent text-white' 'bg-surface text-text hover:bg-subtle'}}"
                     {{on "click" (fn this.setViewRange "week")}}
                 >
@@ -237,8 +237,7 @@
             {{! ── Sidebar ──────────────────────────────────────────────────── }}
             <div
                 id="fleet-ops-scheduler-sidebar"
-                class="flex flex-col border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 transition-all duration-200
-                    {{if this.sidebarCollapsed 'w-0 overflow-hidden' 'w-72 min-w-72'}}"
+                class="flex flex-col border-r border-border bg-surface transition-all duration-200 {{if this.sidebarCollapsed 'w-0 overflow-hidden' 'w-72 min-w-72'}}"
             >
                 {{! Search }}
                 <div class="p-2 border-b border-border">

@@ -1,6 +1,6 @@
 {{#let (or @activity @resource.tracking_statuses) as |activity|}}
     {{#if activity.length}}
-        <Timeline @activity={{activity}} @arrowClass="bg-gray-600 border border-gray-900 shadow-md" as |TimelineItem|>
+        <Timeline @activity={{activity}} @arrowClass="bg-gray-600 border border-border shadow-md" as |TimelineItem|>
             <TimelineItem @activeStatus={{@resource.status}} as |trackingStatus|>
                 <div class="flex flex-col px-3 py-2 rounded text-sm leading-4 space-y-2 bg-subtle">
                     <div class="flex flex-col space-y-1">

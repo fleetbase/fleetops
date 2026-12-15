@@ -1,7 +1,7 @@
 <div {{did-insert this.setupComponent}} ...attributes>
     {{#if (is-empty this.place)}}
         <div class={{@noAddressClass}}>
-            <span class="text-red-500">
+            <span class="text-critical">
                 {{#if @type}}
                     {{t "display-panel.no-address" htmlSafe=true type=@type}}
                 {{else}}
@@ -24,7 +24,7 @@
                     <DropdownButton @iconClass="icon-text-height" @size="xs" @buttonClass="fleetops-btn-xxs" @icon="ellipsis-h" @iconPrefix="fas" @contentClass="dropdown-menu" as |dd|>
                         <div class="next-dd-menu mt-1 mx-0" aria-labelledby="user-menu">
                             <div class="px-1">
-                                <div class="text-sm flex flex-row items-center px-3 py-1 rounded-md my-1 text-gray-300">
+                                <div class="text-sm flex flex-row items-center px-3 py-1 rounded-md my-1 text-muted">
                                     {{t "order.fields.waypoint-actions"}}
                                 </div>
                             </div>
@@ -61,7 +61,7 @@
                 <div>{{this.place.country_name}}</div>
             {{/if}}
             {{#if this.place.phone}}
-                <a href="tel:{{this.place.phone}}" class="text-blue-500 hover:text-blue-400">{{this.place.phone}}</a><br />
+                <a href="tel:{{this.place.phone}}" class="text-accent hover:text-accent">{{this.place.phone}}</a><br />
             {{/if}}
         </address>
     {{/if}}

@@ -237,7 +237,7 @@
                                     {{! Pickup }}
                                     <td class="import-preview-addr">
                                         {{#if group.pickup_street1}}
-                                            <span class="">{{group.pickup_street1}}</span>
+                                            <span>{{group.pickup_street1}}</span>
                                             {{#if group.pickup_city}}<span class="text-muted">, {{group.pickup_city}}</span>{{/if}}
                                         {{else}}
                                             <span class="text-muted">&mdash;</span>
@@ -249,7 +249,7 @@
                                         {{#if (eq group.order_type "multi_waypoint")}}
                                             <span class="text-muted italic">{{t "orchestrator.stops-count" count=group.waypointCount}}</span>
                                         {{else if group.dropoff_street1}}
-                                            <span class="">{{group.dropoff_street1}}</span>
+                                            <span>{{group.dropoff_street1}}</span>
                                             {{#if group.dropoff_city}}<span class="text-muted">, {{group.dropoff_city}}</span>{{/if}}
                                         {{else}}
                                             <span class="text-muted">&mdash;</span>
@@ -259,7 +259,7 @@
                                     {{! Customer }}
                                     <td class="truncate max-w-28">
                                         {{#if (or group.customer_name group.customer_email)}}
-                                            <span class="">{{or group.customer_name group.customer_email}}</span>
+                                            <span>{{or group.customer_name group.customer_email}}</span>
                                         {{else}}
                                             <span class="text-muted">&mdash;</span>
                                         {{/if}}
@@ -268,7 +268,7 @@
                                     {{! Facilitator }}
                                     <td class="truncate max-w-28">
                                         {{#if (or group.facilitator_name group.facilitator_email)}}
-                                            <span class="">{{or group.facilitator_name group.facilitator_email}}</span>
+                                            <span>{{or group.facilitator_name group.facilitator_email}}</span>
                                         {{else}}
                                             <span class="text-muted">&mdash;</span>
                                         {{/if}}
@@ -286,7 +286,7 @@
                                     {{! Driver }}
                                     <td class="truncate max-w-24">
                                         {{#if (or group.driver_name group.driver_email)}}
-                                            <span class="">{{or group.driver_name group.driver_email}}</span>
+                                            <span>{{or group.driver_name group.driver_email}}</span>
                                         {{else}}
                                             <span class="text-muted">&mdash;</span>
                                         {{/if}}
@@ -307,7 +307,7 @@
                                     {{! Scheduled at }}
                                     <td class="whitespace-nowrap">
                                         {{#if group.scheduled_at}}
-                                            <span class="">{{group.scheduled_at}}</span>
+                                            <span>{{group.scheduled_at}}</span>
                                         {{else}}
                                             <span class="text-muted">&mdash;</span>
                                         {{/if}}

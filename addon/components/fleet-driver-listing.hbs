@@ -7,7 +7,7 @@
 
             {{#if this.isLoading}}
                 <div class="mx-2">
-                    <Spinner @iconClass="text-sky-500 fa-spin-800ms" />
+                    <Spinner @iconClass="text-info fa-spin-800ms" />
                 </div>
             {{/if}}
         </div>
@@ -29,9 +29,9 @@
             {{/if}}
         </div>
     </div>
-    <div class="bg-white border border-gray-200 rounded shadow-sm dark:bg-gray-800 dark:border-gray-900 text-xs">
+    <div class="bg-surface border border-border rounded shadow-sm text-xs">
         <div class="w-full">
-            <div class="grid grid-cols-12 text-xs p-3 font-bold text-gray-800 dark:text-gray-100 border-b border-gray-900 shadow">
+            <div class="grid grid-cols-12 text-xs p-3 font-bold text-text border-b border-border shadow">
                 {{#if @selectable}}
                     <div></div>
                 {{/if}}
@@ -41,13 +41,13 @@
         </div>
         <div class="h-48 overflow-y-scroll">
             {{#unless this.isLoaded}}
-                <div class="flex text-center items-center justify-center p-4 dark:text-gray-100">
-                    <Spinner class="mr-2" @iconClass="text-sky-500" />
+                <div class="flex text-center items-center justify-center p-4">
+                    <Spinner class="mr-2" @iconClass="text-info" />
                     <span>{{t "fleet-driver-listing.loading-message"}}</span>
                 </div>
             {{/unless}}
             {{#each this.drivers as |driver|}}
-                <div class="flex flex-row items-center justify-between text-xs py-2 px-3 text-gray-800 border-b border-gray-200 dark:border-gray-900 dark:text-gray-100">
+                <div class="flex flex-row items-center justify-between text-xs py-2 px-3 text-text border-b border-border">
                     <div>
                         {{#if @selectable}}
                             <div class="flex items-center">
@@ -59,7 +59,7 @@
                                 <div class="mr-2">
                                     <div class="relative">
                                         <img src={{driver.photo_url}} alt={{driver.name}} class="w-5 h-5" />
-                                        <FaIcon @icon="circle" class="absolute right-0 top-0 -mr-1 -mt-1 {{if driver.online 'text-green-500' 'text-yellow-200'}}" />
+                                        <FaIcon @icon="circle" class="absolute right-0 top-0 -mr-1 -mt-1 {{if driver.online 'text-ok' 'text-warn'}}" />
                                     </div>
                                 </div>
                                 <div>

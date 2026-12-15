@@ -55,17 +55,17 @@
                 </div>
                 <Button @icon="copy" @text="Copy diagnostics" @size="xs" @disabled={{this.runTest.isRunning}} @onClick={{this.copyConnectionDiagnostics}} />
             </div>
-            <div class="max-h-64 overflow-y-auto rounded-b-md border border-gray-900 bg-gray-900 p-3 font-mono text-[11px] leading-5 shadow-inner">
+            <div class="max-h-64 overflow-y-auto rounded-b-md border border-border bg-gray-900 p-3 font-mono text-[11px] leading-5 shadow-inner">
                 {{#each this.connectionDiagnosticEntries as |entry|}}
                     <div
                         class="flex gap-3
-                            {{if (eq entry.tone 'success') 'text-green-300'}}
-                            {{if (eq entry.tone 'danger') 'text-red-300'}}
-                            {{if (eq entry.tone 'info') 'text-blue-300'}}
-                            {{if (eq entry.tone 'warning') 'text-yellow-300'}}
-                            {{if (eq entry.tone 'muted') 'text-gray-300'}}"
+                            {{if (eq entry.tone 'success') 'text-ok'}}
+                            {{if (eq entry.tone 'danger') 'text-critical'}}
+                            {{if (eq entry.tone 'info') 'text-accent'}}
+                            {{if (eq entry.tone 'warning') 'text-warn'}}
+                            {{if (eq entry.tone 'muted') 'text-muted'}}"
                     >
-                        <span class="flex-shrink-0 text-gray-500">[{{entry.time}}]</span>
+                        <span class="flex-shrink-0 text-muted">[{{entry.time}}]</span>
                         <span class="min-w-0 break-words">{{entry.text}}</span>
                     </div>
                 {{/each}}

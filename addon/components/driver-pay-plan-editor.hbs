@@ -27,9 +27,9 @@
         <div class="driver-pay-editor-grid {{unless this.paysPerJob 'driver-pay-editor-grid--single'}}">
             <div class="flex flex-col gap-4 min-w-0">
                 <ContentPanel @title={{t "driver-pay.plan"}} @open={{true}} @wrapperClass="bordered-classic" @panelBodyClass="p-0i">
-                    <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-700">
+                    <div class="px-4 py-3 border-b border-border">
                         <label class="flex flex-col gap-1 text-sm" for="{{this.id}}-name">
-                            <span class="font-semibold text-gray-900 dark:text-white">{{t "driver-pay.plan-name"}}</span>
+                            <span class="font-semibold text-text">{{t "driver-pay.plan-name"}}</span>
                             <input
                                 id="{{this.id}}-name"
                                 type="text"
@@ -59,7 +59,7 @@
                     {{! 1 · Base }}
                     <ContentPanel @title={{t "driver-pay.section-base"}} @open={{true}} @wrapperClass="bordered-classic" @panelBodyClass="p-0i">
                         <div class="px-4 py-3 flex flex-col gap-3">
-                            <p class="text-xs text-gray-500 dark:text-gray-400">{{t "driver-pay.section-base-help"}}</p>
+                            <p class="text-xs text-muted">{{t "driver-pay.section-base-help"}}</p>
                             <div class="driver-pay-seg" role="group" aria-label={{t "driver-pay.base"}}>
                                 {{#each this.baseOptions as |baseOption|}}
                                     <button type="button" aria-pressed={{if baseOption.pressed "true" "false"}} {{on "click" (fn this.setBaseType baseOption.type)}}>{{baseOption.label}}</button>
@@ -88,14 +88,14 @@
                                         </select>
                                     </InputGroup>
                                 </div>
-                                <span class="text-xs text-gray-500 dark:text-gray-400">{{t "driver-pay.share-help"}}</span>
+                                <span class="text-xs text-muted">{{t "driver-pay.share-help"}}</span>
                             {{else if this.isFixed}}
                                 <div class="driver-pay-fields text-sm">
                                     <InputGroup @name={{t "driver-pay.fixed-amount"}} @wrapperClass="mb-0" as |inputId|>
                                         <DriverPayMoney @id={{inputId}} @currency={{this.currency}} @value={{this.rule.base.amount}} @onChange={{fn this.setMoney "base.amount"}} @placeholder="5.00" />
                                     </InputGroup>
                                 </div>
-                                <span class="text-xs text-gray-500 dark:text-gray-400">{{t "driver-pay.fixed-help"}}</span>
+                                <span class="text-xs text-muted">{{t "driver-pay.fixed-help"}}</span>
                             {{else if this.isHourly}}
                                 <div class="driver-pay-fields text-sm">
                                     <InputGroup @name={{t "driver-pay.hourly-amount"}} @wrapperClass="mb-0" as |inputId|>
@@ -119,7 +119,7 @@
                                     </div>
                                 {{/if}}
                             {{else}}
-                                <span class="text-xs text-gray-500 dark:text-gray-400">{{t "driver-pay.none-help"}}</span>
+                                <span class="text-xs text-muted">{{t "driver-pay.none-help"}}</span>
                             {{/if}}
                         </div>
                     </ContentPanel>
@@ -127,7 +127,7 @@
                     {{! 2 · Extras }}
                     <ContentPanel @title={{t "driver-pay.section-extras"}} @open={{true}} @wrapperClass="bordered-classic" @panelBodyClass="p-0i">
                         <:actions>
-                            <span class="text-xs text-gray-500 dark:text-gray-400">{{t "driver-pay.section-extras-help"}}</span>
+                            <span class="text-xs text-muted">{{t "driver-pay.section-extras-help"}}</span>
                         </:actions>
                         <:default>
                             <NavigatorAppToggleRow
@@ -231,7 +231,7 @@
                                     <DriverPayMoney @id={{inputId}} @currency={{this.currency}} @value={{this.rule.limits.max}} @onChange={{fn this.setMoney "limits.max"}} @placeholder="0.00" />
                                 </InputGroup>
                             </div>
-                            <span class="text-xs text-gray-500 dark:text-gray-400">{{t "driver-pay.limits-help"}}</span>
+                            <span class="text-xs text-muted">{{t "driver-pay.limits-help"}}</span>
                             {{#if this.maxBelowMin}}
                                 <div class="driver-pay-alert driver-pay-alert--danger">{{this.maxBelowMinText}}</div>
                             {{/if}}
@@ -253,12 +253,12 @@
                                 </NavigatorAppToggleRow>
                             {{else}}
                                 {{#unless this.bonusDraft}}
-                                    <p class="px-4 py-3 text-xs text-gray-500 dark:text-gray-400">{{t "driver-pay.no-bonuses"}}</p>
+                                    <p class="px-4 py-3 text-xs text-muted">{{t "driver-pay.no-bonuses"}}</p>
                                 {{/unless}}
                             {{/each}}
 
                             {{#if this.bonusDraft}}
-                                <div class="driver-pay-bonus-form px-4 py-3 flex flex-col gap-3 text-sm text-gray-800 dark:text-gray-100">
+                                <div class="driver-pay-bonus-form px-4 py-3 flex flex-col gap-3 text-sm text-text">
                                     <div class="driver-pay-fields">
                                         <label class="flex flex-col gap-1">
                                             <span class="text-xs">{{t "driver-pay.bonus-kind"}}</span>

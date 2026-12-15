@@ -50,13 +50,13 @@
                     <Button @type="success" @text="Play" @icon="play" @size="xs" @disabled={{not this.hasPositions}} @onClick={{this.startReplay}} />
                 {{/if}}
 
-                <div class="step-controls flex items-center space-x-1 border-l border-gray-300 dark:border-gray-700 pl-2 ml-2">
+                <div class="step-controls flex items-center space-x-1 border-l border-border pl-2 ml-2">
                     <Button @type="default" @icon="backward-step" @size="xs" @disabled={{not this.hasPositions}} @onClick={{this.stepBackward}} title="Step backward" />
                     <Button @type="default" @icon="forward-step" @size="xs" @disabled={{not this.hasPositions}} @onClick={{this.stepForward}} title="Step forward" />
                 </div>
 
-                <div class="speed-control border-l border-gray-300 dark:border-gray-700 pl-2 ml-2">
-                    <label class="text-xs uppercase tracking-wide font-medium text-gray-700 dark:text-gray-400 mr-1">
+                <div class="speed-control border-l border-border pl-2 ml-2">
+                    <label class="text-xs uppercase tracking-wide font-medium text-text mr-1">
                         Speed:
                     </label>
                     <Select
@@ -72,13 +72,13 @@
 
             {{#if (or this.isReplaying this.isPaused)}}
                 <div class="replay-progress flex items-center space-x-1">
-                    <span class="text-sm text-gray-600 dark:text-gray-400">
+                    <span class="text-sm text-muted">
                         {{this.currentReplayIndex}}/{{this.totalPositions}}
                     </span>
-                    <div class="progress-bar w-32 h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
-                        <div class="progress-fill h-full bg-blue-600 transition-all duration-300" style={{this.replayProgressWidth}}></div>
+                    <div class="progress-bar w-32 h-2 bg-border rounded-full overflow-hidden">
+                        <div class="progress-fill h-full bg-accent transition-all duration-300" style={{this.replayProgressWidth}}></div>
                     </div>
-                    <span class="text-sm font-medium text-gray-700 dark:text-gray-300">
+                    <span class="text-sm font-medium text-text">
                         {{this.replayProgress}}%
                     </span>
                 </div>

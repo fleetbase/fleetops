@@ -2,7 +2,7 @@
     <div class="tracking-stop-progress__header">
         <div class="tracking-stop-progress__title">Between Stops</div>
         <div class="tracking-stop-progress__count">
-            <span class="font-semibold text-gray-800 dark:text-gray-100">{{this.completedCount}}</span>
+            <span class="font-semibold text-text">{{this.completedCount}}</span>
             /
             {{this.totalCount}}
             stops
@@ -29,8 +29,8 @@
                         </div>
                         <Attach::Tooltip @class="clean" @animation="scale" @placement="top">
                             <InputInfo class="max-w-xs">
-                                <div class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{{stop.title}}</div>
-                                <DisplayPlace @place={{stop.place}} @addressClass="mt-1 text-xs leading-4 text-gray-900 dark:text-gray-100 not-italic" @hideBadges={{true}} />
+                                <div class="text-xs font-semibold uppercase tracking-wide text-muted">{{stop.title}}</div>
+                                <DisplayPlace @place={{stop.place}} @addressClass="mt-1 text-xs leading-4 text-text not-italic" @hideBadges={{true}} />
                             </InputInfo>
                         </Attach::Tooltip>
 

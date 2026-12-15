@@ -299,7 +299,7 @@
                 {{/if}}
 
                 {{#if (or this.hasProposedPlan this.isCommitted this.hasUnassigned this.phaseCount)}}
-                    <div class="w-px h-5 bg-gray-300 dark:bg-gray-600 mx-1"></div>
+                    <div class="w-px h-5 bg-border mx-1"></div>
                 {{/if}}
 
                 {{! Phase builder toggle }}
@@ -314,7 +314,7 @@
                     @onClick={{this.toggleCardFieldsSettings}}
                 />
 
-                <div class="w-px h-5 bg-gray-300 dark:bg-gray-600 mx-1"></div>
+                <div class="w-px h-5 bg-border mx-1"></div>
 
                 {{! Commit / Discard / Run }}
                 {{#if this.hasProposedPlan}}
@@ -338,7 +338,7 @@
 
         {{! ── Phase builder panel (collapsible, below toolbar) ── }}
         {{#if this.showPhaseBuilder}}
-            <div class="workbench-phase-panel border-b dark:border-gray-700 bg-white dark:bg-gray-900 flex-shrink-0 h-80">
+            <div class="workbench-phase-panel border-b border-border bg-surface flex-shrink-0 h-80">
                 <Orchestrator::PhaseBuilder
                     @phases={{this.phases}}
                     @availableEngines={{this.availableEngines}}
@@ -351,7 +351,7 @@
 
         {{! ── Card fields settings panel (collapsible, below toolbar) ── }}
         {{#if this.showCardFieldsSettings}}
-            <div class="workbench-card-fields-panel border-b dark:border-gray-700 bg-white dark:bg-gray-900 flex-shrink-0 overflow-y-auto max-h-96">
+            <div class="workbench-card-fields-panel border-b border-border bg-surface flex-shrink-0 overflow-y-auto max-h-96">
                 <Orchestrator::CardFieldsSettings @onSaved={{this.onCardFieldsSaved}} />
             </div>
         {{/if}}
@@ -361,7 +361,7 @@
 
             {{! ── LEFT PANEL: Order Pool ── }}
             <div
-                class="order-pool-panel flex flex-col border-r dark:border-gray-700 bg-white dark:bg-gray-900 flex-shrink-0 {{if this.leftPanelCollapsed 'w-0 overflow-hidden'}}"
+                class="order-pool-panel flex flex-col border-r border-border bg-surface flex-shrink-0 {{if this.leftPanelCollapsed 'w-0 overflow-hidden'}}"
                 style={{if this.leftPanelCollapsed "" (concat "width:" this.leftPanelWidth "px;min-width:200px;max-width:480px;")}}
             >
                 <Orchestrator::OrderPool
@@ -380,17 +380,17 @@
             <div class="flex flex-col flex-shrink-0 relative">
                 {{! Drag resize handle }}
                 <div
-                    class="workbench-resize-handle w-1 cursor-col-resize bg-transparent hover:bg-indigo-400 dark:hover:bg-indigo-500 transition-colors h-full absolute left-0 top-0 z-10"
+                    class="workbench-resize-handle w-1 cursor-col-resize bg-transparent hover:bg-accent transition-colors h-full absolute left-0 top-0 z-10"
                     {{on "mousedown" this.startLeftResize}}
                 ></div>
                 {{! Collapse toggle bar }}
                 <button
                     type="button"
-                    class="workbench-panel-toggle flex items-center justify-center w-4 h-full bg-gray-100 dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+                    class="workbench-panel-toggle flex items-center justify-center w-4 h-full bg-subtle border-r border-border hover:bg-border transition-colors"
                     title={{if this.leftPanelCollapsed (t "orchestrator.expand-panel") (t "orchestrator.collapse-panel")}}
                     {{on "click" this.toggleLeftPanel}}
                 >
-                    <FaIcon @icon={{if this.leftPanelCollapsed "chevron-right" "chevron-left"}} @size="xs" class="text-gray-400" />
+                    <FaIcon @icon={{if this.leftPanelCollapsed "chevron-right" "chevron-left"}} @size="xs" class="text-muted" />
                 </button>
             </div>
 
@@ -424,9 +424,9 @@
                                         <marker.popup>
                                             <div class="text-xs min-w-32">
                                                 <div class="font-semibold mb-0.5">{{or order.tracking order.public_id}}</div>
-                                                <div class="text-gray-500">{{stop.address}}</div>
+                                                <div class="text-muted">{{stop.address}}</div>
                                                 {{#if order.scheduled_at}}
-                                                    <div class="text-blue-500 mt-0.5">{{format-date order.scheduled_at "MMM d, HH:mm"}}</div>
+                                                    <div class="text-accent mt-0.5">{{format-date order.scheduled_at "MMM d, HH:mm"}}</div>
                                                 {{/if}}
                                             </div>
                                         </marker.popup>
@@ -458,9 +458,9 @@
                                             <div class="flex-1 text-xs">
                                                 <div class="font-semibold">{{driver.name}}</div>
                                                 {{#if driver.vehicle_name}}
-                                                    <div class="text-gray-500">{{driver.vehicle_name}}</div>
+                                                    <div class="text-muted">{{driver.vehicle_name}}</div>
                                                 {{/if}}
-                                                <div class="mt-0.5 {{if driver.online 'text-green-500' 'text-red-400'}}">
+                                                <div class="mt-0.5 {{if driver.online 'text-ok' 'text-critical'}}">
                                                     {{if driver.online (t "common.online") (t "common.offline")}}
                                                 </div>
                                             </div>
@@ -470,7 +470,7 @@
                                         <div class="flex items-center space-x-1">
                                             <span class="font-semibold">{{driver.name}}</span>
                                             <span>•</span>
-                                            <span class="{{if driver.online 'text-green-400' 'text-red-400'}}">
+                                            <span class="{{if driver.online 'text-ok' 'text-critical'}}">
                                                 {{if driver.online (t "common.online") (t "common.offline")}}
                                             </span>
                                         </div>
@@ -509,9 +509,9 @@
                                             <marker.tooltip @permanent={{false}} @sticky={{true}} @direction="top">
                                                 <div class="text-xs">
                                                     <div class="font-semibold">{{or item.order.tracking item.order.public_id}}</div>
-                                                    <div class="text-gray-500">{{stop.address}}</div>
+                                                    <div class="text-muted">{{stop.address}}</div>
                                                     {{#if item.arrival}}
-                                                        <div class="text-blue-400">{{this.formatUnixTime item.arrival}}</div>
+                                                        <div class="text-accent">{{this.formatUnixTime item.arrival}}</div>
                                                     {{/if}}
                                                 </div>
                                             </marker.tooltip>
@@ -536,23 +536,23 @@
             <div class="flex flex-col flex-shrink-0 relative">
                 {{! Drag resize handle }}
                 <div
-                    class="workbench-resize-handle w-1 cursor-col-resize bg-transparent hover:bg-indigo-400 dark:hover:bg-indigo-500 transition-colors h-full absolute right-0 top-0 z-10"
+                    class="workbench-resize-handle w-1 cursor-col-resize bg-transparent hover:bg-accent transition-colors h-full absolute right-0 top-0 z-10"
                     {{on "mousedown" this.startRightResize}}
                 ></div>
                 {{! Collapse toggle bar }}
                 <button
                     type="button"
-                    class="workbench-panel-toggle flex items-center justify-center w-4 h-full bg-gray-100 dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+                    class="workbench-panel-toggle flex items-center justify-center w-4 h-full bg-subtle border-l border-border hover:bg-border transition-colors"
                     title={{if this.rightPanelCollapsed (t "orchestrator.expand-panel") (t "orchestrator.collapse-panel")}}
                     {{on "click" this.toggleRightPanel}}
                 >
-                    <FaIcon @icon={{if this.rightPanelCollapsed "chevron-left" "chevron-right"}} @size="xs" class="text-gray-400" />
+                    <FaIcon @icon={{if this.rightPanelCollapsed "chevron-left" "chevron-right"}} @size="xs" class="text-muted" />
                 </button>
             </div>
 
             {{! ── RIGHT PANEL: Resources (pre-run) or Plan (post-run) ── }}
             <div
-                class="driver-panel flex flex-col border-l dark:border-gray-700 bg-white dark:bg-gray-900 flex-shrink-0 {{if this.rightPanelCollapsed 'w-0 overflow-hidden'}}"
+                class="driver-panel flex flex-col border-l border-border bg-surface flex-shrink-0 {{if this.rightPanelCollapsed 'w-0 overflow-hidden'}}"
                 style={{if this.rightPanelCollapsed "" (concat "width:" this.rightPanelWidth "px;min-width:240px;max-width:560px;")}}
             >
 
@@ -576,9 +576,9 @@
                 {{else if this.runError}}
                     {{! Post-run error: no assignments were returned }}
                     <div class="flex flex-col items-center justify-center h-full px-6 text-center">
-                        <FaIcon @icon="triangle-exclamation" class="text-amber-500 mb-3" @size="2x" />
-                        <p class="text-sm font-semibold text-gray-800 dark:text-gray-100 mb-1">{{t "orchestrator.run-failed-title"}}</p>
-                        <p class="text-xs text-gray-500 dark:text-gray-400">{{this.runError}}</p>
+                        <FaIcon @icon="triangle-exclamation" class="text-warn mb-3" @size="2x" />
+                        <p class="text-sm font-semibold text-text mb-1">{{t "orchestrator.run-failed-title"}}</p>
+                        <p class="text-xs text-muted">{{this.runError}}</p>
                         <div class="flex flex-col items-center space-y-2 mt-4">
                             <Button @icon="redo" @text={{t "orchestrator.try-again"}} @type="default" @size="sm" @onClick={{perform this.runOrchestration}} />
                             <Button @icon="users" @text={{t "orchestrator.change-resources"}} @type="default" @size="sm" @onClick={{this.clearRunError}} />

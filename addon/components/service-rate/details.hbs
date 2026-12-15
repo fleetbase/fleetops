@@ -188,7 +188,7 @@
                 <div class="field-info-container col-span-2">
                     <div class="field-name">Calculation Formula</div>
                     <div class="field-value">
-                        <code class="">({{@resource.per_meter_flat_rate_fee}}
+                        <code>({{@resource.per_meter_flat_rate_fee}}
                             * {distance}
                             {{@resource.per_meter_unit}}) +
                             {{or @resource.base_fee (format-currency 0 @resource.currency)}}</code>
@@ -211,7 +211,7 @@
         <ContentPanel @title={{t "service-rate.fields.percel-fee-title"}} @open={{true}} @wrapperClass="bordered-top">
             <div class="space-y-2">
                 {{#each @resource.parcelFees as |parcelFee|}}
-                    <div class="">
+                    <div>
                         <div class="grid grid-cols-7">
                             <div class="flex flex-col items-start justify-start pt-3">
                                 <img src={{parcel-box-image parcelFee.size}} alt="parcel size {{parcelFee.size}}" width="44" class="w-11" />
