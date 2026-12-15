@@ -6,7 +6,7 @@
                 <UploadButton @name={{t "common.photos"}} @accept="image/*" @onFileAdded={{@options.uploadNewPhoto}} class="w-32" />
             </div>
             <div class="flex-1 space-y-4">
-                <ContentPanel @title={{t "common.details"}} @open={{true}} @panelBodyClass="bg-white dark:bg-gray-800">
+                <ContentPanel @title={{t "common.details"}} @open={{true}} @panelBodyClass="bg-surface">
                     <div class="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-2">
                         <InputGroup @name={{t "common.name"}} @value={{@options.entity.name}} @helpText={{t "modals.entity-form.name-text"}} @wrapperClass="mb-2" />
                         <InputGroup @name={{t "common.internal-id"}} @value={{@options.entity.internal_id}} @helpText={{t "modals.entity-form.id-text"}} @wrapperClass="mb-2" />
@@ -18,7 +18,7 @@
                     </div>
                 </ContentPanel>
 
-                <ContentPanel @title={{t "modals.entity-form.price-title"}} @open={{false}} @panelBodyClass="bg-white dark:bg-gray-800">
+                <ContentPanel @title={{t "modals.entity-form.price-title"}} @open={{false}} @panelBodyClass="bg-surface">
                     <div class="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-2">
                         <InputGroup @name={{t "modals.entity-form.price"}} @helpText={{t "modals.entity-form.price-text"}} @wrapperClass="mb-2">
                             <MoneyInput
@@ -50,7 +50,7 @@
                     </div>
                 </ContentPanel>
 
-                <ContentPanel @title={{t "modals.entity-form.measurement-title"}} @open={{false}} @panelBodyClass="bg-white dark:bg-gray-800">
+                <ContentPanel @title={{t "modals.entity-form.measurement-title"}} @open={{false}} @panelBodyClass="bg-surface">
                     <div class="grid grid-cols-3 gap-1">
                         <InputGroup @name={{t "modals.entity-form.length"}} @helpText={{t "modals.entity-form.length-text"}} @wrapperClass="mb-2">
                             <UnitInput

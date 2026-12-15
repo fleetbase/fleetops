@@ -2,11 +2,11 @@
     <div class="modal-body-container space-y-4">
         <div class="flex">
             <div>
-                <div class="flex items-center justify-center p-3 rounded-full bg-red-50 shadow mr-4">
-                    <FaIcon @icon="trash" class="text-red-900" @size="2x" />
+                <div class="flex items-center justify-center p-3 rounded-full bg-critical-subtle shadow mr-4">
+                    <FaIcon @icon="trash" class="text-critical" @size="2x" />
                 </div>
             </div>
-            <div class="flex-1 dark:text-gray-100">
+            <div class="flex-1">
                 <p class="text-base mb-2">{{t "modals.uninstall-prompt.message" htmlSafe=true options=@options.extensionName}}</p>
                 <small>{{t "modals.uninstall-prompt.sub-message"}}</small>
             </div>

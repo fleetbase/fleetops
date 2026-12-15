@@ -1,13 +1,13 @@
 <Modal::Default @modalIsOpened={{@modalIsOpened}} @options={{@options}} @confirm={{@onConfirm}} @decline={{@onDecline}}>
     <div class="modal-body-container space-y-4">
-        <div class="text-sm text-gray-600 dark:text-gray-400">
+        <div class="text-sm text-muted">
             {{t "inspection.link.modal-help" form=@options.form.name}}
         </div>
 
         {{#if this.formState.generated}}
             <div class="inspection-link-generated">
                 <div class="inspection-link-generated__title">
-                    <FaIcon @icon="circle-check" class="text-green-600 dark:text-green-400" />
+                    <FaIcon @icon="circle-check" class="text-ok" />
                     {{t "inspection.link.generated-title"}}
                 </div>
                 {{#if this.formState.generated.url}}

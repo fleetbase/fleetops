@@ -1,19 +1,19 @@
 <Modal::Default @modalIsOpened={{@modalIsOpened}} @options={{@options}} @confirm={{@onConfirm}} @decline={{@onDecline}}>
     <div class="modal-body-container">
-        <div class="grid grid-cols-1 gap-4 text-xs dark:text-gray-100">
+        <div class="grid grid-cols-1 gap-4 text-xs">
 
             {{! ── Order summary ─────────────────────────────────────────────── }}
-            <div class="rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 px-3 py-2">
-                <p class="font-medium dark:text-gray-100">
-                    <FaIcon @icon="list-check" class="mr-1.5 text-indigo-500" />
+            <div class="rounded-lg bg-subtle border border-border px-3 py-2">
+                <p class="font-medium">
+                    <FaIcon @icon="list-check" class="mr-1.5 text-accent" />
                     {{t "scheduler.bulk-assign-order-count" count=@options.orders.length}}
                 </p>
                 <div class="mt-2 max-h-32 overflow-y-auto space-y-1">
                     {{#each @options.orders as |order|}}
                         <div class="flex items-center justify-between py-0.5">
-                            <span class="font-mono text-gray-600 dark:text-gray-400">{{order.public_id}}</span>
+                            <span class="font-mono text-muted">{{order.public_id}}</span>
                             {{#if order.payload.dropoff.address}}
-                                <span class="text-gray-500 dark:text-gray-400 truncate ml-2 max-w-xs">
+                                <span class="text-muted truncate ml-2 max-w-xs">
                                     {{order.payload.dropoff.address}}
                                 </span>
                             {{/if}}
@@ -48,8 +48,8 @@
             </div>
 
             {{! ── Spacing hint ────────────────────────────────────────────────── }}
-            <div class="rounded-lg bg-indigo-50 dark:bg-indigo-900/30 border border-indigo-200 dark:border-indigo-700 px-3 py-2">
-                <p class="text-indigo-700 dark:text-indigo-300">
+            <div class="rounded-lg bg-info-subtle border border-accent px-3 py-2">
+                <p class="text-accent">
                     <FaIcon @icon="circle-info" class="mr-1.5" />
                     {{t "scheduler.bulk-assign-spacing-hint"}}
                 </p>

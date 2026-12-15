@@ -1,6 +1,6 @@
 <Modals::FormFrame @inSheet={{@inSheet}} @modalIsOpened={{@modalIsOpened}} @modalId={{@modalId}} @options={{@options}} @confirm={{@onConfirm}} @decline={{@onDecline}}>
     <div class="modal-body-container">
-        <div class="grid grid-cols-1 gap-4 text-xs dark:text-gray-100">
+        <div class="grid grid-cols-1 gap-4 text-xs">
 
             {{! Shift Title }}
             <div class="input-group">
@@ -35,11 +35,11 @@
             {{! Break Window (optional) }}
             <div class="grid grid-cols-2 gap-4">
                 <div class="input-group">
-                    <label>{{t "scheduler.break-start"}} <span class="text-gray-400">({{t "common.optional"}})</span></label>
+                    <label>{{t "scheduler.break-start"}} <span class="text-muted">({{t "common.optional"}})</span></label>
                     <DateTimeInput @value={{@options.breakStartAt}} @onChange={{this.updateBreakStartAt}} placeholder={{t "scheduler.select-break-start"}} class="w-full form-input" />
                 </div>
                 <div class="input-group">
-                    <label>{{t "scheduler.break-end"}} <span class="text-gray-400">({{t "common.optional"}})</span></label>
+                    <label>{{t "scheduler.break-end"}} <span class="text-muted">({{t "common.optional"}})</span></label>
                     <DateTimeInput @value={{@options.breakEndAt}} @onChange={{this.updateBreakEndAt}} placeholder={{t "scheduler.select-break-end"}} class="w-full form-input" />
                 </div>
             </div>
