@@ -8,6 +8,7 @@ import { debug } from '@ember/debug';
 import { task } from 'ember-concurrency';
 import { format as formatDate, addDays, parseISO } from 'date-fns';
 import { colorForId, waypointIconHtml } from '../utils/route-colors';
+import { rescheduleOrders } from '../utils/reschedule-orders';
 
 /**
  * Canvas (Map-Canvas+): the steps of the Orchestrator window, in order, and
@@ -828,6 +829,27 @@ export default class OrchestratorWorkbenchComponent extends Component {
     @action clearOrderSelection() {
         this.selectedOrderIds = new Set();
         this._scheduleMapDraw();
+    }
+
+    /**
+     * Move the ticked orders to another day (and time): their windows move with them, those
+     * moved off this day leave its pool. See utils/reschedule-orders.
+     */
+    @task({ drop: true }) *rescheduleSelected(choice) {
+        const ids = this.selectedOrderIds;
+        const orders = (this.unassignedOrders ?? []).filter((order) => ids.has(order.public_id));
+        if (!orders.length || !choice?.day) return false;
+        const { done, failed } = yield rescheduleOrders(this.fetch, orders, choice);
+        const day = formatDate(new Date(`${choice.day}T12:00:00`), 'EEE d MMM');
+        if (failed.length) {
+            this.notifications.warning(this.intl.t('orchestrator.reschedule.partly', { done: done.length, failed: failed.length, day }));
+        } else {
+            this.notifications.success(this.intl.t('orchestrator.reschedule.done', { count: done.length, day }));
+        }
+        const moved = new Set(done.map(({ order }) => order.public_id));
+        this.selectedOrderIds = new Set([...ids].filter((id) => !moved.has(id)));
+        yield this.loadOrders.perform();
+        return true;
     }
 
     // ── Vehicle selection ─────────────────────────────────────────────────────

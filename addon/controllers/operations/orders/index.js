@@ -233,6 +233,13 @@ export default class OperationsOrdersIndexController extends Controller {
                 permission: 'fleet-ops cancel order',
             },
             {
+                id: 'bulk-reschedule',
+                label: this.intl.t('orchestrator.reschedule.action'),
+                icon: 'calendar-day',
+                fn: this.orderActions.bulkReschedule,
+                permission: 'fleet-ops schedule order',
+            },
+            {
                 id: 'bulk-delete',
                 label: this.intl.t('common.delete-resource', { resource: this.intl.t('resource.orders') }),
                 icon: 'trash',

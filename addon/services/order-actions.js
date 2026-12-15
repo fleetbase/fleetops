@@ -3,6 +3,8 @@ import { action } from '@ember/object';
 import { isArray } from '@ember/array';
 import { debug } from '@ember/debug';
 import { task } from 'ember-concurrency';
+import { format } from 'date-fns';
+import { rescheduleOrders, dayFrom } from '../utils/reschedule-orders';
 
 export default class OrderActionsService extends ResourceActionService {
     @service store;
@@ -233,6 +235,50 @@ export default class OrderActionsService extends ResourceActionService {
                 }
             },
             ...options,
+        });
+    }
+
+    /**
+     * Move the selected orders to another day (and time): each keeps its own time of day unless
+     * one is set for all, and its time window moves with it. Orders on a route for their old
+     * day leave it (the scheduler's endpoint). See utils/reschedule-orders.
+     */
+    @action bulkReschedule(selected = []) {
+        const orders = [...new Set([...(isArray(selected) ? selected : []), ...(this.tableContext?.getSelectedRows?.() ?? [])])].filter(Boolean);
+        if (!orders.length) return;
+        let choice = null;
+
+        return this.modalsManager.show('modals/bulk-reschedule-orders', {
+            title: this.intl.t('orchestrator.reschedule.title', { count: orders.length }),
+            acceptButtonText: this.intl.t('orchestrator.reschedule.apply', { count: orders.length }),
+            acceptButtonIcon: 'calendar-check',
+            acceptButtonScheme: 'primary',
+            acceptButtonDisabled: true,
+            orders,
+            day: dayFrom(1),
+            onChange: (next) => {
+                choice = next;
+                this.modalsManager.setOption('acceptButtonDisabled', !next);
+            },
+            confirm: async (modal) => {
+                if (!choice) return;
+                modal.startLoading();
+                const { done, failed } = await rescheduleOrders(this.fetch, orders, choice);
+                const day = format(new Date(`${choice.day}T12:00:00`), 'EEE d MMM');
+                if (failed.length) {
+                    this.notifications.warning(this.intl.t('orchestrator.reschedule.partly', { done: done.length, failed: failed.length, day }));
+                    modal.stopLoading();
+                    return;
+                }
+                this.notifications.success(this.intl.t('orchestrator.reschedule.done', { count: done.length, day }));
+                this.tableContext?.untoggleSelectAll?.();
+                modal.done();
+                try {
+                    await this.hostRouter.refresh();
+                } catch (error) {
+                    debug('Could not refresh the orders after rescheduling: ' + error?.message);
+                }
+            },
         });
     }
 

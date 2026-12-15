@@ -1,0 +1,7 @@
+{{! Orders › Reschedule…: the ticked orders to another day, each keeping its time or all at one. }}
+<Modal::Default @modalIsOpened={{@modalIsOpened}} @options={{@options}} @confirm={{@onConfirm}} @decline={{@onDecline}}>
+    <div class="modal-body-container orch-reschedule-modal">
+        <Orchestrator::RescheduleForm @embedded={{true}} @count={{@options.orders.length}} @day={{@options.day}} @onChange={{@options.onChange}} />
+        <p class="orch-reschedule-modal-hint">{{t "orchestrator.reschedule.table-hint"}}</p>
+    </div>
+</Modal::Default>

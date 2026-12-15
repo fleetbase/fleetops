@@ -166,7 +166,32 @@
         <div class="orch-selection-bar">
             <span>{{t "orchestrator.canvas.orders-ticked" count=this.selectedCount}}</span>
             <button type="button" class="orch-link" {{on "click" @onClear}}>{{t "orchestrator.canvas.clear-selection"}}</button>
+            <span class="orch-grow"></span>
+            {{#if @onReschedule}}
+                <button
+                    type="button"
+                    class="orch-btn is-small"
+                    aria-expanded={{if this.rescheduleOpen "true" "false"}}
+                    aria-haspopup="dialog"
+                    data-test-orch-pool-reschedule
+                    {{on "click" this.toggleReschedule}}
+                >
+                    <FaIcon @icon="calendar-day" @size="xs" />
+                    {{t "orchestrator.reschedule.action"}}
+                </button>
+            {{/if}}
         </div>
+        {{#if this.rescheduleOpen}}
+            <Orchestrator::RescheduleForm
+                class="is-above"
+                @count={{this.selectedCount}}
+                @day={{this.nextDay}}
+                @hint={{t "orchestrator.reschedule.pool-hint"}}
+                @isRunning={{@isRescheduling}}
+                @onApply={{this.reschedule}}
+                @onCancel={{this.closeReschedule}}
+            />
+        {{/if}}
     {{/if}}
 
     <footer class="orch-footer">

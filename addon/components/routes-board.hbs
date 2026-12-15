@@ -60,18 +60,7 @@
             </div>
 
             <div class="fleetops-routes-rail-day">
-                <button
-                    type="button"
-                    class="fleetops-routes-icon"
-                    aria-label={{t "routes-board.previous-day"}}
-                    title={{t "routes-board.previous-day"}}
-                    {{on "click" (fn this.shiftDate -1)}}
-                ><FaIcon @icon="chevron-left" /></button>
-                <input type="date" class="fleetops-routes-date" value={{this.date}} aria-label={{t "routes-board.date"}} data-test-routes-date {{on "change" this.setDate}} />
-                <button type="button" class="fleetops-routes-icon" aria-label={{t "routes-board.next-day"}} title={{t "routes-board.next-day"}} {{on "click" (fn this.shiftDate 1)}}><FaIcon
-                        @icon="chevron-right"
-                    /></button>
-                <button type="button" class="fleetops-routes-button" disabled={{this.isToday}} data-test-routes-today {{on "click" this.goToday}}>{{t "routes-board.today"}}</button>
+                <Orchestrator::DayPicker @day={{this.date}} @pickLabel={{t "live-map-drawer.route-listing.pick-day"}} @onSetDay={{@onChangeDate}} data-test-routes-date />
             </div>
 
             <div class="fleetops-routes-rail-filters">

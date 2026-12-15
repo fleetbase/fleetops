@@ -59,6 +59,7 @@ export default class OrchestratorPoolStepComponent extends Component {
     @tracked query = '';
     @tracked isDraggingFile = false;
     @tracked cardFieldsOpen = false;
+    @tracked rescheduleOpen = false;
     /** The card-field settings component in the popover, registered so its Save can be pressed here. */
     cardFieldsEditor = null;
 
@@ -189,6 +190,28 @@ export default class OrchestratorPoolStepComponent extends Component {
     }
 
     // ── Card fields (a popover over the list) ─────────────────────────────────
+
+    /** Where Reschedule starts: the day after the pool's. */
+    get nextDay() {
+        const date = new Date(`${this.args.day ?? formatDate(new Date(), 'yyyy-MM-dd')}T12:00:00`);
+        date.setDate(date.getDate() + 1);
+        return formatDate(date, 'yyyy-MM-dd');
+    }
+
+    @action toggleReschedule() {
+        this.rescheduleOpen = !this.rescheduleOpen;
+        if (this.rescheduleOpen) this.cardFieldsOpen = false;
+    }
+
+    @action closeReschedule() {
+        this.rescheduleOpen = false;
+    }
+
+    /** Reschedule the ticked orders; the popover closes once they have moved. */
+    @action async reschedule(choice) {
+        const moved = await this.args.onReschedule?.(choice);
+        if (moved) this.rescheduleOpen = false;
+    }
 
     @action toggleCardFields() {
         this.cardFieldsOpen = !this.cardFieldsOpen;

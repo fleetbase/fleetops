@@ -1,7 +1,9 @@
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { task } from 'ember-concurrency';
+import { format as formatDate } from 'date-fns';
 import OrchestratorImportComponent from '../modals/orchestrator-import';
+import { rescheduleRow } from '../../utils/reschedule-orders';
 
 /** Fields a dispatcher can fix in place when the server check fails them: plain text. */
 const FIXABLE = new Set([
@@ -27,6 +29,11 @@ const FIXABLE = new Set([
 
 const FILTERS = ['all', 'errors', 'multi'];
 
+/** The order a row belongs to: rows of one multi-stop order share its reference. */
+function orderKeyOf(row) {
+    return String(row.order_ref || row._rowIndex);
+}
+
 /**
  * Orchestrator::ImportSheet
  *
@@ -34,7 +41,8 @@ const FILTERS = ['all', 'errors', 'multi'];
  * the canvas window (O1, O1b). It keeps the modal's parsing and mapping and
  * adds: the server's row check (`import-orders` with `validate_only`) before
  * Import is enabled, its per-row and per-field errors, inline fixes of plain
- * text fields, and the window's day for rows without a date.
+ * text fields, and the window's day for rows without a date. Ticked rows (else every
+ * row) can be moved to another day and time before importing (Reschedule…).
  *
  * @arg day        - Y-m-d the pool is for
  * @arg dayLabel   - e.g. "Mon 14 Dec"
@@ -49,6 +57,9 @@ export default class OrchestratorImportSheetComponent extends OrchestratorImport
     @tracked filter = 'all';
     @tracked query = '';
     @tracked edited = new Set();
+    /** Ticked orders, by orderKeyOf. */
+    @tracked ticked = new Set();
+    @tracked rescheduleOpen = false;
     batchId = null;
 
     constructor() {
@@ -122,9 +133,12 @@ export default class OrchestratorImportSheetComponent extends OrchestratorImport
                 const first = rows[0] ?? {};
                 const weight = rows.reduce((sum, row) => sum + (parseFloat(row.weight_kg) || 0), 0);
                 const status = failures.length ? (failures.every((f) => f.edited) ? 'edited' : 'error') : this.checked ? 'valid' : 'unchecked';
+                const tickKey = orderKeyOf(first);
                 return {
                     ...group,
                     key: String(first._rowIndex ?? index),
+                    tickKey,
+                    ticked: this.ticked.has(tickKey),
                     number: index + 1,
                     rows,
                     failures,
@@ -257,6 +271,65 @@ export default class OrchestratorImportSheetComponent extends OrchestratorImport
         } catch (error) {
             this.notifications.serverError(error);
         }
+    }
+
+    // ── Reschedule before importing ──────────────────────────────────────────
+
+    /** The orders Reschedule moves: the ticked ones, else every one. */
+    get rescheduleCount() {
+        return this.ticked.size || this.previewGroups.length;
+    }
+
+    get allShownTicked() {
+        const shown = this.groups;
+        return shown.length > 0 && shown.every((group) => this.ticked.has(group.tickKey));
+    }
+
+    /** The day Reschedule starts on: the day after the pool's. */
+    get rescheduleDay() {
+        const date = new Date(`${this.args.day ?? formatDate(new Date(), 'yyyy-MM-dd')}T12:00:00`);
+        date.setDate(date.getDate() + 1);
+        return formatDate(date, 'yyyy-MM-dd');
+    }
+
+    @action toggleTick(key) {
+        const ticked = new Set(this.ticked);
+        if (ticked.has(key)) ticked.delete(key);
+        else ticked.add(key);
+        this.ticked = ticked;
+    }
+
+    @action toggleAllTicks() {
+        const shown = this.groups.map((group) => group.tickKey);
+        const ticked = new Set(this.ticked);
+        if (this.allShownTicked) shown.forEach((key) => ticked.delete(key));
+        else shown.forEach((key) => ticked.add(key));
+        this.ticked = ticked;
+    }
+
+    @action toggleReschedule() {
+        this.rescheduleOpen = !this.rescheduleOpen;
+    }
+
+    @action closeReschedule() {
+        this.rescheduleOpen = false;
+    }
+
+    /** Move the ticked rows (else all) to the day and time chosen, then check them again on the server. */
+    @action rescheduleRows(choice) {
+        if (!choice?.day) return;
+        const only = this.ticked.size ? this.ticked : null;
+        let count = 0;
+        this.mappedRows = (this.mappedRows ?? []).map((row) => {
+            if (only && !only.has(orderKeyOf(row))) return row;
+            count++;
+            return rescheduleRow(row, choice);
+        });
+        this.rescheduleOpen = false;
+        this.ticked = new Set();
+        const day = formatDate(new Date(`${choice.day}T12:00:00`), 'EEE d MMM');
+        this.notifications.success(this.intl.t('orchestrator.reschedule.import-done', { count, day }));
+        this.check.perform();
     }
 
     @action setFilter(filter) {

@@ -4,6 +4,7 @@ import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
 import { debug } from '@ember/debug';
 import { htmlSafe } from '@ember/template';
+import { scheduleOnce } from '@ember/runloop';
 import { task, rawTimeout } from 'ember-concurrency';
 import { format } from 'date-fns';
 import { boundsOf } from '../control-column';
@@ -42,7 +43,7 @@ export function routeLine(polyline, stops = []) {
 /** Where the List | Lanes choice is kept between visits. */
 export const VIEW_KEY = 'fleetops:scope-routes-view';
 
-/** The least the lanes' hour axis spans, in hours (Q3: 07:00 – 19:00). */
+/** The hours of the lanes' axis in view at once (Q3: 07:00 – 19:00); the rest of the day scrolls. */
 export const MIN_AXIS_HOURS = 12;
 
 const HOUR_MS = 3600000;
@@ -70,12 +71,13 @@ function initialsOf(name) {
  * Each stop's place on the lanes' time axis, plan and live: the plan is its arrival
  * estimate; live is when it was reached (done), its plan (not visited), else its plan
  * moved by how late the route runs now. A stop with no time takes the place between
- * its neighbours'.
+ * its neighbours'. Another day than today (`live: false`) has no "now" to run late against:
+ * its stops stay at their plan.
  *
  * @returns {Array<{stop: Object, index: Number, plan: Number|null, live: Number|null}>}
  */
-export function laneTimes(route, now = Date.now()) {
-    const shift = Math.max(0, Number(route?.late_s ?? 0)) * 1000;
+export function laneTimes(route, now = Date.now(), { live: running = true } = {}) {
+    const shift = running ? Math.max(0, Number(route?.late_s ?? 0)) * 1000 : 0;
     const rows = (route?.stops ?? []).map((stop, index) => {
         const plan = msOf(stop.estimated_arrival);
         let live = null;
@@ -108,12 +110,24 @@ export function laneTimes(route, now = Date.now()) {
     return rows;
 }
 
-/** The axis (whole hours) the lanes share: every stop's plan and live time and now, at least MIN_AXIS_HOURS. */
-export function laneAxis(routes = [], now = Date.now()) {
-    let min = now;
-    let max = now;
+/** The lanes' time axis reaches this far past the day either side for stops outside it, in hours. */
+export const AXIS_OVERHANG_HOURS = 12;
+
+/**
+ * The axis (whole hours) the lanes share: the whole day (Y-m-d `day`, today when none), so
+ * the timeline scrolls to any hour of it, stretched to every stop's plan and live time that
+ * falls outside it (a route carried over, a stop past midnight), by AXIS_OVERHANG_HOURS at most.
+ * MIN_AXIS_HOURS of it are in view at once; the rest scrolls.
+ */
+export function laneAxis(routes = [], now = Date.now(), day = null) {
+    const dayStart = day ? new Date(`${day}T00:00:00`) : new Date(now);
+    dayStart.setHours(0, 0, 0, 0);
+    const dayEnd = new Date(dayStart);
+    dayEnd.setDate(dayEnd.getDate() + 1);
+    let min = dayStart.getTime();
+    let max = dayEnd.getTime();
     for (const route of routes) {
-        for (const row of laneTimes(route, now)) {
+        for (const row of laneTimes(route, now, { live: !day || day === format(new Date(now), 'yyyy-MM-dd') })) {
             for (const ms of [row.plan, row.live]) {
                 if (Number.isFinite(ms)) {
                     min = Math.min(min, ms);
@@ -122,14 +136,11 @@ export function laneAxis(routes = [], now = Date.now()) {
             }
         }
     }
-    const start = new Date(min);
+    const start = new Date(Math.max(min, dayStart.getTime() - AXIS_OVERHANG_HOURS * HOUR_MS));
     start.setMinutes(0, 0, 0);
-    let startMs = start.getTime();
-    const needed = Math.max(1, Math.ceil((max - startMs) / HOUR_MS));
-    const hours = Math.min(36, Math.max(MIN_AXIS_HOURS, needed));
-    // A short day: the spare hours go before it, back to 07:00 at most.
-    const back = Math.min(Math.max(0, hours - needed), Math.max(0, start.getHours() - 7));
-    startMs -= back * HOUR_MS;
+    const startMs = start.getTime();
+    const endMs = Math.min(max, dayEnd.getTime() + AXIS_OVERHANG_HOURS * HOUR_MS);
+    const hours = Math.max(MIN_AXIS_HOURS, Math.ceil((endMs - startMs) / HOUR_MS));
     return { start: startMs, end: startMs + hours * HOUR_MS, hours };
 }
 
@@ -190,6 +201,8 @@ export default class MapDrawerRouteListingComponent extends Component {
 
     /* Lanes (Q3, O6) */
     @tracked view = 'list';
+    /** The day shown (Y-m-d); none is today. */
+    @tracked date = null;
     @tracked now = Date.now();
     @tracked chosenStopId = null;
     @tracked lanePlan = null;
@@ -211,6 +224,8 @@ export default class MapDrawerRouteListingComponent extends Component {
     #ring = null;
     #driver = null;
     #fitted = false;
+    #grid = null;
+    #scrollPending = true;
 
     constructor() {
         super(...arguments);
@@ -269,21 +284,89 @@ export default class MapDrawerRouteListingComponent extends Component {
     }
 
     @task *load() {
+        const day = this.day;
         try {
-            const response = yield this.fetch.get('fleet-ops/manifests/day', { geometry: 0 });
+            const response = yield this.fetch.get('fleet-ops/manifests/day', { geometry: 0, date: day });
+            if (day !== this.day) return;
             this.routes = Array.isArray(response?.manifests) ? response.manifests : [];
             this.mapDrawer.setCount?.('Routes', this.routes.length);
             this.drawRoutes.perform();
         } catch (error) {
             debug("Could not load the day's routes: " + error?.message);
         } finally {
-            this.loaded = true;
+            // A load for a day no longer shown (stepped past, or cancelled) leaves the new one loading.
+            if (day === this.day) this.loaded = true;
             this.now = Date.now();
+        }
+        if (this.#scrollPending) {
+            scheduleOnce('afterRender', this, this.scrollToAnchor);
         }
         // The chosen lane's plan (its locks and the driver's proposals) keeps up with the minute's refresh.
         if (this.view === 'lanes' && this.selectedId && !this.loadLanePlan.isRunning) {
             this.loadLanePlan.perform(this.selectedId);
         }
+    }
+
+    get today() {
+        return format(new Date(this.now), 'yyyy-MM-dd');
+    }
+
+    /** The day shown, Y-m-d. */
+    get day() {
+        return this.date ?? this.today;
+    }
+
+    get isToday() {
+        return this.day === this.today;
+    }
+
+    get emptyLabel() {
+        return this.isToday
+            ? this.intl.t('live-map-drawer.route-listing.empty')
+            : this.intl.t('live-map-drawer.route-listing.empty-day', { day: format(new Date(`${this.day}T12:00:00`), 'EEE d MMM') });
+    }
+
+    /**
+     * Show another day's routes (past or planned ahead): the chosen route and stop are let go,
+     * the day loads at once and the lanes scroll to its first stop (to now, today). Another
+     * day shows every route, as Active means little away from today.
+     */
+    @action setDay(day) {
+        const next = day && day !== this.today ? day : null;
+        if (next === this.date) return;
+        this.date = next;
+        this.selectedId = null;
+        this.chosenStopId = null;
+        this.lanePlan = null;
+        this.removeRoute();
+        this.routes = [];
+        this.loaded = false;
+        if (next) this.filter = 'all';
+        this.#fitted = false;
+        this.#scrollPending = true;
+        this.poll.perform();
+    }
+
+    @action setGrid(element) {
+        this.#grid = element;
+        scheduleOnce('afterRender', this, this.scrollToAnchor);
+    }
+
+    /** Scroll the lanes to an hour before now (today) or before the day's first stop. */
+    scrollToAnchor() {
+        const grid = this.#grid;
+        if (!grid?.isConnected || !this.loaded) return;
+        this.#scrollPending = false;
+        const axis = this.axis;
+        let anchor = this.isToday ? this.now : null;
+        if (anchor === null) {
+            const times = this.laneRoutes.flatMap((route) => laneTimes(route, this.now, { live: this.isToday }).map((row) => row.plan ?? row.live)).filter(Number.isFinite);
+            anchor = times.length ? Math.min(...times) : new Date(`${this.day}T07:00:00`).getTime() + HOUR_MS;
+        }
+        const track = grid.querySelector('.fleetops-lanes-axis');
+        if (!track) return;
+        const left = ((anchor - HOUR_MS - axis.start) / (axis.end - axis.start)) * track.offsetWidth;
+        grid.scrollLeft = Math.max(0, left);
     }
 
     get counts() {
@@ -373,7 +456,7 @@ export default class MapDrawerRouteListingComponent extends Component {
     }
 
     get axis() {
-        return laneAxis(this.laneRoutes, this.now);
+        return laneAxis(this.laneRoutes, this.now, this.day);
     }
 
     /** Where a time sits on the axis, 0 – 100. */
@@ -384,16 +467,24 @@ export default class MapDrawerRouteListingComponent extends Component {
 
     get hours() {
         const { start, hours } = this.axis;
-        // The hour now is in falls under the now label, so it is left blank.
-        const nowHour = new Date(this.now).getHours();
+        // The hour now is in falls under the now label, so it is left blank; midnight shows its day.
+        const nowHour = this.showNow ? Math.floor(this.now / HOUR_MS) : null;
         return Array.from({ length: hours }, (_, index) => {
             const ms = start + index * HOUR_MS;
-            return { label: new Date(ms).getHours() === nowHour ? '' : hhmm(ms), style: htmlSafe(`left: ${(index / hours) * 100}%`) };
+            const date = new Date(ms);
+            const label = Math.floor(ms / HOUR_MS) === nowHour ? '' : date.getHours() === 0 ? format(date, 'EEE d') : hhmm(ms);
+            return { label, isDay: date.getHours() === 0, style: htmlSafe(`left: ${(index / hours) * 100}%`) };
         });
     }
 
     get gridStyle() {
-        return htmlSafe(`--fleetops-lane-hours: ${this.axis.hours}; --fleetops-lane-now: ${this.pct(this.now) / 100};`);
+        return htmlSafe(`--fleetops-lane-hours: ${this.axis.hours}; --fleetops-lane-view-hours: ${MIN_AXIS_HOURS}; --fleetops-lane-now: ${this.pct(this.now) / 100};`);
+    }
+
+    /** Now is on the axis: the red line through the lanes. */
+    get showNow() {
+        const { start, end } = this.axis;
+        return this.now >= start && this.now <= end;
     }
 
     get nowLabel() {
@@ -427,7 +518,7 @@ export default class MapDrawerRouteListingComponent extends Component {
         return this.laneRoutes.map((route) => {
             const selected = route.id === this.selectedId;
             const color = colorForId(route.driver?.id ?? route.id);
-            const times = laneTimes(route, now);
+            const times = laneTimes(route, now, { live: this.isToday });
             const late = lateMinutes(route.late_s);
             const lives = times.map((row) => row.live).filter(Number.isFinite);
             const first = lives.length ? Math.min(...lives) : null;
@@ -601,7 +692,7 @@ export default class MapDrawerRouteListingComponent extends Component {
         const stop = (route?.stops ?? []).find((entry) => entry.id === this.chosenStopId);
         if (!stop) return null;
         const planStop = (this.lanePlan?.stops ?? []).find((entry) => entry.id === stop.id) ?? null;
-        const times = laneTimes(route, this.now).find((row) => row.stop.id === stop.id);
+        const times = laneTimes(route, this.now, { live: this.isToday }).find((row) => row.stop.id === stop.id);
         const late = times && Number.isFinite(times.plan) ? Math.round((times.live - times.plan) / 60000) : 0;
         const roleKey = stop.kind && stop.kind !== 'order_point' ? `manifest-panel.kind.${stop.kind}` : `manifest-panel.role.${stop.role ?? 'waypoint'}`;
         return {
@@ -949,7 +1040,7 @@ export default class MapDrawerRouteListingComponent extends Component {
         const missing = this.routes.filter((route) => (route.stops ?? []).length >= 2 && !this.#geometry.has(`${route.id}:${route.revision}`));
         if (!missing.length) return;
         try {
-            const response = yield this.fetch.get('fleet-ops/manifests/day', { geometry: 1 });
+            const response = yield this.fetch.get('fleet-ops/manifests/day', { geometry: 1, date: this.day });
             for (const route of response?.manifests ?? []) {
                 this.#geometry.set(`${route.id}:${route.revision}`, route.route?.polyline ?? null);
             }

@@ -1,26 +1,18 @@
-{{! Orchestrator::DayPicker — the day the Orchestrator plans: step a day either way, or pick one on the calendar. }}
-<div class="orch-day-picker" data-test-orch-day-picker>
+{{! Orchestrator::DayPicker — a day: step it either way, or pick one on the calendar. }}
+<div class="orch-day-picker" data-test-orch-day-picker ...attributes>
     <button
         type="button"
         class="orch-day-step"
         aria-label={{t "orchestrator.canvas.previous-day"}}
         title={{t "orchestrator.canvas.previous-day"}}
         data-test-orch-day-prev
-        {{on "click" (fn @onShiftDay -1)}}
+        {{on "click" (fn this.shift -1)}}
     ><FaIcon @icon="chevron-left" @size="xs" /></button>
-    <label class="orch-day-current" title={{t "orchestrator.canvas.pick-day"}}>
+    <label class="orch-day-current" title={{this.pickLabel}}>
         <FaIcon @icon="calendar-day" @size="xs" aria-hidden="true" />
-        <span data-test-orch-day-label>{{@dayLabel}}</span>
-        {{#if @dayRelative}}<span class="orch-day-relative">{{@dayRelative}}</span>{{/if}}
-        <input
-            type="date"
-            class="orch-day-input"
-            value={{@day}}
-            aria-label={{t "orchestrator.canvas.pick-day"}}
-            data-test-orch-day-input
-            {{on "click" this.openPicker}}
-            {{on "change" this.pick}}
-        />
+        <span data-test-orch-day-label>{{this.label}}</span>
+        {{#if this.relative}}<span class="orch-day-relative">{{this.relative}}</span>{{/if}}
+        <input type="date" class="orch-day-input" value={{this.day}} aria-label={{this.pickLabel}} data-test-orch-day-input {{on "click" this.openPicker}} {{on "change" this.pick}} />
     </label>
     <button
         type="button"
@@ -28,7 +20,7 @@
         aria-label={{t "orchestrator.canvas.next-day"}}
         title={{t "orchestrator.canvas.next-day"}}
         data-test-orch-day-next
-        {{on "click" (fn @onShiftDay 1)}}
+        {{on "click" (fn this.shift 1)}}
     ><FaIcon @icon="chevron-right" @size="xs" /></button>
     {{#unless this.isToday}}
         <button type="button" class="orch-btn orch-day-today" data-test-orch-day-today {{on "click" this.goToday}}>{{t "orchestrator.canvas.go-today"}}</button>

@@ -109,6 +109,31 @@
                     <div class="orch-import-bar">
                         <span>{{t "orchestrator.canvas.orders-ready" count=this.importableOrderCount}}</span>
                         {{#if this.counts.errors}}<span class="orch-pill is-danger">{{t "orchestrator.canvas.n-errors" count=this.counts.errors}}</span>{{/if}}
+                        <span class="orch-import-reschedule">
+                            <button
+                                type="button"
+                                class="orch-btn is-small"
+                                aria-expanded={{if this.rescheduleOpen "true" "false"}}
+                                aria-haspopup="dialog"
+                                disabled={{this.check.isRunning}}
+                                data-test-orch-import-reschedule
+                                {{on "click" this.toggleReschedule}}
+                            >
+                                <FaIcon @icon="calendar-day" @size="xs" />
+                                {{t "orchestrator.reschedule.action"}}
+                                {{#if this.ticked.size}}<span class="orch-tab-count">{{this.ticked.size}}</span>{{/if}}
+                            </button>
+                            {{#if this.rescheduleOpen}}
+                                <Orchestrator::RescheduleForm
+                                    class="is-anchored"
+                                    @count={{this.rescheduleCount}}
+                                    @day={{this.rescheduleDay}}
+                                    @hint={{t "orchestrator.reschedule.import-hint"}}
+                                    @onApply={{this.rescheduleRows}}
+                                    @onCancel={{this.closeReschedule}}
+                                />
+                            {{/if}}
+                        </span>
                         <span class="orch-grow"></span>
                         {{#if this.check.isRunning}}
                             <span class="orch-pill"><Spinner @size="xs" /> {{t "orchestrator.canvas.checking"}}</span>
@@ -150,7 +175,16 @@
                         <table class="orch-import-table">
                             <thead>
                                 <tr>
-                                    <th>#</th>
+                                    <th class="orch-import-tick">
+                                        <input
+                                            type="checkbox"
+                                            checked={{this.allShownTicked}}
+                                            aria-label={{t "orchestrator.reschedule.select-all"}}
+                                            data-test-orch-import-tick-all
+                                            {{on "change" this.toggleAllTicks}}
+                                        />
+                                        #
+                                    </th>
                                     <th>{{t "orchestrator.col-preview-ref"}}</th>
                                     <th>{{t "orchestrator.col-preview-type"}}</th>
                                     <th>{{t "orchestrator.col-pickup"}}</th>
@@ -168,8 +202,17 @@
                             </thead>
                             <tbody>
                                 {{#each this.groups key="key" as |group|}}
-                                    <tr class="{{if (eq group.status 'error') 'is-error'}}" data-test-orch-import-row={{group.number}}>
-                                        <td class="orch-muted">{{group.number}}</td>
+                                    <tr class="{{if (eq group.status 'error') 'is-error'}} {{if group.ticked 'is-ticked'}}" data-test-orch-import-row={{group.number}}>
+                                        <td class="orch-muted orch-import-tick">
+                                            <input
+                                                type="checkbox"
+                                                checked={{group.ticked}}
+                                                aria-label={{t "orchestrator.reschedule.select-row"}}
+                                                data-test-orch-import-tick
+                                                {{on "change" (fn this.toggleTick group.tickKey)}}
+                                            />
+                                            {{group.number}}
+                                        </td>
                                         <td class="orch-mono orch-accent-text">{{or group.order_ref group.internal_id "—"}}</td>
                                         <td><span class="orch-type"><FaIcon @icon={{group.routeSummary.icon}} @size="xs" /> {{group.routeSummary.label}}</span></td>
                                         <td>{{#if group.pickup_street1}}{{group.pickup_street1}}{{#if group.pickup_city}}<span class="orch-muted">,

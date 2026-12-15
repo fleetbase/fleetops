@@ -2854,6 +2854,7 @@ live-map-drawer:
         Open {name} as a window
     close: Close scope
     route-listing:
+        pick-day: Show another day's routes
         filter-label: Which routes to show
         filter-count: >-
             {label}: {count, plural, =1 {1 route} other {# routes}}
@@ -2893,6 +2894,7 @@ live-map-drawer:
             Open {id} on the Routes page
         empty: No routes in this view today
         empty-search: No routes match this search
+        empty-day: No routes in this view on {day}
         empty-description: Routes appear here once drivers have manifests for the day.
         hint: Click a route to draw it on the map · click a stop to fly to it
         view:
@@ -2995,6 +2997,45 @@ scheduler:
     scheduled-orders: Scheduled Orders
     unauthorized-to-schedule: You are not authorized to schedule orders.
     scheduling-for: Scheduling for {orderId}
+    order-sheet:
+        open-order: Open order
+        unsaved: Unsaved change
+        overdue: Not dispatched yet, due {when}
+        pick-a-time: Pick a date and time below, or drag the order onto a driver.
+        outside-window: The slot runs outside the delivery window ({window}).
+        overlaps: 'Overlaps {count, plural, one {another order} other {# other orders}} for this driver: {orders}'
+        schedule: Schedule
+        unschedule: Unschedule
+        start: Start
+        duration: Duration
+        minutes: '{count} min'
+        window: Window
+        no-window: No delivery window
+        assignment: Assignment
+        unassign: Unassign
+        driver: Driver
+        unassigned: Unassigned
+        vehicle: Vehicle
+        load: Load
+        driver-load: '{count} of {capacity} that day'
+        route: Route
+        stop-pickup: Pickup
+        stop-dropoff: Dropoff
+        stop-stop: Stop {number}
+        no-address: No address
+        details: Details
+        customer: Customer
+        facilitator: Facilitator
+        items: Items
+        item-count: '{count, plural, =0 {No items} one {# item} other {# items}}'
+        cod: Cash on delivery
+        requires: Requires
+        pod: Proof of delivery {method}
+        notes: Notes
+        cancel-order: Cancel order
+        discard: Discard
+        save: Save changes
+        dispatch: Dispatch
     add-shift: Add Shift
     create-shift: Create Shift
     edit-shift: Edit Shift
@@ -4406,6 +4447,29 @@ orchestrator:
     stop-type-dropoff: Dropoff
     pod-required: POD
     no-pod: No POD
+    # Moving orders to another day: the pool, the orders table, the import's rows
+    reschedule:
+        title: 'Reschedule {count, plural, =1 {1 order} other {# orders}}'
+        action: Reschedule…
+        move-to: Move to
+        pick-day: Pick a day
+        today: Today
+        tomorrow: Tomorrow
+        time: Time
+        keep-time: Keep each order's time
+        set-time: Set a time
+        summary-keep: 'To {day}, each at its own time. Time windows move with their orders.'
+        summary-time: 'To {day} at {time}. Time windows move by as much as their order.'
+        apply: 'Reschedule {count, plural, =1 {1 order} other {# orders}}'
+        done: '{count, plural, =1 {1 order} other {# orders}} moved to {day}'
+        partly: '{done} moved to {day}; {failed} could not be moved'
+        import-hint: Ticked rows, or every row when none is ticked. Rows without a date take this day.
+        import-done: '{count, plural, =1 {1 row} other {# rows}} moved to {day}'
+        pool-hint: The ticked orders leave this day's pool for the day you pick.
+        table-hint: Orders on a route for their old day leave it.
+        rows: 'Rows: {count}'
+        select-row: Tick this row
+        select-all: Tick every row shown
     # The canvas window (Map-Canvas+)
     canvas:
         controls: Orchestrator controls
@@ -4442,6 +4506,7 @@ orchestrator:
         next-day: Next day
         today: today
         tomorrow: tomorrow
+        yesterday: yesterday
         review-view: Review view
         routes: Routes
         timeline: Timeline

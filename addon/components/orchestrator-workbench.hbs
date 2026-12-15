@@ -76,6 +76,8 @@
                 @importOpen={{this.importOpen}}
                 @onToggle={{this.toggleOrderSelection}}
                 @onClear={{this.clearOrderSelection}}
+                @onReschedule={{perform this.rescheduleSelected}}
+                @isRescheduling={{this.rescheduleSelected.isRunning}}
                 @onSetSelection={{this.setOrderSelection}}
                 @onDragStart={{this.onOrderDragStart}}
                 @onImport={{this.openImport}}

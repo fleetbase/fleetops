@@ -18087,6 +18087,439 @@ body[data-theme='light'] .fleetops-scheduler-status.is-active {
     color: var(--fb-text);
 }
 
+/* Order::ScheduleSheet: a clicked order on the Scheduler — when, who, where, what. */
+.fleetops-schedule-sheet {
+    color: var(--fb-text);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+.fleetops-schedule-sheet-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.fleetops-schedule-sheet-tile {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--fb-info-subtle);
+    color: var(--fb-info);
+    font-size: 17px;
+}
+
+.fleetops-schedule-sheet-identity {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.fleetops-schedule-sheet-title {
+    overflow: hidden;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-schedule-sheet-pills {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.fleetops-schedule-sheet-meta {
+    overflow: hidden;
+    color: var(--fb-muted);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-schedule-sheet-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--fb-muted);
+    cursor: pointer;
+}
+
+.fleetops-schedule-sheet-icon:hover {
+    background: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+.fleetops-schedule-sheet-content {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 14px 18px 18px;
+}
+
+/* The slot, large: the day over the hours, then how far off it is. */
+.fleetops-schedule-sheet-when {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px 14px;
+    border: 1px solid var(--fb-border);
+    border-radius: 12px;
+    background: var(--fb-subtle);
+}
+
+.fleetops-schedule-sheet-when.is-draft {
+    border-color: var(--fb-accent);
+    box-shadow: inset 3px 0 0 var(--fb-accent);
+}
+
+.fleetops-schedule-sheet-when.is-unscheduled {
+    border-style: dashed;
+    background: transparent;
+}
+
+.fleetops-schedule-sheet-when-day {
+    color: var(--fb-muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.fleetops-schedule-sheet-when-slot {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+}
+
+.fleetops-schedule-sheet-when-note {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 2px;
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.fleetops-schedule-sheet-when-note.is-warn,
+.fleetops-schedule-sheet-note.is-warn {
+    color: var(--fb-warn);
+}
+
+.fleetops-schedule-sheet-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--fb-warn-subtle);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.fleetops-schedule-sheet-note > svg {
+    flex: none;
+    margin-top: 2px;
+}
+
+.fleetops-schedule-sheet-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.fleetops-schedule-sheet-section-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 22px;
+}
+
+.fleetops-schedule-sheet-section-head h3 {
+    flex: 1;
+    margin: 0;
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.fleetops-schedule-sheet-aside {
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.fleetops-schedule-sheet-link {
+    padding: 2px 6px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--fb-accent);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.fleetops-schedule-sheet-link:hover {
+    background: var(--fb-subtle);
+}
+
+.fleetops-schedule-sheet-link.is-danger {
+    color: var(--fb-critical);
+}
+
+.fleetops-schedule-sheet-link:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+/* Label | value rows, 32px tall, a hairline between them. */
+.fleetops-schedule-sheet-rows {
+    margin: 0;
+    border: 1px solid var(--fb-border);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.fleetops-schedule-sheet-rows > div {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    min-height: 36px;
+    padding: 6px 12px;
+}
+
+.fleetops-schedule-sheet-rows > div + div {
+    border-top: 1px solid var(--fb-border);
+}
+
+.fleetops-schedule-sheet-rows dt {
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.fleetops-schedule-sheet-rows dd {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.fleetops-schedule-sheet-rows dd small {
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.fleetops-schedule-sheet-rows dd.is-muted,
+.fleetops-schedule-sheet-rows dd .is-muted {
+    color: var(--fb-muted);
+}
+
+.fleetops-schedule-sheet-rows dd.fleetops-schedule-sheet-driver {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+}
+
+.fleetops-schedule-sheet-notes {
+    white-space: pre-line;
+}
+
+/* The date, time and driver fields: the canvas' controls, 30px tall. */
+.fleetops-schedule-sheet .fleetops-schedule-sheet-datetime {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 6px;
+}
+
+.fleetops-schedule-sheet .fleetops-schedule-sheet-datetime input,
+.fleetops-schedule-sheet .fleetops-schedule-sheet-select {
+    width: 100%;
+    min-width: 0;
+    height: 30px;
+    margin: 0;
+    padding: 0 8px;
+    border: 1px solid var(--fb-border);
+    border-radius: 8px;
+    background-color: var(--fb-surface);
+    color: var(--fb-text);
+    font: inherit;
+    font-size: 12.5px;
+    box-shadow: none;
+    color-scheme: inherit;
+}
+
+body[data-theme='dark'] .fleetops-schedule-sheet .fleetops-schedule-sheet-datetime input,
+body[data-theme='dark'] .fleetops-schedule-sheet .fleetops-schedule-sheet-select {
+    color-scheme: dark;
+}
+
+.fleetops-schedule-sheet .fleetops-schedule-sheet-select {
+    flex: 1;
+    padding-right: 28px;
+}
+
+.fleetops-schedule-sheet .fleetops-schedule-sheet-datetime input:focus,
+.fleetops-schedule-sheet .fleetops-schedule-sheet-select:focus {
+    border-color: var(--fb-focus, var(--fb-accent));
+    outline: none;
+    box-shadow: 0 0 0 3px var(--fb-focus-ring-soft, transparent);
+}
+
+/* The stops, joined by a line: pickup hollow, dropoff filled. */
+.fleetops-schedule-sheet-stops {
+    margin: 0;
+    padding: 4px 12px;
+    border: 1px solid var(--fb-border);
+    border-radius: 12px;
+    list-style: none;
+}
+
+.fleetops-schedule-sheet-stops > li {
+    position: relative;
+    display: flex;
+    gap: 12px;
+    padding: 8px 0;
+}
+
+.fleetops-schedule-sheet-stops > li:not(:last-child)::after {
+    position: absolute;
+    top: 22px;
+    bottom: -8px;
+    left: 4px;
+    width: 2px;
+    border-radius: 1px;
+    background: var(--fb-border);
+    content: '';
+}
+
+.fleetops-schedule-sheet-stop-dot {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    width: 10px;
+    height: 10px;
+    margin-top: 4px;
+    border: 2px solid var(--fb-accent);
+    border-radius: 50%;
+    background: var(--fb-surface);
+}
+
+.fleetops-schedule-sheet-stops > li.is-dropoff .fleetops-schedule-sheet-stop-dot {
+    background: var(--fb-accent);
+}
+
+.fleetops-schedule-sheet-stops > li.is-done .fleetops-schedule-sheet-stop-dot {
+    border-color: var(--fb-ok);
+    background: var(--fb-ok);
+}
+
+.fleetops-schedule-sheet-stop-text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+
+.fleetops-schedule-sheet-stop-text small {
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.fleetops-schedule-sheet-stop-text strong {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.fleetops-schedule-sheet-stop-text span {
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.fleetops-schedule-sheet-empty {
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px dashed var(--fb-border);
+    border-radius: 12px;
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.fleetops-schedule-sheet-footer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.fleetops-schedule-sheet-spacer {
+    flex: 1;
+}
+
+.fleetops-schedule-sheet-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 12px;
+    border: 1px solid var(--fb-border);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--fb-text);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.fleetops-schedule-sheet-button:hover {
+    background: var(--fb-subtle);
+}
+
+.fleetops-schedule-sheet-button.is-primary {
+    border-color: var(--fb-accent);
+    background: var(--fb-accent);
+    color: #ffffff;
+}
+
+.fleetops-schedule-sheet-button.is-primary:hover {
+    filter: brightness(1.08);
+}
+
+.fleetops-schedule-sheet-button.is-danger-ghost {
+    border-color: transparent;
+    color: var(--fb-critical);
+}
+
+.fleetops-schedule-sheet-button.is-danger-ghost:hover {
+    background: var(--fb-critical-subtle);
+}
+
+.fleetops-schedule-sheet-button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
 /* Fleet schedule: a driver per row, a day per column, the coverage at the foot. */
 .fleetops-fleet-schedule {
     flex: 1;
@@ -24078,14 +24511,17 @@ body[data-theme='dark'] .fleetops-routes-date {
     position: relative;
     flex: 1;
     min-width: 0;
-    overflow-x: hidden;
-    overflow-y: auto;
+    overflow: auto;
     border-right: 1px solid var(--fb-border);
+    /* The lanes scroll through the day: a track is sized from the grid's own width. */
+    container-type: inline-size;
 }
 
 .fleetops-lanes-row {
     position: relative;
     display: flex;
+    width: max-content;
+    min-width: 100%;
     min-height: 28px;
     border-bottom: 1px solid color-mix(in srgb, var(--fb-border) 60%, transparent);
 }
@@ -24118,8 +24554,12 @@ body[data-theme='dark'] .fleetops-routes-date {
 }
 
 .fleetops-lanes-row.is-note > div {
+    position: sticky;
+    left: 0;
     display: flex;
-    flex: 1;
+    flex: none;
+    box-sizing: border-box;
+    width: 100cqw;
     align-items: center;
     gap: 8px;
     padding: 0 12px;
@@ -24137,6 +24577,19 @@ body[data-theme='dark'] .fleetops-routes-date {
     min-width: 0;
     padding: 0 10px 0 12px;
     border-right: 1px solid var(--fb-border);
+}
+
+/* The driver column stays put while the hours scroll under it. */
+.fleetops-lanes-row:not(.is-note) > .fleetops-lanes-head {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    box-sizing: border-box;
+    background-color: var(--fb-chrome-solid, var(--fb-surface));
+}
+
+.fleetops-lanes-row.is-selected > .fleetops-lanes-head {
+    background-image: linear-gradient(color-mix(in srgb, var(--fb-accent) 8%, transparent), color-mix(in srgb, var(--fb-accent) 8%, transparent));
 }
 
 .fleetops-lanes-row.is-axis > .fleetops-lanes-head {
@@ -24255,8 +24708,19 @@ body[data-theme='dark'] .fleetops-routes-date {
 .fleetops-lanes-axis,
 .fleetops-lanes-track {
     position: relative;
-    flex: 1;
-    min-width: 0;
+    flex: none;
+    /* A view of --fleetops-lane-view-hours fills the grid (no hour under 48px); the rest of the day scrolls. */
+    width: max(calc(var(--fleetops-lane-hours, 12) * 48px), calc((100cqw - var(--fleetops-lane-head)) / var(--fleetops-lane-view-hours, 12) * var(--fleetops-lane-hours, 12)));
+}
+
+.fleetops-lanes-grid.is-other-day .fleetops-lanes-axis::after,
+.fleetops-lanes-grid.is-other-day .fleetops-lanes-track::after {
+    display: none;
+}
+
+.fleetops-lanes-hour.is-day {
+    color: var(--fb-text);
+    font-weight: 600;
 }
 
 .fleetops-lanes-track {
@@ -27509,6 +27973,99 @@ button.orch-stop:hover {
     gap: 6px;
     padding: 8px 12px;
     border-top: 1px solid var(--fb-border);
+}
+
+/* Reschedule: the day, then each order's time or one for all (Orchestrator::RescheduleForm). */
+.orch-reschedule-pop {
+    width: min(340px, calc(100% - 24px));
+}
+
+.orch-reschedule-pop.is-above {
+    top: auto;
+    bottom: 56px;
+}
+
+/* In the import's preview bar: below its button. */
+.orch-import-reschedule {
+    position: relative;
+    display: inline-flex;
+}
+
+.orch-reschedule-pop.is-anchored {
+    top: calc(100% + 6px);
+    right: auto;
+    left: 0;
+    width: 340px;
+    max-height: none;
+}
+
+.orch-reschedule-modal-hint {
+    margin: 12px 0 0;
+    color: var(--fb-muted);
+    font-size: 11.5px;
+}
+
+.orch-import-tick {
+    white-space: nowrap;
+}
+
+.orch-import-tick > input {
+    width: 13px;
+    height: 13px;
+    margin: 0 6px 0 0;
+    vertical-align: -2px;
+    accent-color: var(--fb-accent);
+    cursor: pointer;
+}
+
+.orch-import-table tr.is-ticked > td {
+    background: color-mix(in srgb, var(--fb-accent) 7%, transparent);
+}
+
+.orch-reschedule-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px;
+    border-top: 1px solid var(--fb-border);
+}
+
+.orch-reschedule.is-embedded .orch-reschedule-body {
+    padding: 0;
+    border-top: 0;
+}
+
+.orch-reschedule-days,
+.orch-reschedule-time {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.orch-reschedule-date {
+    width: 136px;
+    height: 24px;
+    font-size: 12px;
+}
+
+.orch-reschedule-clock {
+    width: 96px;
+    height: 28px;
+}
+
+.orch-reschedule-summary {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 0;
+    color: var(--fb-muted);
+    font-size: 11.5px;
+    line-height: 1.4;
+}
+
+.orch-reschedule-summary > svg {
+    margin-top: 2px;
 }
 
 /* Resources opened from a fix: the banner and what to look at */

@@ -5,6 +5,14 @@
     {{/unless}}
     {{#if this.toolbarTarget}}
         {{#in-element this.toolbarTarget insertBefore=null}}
+            {{! The day: today's routes, or any day's before or planned ahead }}
+            <Orchestrator::DayPicker
+                class="fleetops-route-listing-day"
+                @day={{this.day}}
+                @pickLabel={{t "live-map-drawer.route-listing.pick-day"}}
+                @onSetDay={{this.setDay}}
+                data-test-route-day
+            />
             {{! List | Lanes (Q3) }}
             <span class="fleetops-route-listing-segment fleetops-lanes-switch" role="group" aria-label={{t "live-map-drawer.route-listing.view.label"}}>
                 {{#each this.viewOptions as |option|}}
@@ -42,16 +50,23 @@
 
     {{#if (eq this.view "lanes")}}
         <div class="fleetops-lanes" data-test-route-lanes>
-            <div class="fleetops-lanes-grid" role="grid" aria-label={{t "live-map-drawer.route-listing.lanes.label"}} style={{this.gridStyle}}>
+            <div
+                class="fleetops-lanes-grid {{unless this.showNow 'is-other-day'}}"
+                role="grid"
+                aria-label={{t "live-map-drawer.route-listing.lanes.label"}}
+                style={{this.gridStyle}}
+                data-test-route-lanes-grid
+                {{did-insert this.setGrid}}
+            >
                 <div class="fleetops-lanes-row is-axis" role="row">
                     <div class="fleetops-lanes-head" role="columnheader">
                         <span class="fleetops-route-listing-muted">{{t "live-map-drawer.route-listing.lanes.drivers" count=this.lanes.length}}</span>
                     </div>
                     <div class="fleetops-lanes-axis" role="columnheader" aria-label={{t "live-map-drawer.route-listing.lanes.axis"}}>
                         {{#each this.hours as |hour|}}
-                            <span class="fleetops-lanes-hour" style={{hour.style}}>{{hour.label}}</span>
+                            <span class="fleetops-lanes-hour {{if hour.isDay 'is-day'}}" style={{hour.style}}>{{hour.label}}</span>
                         {{/each}}
-                        <span class="fleetops-lanes-now-label" aria-hidden="true">{{this.nowLabel}}</span>
+                        {{#if this.showNow}}<span class="fleetops-lanes-now-label" aria-hidden="true">{{this.nowLabel}}</span>{{/if}}
                     </div>
                 </div>
 
@@ -142,7 +157,7 @@
                     </div>
                 {{else}}
                     <div class="fleetops-lanes-row is-note" role="row">
-                        <div role="gridcell">{{if this.loaded (t "live-map-drawer.route-listing.empty") ""}}</div>
+                        <div role="gridcell">{{if this.loaded this.emptyLabel ""}}</div>
                     </div>
                 {{/each}}
 
@@ -371,7 +386,7 @@
                 <Table::EmptyState
                     @variant="compact"
                     @icon="route"
-                    @title={{if this.query (t "live-map-drawer.route-listing.empty-search") (t "live-map-drawer.route-listing.empty")}}
+                    @title={{if this.query (t "live-map-drawer.route-listing.empty-search") this.emptyLabel}}
                     @description={{t "live-map-drawer.route-listing.empty-description"}}
                 />
             {{else}}
