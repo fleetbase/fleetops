@@ -28038,11 +28038,8 @@ button.orch-stop:hover {
 }
 
 .orch-import-tick > input {
-    width: 13px;
-    height: 13px;
     margin: 0 6px 0 0;
-    vertical-align: -2px;
-    accent-color: var(--fb-accent);
+    vertical-align: -3px;
     cursor: pointer;
 }
 
