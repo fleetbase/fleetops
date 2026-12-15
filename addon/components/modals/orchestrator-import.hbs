@@ -17,7 +17,7 @@
 
     {{! ── Step content ── }}
     {{! Outer wrapper is a flex column so the download block can be pushed to the bottom }}
-    <div class="import-step-content text-xs dark:text-gray-100">
+    <div class="import-step-content text-xs">
 
         {{! ═══════════════════════════════════════════════════════════════════ }}
         {{! Step 1: Upload                                                      }}
@@ -28,25 +28,25 @@
                     <FileDropzone @queue={{queue}} class="import-dropzone {{if this.isDraggingFile 'dragging' ''}}" as |dropzone|>
                         {{#if dropzone.active}}
                             {{#if dropzone.valid}}
-                                <FaIcon @icon="cloud-upload-alt" @size="2x" class="text-indigo-400 mb-2" />
-                                <p class="text-sm dark:text-gray-300">Drop to upload</p>
+                                <FaIcon @icon="cloud-upload-alt" @size="2x" class="text-accent mb-2" />
+                                <p class="text-sm">Drop to upload</p>
                             {{else}}
-                                <FaIcon @icon="times-circle" @size="2x" class="text-red-400 mb-2" />
-                                <p class="text-sm text-red-400">Invalid file type</p>
+                                <FaIcon @icon="times-circle" @size="2x" class="text-critical mb-2" />
+                                <p class="text-sm text-critical">Invalid file type</p>
                             {{/if}}
                         {{else if this.selectedFile}}
                             <div class="flex flex-col items-center">
-                                <FaIcon @icon="file-excel" @size="2x" class="text-green-400 mb-2" />
-                                <span class="font-medium dark:text-white">{{this.selectedFile.name}}</span>
-                                <span class="text-gray-400 mt-0.5">{{this.formattedFileSize}}</span>
-                                <button type="button" class="mt-2 text-red-400 hover:text-red-300 text-xs" {{on "click" this.clearFile}}>
+                                <FaIcon @icon="file-excel" @size="2x" class="text-ok mb-2" />
+                                <span class="font-medium">{{this.selectedFile.name}}</span>
+                                <span class="text-muted mt-0.5">{{this.formattedFileSize}}</span>
+                                <button type="button" class="mt-2 text-critical hover:text-critical text-xs" {{on "click" this.clearFile}}>
                                     {{t "orchestrator.remove-file"}}
                                 </button>
                             </div>
                         {{else}}
-                            <FaIcon @icon="cloud-upload-alt" @size="2x" class="text-gray-400 mb-2" />
-                            <p class="text-sm dark:text-gray-300">{{t "orchestrator.drop-file-here"}}</p>
-                            <p class="text-gray-500 my-1">{{t "orchestrator.or"}}</p>
+                            <FaIcon @icon="cloud-upload-alt" @size="2x" class="text-muted mb-2" />
+                            <p class="text-sm">{{t "orchestrator.drop-file-here"}}</p>
+                            <p class="text-muted my-1">{{t "orchestrator.or"}}</p>
                             <UploadButton
                                 @buttonText={{t "orchestrator.browse-file"}}
                                 @type="default"
@@ -58,13 +58,13 @@
                                 @onFileAdded={{this.onFileQueued}}
                                 class="justify-center"
                             />
-                            <div class="text-gray-500 mt-2 text-xs">{{t "orchestrator.accepted-formats"}}</div>
+                            <div class="text-muted mt-2 text-xs">{{t "orchestrator.accepted-formats"}}</div>
                         {{/if}}
                     </FileDropzone>
                 {{/let}}
 
                 {{#if this.parseError}}
-                    <div class="px-3 py-2 rounded bg-red-900/30 border border-red-700 text-red-400">
+                    <div class="px-3 py-2 rounded bg-critical-subtle border border-critical text-critical">
                         <FaIcon @icon="exclamation-circle" class="mr-1" />
                         {{this.parseError}}
                     </div>
@@ -93,16 +93,16 @@
         {{! ═══════════════════════════════════════════════════════════════════ }}
         {{#if (eq this.step "map")}}
             {{! ── Header bar ── }}
-            <div class="flex items-center justify-between px-4 py-2.5 border-b dark:border-gray-700/60">
+            <div class="flex items-center justify-between px-4 py-2.5 border-b border-border">
                 <div>
-                    <p class="font-medium dark:text-gray-100">{{t "orchestrator.map-columns-title"}}</p>
-                    <p class="text-gray-500 mt-0.5">
+                    <p class="font-medium">{{t "orchestrator.map-columns-title"}}</p>
+                    <p class="text-muted mt-0.5">
                         {{t "orchestrator.map-columns-desc"}}
-                        <span class="dark:text-gray-300 font-medium">{{this.selectedFile.name}}</span>
+                        <span class="font-medium">{{this.selectedFile.name}}</span>
                     </p>
                 </div>
-                <div class="flex items-center gap-1.5 text-gray-400 shrink-0 ml-4">
-                    <FaIcon @icon="check-circle" class="text-green-400" />
+                <div class="flex items-center gap-1.5 text-muted shrink-0 ml-4">
+                    <FaIcon @icon="check-circle" class="text-ok" />
                     <span>{{this.mappedCount}}/{{this.totalFieldCount}} {{t "orchestrator.mapped"}}</span>
                 </div>
             </div>
@@ -130,7 +130,7 @@
                                 <span class="import-mapping-field-name">
                                     {{mapping.label}}
                                     {{#if mapping.required}}
-                                        <span class="text-red-400 ml-0.5">*</span>
+                                        <span class="text-critical ml-0.5">*</span>
                                     {{/if}}
                                 </span>
                                 {{#if mapping.hint}}
@@ -141,9 +141,9 @@
                             {{! Arrow }}
                             <div class="import-mapping-col-arrow">
                                 {{#if mapping.mappedColumn}}
-                                    <FaIcon @icon="arrow-right" class="text-green-400" />
+                                    <FaIcon @icon="arrow-right" class="text-ok" />
                                 {{else}}
-                                    <FaIcon @icon="arrow-right" class="text-gray-600" />
+                                    <FaIcon @icon="arrow-right" class="text-muted" />
                                 {{/if}}
                             </div>
 
@@ -167,7 +167,7 @@
 
             {{! Required field warning }}
             {{#unless this.mappingIsValid}}
-                <div class="flex items-center gap-2 px-4 py-2 border-t dark:border-gray-700/60 text-yellow-400 text-xs">
+                <div class="flex items-center gap-2 px-4 py-2 border-t border-border text-warn text-xs">
                     <FaIcon @icon="exclamation-triangle" />
                     <span>{{t "orchestrator.mapping-required-hint"}}</span>
                 </div>
@@ -182,7 +182,7 @@
 
                 {{! ── Summary bar ── }}
                 <div class="import-preview-summary">
-                    <span class="text-gray-400">{{t "orchestrator.preview-desc" count=this.previewGroups.length}}</span>
+                    <span class="text-muted">{{t "orchestrator.preview-desc" count=this.previewGroups.length}}</span>
                     {{#if this.validationErrors.length}}
                         <Badge @status="error" @label={{concat this.validationErrors.length " " (t "orchestrator.errors")}} />
                     {{else}}
@@ -213,16 +213,16 @@
                             {{#each this.previewGroups as |group index|}}
                                 <tr class="{{if group.hasError 'import-preview-row--error' ''}}">
                                     {{! Row number }}
-                                    <td class="text-gray-500">{{add index 1}}</td>
+                                    <td class="text-muted">{{add index 1}}</td>
 
                                     {{! Order ref / internal ID }}
                                     <td>
                                         {{#if group.order_ref}}
-                                            <span class="font-mono text-indigo-400">{{group.order_ref}}</span>
+                                            <span class="font-mono text-accent">{{group.order_ref}}</span>
                                         {{else if group.internal_id}}
-                                            <span class="font-mono text-gray-400">{{group.internal_id}}</span>
+                                            <span class="font-mono text-muted">{{group.internal_id}}</span>
                                         {{else}}
-                                            <span class="text-gray-600">&mdash;</span>
+                                            <span class="text-muted">&mdash;</span>
                                         {{/if}}
                                     </td>
 
@@ -237,58 +237,58 @@
                                     {{! Pickup }}
                                     <td class="import-preview-addr">
                                         {{#if group.pickup_street1}}
-                                            <span class="dark:text-gray-200">{{group.pickup_street1}}</span>
-                                            {{#if group.pickup_city}}<span class="text-gray-500">, {{group.pickup_city}}</span>{{/if}}
+                                            <span class="">{{group.pickup_street1}}</span>
+                                            {{#if group.pickup_city}}<span class="text-muted">, {{group.pickup_city}}</span>{{/if}}
                                         {{else}}
-                                            <span class="text-gray-600">&mdash;</span>
+                                            <span class="text-muted">&mdash;</span>
                                         {{/if}}
                                     </td>
 
                                     {{! Dropoff / stops }}
                                     <td class="import-preview-addr">
                                         {{#if (eq group.order_type "multi_waypoint")}}
-                                            <span class="text-gray-400 italic">{{t "orchestrator.stops-count" count=group.waypointCount}}</span>
+                                            <span class="text-muted italic">{{t "orchestrator.stops-count" count=group.waypointCount}}</span>
                                         {{else if group.dropoff_street1}}
-                                            <span class="dark:text-gray-200">{{group.dropoff_street1}}</span>
-                                            {{#if group.dropoff_city}}<span class="text-gray-500">, {{group.dropoff_city}}</span>{{/if}}
+                                            <span class="">{{group.dropoff_street1}}</span>
+                                            {{#if group.dropoff_city}}<span class="text-muted">, {{group.dropoff_city}}</span>{{/if}}
                                         {{else}}
-                                            <span class="text-gray-600">&mdash;</span>
+                                            <span class="text-muted">&mdash;</span>
                                         {{/if}}
                                     </td>
 
                                     {{! Customer }}
                                     <td class="truncate max-w-28">
                                         {{#if (or group.customer_name group.customer_email)}}
-                                            <span class="dark:text-gray-200">{{or group.customer_name group.customer_email}}</span>
+                                            <span class="">{{or group.customer_name group.customer_email}}</span>
                                         {{else}}
-                                            <span class="text-gray-600">&mdash;</span>
+                                            <span class="text-muted">&mdash;</span>
                                         {{/if}}
                                     </td>
 
                                     {{! Facilitator }}
                                     <td class="truncate max-w-28">
                                         {{#if (or group.facilitator_name group.facilitator_email)}}
-                                            <span class="dark:text-gray-200">{{or group.facilitator_name group.facilitator_email}}</span>
+                                            <span class="">{{or group.facilitator_name group.facilitator_email}}</span>
                                         {{else}}
-                                            <span class="text-gray-600">&mdash;</span>
+                                            <span class="text-muted">&mdash;</span>
                                         {{/if}}
                                     </td>
 
                                     {{! Vehicle }}
                                     <td>
                                         {{#if group.vehicle_plate}}
-                                            <span class="font-mono dark:text-gray-200">{{group.vehicle_plate}}</span>
+                                            <span class="font-mono">{{group.vehicle_plate}}</span>
                                         {{else}}
-                                            <span class="text-gray-600">&mdash;</span>
+                                            <span class="text-muted">&mdash;</span>
                                         {{/if}}
                                     </td>
 
                                     {{! Driver }}
                                     <td class="truncate max-w-24">
                                         {{#if (or group.driver_name group.driver_email)}}
-                                            <span class="dark:text-gray-200">{{or group.driver_name group.driver_email}}</span>
+                                            <span class="">{{or group.driver_name group.driver_email}}</span>
                                         {{else}}
-                                            <span class="text-gray-600">&mdash;</span>
+                                            <span class="text-muted">&mdash;</span>
                                         {{/if}}
                                     </td>
 
@@ -300,16 +300,16 @@
                                                 {{group.entityCount}}
                                             </span>
                                         {{else}}
-                                            <span class="text-gray-600">&mdash;</span>
+                                            <span class="text-muted">&mdash;</span>
                                         {{/if}}
                                     </td>
 
                                     {{! Scheduled at }}
                                     <td class="whitespace-nowrap">
                                         {{#if group.scheduled_at}}
-                                            <span class="dark:text-gray-300">{{group.scheduled_at}}</span>
+                                            <span class="">{{group.scheduled_at}}</span>
                                         {{else}}
-                                            <span class="text-gray-600">&mdash;</span>
+                                            <span class="text-muted">&mdash;</span>
                                         {{/if}}
                                     </td>
 

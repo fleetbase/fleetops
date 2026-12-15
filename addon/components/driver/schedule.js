@@ -154,16 +154,16 @@ export default class DriverScheduleComponent extends Component {
 
     get hosComplianceBadge() {
         if (!this.hosStatus) {
-            return { color: 'gray', label: 'Unknown' };
+            return { color: 'gray', tone: 'neutral', label: 'Unknown' };
         }
         const { daily_hours, weekly_hours } = this.hosStatus;
         if (daily_hours >= 11 || weekly_hours >= 70) {
-            return { color: 'red', label: 'At Limit' };
+            return { color: 'red', tone: 'critical', label: 'At Limit' };
         }
         if (daily_hours >= 9 || weekly_hours >= 60) {
-            return { color: 'yellow', label: 'Approaching Limit' };
+            return { color: 'yellow', tone: 'warn', label: 'Approaching Limit' };
         }
-        return { color: 'green', label: 'Compliant' };
+        return { color: 'green', tone: 'ok', label: 'Compliant' };
     }
 
     get pendingExceptions() {

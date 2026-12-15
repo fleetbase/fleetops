@@ -11,23 +11,19 @@
         {{! Week navigation row }}
         <div class="flex items-center justify-end space-x-1 mb-3">
             <Button @icon="chevron-left" @size="xs" @type="link" {{on "click" this.prevWeek}} />
-            <span class="text-xs text-gray-500 dark:text-gray-400 tabular-nums">{{this.weekRangeLabel}}</span>
+            <span class="text-xs text-muted tabular-nums">{{this.weekRangeLabel}}</span>
             <Button @icon="chevron-right" @size="xs" @type="link" {{on "click" this.nextWeek}} />
         </div>
 
         {{! 7-day compact calendar grid }}
-        <div class="grid grid-cols-7 gap-px bg-gray-200 dark:bg-gray-700 rounded overflow-hidden text-xs">
+        <div class="grid grid-cols-7 gap-px bg-border rounded overflow-hidden text-xs">
             {{#each this.weekDays as |day|}}
-                <div class="bg-white dark:bg-gray-800 p-1.5 min-h-16">
+                <div class="bg-surface p-1.5 min-h-16">
                     {{! Single-line day header: "Mon 6" }}
                     <div class="flex items-center space-x-0.5 mb-1.5">
-                        <span class="text-gray-400 dark:text-gray-500 uppercase tracking-wide text-[9px]">{{day.label}}</span>
+                        <span class="text-muted uppercase tracking-wide text-[9px]">{{day.label}}</span>
                         <span
-                            class="{{if
-                                    day.isToday
-                                    'flex items-center justify-center w-4 h-4 rounded-full bg-indigo-600 text-white font-bold leading-none text-xs'
-                                    'text-gray-500 dark:text-gray-400'
-                                }}"
+                            class="{{if day.isToday 'flex items-center justify-center w-4 h-4 rounded-full bg-accent text-white font-bold leading-none text-xs' 'text-muted'}}"
                         >{{day.dayNum}}</span>
                     </div>
                     {{! Shift chips — badge info style (light/dark via CSS) }}
@@ -53,31 +49,27 @@
 
     {{! ── HOS Status Panel ────────────────────────────────────────────────── }}
     <ContentPanel @title={{t "scheduler.hours-of-service"}} @open={{true}} @wrapperClass="bordered-top" @isLoading={{this.loadHOSStatus.isRunning}}>
-        <div class="grid grid-cols-3 gap-2 text-xs dark:text-gray-100">
-            <div class="flex flex-col p-3 bg-gray-50 dark:bg-gray-700 rounded">
-                <div class="text-gray-500 dark:text-gray-400">{{t "scheduler.daily-driving-hours"}}</div>
-                <div class="text-lg font-bold">{{this.hosStatus.daily_hours}}<span class="text-gray-400 font-normal">/11h</span></div>
+        <div class="grid grid-cols-3 gap-2 text-xs">
+            <div class="flex flex-col p-3 bg-subtle rounded">
+                <div class="text-muted">{{t "scheduler.daily-driving-hours"}}</div>
+                <div class="text-lg font-bold">{{this.hosStatus.daily_hours}}<span class="text-muted font-normal">/11h</span></div>
             </div>
-            <div class="flex flex-col p-3 bg-gray-50 dark:bg-gray-700 rounded">
-                <div class="text-gray-500 dark:text-gray-400">{{t "scheduler.weekly-hours"}}</div>
-                <div class="text-lg font-bold">{{this.hosStatus.weekly_hours}}<span class="text-gray-400 font-normal">/70h</span></div>
+            <div class="flex flex-col p-3 bg-subtle rounded">
+                <div class="text-muted">{{t "scheduler.weekly-hours"}}</div>
+                <div class="text-lg font-bold">{{this.hosStatus.weekly_hours}}<span class="text-muted font-normal">/70h</span></div>
             </div>
-            <div class="flex flex-col p-3 bg-gray-50 dark:bg-gray-700 rounded">
-                <div class="text-gray-500 dark:text-gray-400">{{t "scheduler.compliance-status"}}</div>
-                <span
-                    class="mt-1 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-{{this.hosComplianceBadge.color}}-100 text-{{this.hosComplianceBadge.color}}-800 dark:bg-{{this.hosComplianceBadge.color}}-900 dark:text-{{this.hosComplianceBadge.color}}-200"
-                >
-                    {{this.hosComplianceBadge.label}}
-                </span>
+            <div class="flex flex-col p-3 bg-subtle rounded">
+                <div class="text-muted">{{t "scheduler.compliance-status"}}</div>
+                <span class="fleetops-sheet-pill is-{{this.hosComplianceBadge.tone}} mt-1 self-start">{{this.hosComplianceBadge.label}}</span>
             </div>
         </div>
     </ContentPanel>
 
     {{! ── Hours the driver can work (sent from the Navigator app) ─────────── }}
     <ContentPanel @title={{t "scheduler.driver-hours"}} @open={{true}} @isLoading={{this.loadAvailability.isRunning}} @wrapperClass="bordered-top">
-        <div class="text-xs dark:text-gray-100">
+        <div class="text-xs">
             {{#if this.availability.request}}
-                <div class="mb-2 text-gray-600 dark:text-gray-300">
+                <div class="mb-2 text-muted">
                     {{#if this.availabilityRequestPending}}
                         {{t "scheduler.driver-hours-requested"}}
                     {{else}}
@@ -90,9 +82,9 @@
                     {{#each this.availabilityRows as |row|}}
                         <tr>
                             <td class="py-1 pr-3 font-medium">{{row.name}}</td>
-                            <td class="py-1 pr-3 text-gray-600 dark:text-gray-300">{{row.approved}}</td>
+                            <td class="py-1 pr-3 text-muted">{{row.approved}}</td>
                             {{#if row.requested}}
-                                <td class="py-1 {{if this.availabilityRequestPending 'text-yellow-700 dark:text-yellow-300' 'text-red-600 dark:text-red-300'}}">→ {{row.requested}}</td>
+                                <td class="py-1 {{if this.availabilityRequestPending 'text-warn' 'text-critical'}}">→ {{row.requested}}</td>
                             {{/if}}
                         </tr>
                     {{/each}}
@@ -118,21 +110,18 @@
         {{#if this.exceptions.length}}
             <div class="space-y-1">
                 {{#each this.exceptions as |exception|}}
-                    <div class="flex items-center justify-between p-2 rounded hover:bg-gray-50 dark:hover:bg-gray-700 text-xs dark:text-gray-100">
+                    <div class="flex items-center justify-between p-2 rounded hover:bg-subtle text-xs">
                         <div class="flex items-center space-x-3">
-                            <div
-                                class="w-2 h-2 rounded-full flex-shrink-0
-                                    {{if (eq exception.status 'approved') 'bg-green-500' (if (eq exception.status 'rejected') 'bg-red-500' 'bg-yellow-500')}}"
-                            >
+                            <div class="w-2 h-2 rounded-full flex-shrink-0 {{if (eq exception.status 'approved') 'bg-ok' (if (eq exception.status 'rejected') 'bg-critical' 'bg-warn')}}">
                             </div>
                             <div>
                                 <div class="font-medium">
                                     {{exception.typeLabel}}
                                     {{#if exception.reason}}
-                                        <span class="text-gray-400 font-normal"> — {{exception.reason}}</span>
+                                        <span class="text-muted font-normal"> — {{exception.reason}}</span>
                                     {{/if}}
                                 </div>
-                                <div class="text-gray-500 dark:text-gray-400">
+                                <div class="text-muted">
                                     {{format-date-fns (this.onClock exception.start_at) "MMM d"}}
                                     –
                                     {{format-date-fns (this.onClock exception.end_at) "MMM d, yyyy"}}
@@ -144,12 +133,8 @@
                                 class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium
                                     {{if
                                         (eq exception.status 'approved')
-                                        'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
-                                        (if
-                                            (eq exception.status 'rejected')
-                                            'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
-                                            'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200'
-                                        )
+                                        'bg-ok-subtle text-ok'
+                                        (if (eq exception.status 'rejected') 'bg-critical-subtle text-critical' 'bg-warn-subtle text-warn')
                                     }}"
                             >
                                 {{exception.status}}
@@ -164,7 +149,7 @@
                 {{/each}}
             </div>
         {{else}}
-            <div class="text-center py-6 text-xs text-gray-500 dark:text-gray-400">
+            <div class="text-center py-6 text-xs text-muted">
                 {{t "scheduler.no-exceptions"}}
             </div>
         {{/if}}

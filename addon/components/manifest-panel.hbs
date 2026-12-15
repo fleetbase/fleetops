@@ -503,8 +503,8 @@
     </Sheet>
 {{else}}
     <div class="manifest-panel routes-controls flex flex-col h-full min-h-0" {{did-update this.didChangeManifest @manifestId}} {{did-update this.didLiveTick @liveTick}} ...attributes>
-        <div class="routes-row px-3.5 py-3 border-b border-gray-200 dark:border-gray-700">
-            <span class="text-sm font-bold truncate text-gray-900 dark:text-gray-100">{{or this.manifest.driver.name (t "manifest-panel.title")}}</span>
+        <div class="routes-row px-3.5 py-3 border-b border-border">
+            <span class="text-sm font-bold truncate text-text">{{or this.manifest.driver.name (t "manifest-panel.title")}}</span>
             {{#if this.manifest.status}}
                 <Badge @status={{this.manifest.status}} @hideStatusDot={{true}} />
             {{/if}}
@@ -518,14 +518,14 @@
         {{#if this.error}}
             {{! s233 state 8 }}
             <div class="px-3.5 py-3 flex flex-col items-start gap-2">
-                <div class="text-sm text-red-500 dark:text-red-300">{{t "manifest-panel.load-failed"}}</div>
+                <div class="text-sm text-critical">{{t "manifest-panel.load-failed"}}</div>
                 <Button @size="xs" @text={{t "manifest-panel.try-again"}} @isLoading={{this.load.isRunning}} @onClick={{perform this.load}} />
             </div>
         {{/if}}
 
         {{#if this.manifest}}
             <div class="px-3.5 pt-2.5 flex flex-col gap-2.5">
-                <div class="text-xs text-gray-500 dark:text-gray-400 flex flex-wrap gap-x-2.5 gap-y-1">
+                <div class="text-xs text-muted flex flex-wrap gap-x-2.5 gap-y-1">
                     {{#if this.manifest.vehicle}}
                         <span>{{or this.manifest.vehicle.name this.manifest.vehicle.plate_number}}</span>
                     {{/if}}
@@ -540,12 +540,11 @@
                     <span>{{t "manifest-panel.revision" revision=this.manifest.revision}}</span>
                 </div>
 
-                <nav class="flex gap-0.5 border-b border-gray-200 dark:border-gray-700" aria-label={{t "manifest-panel.title"}}>
+                <nav class="flex gap-0.5 border-b border-border" aria-label={{t "manifest-panel.title"}}>
                     {{#each this.tabs as |tab|}}
                         <a
                             href="javascript:;"
-                            class="px-3 py-2 text-sm flex items-center gap-1.5 border-b-2 -mb-px
-                                {{if (eq this.tab tab) 'border-blue-500 font-bold text-gray-900 dark:text-white' 'border-transparent text-gray-500 dark:text-gray-400'}}"
+                            class="px-3 py-2 text-sm flex items-center gap-1.5 border-b-2 -mb-px {{if (eq this.tab tab) 'border-accent font-bold text-text' 'border-transparent text-muted'}}"
                             aria-current={{if (eq this.tab tab) "page"}}
                             {{on "click" (fn this.setTab tab)}}
                         >
@@ -573,36 +572,32 @@
                 {{#if (eq this.tab "waypoints")}}
                     {{#if this.optimise.isRunning}}
                         {{! s233 state 6 }}
-                        <div class="mb-2 rounded-md border border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-950 p-3 flex flex-col gap-2 text-sm">
-                            <span class="font-bold text-gray-900 dark:text-gray-100">{{if
-                                    this.usesVroom
-                                    (t "manifest-panel.optimise.waiting-vroom")
-                                    (t "manifest-panel.optimise.waiting")
-                                }}</span>
-                            <span class="text-xs text-gray-500 dark:text-gray-400">{{t "manifest-panel.optimise.waiting-detail" open=this.openStops.length locked=this.lockedCount}}</span>
-                            <span class="block h-3 rounded bg-blue-100 dark:bg-gray-800 w-4/5"></span>
-                            <span class="block h-3 rounded bg-blue-100 dark:bg-gray-800 w-3/5"></span>
-                            <span class="block h-3 rounded bg-blue-100 dark:bg-gray-800 w-[70%]"></span>
+                        <div class="mb-2 rounded-md border border-accent bg-info-subtle p-3 flex flex-col gap-2 text-sm">
+                            <span class="font-bold text-text">{{if this.usesVroom (t "manifest-panel.optimise.waiting-vroom") (t "manifest-panel.optimise.waiting")}}</span>
+                            <span class="text-xs text-muted">{{t "manifest-panel.optimise.waiting-detail" open=this.openStops.length locked=this.lockedCount}}</span>
+                            <span class="block h-3 rounded bg-surface w-4/5"></span>
+                            <span class="block h-3 rounded bg-surface w-3/5"></span>
+                            <span class="block h-3 rounded bg-surface w-[70%]"></span>
                         </div>
                     {{/if}}
 
                     {{#if this.optimisation}}
                         {{! s233 state 7 }}
-                        <div class="mb-2 rounded-md border border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-950 p-3 flex flex-col gap-2 text-sm">
+                        <div class="mb-2 rounded-md border border-accent bg-info-subtle p-3 flex flex-col gap-2 text-sm">
                             {{#if this.optimisation.unchanged}}
-                                <span class="text-gray-900 dark:text-gray-100">{{t "manifest-panel.optimise.unchanged"}}</span>
+                                <span class="text-text">{{t "manifest-panel.optimise.unchanged"}}</span>
                                 <div><Button @size="xs" @text={{t "manifest-panel.optimise.ok"}} @onClick={{this.dismissOptimisation}} /></div>
                             {{else}}
-                                <span class="font-bold text-gray-900 dark:text-gray-100">{{t "manifest-panel.optimise.title" moved=this.optimisation.moved}}</span>
+                                <span class="font-bold text-text">{{t "manifest-panel.optimise.title" moved=this.optimisation.moved}}</span>
                                 <table class="w-full text-xs">
                                     <thead>
-                                        <tr class="text-gray-500 dark:text-gray-400">
+                                        <tr class="text-muted">
                                             <th class="text-left font-medium py-0.5"></th>
                                             <th scope="col" class="text-right font-medium py-0.5">{{t "manifest-panel.optimise.now"}}</th>
                                             <th scope="col" class="text-right font-medium py-0.5">{{t "manifest-panel.optimise.after"}}</th>
                                         </tr>
                                     </thead>
-                                    <tbody class="text-gray-800 dark:text-gray-200">
+                                    <tbody class="text-text">
                                         <tr>
                                             <td class="py-0.5">{{t "manifest-panel.optimise.distance"}}</td>
                                             <td class="text-right py-0.5">{{this.distanceOf this.optimisation.before.distance_m}}</td>
@@ -625,21 +620,21 @@
                                     </tbody>
                                 </table>
                                 {{#if this.optimisationMoves.length}}
-                                    <ol class="list-decimal pl-4 text-xs text-gray-800 dark:text-gray-200 flex flex-col gap-0.5">
+                                    <ol class="list-decimal pl-4 text-xs text-text flex flex-col gap-0.5">
                                         {{#each this.optimisationMoves as |row|}}
                                             <li>{{row.name}}:
                                                 {{row.from_sequence}}
                                                 →
                                                 {{row.to_sequence}}{{#if (eq row.window_ok false)}}
                                                     ·
-                                                    <span class="text-red-500 dark:text-red-300">{{t "manifest-panel.optimise.late"}}</span>{{/if}}</li>
+                                                    <span class="text-critical">{{t "manifest-panel.optimise.late"}}</span>{{/if}}</li>
                                         {{/each}}
                                     </ol>
                                 {{/if}}
                                 {{#if this.optimisation.violations.length}}
-                                    <span class="text-xs text-red-500 dark:text-red-300">{{t "manifest-panel.optimise.violations" count=this.optimisation.violations.length}}</span>
+                                    <span class="text-xs text-critical">{{t "manifest-panel.optimise.violations" count=this.optimisation.violations.length}}</span>
                                 {{/if}}
-                                <span class="text-xs text-gray-500 dark:text-gray-400">
+                                <span class="text-xs text-muted">
                                     {{t "manifest-panel.optimise.engine" engine=this.optimisation.engine}}{{#if this.optimisation.fallback_reason}}
                                         ·
                                         {{this.optimisation.fallback_reason}}{{/if}}
@@ -659,11 +654,7 @@
                     {{/if}}
 
                     {{#if this.addingStop}}
-                        <form
-                            class="mb-2 rounded-md border border-gray-200 dark:border-gray-700 p-3 flex flex-col gap-2.5"
-                            aria-label={{t "manifest-panel.add.button"}}
-                            {{on "submit" this.submitAddStop}}
-                        >
+                        <form class="mb-2 rounded-md border border-border p-3 flex flex-col gap-2.5" aria-label={{t "manifest-panel.add.button"}} {{on "submit" this.submitAddStop}}>
                             <div>
                                 <InputLabel @labelText={{t "manifest-panel.add.kind"}} />
                                 <select class="form-select form-input w-full" aria-label={{t "manifest-panel.add.kind"}} {{on "change" (fn this.setNewStop "kind")}}>
@@ -741,8 +732,8 @@
 
                     {{#if this.arrivedMove}}
                         {{! s233 state 5 }}
-                        <div class="mb-2 rounded-md border border-yellow-500 bg-yellow-50 dark:bg-yellow-950 p-3 flex flex-col gap-2 text-sm">
-                            <span class="text-gray-900 dark:text-gray-100">{{t "manifest-panel.arrived-move" name=this.arrivedMove.name}}</span>
+                        <div class="mb-2 rounded-md border border-warn bg-warn-subtle p-3 flex flex-col gap-2 text-sm">
+                            <span class="text-text">{{t "manifest-panel.arrived-move" name=this.arrivedMove.name}}</span>
                             <div class="routes-row">
                                 <Button @size="xs" @type="warning" @text={{t "manifest-panel.move-anyway"}} @onClick={{this.confirmArrivedMove}} />
                                 <Button @size="xs" @text={{t "manifest-panel.cancel"}} @onClick={{this.cancelArrivedMove}} />
@@ -754,11 +745,11 @@
                         <div class="flex items-start gap-2 p-2 rounded-md opacity-50">
                             <span class="w-3.5 flex-shrink-0"></span>
                             <span
-                                class="w-[22px] h-[22px] rounded-full bg-gray-500 text-white text-[11px] font-extrabold flex items-center justify-center flex-shrink-0"
+                                class="w-[22px] h-[22px] rounded-full bg-muted text-white text-[11px] font-extrabold flex items-center justify-center flex-shrink-0"
                             >{{stop.sequence}}</span>
                             <span class="flex-1 min-w-0 flex flex-col gap-0.5">
-                                <span class="text-sm font-semibold truncate line-through text-gray-900 dark:text-gray-100">{{stop.name}}</span>
-                                <span class="text-xs text-gray-500 dark:text-gray-400">{{this.roleOf stop}} · {{t (concat "manifest-panel.status." stop.status)}}</span>
+                                <span class="text-sm font-semibold truncate line-through text-text">{{stop.name}}</span>
+                                <span class="text-xs text-muted">{{this.roleOf stop}} · {{t (concat "manifest-panel.status." stop.status)}}</span>
                             </span>
                         </div>
                     {{/each}}
@@ -768,22 +759,22 @@
                             class="flex items-start gap-2 p-2 rounded-md border
                                 {{if
                                     (eq stop.status 'arrived')
-                                    'border-indigo-500 bg-indigo-50 dark:bg-indigo-950'
-                                    (if (this.wasMoved stop) 'border-amber-500 outline outline-2 outline-amber-500' 'border-transparent hover:bg-gray-50 dark:hover:bg-gray-800')
+                                    'border-accent bg-info-subtle'
+                                    (if (this.wasMoved stop) 'border-warn outline outline-2 outline-warn' 'border-transparent hover:bg-subtle')
                                 }}"
                         >
-                            <span class="w-3.5 pt-0.5 flex-shrink-0 cursor-move text-gray-400" title={{t "manifest-panel.drag"}}><FaIcon @icon="grip-lines" @prefix="fas" /></span>
+                            <span class="w-3.5 pt-0.5 flex-shrink-0 cursor-move text-muted" title={{t "manifest-panel.drag"}}><FaIcon @icon="grip-lines" @prefix="fas" /></span>
                             <span
                                 class="w-[22px] h-[22px] rounded-full
-                                    {{if (eq stop.status 'arrived') 'bg-indigo-500' (if (this.wasMoved stop) 'bg-amber-500' 'bg-blue-500')}}
+                                    {{if (eq stop.status 'arrived') 'bg-accent' (if (this.wasMoved stop) 'bg-warn' 'bg-accent')}}
                                     text-white text-[11px] font-extrabold flex items-center justify-center flex-shrink-0"
                             >{{stop.sequence}}</span>
                             <span class="flex-1 min-w-0 flex flex-col gap-0.5">
-                                <span class="text-sm font-semibold truncate text-gray-900 dark:text-gray-100">{{stop.name}}</span>
-                                <span class="text-xs text-gray-500 dark:text-gray-400 flex flex-wrap gap-x-2">
+                                <span class="text-sm font-semibold truncate text-text">{{stop.name}}</span>
+                                <span class="text-xs text-muted flex flex-wrap gap-x-2">
                                     <span>{{this.roleOf stop}}</span>
                                     {{#if stop.order}}<span class="font-mono">{{or stop.order.tracking_number stop.order.id}}</span>{{/if}}
-                                    {{#if (eq stop.status "arrived")}}<span class="text-indigo-500 dark:text-indigo-300">{{t "manifest-panel.status.arrived"}}</span>{{/if}}
+                                    {{#if (eq stop.status "arrived")}}<span class="text-accent">{{t "manifest-panel.status.arrived"}}</span>{{/if}}
                                     {{#if (eq stop.added_by "driver")}}<span>{{t "manifest-panel.added-by-driver"}}</span>{{/if}}
                                     {{#if (and stop.eta (not-eq stop.status "arrived"))}}<span>{{t "manifest-panel.eta" time=(format-date-fns stop.eta "HH:mm")}}</span>{{/if}}
                                     {{#if stop.window_end}}
@@ -818,11 +809,9 @@
                             {{/unless}}
                         </div>
                         {{#if (and this.arrivedMove (eq stop.id this.arrivedMove.id))}}
-                            <div
-                                class="flex items-center gap-2 p-1.5 mt-0.5 rounded-md border border-dashed border-gray-400 dark:border-gray-600 opacity-50 text-sm text-gray-900 dark:text-gray-100"
-                            >
+                            <div class="flex items-center gap-2 p-1.5 mt-0.5 rounded-md border border-dashed border-border opacity-50 text-sm text-text">
                                 <span class="w-3.5 flex-shrink-0"></span>
-                                <span class="w-5 h-5 rounded-full bg-blue-500 text-white text-[11px] font-extrabold flex items-center justify-center flex-shrink-0">?</span>
+                                <span class="w-5 h-5 rounded-full bg-accent text-white text-[11px] font-extrabold flex items-center justify-center flex-shrink-0">?</span>
                                 {{#if this.arrivedMove.after}}
                                     {{t "manifest-panel.arrived-ghost" name=this.arrivedMove.name after=this.arrivedMove.after}}
                                 {{else}}
@@ -833,7 +822,7 @@
                     </DragSortList>
 
                     {{#unless this.stops.length}}
-                        <div class="text-sm text-gray-500 dark:text-gray-400 py-6 text-center">{{t "manifest-panel.no-waypoints"}}</div>
+                        <div class="text-sm text-muted py-6 text-center">{{t "manifest-panel.no-waypoints"}}</div>
                     {{/unless}}
                 {{/if}}
 
@@ -841,44 +830,42 @@
                 {{#if (eq this.tab "proposals")}}
                     <div class="flex flex-col gap-2.5 px-1 py-1">
                         {{#if this.settings.driver_changes_need_approval}}
-                            <span class="text-xs text-gray-500 dark:text-gray-400">{{t "manifest-panel.proposals.held"}}</span>
+                            <span class="text-xs text-muted">{{t "manifest-panel.proposals.held"}}</span>
                         {{/if}}
                         {{#each this.proposals as |proposal|}}
-                            <div class="rounded-md border border-gray-200 dark:border-gray-700 px-3 py-2.5 flex flex-col gap-2 text-sm">
-                                <span class="font-bold text-gray-900 dark:text-gray-100">{{proposal.summary}}</span>
-                                <span class="text-xs text-gray-500 dark:text-gray-400">{{this.proposedAt proposal}}</span>
+                            <div class="rounded-md border border-border px-3 py-2.5 flex flex-col gap-2 text-sm">
+                                <span class="font-bold text-text">{{proposal.summary}}</span>
+                                <span class="text-xs text-muted">{{this.proposedAt proposal}}</span>
 
                                 {{#if (or (eq proposal.change "sequence") (eq proposal.change "pin"))}}
                                     {{#if proposal.detail.stale}}
-                                        <span class="text-xs text-amber-600 dark:text-amber-400">{{t "manifest-panel.proposals.stale"}}</span>
+                                        <span class="text-xs text-warn">{{t "manifest-panel.proposals.stale"}}</span>
                                     {{/if}}
                                     <div class="grid grid-cols-2 gap-3 text-xs">
                                         <div>
-                                            <div class="text-gray-500 dark:text-gray-400 mb-1">{{t "manifest-panel.proposals.now"}}</div>
-                                            <ol class="list-decimal pl-4 text-gray-800 dark:text-gray-200">{{#each proposal.detail.before as |row|}}<li>{{row.name}}</li>{{/each}}</ol>
+                                            <div class="text-muted mb-1">{{t "manifest-panel.proposals.now"}}</div>
+                                            <ol class="list-decimal pl-4 text-text">{{#each proposal.detail.before as |row|}}<li>{{row.name}}</li>{{/each}}</ol>
                                         </div>
                                         <div>
-                                            <div class="text-gray-500 dark:text-gray-400 mb-1">{{t "manifest-panel.proposals.proposed"}}</div>
-                                            <ol class="list-decimal pl-4 text-gray-800 dark:text-gray-200">
+                                            <div class="text-muted mb-1">{{t "manifest-panel.proposals.proposed"}}</div>
+                                            <ol class="list-decimal pl-4 text-text">
                                                 {{#each proposal.detail.after as |row|}}<li class={{if (eq row.id proposal.detail.pinned) "font-semibold"}}>{{row.name}}</li>{{/each}}
                                             </ol>
                                         </div>
                                     </div>
                                 {{else if (eq proposal.change "stop_added")}}
-                                    <span class="text-xs text-gray-800 dark:text-gray-200">{{t (concat "manifest-panel.kind." (or proposal.detail.kind "custom"))}}{{#if
-                                            proposal.detail.label
-                                        }} · {{proposal.detail.label}}{{/if}}</span>
-                                    {{#if proposal.detail.place}}<span class="text-xs text-gray-500 dark:text-gray-400">{{proposal.detail.place.address}}</span>{{/if}}
+                                    <span class="text-xs text-text">{{t (concat "manifest-panel.kind." (or proposal.detail.kind "custom"))}}{{#if proposal.detail.label}}
+                                            ·
+                                            {{proposal.detail.label}}{{/if}}</span>
+                                    {{#if proposal.detail.place}}<span class="text-xs text-muted">{{proposal.detail.place.address}}</span>{{/if}}
                                 {{else if (eq proposal.change "order_waypoint")}}
-                                    <span class="font-mono text-xs text-gray-800 dark:text-gray-200">{{or proposal.detail.order.tracking_number proposal.detail.order.id}}</span>
-                                    {{#if proposal.detail.place}}<span class="text-xs text-gray-500 dark:text-gray-400">{{proposal.detail.place.address}}</span>{{/if}}
-                                    {{#if proposal.detail.note}}<span class="text-xs italic text-gray-800 dark:text-gray-200">“{{proposal.detail.note}}”</span>{{/if}}
+                                    <span class="font-mono text-xs text-text">{{or proposal.detail.order.tracking_number proposal.detail.order.id}}</span>
+                                    {{#if proposal.detail.place}}<span class="text-xs text-muted">{{proposal.detail.place.address}}</span>{{/if}}
+                                    {{#if proposal.detail.note}}<span class="text-xs italic text-text">“{{proposal.detail.note}}”</span>{{/if}}
                                 {{/if}}
 
                                 {{#if (eq this.declining proposal.id)}}
-                                    <label for="manifest-decline-{{proposal.id}}" class="text-xs font-semibold text-gray-800 dark:text-gray-200">{{t
-                                            "manifest-panel.proposals.reason"
-                                        }}</label>
+                                    <label for="manifest-decline-{{proposal.id}}" class="text-xs font-semibold text-text">{{t "manifest-panel.proposals.reason"}}</label>
                                     <textarea
                                         id="manifest-decline-{{proposal.id}}"
                                         class="form-input w-full resize-none"
@@ -909,19 +896,19 @@
                                 {{/if}}
                             </div>
                         {{else}}
-                            <div class="text-sm text-gray-500 dark:text-gray-400 py-6 text-center">{{t "manifest-panel.proposals.none"}}</div>
+                            <div class="text-sm text-muted py-6 text-center">{{t "manifest-panel.proposals.none"}}</div>
                         {{/each}}
                     </div>
                 {{/if}}
 
                 {{! ── History ───────────────────────────────────────────────────── }}
                 {{#if (eq this.tab "history")}}
-                    <div class="divide-y divide-gray-200 dark:divide-gray-700 px-1">
+                    <div class="divide-y divide-border px-1">
                         {{#each this.events as |event|}}
                             <div class="py-2 flex items-start gap-3">
                                 <div class="flex-1 min-w-0">
-                                    <div class="text-sm text-gray-900 dark:text-gray-100 {{if event.reverted 'line-through opacity-60'}}">{{event.summary}}</div>
-                                    <div class="text-xs text-gray-500 dark:text-gray-400 flex flex-wrap gap-x-2">
+                                    <div class="text-sm text-text {{if event.reverted 'line-through opacity-60'}}">{{event.summary}}</div>
+                                    <div class="text-xs text-muted flex flex-wrap gap-x-2">
                                         <span>{{format-date-fns event.created_at "dd MMM HH:mm"}}</span>
                                         <span>{{t (concat "manifest-panel.by." event.by)}}</span>
                                         {{#if event.revision}}<span>{{t "manifest-panel.revision" revision=event.revision}}</span>{{/if}}
@@ -942,7 +929,7 @@
                             </div>
                         {{else}}
                             {{#unless this.loadEvents.isRunning}}
-                                <div class="text-sm text-gray-500 dark:text-gray-400 py-6 text-center">{{t "manifest-panel.history.none"}}</div>
+                                <div class="text-sm text-muted py-6 text-center">{{t "manifest-panel.history.none"}}</div>
                             {{/unless}}
                         {{/each}}
                     </div>

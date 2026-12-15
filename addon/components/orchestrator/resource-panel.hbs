@@ -2,42 +2,42 @@
 <div class="resource-panel flex flex-col h-full overflow-hidden">
 
     {{! Tab bar — matches original border-bottom underline style }}
-    <div class="flex border-b dark:border-gray-700 flex-shrink-0">
+    <div class="flex border-b border-border flex-shrink-0">
         <button
             type="button"
             class="flex-1 py-2 pl-2 text-xs font-medium transition-colors
                 {{if
                     (eq this.activeTab 'vehicles')
-                    'text-indigo-500 border-b-2 border-indigo-500 dark:text-indigo-400 dark:border-indigo-400'
-                    'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+                    'text-accent border-b-2 border-accent'
+                    'text-muted hover:text-text'
                 }}"
             {{on "click" (fn this.setTab "vehicles")}}
         >
             <FaIcon @icon="truck" @size="xs" class="mr-1" />
             {{t "orchestrator.available-vehicles"}}
-            <span class="ml-1 text-gray-400 tabular-nums">({{this.filteredVehicles.length}})</span>
+            <span class="ml-1 text-muted tabular-nums">({{this.filteredVehicles.length}})</span>
         </button>
         <button
             type="button"
             class="flex-1 py-2 text-xs font-medium transition-colors
                 {{if
                     (eq this.activeTab 'drivers')
-                    'text-indigo-500 border-b-2 border-indigo-500 dark:text-indigo-400 dark:border-indigo-400'
-                    'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+                    'text-accent border-b-2 border-accent'
+                    'text-muted hover:text-text'
                 }}"
             {{on "click" (fn this.setTab "drivers")}}
         >
             <FaIcon @icon="id-card-alt" @size="xs" class="mr-1" />
             {{t "orchestrator.available-drivers"}}
-            <span class="ml-1 text-gray-400 tabular-nums">({{this.filteredDrivers.length}})</span>
+            <span class="ml-1 text-muted tabular-nums">({{this.filteredDrivers.length}})</span>
         </button>
     </div>
 
     {{! Search + filter strip — shared, sits above the scrollable list }}
-    <div class="px-2 py-1.5 border-b dark:border-gray-700 flex-shrink-0 space-y-1">
+    <div class="px-2 py-1.5 border-b border-border flex-shrink-0 space-y-1">
         {{! Search input }}
         <div class="relative">
-            <FaIcon @icon="search" @size="xs" class="absolute left-2 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+            <FaIcon @icon="search" @size="xs" class="absolute left-2 top-1/2 -translate-y-1/2 text-muted pointer-events-none" />
             {{#if (eq this.activeTab "vehicles")}}
                 <input
                     type="text"
@@ -64,8 +64,8 @@
                     class="px-2 py-0.5 rounded text-xs transition-colors
                         {{if
                             (eq this.vehicleFilter 'all')
-                            'bg-indigo-500 text-white'
-                            'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
+                            'bg-accent text-white'
+                            'bg-subtle text-muted hover:bg-border'
                         }}"
                     {{on "click" (fn this.setVehicleFilter "all")}}
                 >{{t "orchestrator.filter-all"}}</button>
@@ -74,8 +74,8 @@
                     class="px-2 py-0.5 rounded text-xs transition-colors
                         {{if
                             (eq this.vehicleFilter 'available')
-                            'bg-indigo-500 text-white'
-                            'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
+                            'bg-accent text-white'
+                            'bg-subtle text-muted hover:bg-border'
                         }}"
                     {{on "click" (fn this.setVehicleFilter "available")}}
                 >{{t "orchestrator.filter-available"}}</button>
@@ -84,8 +84,8 @@
                     class="px-2 py-0.5 rounded text-xs transition-colors
                         {{if
                             (eq this.vehicleFilter 'no-driver')
-                            'bg-indigo-500 text-white'
-                            'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
+                            'bg-accent text-white'
+                            'bg-subtle text-muted hover:bg-border'
                         }}"
                     {{on "click" (fn this.setVehicleFilter "no-driver")}}
                 >{{t "orchestrator.filter-no-driver"}}</button>
@@ -97,8 +97,8 @@
                     class="px-2 py-0.5 rounded text-xs transition-colors
                         {{if
                             (eq this.driverFilter 'all')
-                            'bg-indigo-500 text-white'
-                            'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
+                            'bg-accent text-white'
+                            'bg-subtle text-muted hover:bg-border'
                         }}"
                     {{on "click" (fn this.setDriverFilter "all")}}
                 >{{t "orchestrator.filter-all"}}</button>
@@ -107,8 +107,8 @@
                     class="px-2 py-0.5 rounded text-xs transition-colors
                         {{if
                             (eq this.driverFilter 'online')
-                            'bg-indigo-500 text-white'
-                            'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
+                            'bg-accent text-white'
+                            'bg-subtle text-muted hover:bg-border'
                         }}"
                     {{on "click" (fn this.setDriverFilter "online")}}
                 >{{t "orchestrator.filter-online"}}</button>
@@ -117,8 +117,8 @@
                     class="px-2 py-0.5 rounded text-xs transition-colors
                         {{if
                             (eq this.driverFilter 'offline')
-                            'bg-indigo-500 text-white'
-                            'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
+                            'bg-accent text-white'
+                            'bg-subtle text-muted hover:bg-border'
                         }}"
                     {{on "click" (fn this.setDriverFilter "offline")}}
                 >{{t "orchestrator.filter-offline"}}</button>
@@ -127,8 +127,8 @@
                     class="px-2 py-0.5 rounded text-xs transition-colors
                         {{if
                             (eq this.driverFilter 'on-shift')
-                            'bg-indigo-500 text-white'
-                            'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
+                            'bg-accent text-white'
+                            'bg-subtle text-muted hover:bg-border'
                         }}"
                     {{on "click" (fn this.setDriverFilter "on-shift")}}
                 >{{t "orchestrator.filter-on-job"}}</button>
@@ -147,11 +147,11 @@
                 {{#each this.filteredVehicles as |vehicle|}}
                     <button
                         type="button"
-                        class="w-full text-left flex items-start gap-3 px-3 py-2.5 border-b dark:border-gray-700/60 cursor-pointer select-none transition-colors
+                        class="w-full text-left flex items-start gap-3 px-3 py-2.5 border-b border-border cursor-pointer select-none transition-colors
                             {{if
                                 (includes vehicle.public_id this.selectedVehicleIdsArray)
-                                'bg-indigo-100 dark:bg-indigo-900/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60'
-                                'hover:bg-gray-50 dark:hover:bg-gray-800/60'
+                                'bg-info-subtle hover:bg-info-subtle'
+                                'hover:bg-subtle'
                             }}"
                         {{on "click" (fn @onToggleVehicle vehicle)}}
                     >
@@ -160,19 +160,19 @@
                             <img
                                 src={{vehicle.photo_url}}
                                 alt={{or vehicle.display_name "Vehicle"}}
-                                class="w-9 h-9 rounded object-cover bg-gray-200 dark:bg-gray-700"
+                                class="w-9 h-9 rounded object-cover bg-border"
                                 {{fallback-img-src (config "defaultValues.vehicleAvatar")}}
                             />
                             <span
-                                class="absolute top-0 left-0 block w-2.5 h-2.5 rounded-full border-2 border-white dark:border-gray-900
-                                    {{if vehicle.driver.online 'bg-green-500' 'bg-gray-400'}}"
+                                class="absolute top-0 left-0 block w-2.5 h-2.5 rounded-full border-2 border-border
+                                    {{if vehicle.driver.online 'bg-ok' 'bg-muted'}}"
                             ></span>
                         </div>
                         {{! All fields — always shown, "-" when absent }}
                         <div class="flex-1 min-w-0 space-y-0.5">
                             {{! Name + vehicle status badge }}
                             <div class="flex items-center justify-between gap-1.5">
-                                <span class="text-xs font-semibold truncate dark:text-white">{{or vehicle.display_name "-"}}</span>
+                                <span class="text-xs font-semibold truncate">{{or vehicle.display_name "-"}}</span>
                                 {{#if vehicle.status}}
                                     <Badge @status={{vehicle.status}}>{{smart-humanize vehicle.status}}</Badge>
                                 {{/if}}
@@ -180,24 +180,24 @@
                             {{! Position }}
                             <div
                                 class="flex items-center gap-1 text-xs truncate
-                                    {{if (this.hasPosition vehicle) 'text-green-500 dark:text-green-300' 'text-amber-600 dark:text-amber-300'}}"
+                                    {{if (this.hasPosition vehicle) 'text-ok' 'text-warn'}}"
                                 title={{if (this.hasPosition vehicle) (point-coordinates vehicle.location) (t "orchestrator.no-position")}}
                             >
                                 <FaIcon @icon="location-dot" @size="xs" class="w-3 flex-shrink-0" />
                                 <span class="truncate">{{#if (this.hasPosition vehicle)}}{{point-coordinates vehicle.location}}{{else}}{{t "orchestrator.no-position"}}{{/if}}</span>
                             </div>
                             {{! Assigned driver }}
-                            <div class="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
+                            <div class="flex items-center gap-1 text-xs text-muted">
                                 <FaIcon @icon="id-card-alt" @size="xs" class="w-3 flex-shrink-0" />
                                 <span class="truncate">{{or vehicle.driver.name (t "orchestrator.no-driver-assigned")}}</span>
                             </div>
                             {{! Plate number }}
-                            <div class="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
+                            <div class="flex items-center gap-1 text-xs text-muted">
                                 <FaIcon @icon="hashtag" @size="xs" class="w-3 flex-shrink-0" />
                                 <span class="truncate">{{or vehicle.plate_number "-"}}</span>
                             </div>
                             {{! Call sign }}
-                            <div class="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
+                            <div class="flex items-center gap-1 text-xs text-muted">
                                 <FaIcon @icon="broadcast-tower" @size="xs" class="w-3 flex-shrink-0" />
                                 <span class="truncate">{{or vehicle.call_sign "-"}}</span>
                             </div>
@@ -205,7 +205,7 @@
                     </button>
                 {{/each}}
             {{else}}
-                <div class="flex flex-col items-center justify-center py-12 text-gray-400 text-xs">
+                <div class="flex flex-col items-center justify-center py-12 text-muted text-xs">
                     <FaIcon @icon="truck" @size="2x" class="mb-2 opacity-40" />
                     {{#if this.vehicleSearch}}
                         {{t "orchestrator.no-search-results"}}
@@ -221,11 +221,11 @@
                 {{#each this.filteredDrivers as |driver|}}
                     <button
                         type="button"
-                        class="w-full text-left flex items-start gap-3 px-3 py-2.5 border-b dark:border-gray-700/60 cursor-pointer select-none transition-colors
+                        class="w-full text-left flex items-start gap-3 px-3 py-2.5 border-b border-border cursor-pointer select-none transition-colors
                             {{if
                                 (includes driver.public_id this.selectedDriverIdsArray)
-                                'bg-indigo-100 dark:bg-indigo-900/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60'
-                                'hover:bg-gray-50 dark:hover:bg-gray-800/60'
+                                'bg-info-subtle hover:bg-info-subtle'
+                                'hover:bg-subtle'
                             }}"
                         {{on "click" (fn @onToggleDriver driver)}}
                     >
@@ -234,37 +234,37 @@
                             <img
                                 src={{resource-image driver.photo_url "driver"}}
                                 alt={{or driver.name "Driver"}}
-                                class="w-9 h-9 rounded-full object-cover bg-gray-200 dark:bg-gray-700"
+                                class="w-9 h-9 rounded-full object-cover bg-border"
                                 {{fallback-img-src (placeholder-image "driver")}}
                             />
                             <span
-                                class="absolute top-0 left-0 block w-2.5 h-2.5 rounded-full border-2 border-white dark:border-gray-900 {{if driver.online 'bg-green-500' 'bg-gray-400'}}"
+                                class="absolute top-0 left-0 block w-2.5 h-2.5 rounded-full border-2 border-border {{if driver.online 'bg-ok' 'bg-muted'}}"
                             ></span>
                         </div>
                         {{! All fields — always shown, "-" when absent }}
                         <div class="flex-1 min-w-0 space-y-0.5">
-                            <div class="text-xs font-semibold truncate dark:text-white">{{or driver.name "-"}}</div>
+                            <div class="text-xs font-semibold truncate">{{or driver.name "-"}}</div>
                             {{! Position }}
                             <div
                                 class="flex items-center gap-1 text-xs truncate
-                                    {{if (this.hasPosition driver) 'text-green-500 dark:text-green-300' 'text-amber-600 dark:text-amber-300'}}"
+                                    {{if (this.hasPosition driver) 'text-ok' 'text-warn'}}"
                                 title={{if (this.hasPosition driver) (point-coordinates driver.location) (t "orchestrator.no-position")}}
                             >
                                 <FaIcon @icon="location-dot" @size="xs" class="w-3 flex-shrink-0" />
                                 <span class="truncate">{{#if (this.hasPosition driver)}}{{point-coordinates driver.location}}{{else}}{{t "orchestrator.no-position"}}{{/if}}</span>
                             </div>
                             {{! Vehicle }}
-                            <div class="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
+                            <div class="flex items-center gap-1 text-xs text-muted">
                                 <FaIcon @icon="truck" @size="xs" class="w-3 flex-shrink-0" />
                                 <span class="truncate">{{or driver.vehicle.display_name (t "orchestrator.no-vehicle-assigned")}}</span>
                             </div>
                             {{! Phone }}
-                            <div class="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
+                            <div class="flex items-center gap-1 text-xs text-muted">
                                 <FaIcon @icon="phone" @size="xs" class="w-3 flex-shrink-0" />
                                 <span class="truncate">{{or driver.phone "-"}}</span>
                             </div>
                             {{! Email }}
-                            <div class="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
+                            <div class="flex items-center gap-1 text-xs text-muted">
                                 <FaIcon @icon="envelope" @size="xs" class="w-3 flex-shrink-0" />
                                 <span class="truncate">{{or driver.email "-"}}</span>
                             </div>
@@ -272,7 +272,7 @@
                     </button>
                 {{/each}}
             {{else}}
-                <div class="flex flex-col items-center justify-center py-12 text-gray-400 text-xs">
+                <div class="flex flex-col items-center justify-center py-12 text-muted text-xs">
                     <FaIcon @icon="id-card-alt" @size="2x" class="mb-2 opacity-40" />
                     {{#if this.driverSearch}}
                         {{t "orchestrator.no-search-results"}}
@@ -286,8 +286,8 @@
 
     {{! Selection info bar }}
     {{#if (or this.selectedDriverIdsArray.length this.selectedVehicleIdsArray.length)}}
-        <div class="px-3 py-2 border-t dark:border-gray-700 bg-indigo-900/20 flex items-center justify-between flex-shrink-0">
-            <span class="text-xs text-indigo-400">
+        <div class="px-3 py-2 border-t border-border bg-accent flex items-center justify-between flex-shrink-0">
+            <span class="text-xs text-accent">
                 {{#if this.selectedVehicleIdsArray.length}}
                     {{this.selectedVehicleIdsArray.length}}
                     vehicles selected
@@ -300,7 +300,7 @@
                     {{t "orchestrator.drivers-selected"}}
                 {{/if}}
             </span>
-            <button type="button" class="text-xs text-gray-400 hover:text-white" {{on "click" this.clearAllSelections}}>
+            <button type="button" class="text-xs text-muted hover:text-white" {{on "click" this.clearAllSelections}}>
                 {{t "orchestrator.clear-selection"}}
             </button>
         </div>
