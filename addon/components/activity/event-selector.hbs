@@ -1,4 +1,4 @@
-<div class="activity-event-selector rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700" ...attributes>
+<div class="activity-event-selector rounded-lg bg-subtle border border-border" ...attributes>
     <div class="activity-event-selector-actions flex flex-row items-center justify-between px-4 py-2">
         <div>
             <div class="text-sm font-semibold">{{t "activity.form.event-selector.activity-events"}}</div>
@@ -42,13 +42,13 @@
             </div>
         {{else}}
             <div class="min-h-24 p-4">
-                <div class="flex items-center justify-center border border-dashed border-gray-300 dark:border-gray-600 p-6 rounded-xl bg-gray-50 dark:bg-gray-800">
+                <div class="flex items-center justify-center border border-dashed border-border p-6 rounded-xl bg-subtle">
                     <div class="text-center">
-                        <FaIcon @icon="layer-group" @size="2x" class="text-gray-400 mb-2" />
-                        <div class="text-sm text-gray-600 dark:text-gray-400 font-medium">
+                        <FaIcon @icon="layer-group" @size="2x" class="text-muted mb-2" />
+                        <div class="text-sm text-muted font-medium">
                             No activity events
                         </div>
-                        <div class="text-xs text-gray-500 dark:text-gray-500 mt-1">
+                        <div class="text-xs text-muted mt-1">
                             Select and add events to fire once activity is reached
                         </div>
                     </div>

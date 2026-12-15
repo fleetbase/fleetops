@@ -3,7 +3,7 @@
     {{! ===== IDENTIFICATION ===== }}
     <ContentPanel @title="Identification" @open={{true}} @wrapperClass="bordered-top">
         <div class="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-2 no-input-group-padding text-xs">
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-1">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-1">
                 Work Order Details
             </div>
             <InputGroup @name="Code">
@@ -14,7 +14,7 @@
             </InputGroup>
 
             {{! Work Classification }}
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Work Order Classification
             </div>
             <InputGroup @name="Category" @wrapperClass="col-span-1 lg:col-span-2">
@@ -35,7 +35,7 @@
             </InputGroup>
 
             {{! Status & Priority }}
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Status & Priority
             </div>
             <InputGroup @name="Status">
@@ -75,7 +75,7 @@
     {{! ===== ASSIGNMENT ===== }}
     <ContentPanel @title="Assignment" @open={{true}} @wrapperClass="bordered-top">
         <div class="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-2 no-input-group-padding text-xs">
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-1">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-1">
                 Target Asset
             </div>
             <InputGroup @name="Target Type">
@@ -120,7 +120,7 @@
                 </InputGroup>
             {{/if}}
 
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Assignee
             </div>
             <InputGroup @name="Assignee Type">
@@ -170,7 +170,7 @@
     {{! ===== SCHEDULING ===== }}
     <ContentPanel @title="Scheduling" @open={{true}} @wrapperClass="bordered-top">
         <div class="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-2 no-input-group-padding text-xs">
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-1">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-1">
                 Dates
             </div>
             <InputGroup @name="Opened At">
@@ -220,7 +220,7 @@
     {{#if this.isCompleting}}
         <ContentPanel @title="Completion Details" @open={{true}} @wrapperClass="bordered-top">
             <div class="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-2 no-input-group-padding text-xs">
-                <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-1">
+                <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-1">
                     Record what was actually done — this will auto-create a Maintenance History entry.
                 </div>
 

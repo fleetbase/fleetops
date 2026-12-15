@@ -39,9 +39,9 @@
             {{/each}}
         </div>
     {{else}}
-        <div class="flex flex-col items-center justify-center py-10 text-gray-400 dark:text-gray-600">
+        <div class="flex flex-col items-center justify-center py-10 text-muted">
             <FaIcon @icon="clipboard-check" @size="2x" class="mb-3" />
-            <p class="text-sm font-semibold text-gray-600 dark:text-gray-300">{{t "inspection.form.no-submissions"}}</p>
+            <p class="text-sm font-semibold text-muted">{{t "inspection.form.no-submissions"}}</p>
             <p class="text-xs">{{t "inspection.form.no-submissions-description"}}</p>
         </div>
     {{/if}}

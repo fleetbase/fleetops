@@ -20,8 +20,8 @@
                     </Attach::Tooltip>
                 </div>
                 <div class="flex flex-col">
-                    <h1 class="text-gray-900 dark:text-white font-semibold text-2xl">{{@resource.displayName}}</h1>
-                    <div class="-mt-1 text-sm text-gray-700 dark:text-gray-400">
+                    <h1 class="text-text font-semibold text-2xl">{{@resource.displayName}}</h1>
+                    <div class="-mt-1 text-sm text-text">
                         {{#if @resource.type}}{{t (concat "trailer.types." @resource.type)}}{{/if}}
                         {{#if (or @resource.plate_number @resource.code)}}<span class="mx-1">·</span>{{or @resource.plate_number @resource.code}}{{/if}}
                     </div>

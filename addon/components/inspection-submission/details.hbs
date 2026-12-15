@@ -1,6 +1,6 @@
 <div class="next-content-panel-wrapper" ...attributes>
     <ContentPanel @title={{t "inspection.record.overview"}} @open={{true}} @wrapperClass="bordered-top">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs dark:text-gray-100">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs">
             <div class="field-info-container">
                 <div class="field-name">{{t "inspection.record.inspection"}}</div>
                 <ClickToCopy @value={{@resource.public_id}} class="field-value font-mono">{{n-a @resource.public_id}}</ClickToCopy>
@@ -32,7 +32,7 @@
                 <div class="field-value">
                     <User::Pill @user={{resource-relation @resource "submitted_by"}} @titleFallback={{n-a this.submitter}} />
                     {{#if this.submitterNote}}
-                        <div class="mt-0.5 text-gray-500 dark:text-gray-400">{{this.submitterNote}}</div>
+                        <div class="mt-0.5 text-muted">{{this.submitterNote}}</div>
                     {{/if}}
                 </div>
             </div>
@@ -58,7 +58,7 @@
     {{#if this.load.isRunning}}
         <ContentPanel @title={{t "inspection.record.answers"}} @open={{true}} @wrapperClass="bordered-top">
             <div class="p-6 flex items-center justify-center">
-                <Spinner @loadingMessage={{t "inspection.record.loading-answers"}} class="text-sm dark:text-gray-100 flex items-center space-x-2" />
+                <Spinner @loadingMessage={{t "inspection.record.loading-answers"}} class="text-sm flex items-center space-x-2" />
             </div>
         </ContentPanel>
     {{else if this.hasAnswers}}
@@ -73,11 +73,11 @@
     <ContentPanel @title={{t "inspection.record.item-results"}} @open={{true}} @wrapperClass="bordered-top">
         <div class="space-y-2 text-xs">
             {{#each @resource.item_results as |item|}}
-                <div class="rounded border border-gray-200 dark:border-gray-700 p-3">
+                <div class="rounded border border-border p-3">
                     <div class="flex items-start justify-between gap-3">
                         <div>
                             <div class="font-semibold">{{n-a item.label}}</div>
-                            <div class="text-gray-500">{{n-a item.category}}</div>
+                            <div class="text-muted">{{n-a item.category}}</div>
                             {{#if item.comments}}
                                 <div class="mt-2 whitespace-pre-wrap">{{item.comments}}</div>
                             {{/if}}
@@ -91,7 +91,7 @@
                     </div>
                 </div>
             {{else}}
-                <div class="text-gray-500">{{t "inspection.record.no-item-results"}}</div>
+                <div class="text-muted">{{t "inspection.record.no-item-results"}}</div>
             {{/each}}
         </div>
     </ContentPanel>

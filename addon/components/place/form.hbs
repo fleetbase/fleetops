@@ -1,6 +1,6 @@
 <div class="form-wrapper" ...attributes>
     <ContentPanel @title={{t "place.fields.details"}} @open={{true}} @wrapperClass="bordered-top">
-        <div class="grid grid-cols-3 gap-2 text-xs dark:text-gray-100 no-input-group-padding">
+        <div class="grid grid-cols-3 gap-2 text-xs no-input-group-padding">
             <InputGroup @name={{t "common.name"}} @wrapperClass="col-span-3">
                 <Input @value={{@resource.name}} @type="text" class="w-full form-input" placeholder={{t "common.name"}} disabled={{cannot-write @resource}} />
             </InputGroup>

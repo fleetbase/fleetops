@@ -67,14 +67,7 @@
     <CustomField::Yield @subject={{@resource}} @viewMode={{true}} @wrapperClass="bordered-top" />
 
     <ContentPanel @title="Map" @open={{true}} @wrapperClass="bordered-top">
-        <LeafletMap
-            class="w-full h-48 rounded-md shadow-md border border-gray-200 dark:border-gray-700"
-            @lat={{@resource.latitude}}
-            @lng={{@resource.longitude}}
-            @zoom={{17}}
-            @zoomControl={{false}}
-            as |layers|
-        >
+        <LeafletMap class="w-full h-48 rounded-md shadow-md border border-border" @lat={{@resource.latitude}} @lng={{@resource.longitude}} @zoom={{17}} @zoomControl={{false}} as |layers|>
             <layers.tile @url={{(leaflet-tile-url)}} />
             <layers.marker
                 @id={{@resource.id}}
@@ -96,7 +89,7 @@
 
     <ContentPanel @title={{t "avatar-picker.avatar"}} @open={{true}} @wrapperClass="bordered-top">
         <div class="flex px-1">
-            <div class="border border-dashed border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-600 rounded-lg flex items-center justify-center">
+            <div class="border border-dashed border-border bg-surface rounded-lg flex items-center justify-center">
                 <div class="flex items-center justify-center h-20 w-24">
                     <Image alt={{@resource.displayName}} src={{or @resource.avatar_custom_url @resource.avatar_url}} @fallbackSrc={{config "defaultValues.placeAvatar"}} class="w-12 h-12" />
                 </div>

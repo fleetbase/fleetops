@@ -19,7 +19,7 @@
     </div>
 
     {{! ── Line items table ── }}
-    <div class="text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400 font-semibold mb-2">
+    <div class="text-[11px] uppercase tracking-wide text-muted font-semibold mb-2">
         Parts &amp; Services
     </div>
 
@@ -34,7 +34,7 @@
             {{/unless}}
         </colgroup>
         <thead>
-            <tr class="border-b border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 text-left">
+            <tr class="border-b border-border text-muted text-left">
                 <th class="pb-1 pr-2 font-medium">Description</th>
                 <th class="pb-1 pr-2 font-medium text-right">Qty</th>
                 <th class="pb-1 pr-2 font-medium text-right">Unit Cost</th>
@@ -48,7 +48,7 @@
             {{#each this.lineItems as |item index|}}
                 {{#if (eq this.editingIndex index)}}
                     {{! ── Inline edit row ── }}
-                    <tr class="border-b border-gray-100 dark:border-gray-800">
+                    <tr class="border-b border-border">
                         <td class="py-1 pr-2">
                             <Input @value={{this.draftDescription}} class="form-input w-full text-xs" placeholder="Description" />
                         </td>
@@ -58,7 +58,7 @@
                         <td class="py-1 pr-2">
                             <MoneyInput class="w-full" @value={{this.draftUnitCost}} @currency={{this.currency}} @onChange={{this.setDraftUnitCost}} />
                         </td>
-                        <td class="py-1 pr-2 text-right text-gray-500 dark:text-gray-400">
+                        <td class="py-1 pr-2 text-right text-muted">
                             {{format-currency this.draftLineTotal this.currency}}
                         </td>
                         <td class="py-1">
@@ -74,32 +74,22 @@
                     </tr>
                 {{else}}
                     {{! ── Read row ── }}
-                    <tr class="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/40 group">
-                        <td class="py-1.5 pr-2 text-gray-800 dark:text-gray-200 truncate">{{item.description}}</td>
-                        <td class="py-1.5 pr-2 text-right text-gray-600 dark:text-gray-400">{{item.quantity}}</td>
-                        <td class="py-1.5 pr-2 text-right text-gray-600 dark:text-gray-400">
+                    <tr class="border-b border-border hover:bg-subtle group">
+                        <td class="py-1.5 pr-2 text-text truncate">{{item.description}}</td>
+                        <td class="py-1.5 pr-2 text-right text-muted">{{item.quantity}}</td>
+                        <td class="py-1.5 pr-2 text-right text-muted">
                             {{format-currency (this._toCents item.unit_cost) this.currency}}
                         </td>
-                        <td class="py-1.5 pr-2 text-right font-medium text-gray-800 dark:text-gray-200">
+                        <td class="py-1.5 pr-2 text-right font-medium text-text">
                             {{format-currency (this.lineTotal item) this.currency}}
                         </td>
                         {{#unless this.isDisabled}}
                             <td class="py-1.5">
                                 <div class="flex items-center space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                    <button
-                                        type="button"
-                                        class="text-gray-400 hover:text-blue-500 dark:hover:text-blue-400 transition-colors"
-                                        title="Edit"
-                                        {{on "click" (fn this.startEdit index)}}
-                                    >
+                                    <button type="button" class="text-muted hover:text-accent transition-colors" title="Edit" {{on "click" (fn this.startEdit index)}}>
                                         <FaIcon @icon="pencil" @size="xs" />
                                     </button>
-                                    <button
-                                        type="button"
-                                        class="text-gray-400 hover:text-red-500 dark:hover:text-red-400 transition-colors"
-                                        title="Remove"
-                                        {{on "click" (fn this.removeLineItem index)}}
-                                    >
+                                    <button type="button" class="text-muted hover:text-critical transition-colors" title="Remove" {{on "click" (fn this.removeLineItem index)}}>
                                         <FaIcon @icon="trash" @size="xs" />
                                     </button>
                                 </div>
@@ -111,7 +101,7 @@
 
             {{! ── Add new item row ── }}
             {{#if this.isAddingItem}}
-                <tr class="border-b border-gray-100 dark:border-gray-800">
+                <tr class="border-b border-border">
                     <td class="py-1 pr-2">
                         <Input @value={{this.draftDescription}} class="form-input w-full text-xs" placeholder="Description" />
                     </td>
@@ -121,7 +111,7 @@
                     <td class="py-1 pr-2">
                         <MoneyInput class="w-full" @value={{this.draftUnitCost}} @currency={{this.currency}} @onChange={{this.setDraftUnitCost}} />
                     </td>
-                    <td class="py-1 pr-2 text-right text-gray-500 dark:text-gray-400">
+                    <td class="py-1 pr-2 text-right text-muted">
                         {{format-currency this.draftLineTotal this.currency}}
                     </td>
                     <td class="py-1">
@@ -142,11 +132,7 @@
     {{! ── Add item button ── }}
     {{#unless this.isDisabled}}
         {{#unless this.isAddingItem}}
-            <button
-                type="button"
-                class="flex items-center space-x-1 text-xs text-blue-500 hover:text-blue-600 dark:text-blue-400 dark:hover:text-blue-300 font-medium mb-3 transition-colors"
-                {{on "click" this.showAddRow}}
-            >
+            <button type="button" class="flex items-center space-x-1 text-xs text-accent hover:text-accent font-medium mb-3 transition-colors" {{on "click" this.showAddRow}}>
                 <FaIcon @icon="plus" @size="xs" />
                 <span>Add line item</span>
             </button>
@@ -154,20 +140,20 @@
     {{/unless}}
 
     {{! ── Totals summary ── }}
-    <div class="border-t border-gray-200 dark:border-gray-700 pt-2 mt-1 space-y-1 text-xs">
-        <div class="flex justify-between text-gray-500 dark:text-gray-400">
+    <div class="border-t border-border pt-2 mt-1 space-y-1 text-xs">
+        <div class="flex justify-between text-muted">
             <span>Labour</span>
             <span>{{format-currency this.laborCost this.currency}}</span>
         </div>
-        <div class="flex justify-between text-gray-500 dark:text-gray-400">
+        <div class="flex justify-between text-muted">
             <span>Parts</span>
             <span>{{format-currency this.partsCost this.currency}}</span>
         </div>
-        <div class="flex justify-between text-gray-500 dark:text-gray-400">
+        <div class="flex justify-between text-muted">
             <span>Tax</span>
             <span>{{format-currency this.tax this.currency}}</span>
         </div>
-        <div class="flex justify-between font-semibold text-gray-800 dark:text-gray-100 border-t border-gray-200 dark:border-gray-700 pt-1 mt-1">
+        <div class="flex justify-between font-semibold text-text border-t border-border pt-1 mt-1">
             <span>Total</span>
             <span>{{format-currency this.totalCost this.currency}}</span>
         </div>

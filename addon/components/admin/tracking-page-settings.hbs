@@ -3,19 +3,19 @@
         <div class="flex items-start justify-between gap-4">
             <div>
                 <div class="text-sm font-semibold">Enable the generic tracking page</div>
-                <div class="text-xs text-gray-600 dark:text-gray-300">Serves /~/track for every organization that allows it. Organizations can also run their own page from their Fleet-Ops settings.</div>
+                <div class="text-xs text-muted">Serves /~/track for every organization that allows it. Organizations can also run their own page from their Fleet-Ops settings.</div>
             </div>
             <Toggle @isToggled={{this.genericEnabled}} @onToggle={{fn (mut this.genericEnabled)}} />
         </div>
         <div>
             <label for="admin-tracking-page-name" class="block text-sm font-semibold mb-1">Display name</label>
             <input id="admin-tracking-page-name" type="text" class="form-input w-full" value={{this.displayName}} placeholder="Fleetbase" {{on "input" (fn this.setValue "displayName")}} />
-            <p class="mt-1 text-xs text-gray-600 dark:text-gray-300">Shown before a lookup. The logo comes from the instance branding.</p>
+            <p class="mt-1 text-xs text-muted">Shown before a lookup. The logo comes from the instance branding.</p>
         </div>
         <div>
             <label for="admin-tracking-page-accent" class="block text-sm font-semibold mb-1">Accent colour</label>
             <div class="flex items-center gap-3">
-                <input id="admin-tracking-page-accent" type="color" class="h-10 w-14 rounded-md border border-gray-300 dark:border-gray-700 bg-transparent cursor-pointer" value={{this.accent}} {{on "input" (fn this.setValue "accent")}} />
+                <input id="admin-tracking-page-accent" type="color" class="h-10 w-14 rounded-md border border-border bg-transparent cursor-pointer" value={{this.accent}} {{on "input" (fn this.setValue "accent")}} />
                 <span class="font-mono text-sm">{{this.accent}}</span>
             </div>
         </div>
@@ -36,7 +36,7 @@
         <div class="flex items-start justify-between gap-4">
             <div>
                 <div class="text-sm font-semibold">Show "Powered by Fleetbase"</div>
-                <div class="text-xs text-gray-600 dark:text-gray-300">The default for organizations that haven't chosen.</div>
+                <div class="text-xs text-muted">The default for organizations that haven't chosen.</div>
             </div>
             <Toggle @isToggled={{this.poweredBy}} @onToggle={{fn (mut this.poweredBy)}} />
         </div>

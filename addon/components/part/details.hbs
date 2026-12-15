@@ -2,12 +2,12 @@
 
     {{! ===== OVERVIEW ===== }}
     <ContentPanel @title="Overview" @open={{true}} @wrapperClass="bordered-top">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs dark:text-gray-100">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs">
 
             {{! — Photo — }}
             {{#if (or @resource.photo_url (config "defaultValues.placeholderImage"))}}
                 <div class="col-span-2 flex items-start gap-3 pb-2">
-                    <div class="border border-dashed border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-600 rounded-lg flex items-center justify-center w-16 h-16 flex-shrink-0">
+                    <div class="border border-dashed border-border bg-surface rounded-lg flex items-center justify-center w-16 h-16 flex-shrink-0">
                         <Image
                             alt={{@resource.name}}
                             src={{or @resource.photo_url (config "defaultValues.placeholderImage")}}
@@ -16,14 +16,14 @@
                         />
                     </div>
                     <div>
-                        <p class="font-semibold text-sm text-gray-800 dark:text-gray-100">{{n-a @resource.name}}</p>
-                        <p class="text-[11px] text-gray-400 dark:text-gray-500 font-mono">{{n-a @resource.public_id}}</p>
+                        <p class="font-semibold text-sm text-text">{{n-a @resource.name}}</p>
+                        <p class="text-[11px] text-muted font-mono">{{n-a @resource.public_id}}</p>
                     </div>
                 </div>
             {{/if}}
 
             {{! — Identity & Classification — }}
-            <div class="col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-1">
+            <div class="col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-1">
                 Identity & Classification
             </div>
             <div class="field-info-container">
@@ -52,7 +52,7 @@
             </div>
 
             {{! — Make & Model — }}
-            <div class="col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Make & Model
             </div>
             <div class="field-info-container">
@@ -65,7 +65,7 @@
             </div>
 
             {{! — Inventory — }}
-            <div class="col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Inventory
             </div>
             <div class="field-info-container">
@@ -106,7 +106,7 @@
 
     {{! ===== PRICING ===== }}
     <ContentPanel @title="Pricing" @open={{true}} @wrapperClass="bordered-top">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs dark:text-gray-100">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs">
             <div class="field-info-container">
                 <div class="field-name">Unit Cost</div>
                 <div class="field-value">{{format-currency @resource.unit_cost @resource.currency}}</div>
@@ -129,7 +129,7 @@
     {{! ===== SUPPLIER & WARRANTY ===== }}
     {{#if (or @resource.vendor_name @resource.warranty_name)}}
         <ContentPanel @title="Supplier & Warranty" @open={{true}} @wrapperClass="bordered-top">
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs dark:text-gray-100">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs">
                 {{#if @resource.vendor_name}}
                     <div class="field-info-container">
                         <div class="field-name">Supplier / Vendor</div>
@@ -153,7 +153,7 @@
     {{! ===== DESCRIPTION ===== }}
     {{#if @resource.description}}
         <ContentPanel @title="Description" @open={{false}} @wrapperClass="bordered-top">
-            <div class="text-xs text-gray-700 dark:text-gray-300 whitespace-pre-wrap">
+            <div class="text-xs text-text whitespace-pre-wrap">
                 {{@resource.description}}
             </div>
         </ContentPanel>

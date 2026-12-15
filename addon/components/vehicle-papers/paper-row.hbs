@@ -85,9 +85,7 @@
                                 {{#if @row.canRenew}}
                                     <button type="button" class="next-dd-item w-full" {{on "click" (dropdown-fn dd (fn @onRenew @row))}}>{{t "vehicle-papers.renew"}}</button>
                                 {{/if}}
-                                <button type="button" class="next-dd-item w-full text-red-600 dark:text-red-400" {{on "click" (dropdown-fn dd (fn @onRemove @row))}}>{{t
-                                        "vehicle-papers.delete"
-                                    }}</button>
+                                <button type="button" class="next-dd-item w-full text-critical" {{on "click" (dropdown-fn dd (fn @onRemove @row))}}>{{t "vehicle-papers.delete"}}</button>
                             </div>
                         </div>
                     </DropdownButton>

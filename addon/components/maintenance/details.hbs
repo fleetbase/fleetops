@@ -2,10 +2,10 @@
 
     {{! ===== OVERVIEW ===== }}
     <ContentPanel @title="Overview" @open={{true}} @wrapperClass="bordered-top">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs dark:text-gray-100">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs">
 
             {{! — Identity & Classification — }}
-            <div class="col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-1">
+            <div class="col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-1">
                 Identity & Classification
             </div>
             <div class="field-info-container">
@@ -38,7 +38,7 @@
             </div>
 
             {{! — Asset & Assignment — }}
-            <div class="col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Asset & Assignment
             </div>
             <div class="field-info-container">
@@ -63,7 +63,7 @@
             {{/if}}
 
             {{! — Timeline — }}
-            <div class="col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Timeline
             </div>
             <div class="field-info-container">
@@ -91,7 +91,7 @@
             {{/if}}
 
             {{! — Readings — }}
-            <div class="col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Readings
             </div>
             <div class="field-info-container">
@@ -109,7 +109,7 @@
 
             {{! — Summary & Notes — }}
             {{#if @resource.summary}}
-                <div class="col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+                <div class="col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                     Summary
                 </div>
                 <div class="field-info-container col-span-2">
@@ -117,7 +117,7 @@
                 </div>
             {{/if}}
             {{#if @resource.notes}}
-                <div class="col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+                <div class="col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                     Notes
                 </div>
                 <div class="field-info-container col-span-2">
@@ -138,22 +138,22 @@
                     <col class="w-[25%]" />
                 </colgroup>
                 <thead>
-                    <tr class="border-b border-gray-200 dark:border-gray-700">
-                        <th class="text-left text-[10px] uppercase tracking-wide text-gray-400 dark:text-gray-500 font-semibold pb-1 px-4">Description</th>
-                        <th class="text-right text-[10px] uppercase tracking-wide text-gray-400 dark:text-gray-500 font-semibold pb-1 px-2">Qty</th>
-                        <th class="text-right text-[10px] uppercase tracking-wide text-gray-400 dark:text-gray-500 font-semibold pb-1 px-2">Unit Cost</th>
-                        <th class="text-right text-[10px] uppercase tracking-wide text-gray-400 dark:text-gray-500 font-semibold pb-1 px-4">Total</th>
+                    <tr class="border-b border-border">
+                        <th class="text-left text-[10px] uppercase tracking-wide text-muted font-semibold pb-1 px-4">Description</th>
+                        <th class="text-right text-[10px] uppercase tracking-wide text-muted font-semibold pb-1 px-2">Qty</th>
+                        <th class="text-right text-[10px] uppercase tracking-wide text-muted font-semibold pb-1 px-2">Unit Cost</th>
+                        <th class="text-right text-[10px] uppercase tracking-wide text-muted font-semibold pb-1 px-4">Total</th>
                     </tr>
                 </thead>
                 <tbody>
                     {{#each @resource.line_items as |item|}}
-                        <tr class="border-b border-gray-100 dark:border-gray-800">
-                            <td class="py-1.5 px-4 text-gray-700 dark:text-gray-200">{{n-a item.description}}</td>
-                            <td class="py-1.5 px-2 text-right text-gray-500 dark:text-gray-400">{{n-a item.quantity}}</td>
-                            <td class="py-1.5 px-2 text-right text-gray-500 dark:text-gray-400">
+                        <tr class="border-b border-border">
+                            <td class="py-1.5 px-4 text-text">{{n-a item.description}}</td>
+                            <td class="py-1.5 px-2 text-right text-muted">{{n-a item.quantity}}</td>
+                            <td class="py-1.5 px-2 text-right text-muted">
                                 {{format-currency item.unit_cost (or item.currency @resource.currency)}}
                             </td>
-                            <td class="py-1.5 px-4 text-right text-gray-700 dark:text-gray-200 font-medium">
+                            <td class="py-1.5 px-4 text-right text-text font-medium">
                                 {{format-currency (mult item.quantity item.unit_cost) (or item.currency @resource.currency)}}
                             </td>
                         </tr>
@@ -161,24 +161,24 @@
                 </tbody>
             </table>
         {{else}}
-            <div class="px-4 py-3 text-xs text-gray-400 dark:text-gray-500 italic">No line items recorded.</div>
+            <div class="px-4 py-3 text-xs text-muted italic">No line items recorded.</div>
         {{/if}}
 
         {{! Totals }}
-        <div class="border-t border-gray-200 dark:border-gray-700 pt-2 mt-1 space-y-1 text-xs px-4 pb-3">
-            <div class="flex justify-between text-gray-500 dark:text-gray-400">
+        <div class="border-t border-border pt-2 mt-1 space-y-1 text-xs px-4 pb-3">
+            <div class="flex justify-between text-muted">
                 <span>Labour</span>
                 <span>{{format-currency @resource.labor_cost @resource.currency}}</span>
             </div>
-            <div class="flex justify-between text-gray-500 dark:text-gray-400">
+            <div class="flex justify-between text-muted">
                 <span>Parts</span>
                 <span>{{format-currency @resource.parts_cost @resource.currency}}</span>
             </div>
-            <div class="flex justify-between text-gray-500 dark:text-gray-400">
+            <div class="flex justify-between text-muted">
                 <span>Tax</span>
                 <span>{{format-currency @resource.tax @resource.currency}}</span>
             </div>
-            <div class="flex justify-between font-semibold text-gray-800 dark:text-gray-100 border-t border-gray-200 dark:border-gray-700 pt-1 mt-1">
+            <div class="flex justify-between font-semibold text-text border-t border-border pt-1 mt-1">
                 <span>Total</span>
                 <span>{{format-currency @resource.total_cost @resource.currency}}</span>
             </div>

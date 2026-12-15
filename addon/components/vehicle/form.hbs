@@ -30,14 +30,14 @@
                     @disabled={{cannot-write @resource}}
                 />
                 <div class="px-1">
-                    <span class="text-gray-300 dark:text-gray-600 text-xs">{{t "common.upload-image-supported"}}</span>
+                    <span class="text-muted text-xs">{{t "common.upload-image-supported"}}</span>
                 </div>
             </div>
         </div>
 
         <div class="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-2 no-input-group-padding text-xs">
             {{! Vehicle Identification }}
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-1">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-1">
                 Vehicle Identification
             </div>
 
@@ -76,7 +76,7 @@
             <InputGroup @value={{@resource.class}} @name="Class" @placeholder="Class" />
 
             {{! Assignment & Status }}
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Assignment & Status
             </div>
 
@@ -119,7 +119,7 @@
             <InputGroup @value={{@resource.call_sign}} @name="Call Sign" @placeholder="Call Sign" />
 
             {{! Location }}
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Location
             </div>
 
@@ -140,7 +140,7 @@
     {{! MEASUREMENT & UNITS / ODOMETER }}
     <ContentPanel @title="Measurement & Units" @open={{true}} @wrapperClass="bordered-top">
         <div class="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-2 no-input-group-padding text-xs">
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-1">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-1">
                 Measurement & Units
             </div>
 
@@ -182,7 +182,7 @@
                 </div>
             </InputGroup>
 
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Odometer & Usage
             </div>
 
@@ -214,7 +214,7 @@
     {{! BODY & USAGE }}
     <ContentPanel @title="Body & Usage" @open={{true}} @wrapperClass="bordered-top">
         <div class="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-2 no-input-group-padding text-xs">
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-1">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-1">
                 Body & Usage
             </div>
 
@@ -339,7 +339,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 no-input-group-padding text-xs">
 
             {{! Powertrain & Engine }}
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-1">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-1">
                 Powertrain & Engine
             </div>
 
@@ -372,7 +372,7 @@
             <InputGroup @value={{@resource.torque_rpm}} @name="Torque RPM" @type="number" @placeholder="RPM at Max Torque" />
 
             {{! Capacity & Dimensions }}
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Capacity & Dimensions
             </div>
 
@@ -443,7 +443,7 @@
             </div>
 
             {{! Regulatory & Compliance }}
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Regulatory & Compliance
             </div>
 
@@ -469,7 +469,7 @@
     {{! FINANCIAL & LIFECYCLE }}
     <ContentPanel @title="Financial & Lifecycle" @open={{true}} @wrapperClass="bordered-top">
         <div class="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-2 no-input-group-padding text-xs">
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-1">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-1">
                 Asset Values
             </div>
 
@@ -494,7 +494,7 @@
                 <Input @value={{@resource.depreciation_rate}} @type="number" step="0.01" class="form-input w-full" />
             </InputGroup>
 
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Lifecycle & Service Life
             </div>
 
@@ -543,7 +543,7 @@
                 />
             </InputGroup>
 
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Financing (Loan)
             </div>
 
@@ -567,7 +567,7 @@
     {{! ORCHESTRATOR CONSTRAINTS }}
     <ContentPanel @title="Orchestrator Constraints" @open={{true}} @wrapperClass="bordered-top">
         <div class="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-2 no-input-group-padding text-xs">
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-1">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-1">
                 Skills & Capabilities
             </div>
             <div class="col-span-1 lg:col-span-2">
@@ -585,7 +585,7 @@
                     </MultiSelect>
                 </InputGroup>
             </div>
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Availability Window
             </div>
             <InputGroup @name="Available From" @helpText="Earliest time this vehicle is available for dispatch (HH:MM).">
@@ -594,7 +594,7 @@
             <InputGroup @name="Available Until" @helpText="Latest time this vehicle should complete its last stop (HH:MM).">
                 <Input @value={{@resource.time_window_end}} @type="time" class="form-input w-full" placeholder="HH:MM" disabled={{cannot-write @resource}} />
             </InputGroup>
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Task Limits
             </div>
             <InputGroup @name="Max Tasks" @helpText="Maximum number of stops/orders this vehicle can be assigned per Orchestrator run. Leave blank for no limit.">

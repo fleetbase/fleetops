@@ -63,11 +63,11 @@
                     </div>
                     {{#if this.isMultipleDropoffOrder}}
                         <DragSortList class="multi-drop-select-container overflow-visible" @items={{this.waypoints}} @dragEndAction={{this.sortWaypoints}} as |waypoint index|>
-                            <div id={{concat "waypoint_" (add index 1)}} class="border rounded-md px-3 py-2 shadow-sm border-gray-300 dark:border-gray-900 mb-3">
+                            <div id={{concat "waypoint_" (add index 1)}} class="border rounded-md px-3 py-2 shadow-sm border-border mb-3">
                                 <div class="flex items-start justify-between">
                                     <div class="flex items-center justify-between grip-cursor">
                                         <FaIcon @icon="grip-lines" @prefix="fas" class="mr-3 text-gray-100" />
-                                        <label class="waypoint-label dark:text-gray-100 text-sm">
+                                        <label class="waypoint-label text-sm">
                                             {{waypoint-label (add index 1)}}
                                         </label>
                                     </div>
@@ -89,7 +89,7 @@
                                             <SelectOption::Place @option={{model}} />
                                         </ModelSelect>
                                         {{#if waypoint.place.hasInvalidCoordinates}}
-                                            <div class="leading-5 text-sm text-red-400 mt-2">
+                                            <div class="leading-5 text-sm text-critical mt-2">
                                                 <FaIcon @icon="exclamation-triangle" class="mr-1" />
                                                 {{t "order.fields.invalid-coordinates"}}
                                             </div>
@@ -105,7 +105,7 @@
                             </div>
                         </DragSortList>
                     {{else}}
-                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-2 text-xs dark:text-gray-100">
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-2 text-xs">
                             <InputGroup>
                                 <div class="flex items-center justify-between">
                                     <label>{{t "order.fields.pickup"}}</label>
@@ -137,7 +137,7 @@
                                     <SelectOption::Place @option={{model}} />
                                 </ModelSelect>
                                 {{#if this.payload.pickup.hasInvalidCoordinates}}
-                                    <div class="leading-5 text-sm text-red-400 mt-2">
+                                    <div class="leading-5 text-sm text-critical mt-2">
                                         <FaIcon @icon="exclamation-triangle" class="mr-1" />
                                         {{t "order.fields.invalid-coordinates"}}
                                     </div>
@@ -174,7 +174,7 @@
                                     <SelectOption::Place @option={{model}} />
                                 </ModelSelect>
                                 {{#if this.payload.dropoff.hasInvalidCoordinates}}
-                                    <div class="leading-5 text-sm text-red-400 mt-2">
+                                    <div class="leading-5 text-sm text-critical mt-2">
                                         <FaIcon @icon="exclamation-triangle" class="mr-1" />
                                         {{t "order.fields.invalid-coordinates"}}
                                     </div>
@@ -204,7 +204,7 @@
                                     <SelectOption::Place @option={{model}} />
                                 </ModelSelect>
                                 {{#if this.payload.return.hasInvalidCoordinates}}
-                                    <div class="leading-5 text-sm text-red-400 mt-2">
+                                    <div class="leading-5 text-sm text-critical mt-2">
                                         <FaIcon @icon="exclamation-triangle" class="mr-1" />
                                         {{t "order.fields.invalid-coordinates"}}
                                     </div>
@@ -261,7 +261,7 @@
                 <div class="space-y-2">
                     {{#each this.entities as |entity index|}}
                         <div>
-                            <div class="flex flex-row w-full rounded-md bg-gray-100 dark:bg-gray-900 shadow-sm p-3 relative">
+                            <div class="flex flex-row w-full rounded-md bg-subtle shadow-sm p-3 relative">
                                 <div class="flex mr-3">
                                     <img src={{entity.photo_url}} class="w-12 h-12" alt={{or entity.name entity.public_id}} />
                                 </div>
@@ -304,7 +304,7 @@
             <ContentPanel @title={{t "order.fields.service"}} @open={{true}} @wrapperClass="bordered-top">
                 {{#if this.getQuotes.isRunning}}
                     <div class="flex items-center justify-center py-5">
-                        <Spinner class="text-sm dark:text-gray-100 flex flex-row items-center" @iconClass="mr-2" @loadingMessage={{t "order.fields.loading-message"}} />
+                        <Spinner class="text-sm flex flex-row items-center" @iconClass="mr-2" @loadingMessage={{t "order.fields.loading-message"}} />
                     </div>
                 {{else}}
                     {{#if this.serviceQuotes}}
@@ -315,7 +315,7 @@
                             <div class="radio-group-item shadow-sm flex-col pl-0i pr-0i {{if (eq this.selectedServiceQuote serviceQuote.id) 'is-checked'}}">
                                 <div class="flex flex-row items-center mb-2.5 px-4">
                                     <RadioButton
-                                        @radioClass="focus:ring-blue-500 h-6 w-6 text-blue-500"
+                                        @radioClass="focus:ring-accent h-6 w-6 text-accent"
                                         @radioId={{serviceQuote.id}}
                                         @value={{serviceQuote.id}}
                                         @groupValue={{this.selectedServiceQuote}}
@@ -373,7 +373,7 @@
                 <div class="space-y-4">
                     {{#if this.isUploading}}
                         <div
-                            class="dropzone w-full rounded-lg px-4 py-8 bg-gray-50 dark:bg-gray-900 bg-opacity-25 text-gray-900 dark:text-white text-center flex flex-col items-center justify-center border-2 border-dashed border-gray-200 dark:border-indigo-500"
+                            class="dropzone w-full rounded-lg px-4 py-8 bg-subtle bg-opacity-25 text-text text-center flex flex-col items-center justify-center border-2 border-dashed border-border"
                         >
                             <div class="flex items-center justify-center py-5">
                                 <Spinner class="text-sm dar:text-gray-100" @loadingMessage={{t "common.uploading"}} />
@@ -390,13 +390,13 @@
                                     {{/if}}
                                 {{else if queue.files.length}}
                                     <div class="my-2">
-                                        <FaIcon @icon="folder-open" class="text-indigo-500 mr-2" />
+                                        <FaIcon @icon="folder-open" class="text-accent mr-2" />
                                         {{t "component.dropzone.files-ready-for-upload" numOfFiles=(pluralize queue.files.length (t "component.dropzone.file"))}}
                                     </div>
                                     <div class="my-2">({{queue.progress}}%)</div>
                                 {{else}}
                                     <h4 class="font-semibold">
-                                        <FaIcon @icon="folder-open" @size="lg" class="text-indigo-500 mr-2" />
+                                        <FaIcon @icon="folder-open" @size="lg" class="text-accent mr-2" />
                                         {{t "component.dropzone.upload-documents-files"}}
                                     </h4>
                                     <div>
@@ -420,15 +420,15 @@
                         {{#if this.uploadQueue}}
                             <div class="mx-4">
                                 <div class="flex items-center justify-between mb-4">
-                                    <span class="leading-6 dark:text-gray-100">{{t "component.dropzone.upload-queue"}}</span>
+                                    <span class="leading-6">{{t "component.dropzone.upload-queue"}}</span>
                                 </div>
                                 <div class="space-y-2 mb-4">
                                     {{#each this.uploadQueue as |file|}}
-                                        <div class="flex items-center justify-between bg-blue-100 border border-blue-800 dark:border-blue-800 py-1.5 shadow-sm rounded-lg px-4">
-                                            <div class="text-xs text-blue-900 truncate">{{truncate-filename file.name 50}}</div>
+                                        <div class="flex items-center justify-between bg-info-subtle border border-accent py-1.5 shadow-sm rounded-lg px-4">
+                                            <div class="text-xs text-accent truncate">{{truncate-filename file.name 50}}</div>
                                             <div class="flex items-center text-sm">
-                                                <Spinner class="text-blue-900 mr-2" />
-                                                <span class="font-bold text-blue-900">{{round file.progress}}%</span>
+                                                <Spinner class="text-accent mr-2" />
+                                                <span class="font-bold text-accent">{{round file.progress}}%</span>
                                             </div>
                                         </div>
                                     {{/each}}

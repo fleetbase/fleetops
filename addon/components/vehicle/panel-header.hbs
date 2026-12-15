@@ -27,15 +27,15 @@
                     </Attach::Tooltip>
                 </div>
                 <div class="flex flex-col">
-                    <h1 class="text-gray-900 dark:text-white font-semibold text-2xl">{{@resource.displayName}}</h1>
+                    <h1 class="text-text font-semibold text-2xl">{{@resource.displayName}}</h1>
                     <div class="-mt-1">
                         {{#if this.driverName}}
                             <div class="flex flex-row items-center">
-                                <span class="text-sm dark:text-gray-400 text-gray-700">{{this.driverName}}</span>
+                                <span class="text-sm text-text">{{this.driverName}}</span>
                             </div>
                         {{else}}
                             <div class="flex flex-row items-center">
-                                <span class="text-sm dark:text-gray-500 text-gray-700 mr-3">{{t "common.no-driver-assigned"}}</span>
+                                <span class="text-sm text-text mr-3">{{t "common.no-driver-assigned"}}</span>
                             </div>
                         {{/if}}
                     </div>

@@ -6,7 +6,7 @@
         <div class="fleetops-card-title">
             <div class="font-semibold flex-1 truncate">{{n-a @resource.name}}</div>
         </div>
-        <div class="text-gray-400 dark:text-gray-500 text-sm w-full truncate">{{n-a @resource.title @resource.internal_id @resource.public_id}}</div>
+        <div class="text-muted text-sm w-full truncate">{{n-a @resource.title @resource.internal_id @resource.public_id}}</div>
         {{#if (has-block "header")}}
             {{yield to="header"}}
         {{/if}}

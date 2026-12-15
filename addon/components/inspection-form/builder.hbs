@@ -26,13 +26,13 @@
     {{/if}}
     <div class="inspection-form-builder-body">
         <div class="flex flex-row items-center justify-between mb-4">
-            <div class="text-xs text-gray-500">{{t "inspection.builder.help"}}</div>
+            <div class="text-xs text-muted">{{t "inspection.builder.help"}}</div>
             <Button @type="primary" @icon="square-plus" @size="sm" @text={{t "inspection.builder.new-group"}} @disabled={{@disabled}} @onClick={{this.addGroup}} />
         </div>
 
         {{#if this.load.isRunning}}
             <div class="p-6 flex items-center justify-center">
-                <Spinner @loadingMessage={{t "inspection.builder.loading"}} class="text-sm dark:text-gray-100 flex items-center space-x-2" />
+                <Spinner @loadingMessage={{t "inspection.builder.loading"}} class="text-sm flex items-center space-x-2" />
             </div>
         {{else}}
             <div class="space-y-4">
@@ -71,7 +71,7 @@
                                     @disabled={{@disabled}}
                                     @onClick={{fn this.addField group}}
                                 />
-                                <span class="text-xs text-gray-500">{{t "inspection.builder.grid-size"}}</span>
+                                <span class="text-xs text-muted">{{t "inspection.builder.grid-size"}}</span>
                                 {{#each this.gridSizeOptions as |size|}}
                                     <Button
                                         @type={{if (eq (or group.meta.grid_size 1) size) "primary" "default"}}
@@ -97,15 +97,13 @@
                                 to a few characters, which is unusable for
                                 keeping track of what is what while building.
                             }}
-                                <div class="rounded-lg border border-gray-200 dark:border-gray-700 px-3 py-2 flex flex-col space-y-2">
+                                <div class="rounded-lg border border-border px-3 py-2 flex flex-col space-y-2">
                                     <div class="flex items-center space-x-2 min-w-0">
                                         <div class="font-semibold text-sm truncate">{{or field.label (t "inspection.builder.untitled-field")}}</div>
                                         {{#if field.required}}
-                                            <span class="text-red-500 text-xs flex-shrink-0">*</span>
+                                            <span class="text-critical text-xs flex-shrink-0">*</span>
                                         {{/if}}
-                                        <div
-                                            class="custom-field-custom-field-type-pill rounded-lg bg-gray-300 dark:bg-gray-700 text-black dark:text-gray-300 px-1.5 py-0.5 text-xs font-mono flex-shrink-0"
-                                        >
+                                        <div class="custom-field-custom-field-type-pill rounded-lg bg-border text-text px-1.5 py-0.5 text-xs font-mono flex-shrink-0">
                                             {{field.type}}
                                         </div>
                                     </div>
@@ -129,17 +127,17 @@
                                     </div>
                                 </div>
                             {{else}}
-                                <div class="text-xs text-gray-500">{{t "inspection.builder.no-fields"}}</div>
+                                <div class="text-xs text-muted">{{t "inspection.builder.no-fields"}}</div>
                             {{/each}}
                         </div>
                     </ContentPanel>
                 {{else}}
                     <div class="min-h-24 p-4">
-                        <div class="flex items-center justify-center border border-dashed border-gray-300 dark:border-gray-600 p-6 rounded-xl bg-gray-50 dark:bg-gray-800">
+                        <div class="flex items-center justify-center border border-dashed border-border p-6 rounded-xl bg-subtle">
                             <div class="text-center">
-                                <FaIcon @icon="layer-group" @size="2x" class="text-gray-400 mb-2" />
-                                <div class="text-sm text-gray-600 dark:text-gray-400 font-medium">{{t "inspection.builder.empty-title"}}</div>
-                                <div class="text-xs text-gray-500 dark:text-gray-500 mt-1">{{t "inspection.builder.empty-description"}}</div>
+                                <FaIcon @icon="layer-group" @size="2x" class="text-muted mb-2" />
+                                <div class="text-sm text-muted font-medium">{{t "inspection.builder.empty-title"}}</div>
+                                <div class="text-xs text-muted mt-1">{{t "inspection.builder.empty-description"}}</div>
                             </div>
                         </div>
                     </div>

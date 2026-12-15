@@ -6,14 +6,14 @@
             {{#each this.workOrders as |workOrder|}}
                 <button
                     type="button"
-                    class="flex w-full items-start justify-between rounded-lg border border-gray-200 bg-white px-2 py-2 text-left text-sm dark:border-gray-700 dark:bg-gray-800"
+                    class="flex w-full items-start justify-between rounded-lg border border-border bg-surface px-2 py-2 text-left text-sm"
                     {{on "click" (fn this.view workOrder)}}
                 >
                     <div class="flex items-center gap-3">
-                        <FaIcon @icon="wrench" class="text-gray-400" />
+                        <FaIcon @icon="wrench" class="text-muted" />
                         <div>
-                            <div class="font-medium text-gray-900 dark:text-white">{{or workOrder.subject workOrder.code workOrder.public_id}}</div>
-                            <div class="text-xs text-gray-500 dark:text-gray-400">
+                            <div class="font-medium text-text">{{or workOrder.subject workOrder.code workOrder.public_id}}</div>
+                            <div class="text-xs text-muted">
                                 {{workOrder.public_id}}
                                 {{#if workOrder.opened_at}}
                                     &bull; Opened
@@ -30,8 +30,8 @@
             {{/each}}
         </div>
     {{else}}
-        <div class="flex flex-col items-center justify-center py-12 text-center text-gray-500 dark:text-gray-400">
-            <FaIcon @icon="clipboard-list" class="mb-3 text-3xl text-gray-300 dark:text-gray-600" />
+        <div class="flex flex-col items-center justify-center py-12 text-center text-muted">
+            <FaIcon @icon="clipboard-list" class="mb-3 text-3xl text-muted" />
             <p class="text-sm font-medium">No work orders yet</p>
             <p class="mt-1 text-xs">Work orders will appear here when this schedule triggers.</p>
         </div>

@@ -16,11 +16,11 @@
                 </div>
                 <div class="flex flex-col">
                     <div class="flex flex-row items-center space-x-2">
-                        <h1 class="text-gray-900 dark:text-white font-semibold text-lg">{{@resource.name}}</h1>
+                        <h1 class="text-text font-semibold text-lg">{{@resource.name}}</h1>
                         <Badge @status={{@resource.status}}>{{smart-humanize @resource.status}}</Badge>
                     </div>
-                    <div class="text-xs text-gray-400 dark:text-gray-500">{{smart-humanize @resource.type}}</div>
-                    <div class="text-xs text-gray-400 dark:text-gray-500">{{n-a @resource.part_number}}</div>
+                    <div class="text-xs text-muted">{{smart-humanize @resource.type}}</div>
+                    <div class="text-xs text-muted">{{n-a @resource.part_number}}</div>
                 </div>
             </div>
             <div class="next-view-header-right">

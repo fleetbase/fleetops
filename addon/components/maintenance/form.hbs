@@ -3,14 +3,14 @@
     {{! ===== IDENTIFICATION ===== }}
     <ContentPanel @title="Identification" @open={{true}} @wrapperClass="bordered-top">
         <div class="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-2 no-input-group-padding text-xs">
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-1">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-1">
                 Maintenance Details
             </div>
             <InputGroup @name="Summary" @wrapperClass="col-span-2">
                 <Input @value={{@resource.summary}} @type="text" class="w-full form-input" placeholder="Brief summary of the maintenance activity" disabled={{cannot-write @resource}} />
             </InputGroup>
 
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Type, Status & Priority
             </div>
             <InputGroup @name="Type">
@@ -64,7 +64,7 @@
     {{! ===== ASSET & WORK ORDER ===== }}
     <ContentPanel @title="Asset & Work Order" @open={{true}} @wrapperClass="bordered-top">
         <div class="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-2 no-input-group-padding text-xs">
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-1">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-1">
                 Maintainable Asset
             </div>
             <InputGroup @name="Asset Type">
@@ -109,7 +109,7 @@
                 </InputGroup>
             {{/if}}
 
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Performed By
             </div>
             <InputGroup @name="Performed By Type">
@@ -154,7 +154,7 @@
                 </InputGroup>
             {{/if}}
 
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Linked Work Order
             </div>
             <InputGroup @name="Work Order" @wrapperClass="col-span-2">
@@ -180,7 +180,7 @@
     {{! ===== SCHEDULING & READINGS ===== }}
     <ContentPanel @title="Scheduling & Readings" @open={{true}} @wrapperClass="bordered-top">
         <div class="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-2 no-input-group-padding text-xs">
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-1">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-1">
                 Dates
             </div>
             <InputGroup @name="Scheduled At">
@@ -208,7 +208,7 @@
                 />
             </InputGroup>
 
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Asset Readings at Service
             </div>
             <InputGroup @name="Odometer (km)">

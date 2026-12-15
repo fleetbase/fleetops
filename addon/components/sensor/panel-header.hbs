@@ -11,7 +11,7 @@
                         alt={{this.name}}
                         height="48"
                         width="48"
-                        class="h-14 w-14 rounded-md border border-gray-200 object-cover shadow-sm dark:border-gray-700"
+                        class="h-14 w-14 rounded-md border border-border object-cover shadow-sm"
                     />
                     <Attach::Tooltip @class="clean" @animation="scale" @placement="top">
                         <InputInfo @text={{this.name}} />
@@ -19,7 +19,7 @@
                 </div>
                 <div class="flex min-w-0 flex-col">
                     <div class="flex min-w-0 flex-wrap items-center gap-2">
-                        <h1 class="truncate text-base font-semibold leading-5 text-gray-900 dark:text-gray-100">{{this.name}}</h1>
+                        <h1 class="truncate text-base font-semibold leading-5 text-text">{{this.name}}</h1>
                         <Badge @status={{this.status}} @size="xs">{{smart-humanize this.status}}</Badge>
                         {{#if this.thresholdStatus}}
                             <Badge @status={{if (eq this.thresholdStatus "normal") "success" "warning"}} @size="xs">{{smart-humanize this.thresholdStatus}}</Badge>
@@ -28,41 +28,31 @@
 
                     <div class="mt-1 flex max-w-2xl flex-wrap items-center gap-1.5">
                         {{#if this.type}}
-                            <span
-                                class="inline-flex max-w-[10rem] items-center gap-1 truncate rounded-md bg-gray-100 px-1.5 py-0.5 text-[11px] font-medium leading-4 text-gray-600 dark:bg-gray-700 dark:text-gray-200"
-                            >
-                                <FaIcon @icon="gauge-high" class="text-gray-400 dark:text-gray-300" />
+                            <span class="inline-flex max-w-[10rem] items-center gap-1 truncate rounded-md bg-subtle px-1.5 py-0.5 text-[11px] font-medium leading-4 text-muted">
+                                <FaIcon @icon="gauge-high" class="text-muted" />
                                 <span class="truncate">{{n-a (get-fleet-ops-option-label "sensorTypes" this.type)}}</span>
                             </span>
                         {{/if}}
                         {{#if this.identifier}}
-                            <span
-                                class="inline-flex max-w-[12rem] items-center gap-1 truncate rounded-md bg-gray-100 px-1.5 py-0.5 text-[11px] font-medium leading-4 text-gray-600 dark:bg-gray-700 dark:text-gray-200"
-                            >
-                                <FaIcon @icon="id-card" class="text-gray-400 dark:text-gray-300" />
+                            <span class="inline-flex max-w-[12rem] items-center gap-1 truncate rounded-md bg-subtle px-1.5 py-0.5 text-[11px] font-medium leading-4 text-muted">
+                                <FaIcon @icon="id-card" class="text-muted" />
                                 <span class="truncate">{{this.identifier}}</span>
                             </span>
                         {{/if}}
                         {{#if this.reading}}
-                            <span
-                                class="inline-flex max-w-[10rem] items-center gap-1 truncate rounded-md bg-gray-100 px-1.5 py-0.5 text-[11px] font-medium leading-4 text-gray-600 dark:bg-gray-700 dark:text-gray-200"
-                            >
-                                <FaIcon @icon="chart-line" class="text-gray-400 dark:text-gray-300" />
+                            <span class="inline-flex max-w-[10rem] items-center gap-1 truncate rounded-md bg-subtle px-1.5 py-0.5 text-[11px] font-medium leading-4 text-muted">
+                                <FaIcon @icon="chart-line" class="text-muted" />
                                 <span class="truncate">{{this.reading}}</span>
                             </span>
                         {{/if}}
                         {{#if this.deviceName}}
-                            <span
-                                class="inline-flex max-w-[14rem] items-center gap-1 truncate rounded-md bg-gray-100 px-1.5 py-0.5 text-[11px] font-medium leading-4 text-gray-600 dark:bg-gray-700 dark:text-gray-200"
-                            >
-                                <FaIcon @icon="microchip" class="text-gray-400 dark:text-gray-300" />
+                            <span class="inline-flex max-w-[14rem] items-center gap-1 truncate rounded-md bg-subtle px-1.5 py-0.5 text-[11px] font-medium leading-4 text-muted">
+                                <FaIcon @icon="microchip" class="text-muted" />
                                 <span class="truncate">{{this.deviceName}}</span>
                             </span>
                         {{/if}}
-                        <span
-                            class="inline-flex max-w-[13rem] items-center gap-1 truncate rounded-md bg-gray-100 px-1.5 py-0.5 text-[11px] font-medium leading-4 text-gray-600 dark:bg-gray-700 dark:text-gray-200"
-                        >
-                            <FaIcon @icon="clock" class="text-gray-400 dark:text-gray-300" />
+                        <span class="inline-flex max-w-[13rem] items-center gap-1 truncate rounded-md bg-subtle px-1.5 py-0.5 text-[11px] font-medium leading-4 text-muted">
+                            <FaIcon @icon="clock" class="text-muted" />
                             <span class="truncate">{{#if this.lastReadingAt}}{{format-date-fns this.lastReadingAt "dd MMM yyyy, HH:mm"}}{{else}}No reading yet{{/if}}</span>
                         </span>
                     </div>

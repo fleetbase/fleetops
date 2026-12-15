@@ -7,7 +7,7 @@
                 </div>
                 {{#if this.search.isRunning}}
                     <div class="mx-2">
-                        <Spinner @iconClass="text-sky-500 fa-spin-800ms" />
+                        <Spinner @iconClass="text-info fa-spin-800ms" />
                     </div>
                 {{/if}}
             </div>
@@ -27,9 +27,9 @@
                 </ModelSelect>
             </div>
         </div>
-        <div class="bg-white border border-gray-200 rounded shadow-sm dark:bg-gray-900 dark:border-gray-700 text-xs">
+        <div class="bg-surface border border-border rounded shadow-sm text-xs">
             <div class="w-full">
-                <div class="grid grid-cols-12 text-xs p-3 font-semibold text-gray-800 dark:text-gray-100 border-b border-gray-200 dark:border-gray-700 shadow-sm">
+                <div class="grid grid-cols-12 text-xs p-3 font-semibold text-text border-b border-border shadow-sm">
                     {{#if this.selectable}}
                         <div></div>
                     {{/if}}
@@ -37,19 +37,17 @@
                     <div class="col-span-7 flex items-center"></div>
                 </div>
             </div>
-            <div class="h-48 overflow-y-scroll bg-gray-50 dark:bg-gray-800">
+            <div class="h-48 overflow-y-scroll bg-subtle">
                 {{#if (and (not this.drivers) this.search.isRunning)}}
-                    <div class="flex items-center justify-center p-4 dark:text-gray-100">
+                    <div class="flex items-center justify-center p-4">
                         <div class="mr-2">
-                            <Spinner @iconClass="text-sky-500" />
+                            <Spinner @iconClass="text-info" />
                         </div>
                         <span>{{t "common.loading-resource" resource=(t "resource.drivers")}}</span>
                     </div>
                 {{/if}}
                 {{#each this.drivers as |driver|}}
-                    <div
-                        class="flex flex-row items-center justify-between text-xs py-2 px-3 text-gray-800 border-b border-gray-200 dark:border-gray-700 dark:text-gray-100 bg-gray-50 dark:bg-gray-800"
-                    >
+                    <div class="flex flex-row items-center justify-between text-xs py-2 px-3 text-text border-b border-border bg-subtle">
                         <div class="flex flex-row items-center">
                             {{#if this.selectable}}
                                 <div class="flex items-center mr-2">

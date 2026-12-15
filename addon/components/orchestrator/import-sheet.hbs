@@ -80,10 +80,10 @@
                             {{#each section.fields as |mapping|}}
                                 <div class="import-mapping-row {{if mapping.required 'import-mapping-row--required'}} {{if mapping.mappedColumn 'import-mapping-row--mapped'}}">
                                     <div class="import-mapping-col-target">
-                                        <span class="import-mapping-field-name">{{mapping.label}}{{#if mapping.required}}<span class="text-red-400 ml-0.5">*</span>{{/if}}</span>
+                                        <span class="import-mapping-field-name">{{mapping.label}}{{#if mapping.required}}<span class="text-critical ml-0.5">*</span>{{/if}}</span>
                                         {{#if mapping.hint}}<span class="import-mapping-field-hint">{{mapping.hint}}</span>{{/if}}
                                     </div>
-                                    <div class="import-mapping-col-arrow"><FaIcon @icon="arrow-left" class={{if mapping.mappedColumn "text-green-400" "text-gray-600"}} /></div>
+                                    <div class="import-mapping-col-arrow"><FaIcon @icon="arrow-left" class={{if mapping.mappedColumn "text-ok" "text-muted"}} /></div>
                                     <div class="import-mapping-col-source">
                                         <select
                                             class="form-select form-input form-input-sm import-mapping-select

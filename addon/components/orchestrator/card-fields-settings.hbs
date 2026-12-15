@@ -31,17 +31,17 @@
             <div class="card-fields-settings-container {{@wrapperClass}}">
                 {{! Standard fields }}
                 <ContentPanel @title={{t "orchestrator.standard-fields"}} @open={{true}} @wrapperClass="bordered-top">
-                    <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">{{t "orchestrator.standard-fields-description"}}</p>
+                    <p class="text-xs text-muted mb-3">{{t "orchestrator.standard-fields-description"}}</p>
                     <div class="grid grid-cols-2 gap-2">
                         {{#each this.standardFieldOptions as |field|}}
                             <label class="flex items-center gap-2 cursor-pointer">
                                 <input
                                     type="checkbox"
-                                    class="form-checkbox h-3.5 w-3.5 rounded text-indigo-600"
+                                    class="form-checkbox h-3.5 w-3.5 rounded text-accent"
                                     checked={{this.isStandardSelected field.key}}
                                     {{on "change" (fn this.toggleStandardField field.key)}}
                                 />
-                                <span class="text-xs text-gray-700 dark:text-gray-300">{{field.label}}</span>
+                                <span class="text-xs text-text">{{field.label}}</span>
                             </label>
                         {{/each}}
                     </div>
@@ -54,7 +54,7 @@
                 {{! Backend already excludes configs with no custom fields }}
                 {{#each this.orderConfigs as |config|}}
                     <ContentPanel @title={{config.name}} @open={{true}} @wrapperClass="bordered-top">
-                        <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">
+                        <p class="text-xs text-muted mb-3">
                             {{t "orchestrator.config-fields-description" name=config.name}}
                         </p>
                         <div class="grid grid-cols-2 gap-2">
@@ -62,11 +62,11 @@
                                 <label class="flex items-center gap-2 cursor-pointer">
                                     <input
                                         type="checkbox"
-                                        class="form-checkbox h-3.5 w-3.5 rounded text-indigo-600"
+                                        class="form-checkbox h-3.5 w-3.5 rounded text-accent"
                                         checked={{this.isConfigFieldSelected config.uuid field.key}}
                                         {{on "change" (fn this.toggleConfigField config.uuid field.key)}}
                                     />
-                                    <span class="text-xs text-gray-700 dark:text-gray-300" title={{field.key}}>{{field.label}}</span>
+                                    <span class="text-xs text-text" title={{field.key}}>{{field.label}}</span>
                                 </label>
                             {{/each}}
                         </div>
@@ -76,17 +76,17 @@
                 {{! Meta fields — only shown when the company has orders with meta keys }}
                 {{#if this.availableMetaKeys.length}}
                     <ContentPanel @title={{t "orchestrator.meta-fields"}} @open={{true}} @wrapperClass="bordered-top">
-                        <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">{{t "orchestrator.meta-fields-description"}}</p>
+                        <p class="text-xs text-muted mb-3">{{t "orchestrator.meta-fields-description"}}</p>
                         <div class="grid grid-cols-2 gap-2">
                             {{#each this.availableMetaKeys as |key|}}
                                 <label class="flex items-center gap-2 cursor-pointer">
                                     <input
                                         type="checkbox"
-                                        class="form-checkbox h-3.5 w-3.5 rounded text-indigo-600"
+                                        class="form-checkbox h-3.5 w-3.5 rounded text-accent"
                                         checked={{this.isMetaKeySelected key}}
                                         {{on "change" (fn this.toggleMetaKey key)}}
                                     />
-                                    <span class="text-xs font-mono text-gray-600 dark:text-gray-400 truncate">{{key}}</span>
+                                    <span class="text-xs font-mono text-muted truncate">{{key}}</span>
                                 </label>
                             {{/each}}
                         </div>
@@ -94,7 +94,7 @@
                 {{/if}}
             </div>
             {{! Save button }}
-            <div class="px-3 py-2 border-t dark:border-gray-700 flex-shrink-0 bg-gray-50 dark:bg-gray-800">
+            <div class="px-3 py-2 border-t border-border flex-shrink-0 bg-subtle">
                 <Button @text={{t "orchestrator.save-card-fields"}} @type="primary" @size="sm" @isLoading={{this.saveSettings.isRunning}} @onClick={{perform this.saveSettings}} />
             </div>
         {{/if}}

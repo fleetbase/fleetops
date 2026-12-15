@@ -7,17 +7,17 @@
                     <div>
                         <label for="navigator-updates-{{platform.key}}-minimum" class="block text-sm font-semibold mb-1">Minimum version</label>
                         <input id="navigator-updates-{{platform.key}}-minimum" type="text" class="form-input w-full font-mono" value={{platform.values.minimum_version}} placeholder="3.0.0" {{on "input" (fn this.setField platform.key "minimum_version")}} />
-                        <p class="mt-1 text-xs text-gray-600 dark:text-gray-300">Older versions must update.</p>
+                        <p class="mt-1 text-xs text-muted">Older versions must update.</p>
                     </div>
                     <div>
                         <label for="navigator-updates-{{platform.key}}-latest" class="block text-sm font-semibold mb-1">Latest version</label>
                         <input id="navigator-updates-{{platform.key}}-latest" type="text" class="form-input w-full font-mono" value={{platform.values.latest_version}} placeholder="3.1.0" {{on "input" (fn this.setField platform.key "latest_version")}} />
-                        <p class="mt-1 text-xs text-gray-600 dark:text-gray-300">Older versions are offered the update.</p>
+                        <p class="mt-1 text-xs text-muted">Older versions are offered the update.</p>
                     </div>
                     <div>
                         <label for="navigator-updates-{{platform.key}}-required" class="block text-sm font-semibold mb-1">Required from</label>
                         <input id="navigator-updates-{{platform.key}}-required" type="date" class="form-input w-full" value={{platform.values.required_from}} {{on "input" (fn this.setField platform.key "required_from")}} />
-                        <p class="mt-1 text-xs text-gray-600 dark:text-gray-300">Until this date, drivers below the minimum can keep working.</p>
+                        <p class="mt-1 text-xs text-muted">Until this date, drivers below the minimum can keep working.</p>
                     </div>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -28,7 +28,7 @@
                     <div>
                         <label for="navigator-updates-{{platform.key}}-install" class="block text-sm font-semibold mb-1">Direct install link</label>
                         <input id="navigator-updates-{{platform.key}}-install" type="url" class="form-input w-full" value={{platform.values.install_url}} placeholder="https://example.com/navigator" {{on "input" (fn this.setField platform.key "install_url")}} />
-                        <p class="mt-1 text-xs text-gray-600 dark:text-gray-300">For builds not installed from a store.</p>
+                        <p class="mt-1 text-xs text-muted">For builds not installed from a store.</p>
                     </div>
                 </div>
             </div>
@@ -36,7 +36,7 @@
     {{/each}}
     <ContentPanel @title="What's new" @open={{true}} @wrapperClass="bordered-classic">
         <div class="space-y-3">
-            <p class="text-xs text-gray-600 dark:text-gray-300">Up to three short lines shown on the app's update screen, each 120 characters at most.</p>
+            <p class="text-xs text-muted">Up to three short lines shown on the app's update screen, each 120 characters at most.</p>
             {{#each this.notes as |note index|}}
                 <input aria-label="What's new line {{index}}" type="text" maxlength="120" class="form-input w-full" value={{note}} placeholder="Faster sign-in" {{on "input" (fn this.setNote index)}} />
             {{/each}}
