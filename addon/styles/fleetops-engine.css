@@ -171,7 +171,7 @@ body.fleetbase-console .next-content-overlay > .next-content-overlay-panel-conta
 }
 
 .fleetops-connectivity-kpi-tile .fleetops-connectivity-kpi-icon {
-    color: #64748b;
+    color: var(--fb-muted);
     background-color: rgb(100 116 139 / 12%);
 }
 
@@ -433,7 +433,7 @@ body[data-theme='dark'] .fleetops-provider-connections-panel .next-table-wrapper
 
 .fleetops-route-editor-section__subtitle {
     font-size: 0.72rem;
-    color: #9ca3af;
+    color: var(--fb-muted);
     margin-top: 0.12rem;
 }
 
@@ -465,7 +465,7 @@ body[data-theme='dark'] .fleetops-provider-connections-panel .next-table-wrapper
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #9ca3af;
+    color: var(--fb-muted);
     padding-top: 0.25rem;
 }
 
@@ -600,8 +600,8 @@ body[data-theme='light'] .fleetops-route-editor-stop-row {
 }
 
 .fleetops-pill-tabs > nav > a.ui-tab.active {
-    background-color: #3b82f6;
-    border: 1px solid #2563eb;
+    background-color: var(--fb-accent);
+    border: 1px solid var(--fb-accent);
 }
 
 .fleetops-pill-tabs > nav > a.ui-tab:hover {
@@ -641,15 +641,15 @@ body[data-theme='light'] .fleetops-pill-tabs > nav > a.ui-tab.active {
 }
 
 .joint-type-fleetbase-activity:hover .flow-activity {
-    stroke: #3b82f6;
+    stroke: var(--fb-accent);
 }
 
 .flow-activity-status {
-    fill: #f9fafb;
+    fill: var(--fb-subtle);
 }
 
 .flow-activity-meta {
-    fill: #9ca3af;
+    fill: var(--fb-muted);
 }
 
 .flow-activity-tile {
@@ -658,7 +658,7 @@ body[data-theme='light'] .fleetops-pill-tabs > nav > a.ui-tab.active {
 
 .flow-activity-tile-icon {
     fill: none;
-    stroke: #cbd5e1;
+    stroke: var(--fb-border);
     stroke-width: 2.4;
     stroke-linecap: round;
     stroke-linejoin: round;
@@ -666,7 +666,7 @@ body[data-theme='light'] .fleetops-pill-tabs > nav > a.ui-tab.active {
 
 .flow-activity--start {
     fill: #172554;
-    stroke: #3b82f6;
+    stroke: var(--fb-accent);
     stroke-width: 1.5;
 }
 
@@ -678,12 +678,12 @@ body[data-theme='light'] .fleetops-pill-tabs > nav > a.ui-tab.active {
 
 .flow-activity--end {
     fill: #3f1212;
-    stroke: #ef4444;
+    stroke: var(--fb-critical);
     stroke-width: 1.5;
 }
 
 .joint-type-fleetbase-activity:hover .flow-activity--start {
-    stroke: #93c5fd;
+    stroke: color-mix(in srgb, var(--fb-info) 40%, transparent);
 }
 
 .joint-type-fleetbase-activity:hover .flow-activity--complete {
@@ -691,15 +691,15 @@ body[data-theme='light'] .fleetops-pill-tabs > nav > a.ui-tab.active {
 }
 
 .joint-type-fleetbase-activity:hover .flow-activity--end {
-    stroke: #fca5a5;
+    stroke: color-mix(in srgb, var(--fb-critical) 40%, transparent);
 }
 
 .flow-activity-tile--start {
-    fill: #1e3a8a;
+    fill: var(--fb-accent);
 }
 
 .flow-activity-tile-icon--start {
-    fill: #dbeafe;
+    fill: var(--fb-info-subtle);
     stroke: #dbeafe;
 }
 
@@ -717,7 +717,7 @@ body[data-theme='light'] .fleetops-pill-tabs > nav > a.ui-tab.active {
 
 .flow-activity-tile-icon--end {
     fill: #fca5a5;
-    stroke: #fca5a5;
+    stroke: color-mix(in srgb, var(--fb-critical) 40%, transparent);
 }
 
 .flow-activity-chip {
@@ -726,7 +726,7 @@ body[data-theme='light'] .fleetops-pill-tabs > nav > a.ui-tab.active {
 
 .flow-activity-chip-icon {
     fill: none;
-    stroke: #fde68a;
+    stroke: color-mix(in srgb, var(--fb-warn) 30%, transparent);
     stroke-width: 2.2;
     stroke-linecap: round;
     stroke-linejoin: round;
@@ -742,7 +742,7 @@ body[data-theme='light'] .fleetops-pill-tabs > nav > a.ui-tab.active {
 }
 
 .flow-activity-link-label-text {
-    fill: #9ca3af;
+    fill: var(--fb-muted);
 }
 
 body[data-theme='light'] .flow-activity {
@@ -846,7 +846,7 @@ body[data-theme='light'] .flow-activity-link-label-text {
 }
 
 .flow-activity-add-button:hover {
-    fill: #3b82f6;
+    fill: var(--fb-accent);
 }
 
 .oc-flow-chip {
@@ -1000,12 +1000,12 @@ body[data-theme='light'] .oc-flow-canvas {
 
 .oc-flow-tool--primary {
     color: #fff;
-    background: #2563eb;
-    border-color: #2563eb;
+    background: var(--fb-accent);
+    border-color: var(--fb-accent);
 }
 
 .oc-flow-tool--primary:hover {
-    background: #1d4ed8;
+    background: var(--fb-accent);
 }
 
 .oc-flow-tool:focus-visible,
@@ -1071,7 +1071,7 @@ body[data-theme='light'] .oc-flow-canvas {
     height: 12px;
     overflow: auto hidden;
     background-color: transparent;
-    scrollbar-color: #6b7280 transparent;
+    scrollbar-color: var(--fb-muted) transparent;
     scrollbar-width: thin;
 }
 
@@ -1088,7 +1088,7 @@ body[data-theme='light'] .oc-flow-canvas {
 }
 
 .activity-flow-horizontal-scrollbar::-webkit-scrollbar-thumb {
-    background-color: #6b7280;
+    background-color: var(--fb-muted);
     border-radius: 9999px;
 }
 
@@ -1291,23 +1291,17 @@ body[data-theme='dark']
 .order-progress-card {
     display: flex;
     flex-direction: column;
-    border: 1px #d1d5db solid;
+    border: 1px var(--fb-border) solid;
     border-radius: 0.5rem;
     box-shadow:
         0 1px 3px 0 rgb(0 0 0 / 10%),
         0 1px 2px -1px rgb(0 0 0 / 10%);
     padding: 0.5rem;
-    background-color: #fff;
-    color: #000;
+    background-color: var(--fb-surface);
+    color: var(--fb-text);
     transition-property: all;
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     transition-duration: 150ms;
-}
-
-body[data-theme='dark'] .order-progress-card {
-    border: 1px #374151 solid;
-    background-color: #111827;
-    color: #f3f4f6;
 }
 
 .order-progress-card.active {
@@ -1362,14 +1356,14 @@ body[data-theme='dark'] .order-progress-card {
     height: 2rem;
     width: 2rem;
     font-size: 1rem;
-    border: 1px #d1d5db solid;
+    border: 1px var(--fb-border) solid;
     border-radius: 0.25rem;
     box-shadow:
         0 1px 3px 0 rgb(0 0 0 / 10%),
         0 1px 2px -1px rgb(0 0 0 / 10%);
-    background-color: #fff;
+    background-color: var(--fb-surface);
     margin-right: 0.5rem;
-    color: #000;
+    color: var(--fb-text);
 }
 
 .order-progress-card-details {
@@ -1383,12 +1377,8 @@ body[data-theme='dark'] .order-progress-card {
     flex: 1;
     font-size: 0.6rem;
     padding: 0.5rem 0.15rem;
-    border-bottom: 2px #e5e7eb solid;
+    border-bottom: 2px var(--fb-border) solid;
     margin-bottom: 0.25rem;
-}
-
-body[data-theme='dark'] .order-progress-card-details > .order-progress-card-details-address {
-    border-bottom: 2px #374151 solid;
 }
 
 .order-progress-card-details > .order-progress-card-details-address.start {
@@ -1399,12 +1389,6 @@ body[data-theme='dark'] .order-progress-card-details > .order-progress-card-deta
     text-align: right;
 }
 
-body[data-theme='dark'] .order-progress-card > .order-progress-card-header > .order-progress-card-header-id > .order-progress-card-header-id-icon-wrapper {
-    color: #f3f4f6;
-    background-color: #030712;
-    border: 1px #374151 solid;
-}
-
 .order-progress-bar {
     display: flex;
     flex-direction: row;
@@ -1413,7 +1397,7 @@ body[data-theme='dark'] .order-progress-card > .order-progress-card-header > .or
 }
 
 .order-progress-bar > .order-progress-bar-marker-wrapper {
-    border: 5px #e5e7eb solid;
+    border: 5px var(--fb-border) solid;
     box-shadow:
         0 1px 3px 0 rgb(0 0 0 / 10%),
         0 1px 2px -1px rgb(0 0 0 / 10%);
@@ -1423,8 +1407,8 @@ body[data-theme='dark'] .order-progress-card > .order-progress-card-header > .or
 .order-progress-bar > .order-progress-bar-marker-wrapper > .order-progress-bar-marker {
     height: 0.75rem;
     width: 0.75rem;
-    border: 1px #e5e7eb solid;
-    background-color: #6b7280;
+    border: 1px var(--fb-border) solid;
+    background-color: var(--fb-muted);
     box-shadow:
         0 1px 3px 0 rgb(0 0 0 / 10%),
         0 1px 2px -1px rgb(0 0 0 / 10%);
@@ -1467,7 +1451,7 @@ body[data-theme='dark'] .order-progress-bar > .order-progress-bar-marker-wrapper
 .order-progress-bar > .order-progress-bar-wrapper > .order-progress-bar-track {
     display: flex;
     flex: 1;
-    border-top: 4px dashed #d1d5db;
+    border-top: 4px dashed var(--fb-border);
     width: 100%;
 }
 
@@ -1497,16 +1481,11 @@ body[data-theme='dark'] .order-progress-bar > .order-progress-bar-marker-wrapper
 .order-progress-bar > .order-progress-bar-wrapper > .order-progress-bar-truck-icon > .truck-icon-wrapper {
     padding: 0 0.35rem;
     border-radius: 0.25rem;
-    border: 1px #d1d5db solid;
-    background-color: #fff;
+    border: 1px var(--fb-border) solid;
+    background-color: var(--fb-surface);
     box-shadow:
         0 1px 3px 0 rgb(0 0 0 / 10%),
         0 1px 2px -1px rgb(0 0 0 / 10%);
-}
-
-body[data-theme='dark'] .order-progress-bar > .order-progress-bar-wrapper > .order-progress-bar-truck-icon > .truck-icon-wrapper {
-    border: 1px #374151 solid;
-    background-color: #1f2937;
 }
 
 .order-tracking-lookup-map-wrapper {
@@ -1565,9 +1544,9 @@ body[data-theme='dark'] .order-progress-bar > .order-progress-bar-wrapper > .ord
 .customer-order-details-container > .customer-order-details,
 .customer-live-map-wrapper .customer-order-details-container > .customer-order-details {
     box-shadow: 0 1px 2px 0 rgb(0 0 0 / 5%);
-    border: 1px #d1d5db solid;
+    border: 1px var(--fb-border) solid;
     border-radius: 0.5rem;
-    background-color: #fff;
+    background-color: var(--fb-surface);
     padding: 0.75rem;
 }
 
@@ -1577,26 +1556,15 @@ body[data-theme='dark'] .customer-order-details-container > .customer-order-deta
     border: 0;
 }
 
-body[data-theme='dark'] .customer-order-details-container > .customer-order-details,
-body[data-theme='dark'] .customer-live-map-wrapper .customer-order-details-container > .customer-order-details {
-    border: 1px #374151 solid;
-    background-color: #1f2937;
-}
-
 .customer-order-details-container > .customer-order-details .customer-order-details-seperator,
 .customer-live-map-wrapper .customer-order-details-container > .customer-order-details .customer-order-details-seperator {
     display: flex;
     width: 100%;
     height: 1px;
-    background-color: #e5e7eb;
+    background-color: var(--fb-border);
     margin-top: 0.75rem;
     margin-bottom: 0.75rem;
     align-items: center;
-}
-
-body[data-theme='dark'] .customer-order-details-container > .customer-order-details .customer-order-details-seperator,
-body[data-theme='dark'] .customer-live-map-wrapper .customer-order-details-container > .customer-order-details .customer-order-details-seperator {
-    background-color: #374151;
 }
 
 .customer-order-details-container > .customer-order-details .item-detail,
@@ -1606,18 +1574,10 @@ body[data-theme='dark'] .customer-live-map-wrapper .customer-order-details-conta
     display: flex;
     flex-direction: column;
     padding: 0.5rem;
-    border: 1px #e5e7eb solid;
+    border: 1px var(--fb-border) solid;
     border-radius: 0.5rem;
-    background-color: #f9fafb;
+    background-color: var(--fb-subtle);
     box-shadow: 0 1px 2px 0 rgb(0 0 0 / 5%);
-}
-
-body[data-theme='dark'] .customer-order-details-container > .customer-order-details .item-detail,
-body[data-theme='dark'] .customer-order-details-container > .customer-order-details .activity-detail,
-body[data-theme='dark'] .customer-live-map-wrapper .customer-order-details-container > .customer-order-details .item-detail,
-body[data-theme='dark'] .customer-live-map-wrapper .customer-order-details-container > .customer-order-details .activity-detail {
-    border: 1px #374151 solid;
-    background-color: #111827;
 }
 
 body.fleetbase-console .leaflet-popup-content {
@@ -1836,14 +1796,9 @@ body[data-theme='light'] .flb--modal.flb--default-modal.finalize-service-quote-p
     display: flex;
     flex-direction: row;
     border: 0;
-    border-bottom: 1px #e5e7eb solid;
+    border-bottom: 1px var(--fb-border) solid;
     border-radius: 0;
-    background-color: #fff;
-}
-
-body[data-theme='dark'] .next-content-overlay-panel-body.fleetops-order-list-overlay .fleetops-order-list-overlay-inner-wrapper .fleetops-order-list-overlay-list .next-content-panel-header {
-    border-bottom: 1px #374151 solid;
-    background-color: #111827;
+    background-color: var(--fb-surface);
 }
 
 .next-content-overlay-panel-body.fleetops-order-list-overlay
@@ -1912,12 +1867,12 @@ body[data-theme='dark'] .next-content-overlay-panel-body.fleetops-order-list-ove
     > div
     > .resource-count {
     font-size: 0.75rem;
-    border: 1px #d1d5db solid;
-    background-color: #fff;
+    border: 1px var(--fb-border) solid;
+    background-color: var(--fb-surface);
     padding: 0.1rem 0.5rem;
     border-radius: 0.5rem;
     box-shadow: 0 1px 2px 0 rgb(0 0 0 / 5%);
-    color: #111827;
+    color: var(--fb-text);
 }
 
 body[data-theme='dark']
@@ -1972,7 +1927,7 @@ body[data-theme='dark']
     .next-content-panel-body.fleet-listings
     > .next-content-panel-body-inner
     > .next-content-panel-wrapper {
-    border-left: 1px #e5e7eb solid;
+    border-left: 1px var(--fb-border) solid;
 }
 
 body[data-theme='dark']
@@ -1993,7 +1948,7 @@ body[data-theme='dark']
     padding-left: 1rem;
     border: 0;
     background: transparent;
-    border-bottom: 1px #e5e7eb solid;
+    border-bottom: 1px var(--fb-border) solid;
 }
 
 body[data-theme='dark']
@@ -2018,10 +1973,10 @@ body[data-theme='dark']
     transition-property: all;
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     transition-duration: 150ms;
-    background-color: #fff;
-    border-bottom: 1px #e5e7eb solid;
+    background-color: var(--fb-surface);
+    border-bottom: 1px var(--fb-border) solid;
     min-height: 196px;
-    color: #111827;
+    color: var(--fb-text);
 }
 
 body[data-theme='dark']
@@ -2051,7 +2006,7 @@ body[data-theme='dark']
     .next-content-panel-body
     > .next-content-panel-body-inner
     .order-listings-row-container.selected {
-    background-color: #1e3a8a;
+    background-color: var(--fb-accent);
     border-bottom: 1px #1d4ed8 solid;
     color: #fff;
 }
@@ -2128,8 +2083,8 @@ body[data-theme='dark']
     flex: 1;
     width: 100%;
     padding: 0.25rem 0.35rem;
-    background-color: #1d4ed8;
-    border-bottom: 1px #2563eb solid;
+    background-color: var(--fb-accent);
+    border-bottom: 1px var(--fb-accent) solid;
     color: #fff;
 }
 
@@ -2246,8 +2201,8 @@ body[data-theme='dark']
     > .order-listing-row-details
     > .order-listing-row-progress
     .truck-icon-wrapper {
-    background-color: #fff;
-    color: #374151;
+    background-color: var(--fb-surface);
+    color: var(--fb-text);
 }
 
 body[data-theme='dark']
@@ -2499,7 +2454,7 @@ body[data-theme='dark'] .next-sidebar-navigator-primary-action.fleet-ops-sidebar
     top: 0;
     left: -1rem;
     right: -1rem;
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid var(--fb-border);
     content: '';
 }
 
@@ -2608,7 +2563,7 @@ body[data-theme='dark'] .fleet-ops-operations-monitor-divider::before {
     min-height: 7.5rem;
     padding: 1rem 0.75rem;
     text-align: center;
-    color: #6b7280;
+    color: var(--fb-muted);
 }
 
 .fleet-ops-operations-monitor-empty-icon {
@@ -2618,9 +2573,9 @@ body[data-theme='dark'] .fleet-ops-operations-monitor-divider::before {
     width: 1.75rem;
     height: 1.75rem;
     margin-bottom: 0.5rem;
-    color: #6b7280;
-    background-color: #f3f4f6;
-    border: 1px solid #e5e7eb;
+    color: var(--fb-muted);
+    background-color: var(--fb-subtle);
+    border: 1px solid var(--fb-border);
     border-radius: 0.375rem;
 }
 
@@ -2630,7 +2585,7 @@ body[data-theme='dark'] .fleet-ops-operations-monitor-divider::before {
     font-size: 0.8125rem;
     font-weight: 600;
     line-height: 1.2;
-    color: #374151;
+    color: var(--fb-text);
 }
 
 .fleet-ops-operations-monitor-empty-description {
@@ -2639,7 +2594,7 @@ body[data-theme='dark'] .fleet-ops-operations-monitor-divider::before {
     margin-bottom: 0.75rem;
     font-size: 0.75rem;
     line-height: 1.35;
-    color: #6b7280;
+    color: var(--fb-muted);
 }
 
 .fleet-ops-operations-monitor-empty-action {
@@ -2662,24 +2617,6 @@ body[data-theme='dark'] .fleet-ops-operations-monitor-divider::before {
     border-color: rgba(97, 160, 232, var(--tw-bg-opacity, 1));
 }
 
-body[data-theme='dark'] .fleet-ops-operations-monitor-empty {
-    color: #9ca3af;
-}
-
-body[data-theme='dark'] .fleet-ops-operations-monitor-empty-icon {
-    color: #d1d5db;
-    background-color: #1f2937;
-    border-color: #374151;
-}
-
-body[data-theme='dark'] .fleet-ops-operations-monitor-empty-title {
-    color: #f3f4f6;
-}
-
-body[data-theme='dark'] .fleet-ops-operations-monitor-empty-description {
-    color: #9ca3af;
-}
-
 .fleet-ops-dashboard-page {
     display: flex;
     flex: 0 0 auto;
@@ -2688,13 +2625,13 @@ body[data-theme='dark'] .fleet-ops-operations-monitor-empty-description {
     gap: 1rem;
     width: 100%;
     padding: 1rem;
-    background-color: #fff;
-    border-bottom: 1px solid #e5e7eb;
+    background-color: var(--fb-surface);
+    border-bottom: 1px solid var(--fb-border);
     box-shadow: 0 1px 2px rgb(15 23 42 / 6%);
 }
 
 .fleet-ops-dashboard-title h1 {
-    color: #111827;
+    color: var(--fb-text);
     font-size: 1.05rem;
     font-weight: 800;
     line-height: 1.2;
@@ -2716,10 +2653,6 @@ body[data-theme='dark'] .fleet-ops-dashboard-page {
     background-color: #111827;
     border-bottom-color: #1f2937;
     box-shadow: 0 1px 2px rgb(2 6 23 / 30%);
-}
-
-body[data-theme='dark'] .fleet-ops-dashboard-title h1 {
-    color: #f9fafb;
 }
 
 @media (width <= 767px) {
@@ -2847,7 +2780,7 @@ body[data-theme='dark'] .positions-replay-component .metric-card:hover {
 
 .positions-replay-component .progress-fill {
     height: 100%;
-    background: linear-gradient(90deg, #3b82f6, #2563eb);
+    background: linear-gradient(90deg, var(--fb-accent), var(--fb-accent));
     transition: width 0.3s ease-in-out;
 }
 
@@ -2951,21 +2884,15 @@ body[data-theme='dark'] .positions-replay-component .metric-card:hover {
 }
 
 .availability-type-btn.is-unselected {
-    background-color: #fff;
-    border-color: #d1d5db;
-    color: #4b5563;
-}
-
-body[data-theme='dark'] .availability-type-btn.is-unselected {
-    background-color: #1f2937;
-    border-color: #4b5563;
-    color: #9ca3af;
+    background-color: var(--fb-surface);
+    border-color: var(--fb-border);
+    color: var(--fb-muted);
 }
 
 .availability-type-btn.is-selected-available {
-    background-color: #f0fdf4;
+    background-color: var(--fb-ok-subtle);
     border-color: #22c55e;
-    color: #15803d;
+    color: var(--fb-ok);
 }
 
 body[data-theme='dark'] .availability-type-btn.is-selected-available {
@@ -2975,15 +2902,9 @@ body[data-theme='dark'] .availability-type-btn.is-selected-available {
 }
 
 .availability-type-btn.is-selected-unavailable {
-    background-color: #fef2f2;
-    border-color: #ef4444;
-    color: #b91c1c;
-}
-
-body[data-theme='dark'] .availability-type-btn.is-selected-unavailable {
-    background-color: #7f1d1d;
-    border-color: #f87171;
-    color: #fecaca;
+    background-color: var(--fb-critical-subtle);
+    border-color: var(--fb-critical);
+    color: var(--fb-critical);
 }
 
 /* Scheduling: Shift Chip in Driver Calendar (ember-ui Badge info style) */
@@ -2997,15 +2918,9 @@ body[data-theme='dark'] .availability-type-btn.is-selected-unavailable {
     padding: 0.25rem 0.375rem;
     font-size: 0.7rem;
     line-height: 1.3;
-    border: 1px solid #bfdbfe;
-    background-color: #eff6ff;
-    color: #1e40af;
-}
-
-body[data-theme='dark'] .driver-schedule-shift-chip {
-    background-color: #1e3a5f;
-    border-color: #3b82f6;
-    color: #93c5fd;
+    border: 1px solid color-mix(in srgb, var(--fb-info) 30%, transparent);
+    background-color: var(--fb-info-subtle);
+    color: var(--fb-info);
 }
 
 .driver-schedule-shift-chip .shift-chip-time {
@@ -3037,19 +2952,11 @@ body[data-theme='dark'] .driver-schedule-shift-chip {
 }
 
 .driver-schedule-shift-chip .shift-chip-action-btn.edit {
-    color: #2563eb;
-}
-
-body[data-theme='dark'] .driver-schedule-shift-chip .shift-chip-action-btn.edit {
-    color: #93c5fd;
+    color: var(--fb-accent);
 }
 
 .driver-schedule-shift-chip .shift-chip-action-btn.delete {
-    color: #dc2626;
-}
-
-body[data-theme='dark'] .driver-schedule-shift-chip .shift-chip-action-btn.delete {
-    color: #fca5a5;
+    color: var(--fb-critical);
 }
 
 /* Fleet Calendar FullCalendar Overrides */
@@ -3062,61 +2969,34 @@ body[data-theme='dark'] .driver-schedule-shift-chip .shift-chip-action-btn.delet
 #fleet-ops-fleet-schedule-container .fc-theme-standard td,
 #fleet-ops-fleet-schedule-container .fc-theme-standard th,
 #fleet-ops-fleet-schedule-container .fc-theme-standard .fc-scrollgrid {
-    border-color: #e5e7eb;
-}
-
-body[data-theme='dark'] #fleet-ops-fleet-schedule-container .fc-theme-standard td,
-body[data-theme='dark'] #fleet-ops-fleet-schedule-container .fc-theme-standard th,
-body[data-theme='dark'] #fleet-ops-fleet-schedule-container .fc-theme-standard .fc-scrollgrid {
-    border-color: #374151;
+    border-color: var(--fb-border);
 }
 
 #fleet-ops-fleet-schedule-container .fc-col-header-cell {
-    background-color: #f9fafb;
+    background-color: var(--fb-subtle);
     font-weight: 600;
     font-size: 0.7rem;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: #6b7280;
-}
-
-body[data-theme='dark'] #fleet-ops-fleet-schedule-container .fc-col-header-cell {
-    background-color: #111827;
-    color: #9ca3af;
+    color: var(--fb-muted);
 }
 
 #fleet-ops-fleet-schedule-container .fc-resource-area .fc-cell-text {
     font-weight: 500;
     font-size: 0.75rem;
-    color: #111827;
-}
-
-body[data-theme='dark'] #fleet-ops-fleet-schedule-container .fc-resource-area .fc-cell-text {
-    color: #f3f4f6;
+    color: var(--fb-text);
 }
 
 #fleet-ops-fleet-schedule-container .fc-resource-area th {
-    background-color: #f9fafb;
-}
-
-body[data-theme='dark'] #fleet-ops-fleet-schedule-container .fc-resource-area th {
-    background-color: #111827;
+    background-color: var(--fb-subtle);
 }
 
 #fleet-ops-fleet-schedule-container .fc-timeline-lane {
-    background-color: #fff;
-}
-
-body[data-theme='dark'] #fleet-ops-fleet-schedule-container .fc-timeline-lane {
-    background-color: #1f2937;
+    background-color: var(--fb-surface);
 }
 
 #fleet-ops-fleet-schedule-container .fc-timeline-slot.fc-day-today {
-    background-color: #eff6ff;
-}
-
-body[data-theme='dark'] #fleet-ops-fleet-schedule-container .fc-timeline-slot.fc-day-today {
-    background-color: #1e3a5f;
+    background-color: var(--fb-info-subtle);
 }
 
 #fleet-ops-fleet-schedule-container .fc-event {
@@ -3135,22 +3015,14 @@ body[data-theme='dark'] #fleet-ops-fleet-schedule-container .fc-timeline-slot.fc
 
 #fleet-ops-fleet-schedule-container .fc-timeline-slot-label {
     font-size: 0.65rem;
-    color: #9ca3af;
+    color: var(--fb-muted);
     padding: 0 0.25rem;
-}
-
-body[data-theme='dark'] #fleet-ops-fleet-schedule-container .fc-timeline-slot-label {
-    color: #6b7280;
 }
 
 #fleet-ops-fleet-schedule-container .fc-scrollgrid {
     border-radius: 0.5rem;
     overflow: hidden;
-    border: 1px solid #e5e7eb;
-}
-
-body[data-theme='dark'] #fleet-ops-fleet-schedule-container .fc-scrollgrid {
-    border-color: #374151;
+    border: 1px solid var(--fb-border);
 }
 
 /* ============================================================
@@ -3269,7 +3141,7 @@ body[data-theme='dark'] #fleet-ops-scheduler-timeline .ec-sidebar {
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: #6b7280;
+    color: var(--fb-muted);
     border-color: var(--ec-border-color);
 }
 
@@ -3330,7 +3202,7 @@ body[data-theme='dark'] #fleet-ops-scheduler-timeline[data-dragging-over='true']
     top: 0;
     bottom: 0;
     width: 2px;
-    background-color: #6366f1;
+    background-color: var(--fb-accent);
     pointer-events: none;
     z-index: 10;
     border-radius: 1px;
@@ -3374,12 +3246,8 @@ body[data-theme='dark'] #fleet-ops-scheduler-timeline .ec-drop-cursor {
 }
 
 #fleet-ops-scheduler-timeline .ec-main::-webkit-scrollbar-thumb {
-    background-color: #d1d5db;
+    background-color: var(--fb-border);
     border-radius: 3px;
-}
-
-body[data-theme='dark'] #fleet-ops-scheduler-timeline .ec-main::-webkit-scrollbar-thumb {
-    background-color: #4b5563;
 }
 
 /* ============================================================
@@ -4928,7 +4796,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 
 .tracking-intelligence__updated {
     margin-left: auto;
-    color: #6b7280;
+    color: var(--fb-muted);
     white-space: nowrap;
 }
 
@@ -4957,25 +4825,25 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 }
 
 .tracking-intelligence-pill--good {
-    color: #16a34a;
+    color: var(--fb-ok);
     background: rgba(34, 197, 94, 0.1);
     border-color: rgba(34, 197, 94, 0.24);
 }
 
 .tracking-intelligence-pill--warn {
-    color: #d97706;
+    color: var(--fb-warn);
     background: rgba(245, 158, 11, 0.12);
     border-color: rgba(245, 158, 11, 0.28);
 }
 
 .tracking-intelligence-pill--bad {
-    color: #dc2626;
+    color: var(--fb-critical);
     background: rgba(239, 68, 68, 0.11);
     border-color: rgba(239, 68, 68, 0.28);
 }
 
 .tracking-intelligence-pill--muted {
-    color: #6b7280;
+    color: var(--fb-muted);
     background: rgba(107, 114, 128, 0.1);
     border-color: rgba(107, 114, 128, 0.22);
 }
@@ -5012,14 +4880,14 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
     border: 1px solid rgba(245, 158, 11, 0.28);
     border-radius: 0.5rem;
     background: rgba(245, 158, 11, 0.1);
-    color: #92400e;
+    color: var(--fb-warn);
     font-size: 0.75rem;
 }
 
 .tracking-intelligence-alert--critical {
     border-color: rgba(239, 68, 68, 0.28);
     background: rgba(239, 68, 68, 0.1);
-    color: #991b1b;
+    color: var(--fb-critical);
 }
 
 .tracking-intelligence-alert__icon {
@@ -5033,13 +4901,13 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 }
 
 .tracking-intelligence-alert__title {
-    color: #111827;
+    color: var(--fb-text);
     font-weight: 700;
 }
 
 .tracking-intelligence-alert__body {
     margin-top: 0.125rem;
-    color: #78350f;
+    color: var(--fb-warn);
     line-height: 1.35;
 }
 
@@ -5066,7 +4934,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 .tracking-intelligence-alert--critical .tracking-intelligence-alert__cta {
     border-color: rgba(239, 68, 68, 0.3);
     background: rgba(239, 68, 68, 0.08);
-    color: #b91c1c;
+    color: var(--fb-critical);
 }
 
 [data-theme='dark'] .tracking-intelligence-alert--critical .tracking-intelligence-alert__cta {
@@ -5087,9 +4955,9 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 .tracking-intelligence-diagnostics,
 .tracking-intelligence-labels,
 .tracking-stop-progress {
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--fb-border);
     border-radius: 0.5rem;
-    background: #f9fafb;
+    background: var(--fb-subtle);
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
 }
 
@@ -5111,7 +4979,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 
 .tracking-intelligence-cell--accent {
     border-color: rgba(245, 158, 11, 0.32);
-    background: linear-gradient(180deg, rgba(245, 158, 11, 0.08), transparent), #f9fafb;
+    background: linear-gradient(180deg, rgba(245, 158, 11, 0.08), transparent), var(--fb-subtle);
 }
 
 [data-theme='dark'] .tracking-intelligence-cell--accent {
@@ -5125,7 +4993,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
     align-items: center;
     gap: 0.35rem;
     margin-bottom: 0.3rem;
-    color: #6b7280;
+    color: var(--fb-muted);
     font-size: 0.62rem;
     font-weight: 700;
     letter-spacing: 0.08em;
@@ -5134,7 +5002,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 
 .tracking-intelligence-cell__value {
     overflow: hidden;
-    color: #111827;
+    color: var(--fb-text);
     font-size: 1rem;
     font-weight: 700;
     line-height: 1.2;
@@ -5143,20 +5011,20 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 }
 
 .tracking-intelligence-cell--accent .tracking-intelligence-cell__value {
-    color: #d97706;
+    color: var(--fb-warn);
 }
 
 .tracking-intelligence-cell__value--muted {
-    color: #6b7280;
+    color: var(--fb-muted);
     text-decoration: line-through;
-    text-decoration-color: #ef4444;
+    text-decoration-color: var(--fb-critical);
     text-decoration-thickness: 1px;
 }
 
 .tracking-intelligence-cell__sub {
     margin-top: 0.2rem;
     overflow: hidden;
-    color: #6b7280;
+    color: var(--fb-muted);
     font-size: 0.68rem;
     line-height: 1.25;
     text-overflow: ellipsis;
@@ -5164,7 +5032,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 }
 
 .tracking-intelligence-cell__sub--warn {
-    color: #b45309;
+    color: var(--fb-warn);
     white-space: normal;
 }
 
@@ -5193,7 +5061,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
     padding: 0.0625rem 0.3rem;
     border-radius: 0.2rem;
     background: rgba(245, 158, 11, 0.12);
-    color: #d97706;
+    color: var(--fb-warn);
     font-size: 0.55rem;
     font-weight: 800;
 }
@@ -5208,7 +5076,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 
 .tracking-intelligence-confidence__label,
 .tracking-intelligence-confidence__value {
-    color: #6b7280;
+    color: var(--fb-muted);
     font-weight: 700;
     text-transform: uppercase;
 }
@@ -5222,7 +5090,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
     height: 0.25rem;
     flex: 1;
     border-radius: 0.125rem;
-    background: #e5e7eb;
+    background: var(--fb-border);
 }
 
 .tracking-intelligence-confidence__segments .is-lit {
@@ -5230,11 +5098,11 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 }
 
 .tracking-intelligence-confidence__segments.tracking-intelligence-pill--good .is-lit {
-    background: #16a34a;
+    background: var(--fb-ok);
 }
 
 .tracking-intelligence-confidence__segments.tracking-intelligence-pill--bad .is-lit {
-    background: #dc2626;
+    background: var(--fb-critical);
 }
 
 [data-theme='dark'] .tracking-intelligence-confidence__label,
@@ -5265,14 +5133,14 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
     align-items: center;
     justify-content: center;
     border-radius: 9999px;
-    background: #f59e0b;
+    background: var(--fb-warn);
     color: #1f1300;
     font-size: 0.7rem;
     font-weight: 800;
 }
 
 .tracking-intelligence-destination__label {
-    color: #6b7280;
+    color: var(--fb-muted);
     font-size: 0.62rem;
     font-weight: 800;
     letter-spacing: 0.08em;
@@ -5281,7 +5149,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 
 .tracking-intelligence-destination__address {
     margin-top: 0.15rem;
-    color: #111827;
+    color: var(--fb-text);
     font-size: 0.82rem;
     font-weight: 700;
     line-height: 1.3;
@@ -5289,7 +5157,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 
 .tracking-intelligence-destination__eta {
     margin-top: 0.2rem;
-    color: #6b7280;
+    color: var(--fb-muted);
     font-size: 0.7rem;
 }
 
@@ -5311,7 +5179,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.75rem;
     align-items: center;
-    color: #6b7280;
+    color: var(--fb-muted);
     font-size: 0.72rem;
 }
 
@@ -5320,7 +5188,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 }
 
 .tracking-intelligence-distance__row strong {
-    color: #111827;
+    color: var(--fb-text);
 }
 
 .tracking-intelligence-distance__bar {
@@ -5328,14 +5196,14 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
     height: 0.32rem;
     overflow: hidden;
     border-radius: 9999px;
-    background: #e5e7eb;
+    background: var(--fb-border);
 }
 
 .tracking-intelligence-distance__bar span {
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: #f59e0b;
+    background: var(--fb-warn);
 }
 
 .tracking-intelligence-distance__bar--secondary span {
@@ -5345,8 +5213,8 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 .tracking-intelligence-distance__foot {
     margin-top: 0.5rem;
     padding-top: 0.45rem;
-    border-top: 1px dashed #d1d5db;
-    color: #9ca3af;
+    border-top: 1px dashed var(--fb-border);
+    color: var(--fb-muted);
     font-size: 0.65rem;
 }
 
@@ -5386,7 +5254,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
     justify-content: space-between;
     gap: 0.5rem;
     padding: 0.55rem 0.7rem;
-    color: #6b7280;
+    color: var(--fb-muted);
     font-size: 0.68rem;
     font-weight: 800;
     letter-spacing: 0.08em;
@@ -5422,13 +5290,13 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
     justify-content: space-between;
     gap: 1rem;
     padding: 0.28rem 0;
-    border-top: 1px dashed #e5e7eb;
-    color: #6b7280;
+    border-top: 1px dashed var(--fb-border);
+    color: var(--fb-muted);
     font-size: 0.72rem;
 }
 
 .tracking-intelligence-diagnostics__row strong {
-    color: #111827;
+    color: var(--fb-text);
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
@@ -5444,7 +5312,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
     border: 1px solid rgba(245, 158, 11, 0.25);
     border-radius: 0.25rem;
     background: rgba(245, 158, 11, 0.1);
-    color: #b45309;
+    color: var(--fb-warn);
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 0.62rem;
 }
@@ -5475,7 +5343,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 }
 
 .tracking-stop-progress__title {
-    color: #6b7280;
+    color: var(--fb-muted);
     font-size: 0.65rem;
     font-weight: 800;
     letter-spacing: 0.08em;
@@ -5483,7 +5351,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 }
 
 .tracking-stop-progress__count {
-    color: #6b7280;
+    color: var(--fb-muted);
     font-size: 0.7rem;
     white-space: nowrap;
 }
@@ -5512,7 +5380,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 .tracking-stop-progress__connector {
     height: 1px;
     flex: 1;
-    border-top: 1px dashed #d1d5db;
+    border-top: 1px dashed var(--fb-border);
 }
 
 .tracking-stop-progress__dot {
@@ -5524,23 +5392,23 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    border: 1px solid #d1d5db;
+    border: 1px solid var(--fb-border);
     border-radius: 9999px;
-    background: #f3f4f6;
-    color: #6b7280;
+    background: var(--fb-subtle);
+    color: var(--fb-muted);
     font-size: 0.58rem;
     font-weight: 800;
 }
 
 .tracking-stop-progress__dot--done {
     border-color: #22c55e;
-    background: #22c55e;
+    background: var(--fb-ok);
     color: #06210f;
 }
 
 .tracking-stop-progress__dot--active {
-    border-color: #f59e0b;
-    background: #f59e0b;
+    border-color: var(--fb-warn);
+    background: var(--fb-warn);
     color: #1f1300;
     box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.14);
 }
@@ -5608,7 +5476,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
     border: 1px solid rgba(245, 158, 11, 0.32);
     border-radius: 0.375rem;
     background: rgba(245, 158, 11, 0.08);
-    color: #b45309;
+    color: var(--fb-warn);
     font-size: 0.7rem;
     font-weight: 700;
     line-height: 1.2;
@@ -5634,7 +5502,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    color: #9ca3af;
+    color: var(--fb-muted);
     font-size: 0.68rem;
 }
 
@@ -5678,17 +5546,17 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 
 .fleet-ops-recommended-feature-icon {
     background: rgba(37, 99, 235, 0.12);
-    color: #2563eb;
+    color: var(--fb-accent);
 }
 
 .fleet-ops-recommended-feature.feature-accent-green .fleet-ops-recommended-feature-icon {
     background: rgba(16, 185, 129, 0.12);
-    color: #059669;
+    color: var(--fb-ok);
 }
 
 .fleet-ops-recommended-feature.feature-accent-amber .fleet-ops-recommended-feature-icon {
     background: rgba(245, 158, 11, 0.14);
-    color: #d97706;
+    color: var(--fb-warn);
 }
 
 .fleet-ops-recommended-feature.feature-accent-purple .fleet-ops-recommended-feature-icon {
@@ -5721,7 +5589,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
     align-items: flex-start;
     justify-content: space-between;
     gap: 1rem;
-    background: #fff;
+    background: var(--fb-surface);
     padding: 0.75rem 1rem;
 }
 
@@ -5740,10 +5608,10 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
     justify-content: center;
     width: 2rem;
     height: 2rem;
-    color: #d97706;
+    color: var(--fb-warn);
     font-size: 0.875rem;
-    background: #fffbeb;
-    border: 1px solid #fcd34d;
+    background: var(--fb-warn-subtle);
+    border: 1px solid color-mix(in srgb, var(--fb-warn) 40%, transparent);
     border-radius: 0.375rem;
     box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
 }
@@ -5763,7 +5631,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 
 .issue-panel-header-title {
     overflow: hidden;
-    color: #111827;
+    color: var(--fb-text);
     font-weight: 600;
     font-size: 1rem;
     line-height: 1.5rem;
@@ -5778,16 +5646,16 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
     flex-shrink: 0;
     padding: 0.125rem 0.5rem;
     margin-top: 0.25rem;
-    color: #6b7280;
+    color: var(--fb-muted);
     font-weight: 600;
     font-size: 0.75rem;
-    background: #f9fafb;
-    border: 1px solid #e5e7eb;
+    background: var(--fb-subtle);
+    border: 1px solid var(--fb-border);
     border-radius: 9999px;
 }
 
 .issue-panel-header-id:hover {
-    color: #2563eb;
+    color: var(--fb-accent);
 }
 
 .issue-panel-header-meta {
@@ -5796,7 +5664,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
     align-items: center;
     gap: 0.25rem 0.75rem;
     margin-top: 0.25rem;
-    color: #6b7280;
+    color: var(--fb-muted);
     font-size: 0.75rem;
 }
 
@@ -5845,8 +5713,8 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 .issue-detail-correspondence,
 .issue-detail-summary-card,
 .issue-detail-side-card {
-    background: #fff;
-    border: 1px solid #e5e7eb;
+    background: var(--fb-surface);
+    border: 1px solid var(--fb-border);
     border-radius: 0.5rem;
     box-shadow:
         0 4px 6px -1px rgb(0 0 0 / 10%),
@@ -5872,7 +5740,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 
 .issue-detail-summary-item dt {
     margin-bottom: 0.25rem;
-    color: #6b7280;
+    color: var(--fb-muted);
     font-weight: 700;
     font-size: 0.6875rem;
     letter-spacing: 0.025em;
@@ -5883,7 +5751,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
     min-width: 0;
     margin: 0;
     overflow: hidden;
-    color: #1f2937;
+    color: var(--fb-text);
     font-size: 0.8125rem;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -5897,7 +5765,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 .issue-detail-inline-link {
     max-width: 100%;
     overflow: hidden;
-    color: #2563eb;
+    color: var(--fb-accent);
     font-weight: 600;
     text-align: left;
     text-overflow: ellipsis;
@@ -5920,10 +5788,10 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
     justify-content: center;
     width: 2.5rem;
     height: 2.5rem;
-    color: #1d4ed8;
+    color: var(--fb-accent);
     font-weight: 700;
     font-size: 0.875rem;
-    background: #dbeafe;
+    background: var(--fb-info-subtle);
     border-radius: 9999px;
     box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
 }
@@ -5943,7 +5811,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 }
 
 .issue-detail-message-author {
-    color: #111827;
+    color: var(--fb-text);
     font-weight: 600;
     font-size: 0.875rem;
 }
@@ -5951,25 +5819,25 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 .issue-detail-message-subtitle,
 .issue-detail-message-meta time,
 .issue-detail-section-header p {
-    color: #6b7280;
+    color: var(--fb-muted);
     font-size: 0.75rem;
 }
 
 .issue-detail-report {
     padding: 0.75rem;
-    color: #1f2937;
+    color: var(--fb-text);
     font-size: 0.8125rem;
     line-height: 1.375rem;
     white-space: pre-line;
-    background: #f9fafb;
-    border: 1px solid #f3f4f6;
+    background: var(--fb-subtle);
+    border: 1px solid var(--fb-border);
     border-radius: 0.75rem;
 }
 
 .issue-detail-documents {
     padding-top: 0.75rem;
     margin-top: 1rem;
-    border-top: 1px solid #f3f4f6;
+    border-top: 1px solid var(--fb-border);
 }
 
 .issue-detail-documents-header {
@@ -5983,7 +5851,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 
 .issue-detail-documents-title,
 .issue-detail-section-title {
-    color: #4b5563;
+    color: var(--fb-muted);
     font-weight: 700;
     font-size: 0.75rem;
     letter-spacing: 0.025em;
@@ -6008,10 +5876,10 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
     justify-content: center;
     min-height: 8rem;
     padding: 1rem;
-    color: #4b5563;
+    color: var(--fb-muted);
     text-align: center;
-    background: #f9fafb;
-    border: 1px dashed #d1d5db;
+    background: var(--fb-subtle);
+    border: 1px dashed var(--fb-border);
     border-radius: 0.75rem;
 }
 
@@ -6025,19 +5893,19 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 
 .issue-detail-dropzone-empty svg,
 .issue-detail-dropzone-ready svg {
-    color: #6b7280;
+    color: var(--fb-muted);
     font-size: 1.25rem;
 }
 
 .issue-detail-upload-link {
-    color: #2563eb;
+    color: var(--fb-accent);
     font-weight: 600;
     text-decoration: underline;
     text-underline-offset: 2px;
 }
 
 .issue-detail-dropzone-progress {
-    color: #2563eb;
+    color: var(--fb-accent);
     font-weight: 700;
     font-size: 0.75rem;
 }
@@ -6055,10 +5923,10 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
     align-items: center;
     justify-content: space-between;
     padding: 0.5rem 0.75rem;
-    color: #1e3a8a;
+    color: var(--fb-info);
     font-size: 0.75rem;
-    background: #eff6ff;
-    border: 1px solid #bfdbfe;
+    background: var(--fb-info-subtle);
+    border: 1px solid color-mix(in srgb, var(--fb-info) 30%, transparent);
     border-radius: 0.375rem;
 }
 
@@ -6086,14 +5954,14 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
     gap: 0.75rem;
     padding: 0.75rem;
     margin-top: 0.75rem;
-    background: #fffbeb;
-    border: 1px solid #fde68a;
+    background: var(--fb-warn-subtle);
+    border: 1px solid color-mix(in srgb, var(--fb-warn) 30%, transparent);
     border-radius: 0.5rem;
 }
 
 .issue-detail-resolution-state.is-resolved {
-    background: #f0fdf4;
-    border-color: #bbf7d0;
+    background: var(--fb-ok-subtle);
+    border-color: color-mix(in srgb, var(--fb-ok) 30%, transparent);
 }
 
 .issue-detail-resolution-icon {
@@ -6103,25 +5971,25 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
     justify-content: center;
     width: 2rem;
     height: 2rem;
-    color: #b45309;
-    background: #fef3c7;
+    color: var(--fb-warn);
+    background: var(--fb-warn-subtle);
     border-radius: 9999px;
 }
 
 .issue-detail-resolution-state.is-resolved .issue-detail-resolution-icon {
-    color: #15803d;
-    background: #dcfce7;
+    color: var(--fb-ok);
+    background: var(--fb-ok-subtle);
 }
 
 .issue-detail-resolution-title {
-    color: #111827;
+    color: var(--fb-text);
     font-weight: 600;
     font-size: 0.875rem;
 }
 
 .issue-detail-resolution-state p {
     margin-top: 0.25rem;
-    color: #6b7280;
+    color: var(--fb-muted);
     font-size: 0.75rem;
     line-height: 1.25rem;
 }
@@ -6140,13 +6008,13 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
     justify-content: space-between;
     gap: 0.75rem;
     padding-top: 0.5rem;
-    border-top: 1px dashed #e5e7eb;
+    border-top: 1px dashed var(--fb-border);
 }
 
 .issue-detail-meta-list dt,
 .issue-detail-resource-label,
 .issue-detail-timeline-label {
-    color: #6b7280;
+    color: var(--fb-muted);
     font-weight: 600;
     font-size: 0.75rem;
     letter-spacing: 0.025em;
@@ -6154,7 +6022,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 }
 
 .issue-detail-meta-list dd {
-    color: #1f2937;
+    color: var(--fb-text);
     font-size: 0.875rem;
     text-align: right;
 }
@@ -6182,8 +6050,8 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
     margin-top: 0.75rem;
     overflow: hidden;
     text-align: left;
-    background: #f9fafb;
-    border: 1px solid #e5e7eb;
+    background: var(--fb-subtle);
+    border: 1px solid var(--fb-border);
     border-radius: 0.5rem;
     box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
     transition:
@@ -6196,8 +6064,8 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 }
 
 .order-card.is-interactive:hover {
-    background: #eff6ff;
-    border-color: #93c5fd;
+    background: var(--fb-info-subtle);
+    border-color: color-mix(in srgb, var(--fb-info) 40%, transparent);
 }
 
 .order-card-compact,
@@ -6308,7 +6176,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 
 .order-card-title {
     overflow: hidden;
-    color: #111827;
+    color: var(--fb-text);
     font-weight: 600;
     font-size: 0.875rem;
     text-overflow: ellipsis;
@@ -6319,7 +6187,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 .order-card-meta,
 .issue-detail-timeline-value,
 .issue-detail-coordinate {
-    color: #6b7280;
+    color: var(--fb-muted);
     font-size: 0.75rem;
 }
 
@@ -6332,7 +6200,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
     height: 0.25rem;
     margin: 0.625rem 0 0.75rem;
     overflow: hidden;
-    background: #e5e7eb;
+    background: var(--fb-border);
     border-radius: 9999px;
 }
 
@@ -6354,13 +6222,13 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 
 .order-card-progress.is-complete span {
     width: 100%;
-    background: #10b981;
+    background: var(--fb-ok);
 }
 
 .order-card-route {
     display: grid;
     gap: 0.5rem;
-    color: #64748b;
+    color: var(--fb-muted);
     font-size: 0.75rem;
 }
 
@@ -6393,16 +6261,16 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 }
 
 .order-card-stop-marker.dropoff {
-    background: #10b981;
+    background: var(--fb-ok);
 }
 
 .order-card-stop-marker.middle {
-    color: #2563eb;
-    background: #dbeafe;
+    color: var(--fb-accent);
+    background: var(--fb-info-subtle);
 }
 
 .order-card-stop-label {
-    color: #94a3b8;
+    color: var(--fb-muted);
     font-weight: 700;
     font-size: 0.625rem;
     text-transform: uppercase;
@@ -6410,7 +6278,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 
 .order-card-stop-address {
     overflow: hidden;
-    color: #334155;
+    color: var(--fb-text);
     font-weight: 700;
     font-size: 0.75rem;
     line-height: 1.2rem;
@@ -6438,10 +6306,10 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
     gap: 0.5rem;
     padding: 0.75rem;
     margin-top: 0.75rem;
-    color: #6b7280;
+    color: var(--fb-muted);
     font-size: 0.75rem;
-    background: #fff;
-    border: 1px dashed #d1d5db;
+    background: var(--fb-surface);
+    border: 1px dashed var(--fb-border);
     border-radius: 0.375rem;
 }
 
@@ -6452,10 +6320,10 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
     gap: 0.5rem;
     padding: 1rem;
     margin-top: 0.75rem;
-    color: #6b7280;
+    color: var(--fb-muted);
     font-size: 0.875rem;
-    background: #f9fafb;
-    border: 1px dashed #e5e7eb;
+    background: var(--fb-subtle);
+    border: 1px dashed var(--fb-border);
     border-radius: 0.5rem;
 }
 
@@ -6491,10 +6359,10 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
     justify-content: center;
     width: 1.75rem;
     height: 1.75rem;
-    color: #6b7280;
+    color: var(--fb-muted);
     font-size: 0.75rem;
-    background: #f9fafb;
-    border: 1px solid #e5e7eb;
+    background: var(--fb-subtle);
+    border: 1px solid var(--fb-border);
     border-radius: 9999px;
 }
 
@@ -6524,7 +6392,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
     bottom: 0.875rem;
     left: 0.875rem;
     width: 1px;
-    background: #d1d5db;
+    background: var(--fb-border);
     content: '';
 }
 
@@ -6542,17 +6410,17 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
     justify-content: center;
     width: 1.75rem;
     height: 1.75rem;
-    color: #4b5563;
+    color: var(--fb-muted);
     font-size: 0.75rem;
-    background: #fff;
-    border: 1px solid #d1d5db;
+    background: var(--fb-surface);
+    border: 1px solid var(--fb-border);
     border-radius: 9999px;
 }
 
 .issue-timeline-card {
     padding: 0.625rem 0.75rem;
-    background: #f9fafb;
-    border: 1px solid #e5e7eb;
+    background: var(--fb-subtle);
+    border: 1px solid var(--fb-border);
     border-radius: 0.625rem;
 }
 
@@ -6564,7 +6432,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 }
 
 .issue-timeline-label {
-    color: #111827;
+    color: var(--fb-text);
     font-weight: 600;
     font-size: 0.8125rem;
     line-height: 1.25rem;
@@ -6573,7 +6441,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 .issue-timeline-actor,
 .issue-timeline-card time,
 .issue-timeline-card p {
-    color: #6b7280;
+    color: var(--fb-muted);
     font-size: 0.75rem;
     line-height: 1.125rem;
 }
@@ -6587,35 +6455,35 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
     align-items: center;
     gap: 0.375rem;
     margin-top: 0.5rem;
-    color: #2563eb;
+    color: var(--fb-accent);
     font-weight: 600;
     font-size: 0.75rem;
 }
 
 .issue-timeline-event.tone-green .issue-timeline-marker {
-    color: #15803d;
+    color: var(--fb-ok);
     border-color: #86efac;
 }
 
 .issue-timeline-event.tone-blue .issue-timeline-marker {
-    color: #2563eb;
-    border-color: #93c5fd;
+    color: var(--fb-accent);
+    border-color: color-mix(in srgb, var(--fb-info) 40%, transparent);
 }
 
 .issue-timeline-event.tone-orange .issue-timeline-marker {
-    color: #d97706;
-    border-color: #fcd34d;
+    color: var(--fb-warn);
+    border-color: color-mix(in srgb, var(--fb-warn) 40%, transparent);
 }
 
 .issue-timeline-event.tone-red .issue-timeline-marker {
-    color: #dc2626;
-    border-color: #fca5a5;
+    color: var(--fb-critical);
+    border-color: color-mix(in srgb, var(--fb-critical) 40%, transparent);
 }
 
 .issue-timeline-event.tone-purple .issue-timeline-marker,
 .issue-timeline-event.tone-indigo .issue-timeline-marker {
-    color: #4f46e5;
-    border-color: #a5b4fc;
+    color: var(--fb-accent);
+    border-color: var(--fb-accent);
 }
 
 .issue-detail-custom-fields {
@@ -6662,154 +6530,18 @@ body[data-theme='dark'] .issue-detail-side-card {
         0 4px 6px -4px rgb(0 0 0 / 20%);
 }
 
-body[data-theme='dark'] .issue-panel-header-icon {
-    background: #111827;
-    border-color: #374151;
-}
-
-body[data-theme='dark'] .issue-detail-report,
-body[data-theme='dark'] .issue-detail-resolution-state,
-body[data-theme='dark'] .order-card,
-body[data-theme='dark'] .issue-detail-empty,
-body[data-theme='dark'] .issue-detail-timeline-marker {
-    background: #374151;
-    border-color: #374151;
-}
-
-body[data-theme='dark'] .issue-panel-header-title,
-body[data-theme='dark'] .issue-detail-message-author,
-body[data-theme='dark'] .issue-detail-resolution-title,
-body[data-theme='dark'] .issue-detail-meta-list dd,
-body[data-theme='dark'] .issue-detail-summary-item dd,
-body[data-theme='dark'] .order-card-title,
-body[data-theme='dark'] .order-card-stop-address,
-body[data-theme='dark'] .issue-detail-report {
-    color: #f9fafb;
-}
-
-body[data-theme='dark'] .issue-panel-header-meta,
-body[data-theme='dark'] .issue-detail-message-subtitle,
-body[data-theme='dark'] .issue-detail-message-meta time,
-body[data-theme='dark'] .issue-detail-section-header p,
-body[data-theme='dark'] .issue-detail-resolution-state p,
-body[data-theme='dark'] .issue-detail-meta-list dt,
-body[data-theme='dark'] .issue-detail-summary-item dt,
-body[data-theme='dark'] .issue-detail-resource-label,
-body[data-theme='dark'] .issue-detail-timeline-label,
-body[data-theme='dark'] .order-card-subtitle,
-body[data-theme='dark'] .order-card-route,
-body[data-theme='dark'] .order-card-meta,
-body[data-theme='dark'] .issue-detail-timeline-value,
-body[data-theme='dark'] .issue-detail-coordinate,
-body[data-theme='dark'] .issue-detail-empty {
-    color: #9ca3af;
-}
-
-body[data-theme='dark'] .issue-panel-header-id {
-    color: #9ca3af;
-    background: #111827;
-    border-color: #374151;
-}
-
-body[data-theme='dark'] .issue-panel-header-id:hover {
-    color: #93c5fd;
-}
-
 body[data-theme='dark'] .issue-detail-documents {
     border-top-color: #374151;
-}
-
-body[data-theme='dark'] .issue-detail-documents-title,
-body[data-theme='dark'] .issue-detail-section-title {
-    color: #d1d5db;
-}
-
-body[data-theme='dark'] .issue-detail-upload-row {
-    color: #dbeafe;
-    background: #1e3a8a;
-    border-color: #1e40af;
-}
-
-body[data-theme='dark'] .issue-detail-resolution-icon {
-    color: #fde68a;
-    background: #78350f;
-}
-
-body[data-theme='dark'] .issue-detail-resolution-state.is-resolved .issue-detail-resolution-icon {
-    color: #bbf7d0;
-    background: #14532d;
 }
 
 body[data-theme='dark'] .issue-detail-meta-list > div {
     border-top-color: #374151;
 }
 
-body[data-theme='dark'] .order-card.is-interactive:hover {
-    background: #374151;
-    border-color: #2563eb;
-}
-
-body[data-theme='dark'] .issue-detail-avatar {
-    color: #bfdbfe;
-    background: #1e3a8a;
-}
-
-body[data-theme='dark'] .order-card-progress {
-    background: #4b5563;
-}
-
-body[data-theme='dark'] .order-card-stop-marker.middle {
-    color: #93c5fd;
-    background: rgb(37 99 235 / 24%);
-}
-
-body[data-theme='dark'] .order-card-empty-route {
-    color: #9ca3af;
-    background: #1f2937;
-    border-color: #4b5563;
-}
-
 body[data-theme='dark'] .order-card-selection {
     background: transparent;
     border-color: transparent;
     box-shadow: none;
-}
-
-body[data-theme='dark'] .issue-detail-dropzone {
-    color: #d1d5db;
-    background: #1f2937;
-    border-color: #4b5563;
-}
-
-body[data-theme='dark'] .issue-detail-dropzone-empty svg,
-body[data-theme='dark'] .issue-detail-dropzone-ready svg {
-    color: #d1d5db;
-}
-
-body[data-theme='dark'] .issue-detail-upload-link,
-body[data-theme='dark'] .issue-detail-dropzone-progress,
-body[data-theme='dark'] .issue-timeline-link {
-    color: #93c5fd;
-}
-
-body[data-theme='dark'] .issue-timeline-list::before {
-    background: #4b5563;
-}
-
-body[data-theme='dark'] .issue-timeline-marker,
-body[data-theme='dark'] .issue-timeline-card {
-    background: #1f2937;
-    border-color: #4b5563;
-}
-
-body[data-theme='dark'] .issue-timeline-label {
-    color: #f9fafb;
-}
-
-body[data-theme='dark'] .issue-timeline-actor,
-body[data-theme='dark'] .issue-timeline-card time,
-body[data-theme='dark'] .issue-timeline-card p {
-    color: #d1d5db;
 }
 
 .fleetbase-ai-create-order-preview {
@@ -6846,7 +6578,7 @@ body[data-theme='dark'] .issue-timeline-card p {
     align-items: center;
     justify-content: center;
     gap: 8px;
-    color: #64748b;
+    color: var(--fb-muted);
     font-size: 12px;
 }
 
@@ -6909,7 +6641,7 @@ body[data-theme='dark'] .issue-timeline-card p {
 .fleetbase-ai-create-order-preview__field-copy > span {
     display: block;
     margin-bottom: 1px;
-    color: #64748b;
+    color: var(--fb-muted);
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 0;
@@ -6920,7 +6652,7 @@ body[data-theme='dark'] .issue-timeline-card p {
 .fleetbase-ai-create-order-preview__field-copy > strong {
     display: block;
     overflow: hidden;
-    color: #0f172a;
+    color: var(--fb-text);
     font-size: 12px;
     font-weight: 650;
     line-height: 1.25;
@@ -6947,12 +6679,12 @@ body[data-theme='dark'] .issue-timeline-card p {
     justify-content: center;
     border: 0;
     border-radius: 6px;
-    color: #64748b;
+    color: var(--fb-muted);
 }
 
 .fleetbase-ai-create-order-preview__edit-button:hover {
     background: rgb(148 163 184 / 16%);
-    color: #2563eb;
+    color: var(--fb-accent);
 }
 
 .fleetbase-ai-create-order-preview__inline-select,
@@ -6963,7 +6695,7 @@ body[data-theme='dark'] .issue-timeline-card p {
     min-height: 24px;
     border: 0;
     background: transparent;
-    color: #0f172a;
+    color: var(--fb-text);
     font-size: 12px;
     line-height: 1.25;
     outline: 0;
@@ -6978,7 +6710,7 @@ body[data-theme='dark'] .issue-timeline-card p {
     border-radius: 0;
     background: transparent;
     padding: 0;
-    color: #0f172a;
+    color: var(--fb-text);
     box-shadow: none;
 }
 
@@ -7006,7 +6738,7 @@ body[data-theme='dark'] .issue-timeline-card p {
 
 .fleetbase-ai-create-order-preview .ember-power-select-clear-btn {
     right: 14px;
-    color: #94a3b8;
+    color: var(--fb-muted);
 }
 
 .fleetbase-ai-create-order-preview .ember-power-select-search-input,
@@ -7091,19 +6823,19 @@ body[data-theme='dark'] .issue-timeline-card p {
     border-radius: 999px;
     background: rgb(148 163 184 / 14%);
     padding: 3px 7px;
-    color: #475569;
+    color: var(--fb-muted);
     font-size: 11px;
     line-height: 1;
 }
 
 .fleetbase-ai-create-order-preview__inline-pill:hover {
     background: rgb(37 99 235 / 14%);
-    color: #2563eb;
+    color: var(--fb-accent);
 }
 
 .fleetbase-ai-create-order-preview__select-label {
     overflow: hidden;
-    color: #0f172a;
+    color: var(--fb-text);
     font-size: 12px;
     font-weight: 600;
     line-height: 1.25;
@@ -7119,7 +6851,7 @@ body[data-theme='dark'] .issue-timeline-card p {
 }
 
 .fleetbase-ai-create-order-preview__refreshing {
-    color: #64748b;
+    color: var(--fb-muted);
     font-size: 11px;
 }
 
@@ -7137,7 +6869,7 @@ body[data-theme='dark'] .issue-timeline-card p {
 .fleetbase-ai-create-order-preview__applying {
     border: 1px solid rgb(96 165 250 / 20%);
     background: rgb(37 99 235 / 10%);
-    color: #1d4ed8;
+    color: var(--fb-accent);
 }
 
 .fleetbase-ai-create-order-preview__magic-loader {
@@ -7180,7 +6912,7 @@ body[data-theme='dark'] .issue-timeline-card p {
 .fleetbase-ai-create-order-preview__completed {
     border: 1px solid rgb(34 197 94 / 20%);
     background: rgb(22 163 74 / 10%);
-    color: #166534;
+    color: var(--fb-ok);
 }
 
 .fleetbase-ai-create-order-preview__completed-icon {
@@ -7216,7 +6948,7 @@ body[data-theme='dark'] .issue-timeline-card p {
 .fleetbase-ai-create-order-preview__cancelled {
     border: 1px solid rgb(239 68 68 / 20%);
     background: rgb(239 68 68 / 10%);
-    color: #991b1b;
+    color: var(--fb-critical);
 }
 
 body[data-theme='dark'] .fleetbase-ai-create-order-preview__map,
@@ -7234,13 +6966,6 @@ body[data-theme='dark'] .fleetbase-ai-create-order-preview__inline-textarea,
 body[data-theme='dark'] .fleetbase-ai-create-order-preview__inline-select.ember-power-select-trigger,
 body[data-theme='dark'] .fleetbase-ai-create-order-preview__select-label {
     color: #f8fafc;
-}
-
-body[data-theme='dark'] .fleetbase-ai-create-order-preview__field-copy > span,
-body[data-theme='dark'] .fleetbase-ai-create-order-preview__edit-button,
-body[data-theme='dark'] .fleetbase-ai-create-order-preview__refreshing,
-body[data-theme='dark'] .fleetbase-ai-create-order-preview__empty-map {
-    color: #cbd5e1;
 }
 
 body[data-theme='dark'] .fleetbase-ai-create-order-preview__toggle-row {
@@ -7293,7 +7018,7 @@ body[data-theme='dark'] .fleetbase-ai-create-order-preview__cancelled {
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: #6b7280;
+    color: var(--fb-muted);
     margin-bottom: 0.375rem;
 }
 
@@ -7310,9 +7035,9 @@ body[data-theme='dark'] .fleetbase-ai-create-order-preview__cancelled {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--fb-border);
     border-radius: 0.375rem;
-    background-color: #f9fafb;
+    background-color: var(--fb-subtle);
     padding: 0.375rem 0.5rem;
 }
 
@@ -7326,28 +7051,13 @@ body[data-theme='dark'] .fleetbase-ai-create-order-preview__cancelled {
 .inspection-follow-up__note,
 .inspection-follow-up__empty {
     font-size: 0.75rem;
-    color: #6b7280;
+    color: var(--fb-muted);
 }
 
 .inspection-follow-up__empty {
-    border: 1px dashed #e5e7eb;
+    border: 1px dashed var(--fb-border);
     border-radius: 0.375rem;
     padding: 0.625rem 0.75rem;
-}
-
-body[data-theme='dark'] .inspection-follow-up__item {
-    border-color: #374151;
-    background-color: #1f2937;
-}
-
-body[data-theme='dark'] .inspection-follow-up__empty {
-    border-color: #374151;
-}
-
-body[data-theme='dark'] .inspection-follow-up__heading,
-body[data-theme='dark'] .inspection-follow-up__note,
-body[data-theme='dark'] .inspection-follow-up__empty {
-    color: #9ca3af;
 }
 
 /* The record's own follow-ups: a row that opens what it names. */
@@ -7356,16 +7066,16 @@ body[data-theme='dark'] .inspection-follow-up__empty {
     flex-direction: column;
     gap: 0.25rem;
     width: 100%;
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--fb-border);
     border-radius: 0.5rem;
-    background-color: #f9fafb;
+    background-color: var(--fb-subtle);
     padding: 0.625rem 0.75rem;
     text-align: left;
     cursor: pointer;
 }
 
 .inspection-followup:hover {
-    border-color: #9ca3af;
+    border-color: var(--fb-muted);
 }
 
 .inspection-followup__head {
@@ -7379,25 +7089,25 @@ body[data-theme='dark'] .inspection-follow-up__empty {
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: #6b7280;
+    color: var(--fb-muted);
 }
 
 .inspection-followup__id {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 0.6875rem;
-    color: #6b7280;
+    color: var(--fb-muted);
 }
 
 .inspection-followup__open {
     margin-left: auto;
     font-size: 0.6875rem;
-    color: #9ca3af;
+    color: var(--fb-muted);
 }
 
 .inspection-followup__title {
     font-size: 0.8125rem;
     font-weight: 600;
-    color: #111827;
+    color: var(--fb-text);
 }
 
 .inspection-followup__meta {
@@ -7409,20 +7119,7 @@ body[data-theme='dark'] .inspection-follow-up__empty {
 
 .inspection-followup__type {
     font-size: 0.6875rem;
-    color: #6b7280;
-}
-
-body[data-theme='dark'] .inspection-followup {
-    border-color: #374151;
-    background-color: #1f2937;
-}
-
-body[data-theme='dark'] .inspection-followup:hover {
-    border-color: #6b7280;
-}
-
-body[data-theme='dark'] .inspection-followup__title {
-    color: #f9fafb;
+    color: var(--fb-muted);
 }
 
 /* ── A link out of a details panel to the record it names ──
@@ -7433,7 +7130,7 @@ body[data-theme='dark'] .inspection-followup__title {
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
-    color: #3b82f6;
+    color: var(--fb-accent);
     cursor: pointer;
     text-align: left;
     background: none;
@@ -7443,23 +7140,13 @@ body[data-theme='dark'] .inspection-followup__title {
 
 .field-info-container > .inspection-record__link:hover,
 .inspection-record__link:hover {
-    color: #2563eb;
+    color: var(--fb-accent);
     text-decoration: underline;
 }
 
 .inspection-record__link-icon {
     flex-shrink: 0;
     opacity: 0.75;
-}
-
-body[data-theme='dark'] .field-info-container > .inspection-record__link,
-body[data-theme='dark'] .inspection-record__link {
-    color: #60a5fa;
-}
-
-body[data-theme='dark'] .field-info-container > .inspection-record__link:hover,
-body[data-theme='dark'] .inspection-record__link:hover {
-    color: #93c5fd;
 }
 
 /* ── A vehicle's inspection history ──
@@ -7477,16 +7164,16 @@ body[data-theme='dark'] .inspection-record__link:hover {
     flex-direction: column;
     gap: 0.375rem;
     width: 100%;
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--fb-border);
     border-radius: 0.5rem;
-    background-color: #f9fafb;
+    background-color: var(--fb-subtle);
     padding: 0.75rem;
     text-align: left;
     cursor: pointer;
 }
 
 .inspection-history__card:hover {
-    border-color: #9ca3af;
+    border-color: var(--fb-muted);
 }
 
 .inspection-history__head {
@@ -7501,7 +7188,7 @@ body[data-theme='dark'] .inspection-record__link:hover {
     min-width: 0;
     font-size: 0.8125rem;
     font-weight: 600;
-    color: #111827;
+    color: var(--fb-text);
 }
 
 .inspection-history__meta {
@@ -7510,7 +7197,7 @@ body[data-theme='dark'] .inspection-record__link:hover {
     align-items: center;
     gap: 0.75rem;
     font-size: 0.6875rem;
-    color: #6b7280;
+    color: var(--fb-muted);
 }
 
 .inspection-history__meta > span {
@@ -7524,34 +7211,17 @@ body[data-theme='dark'] .inspection-record__link:hover {
 }
 
 .inspection-history__failed {
-    color: #b91c1c;
+    color: var(--fb-critical);
     font-weight: 500;
 }
 
 .inspection-history__id {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 0.625rem;
-    color: #9ca3af;
+    color: var(--fb-muted);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-}
-
-body[data-theme='dark'] .inspection-history__card {
-    border-color: #374151;
-    background-color: #1f2937;
-}
-
-body[data-theme='dark'] .inspection-history__card:hover {
-    border-color: #6b7280;
-}
-
-body[data-theme='dark'] .inspection-history__form {
-    color: #f9fafb;
-}
-
-body[data-theme='dark'] .inspection-history__failed {
-    color: #fca5a5;
 }
 
 /* ── Attachment lists (devices, equipment, trailers, towing history) ── */
@@ -7588,11 +7258,11 @@ body[data-theme='dark'] .inspection-history__failed {
     justify-content: space-between;
     gap: 0.75rem;
     padding: 0.75rem 1rem;
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid var(--fb-border);
 }
 
 .fleetops-attachment-list-item:last-child {
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid var(--fb-border);
 }
 
 body[data-theme='dark'] .fleetops-attachment-list-item,
@@ -7629,11 +7299,7 @@ body[data-theme='dark'] .fleetops-attachment-list-item:last-child {
     min-width: 0;
     font-size: 0.75rem;
     line-height: 1rem;
-    color: #6b7280;
-}
-
-body[data-theme='dark'] .fleetops-attachment-list-item-meta {
-    color: #9ca3af;
+    color: var(--fb-muted);
 }
 
 .fleetops-attachment-list-item-meta-entry {
@@ -7651,13 +7317,8 @@ body[data-theme='dark'] .fleetops-attachment-list-item-meta {
     margin: 0 1rem 1rem;
     padding: 3rem 1.5rem;
     border-radius: 0.5rem;
-    border: 1px dashed #d1d5db;
-    background-color: #fff;
-}
-
-body[data-theme='dark'] .fleetops-attachment-list-empty {
-    border-color: #4b5563;
-    background-color: #1f2937;
+    border: 1px dashed var(--fb-border);
+    background-color: var(--fb-surface);
 }
 
 /* Towing history entries: vehicle on the left, connect/disconnect timeline beside it. */
@@ -7694,7 +7355,7 @@ body[data-theme='dark'] .fleetops-attachment-list-empty {
 
     .fleetops-towing-entry-timeline {
         padding-left: 0.75rem;
-        border-left: 2px solid #e5e7eb;
+        border-left: 2px solid var(--fb-border);
     }
 
     body[data-theme='dark'] .fleetops-towing-entry-timeline {
@@ -7717,11 +7378,7 @@ body[data-theme='dark'] .fleetops-attachment-list-empty {
     gap: 0.5rem;
     font-size: 0.75rem;
     line-height: 1rem;
-    color: #374151;
-}
-
-body[data-theme='dark'] .fleetops-towing-entry-timeline-row {
-    color: #e5e7eb;
+    color: var(--fb-text);
 }
 
 /* Resource cards (drivers, vehicles, trailers, vendors, contacts): one title row with an
@@ -7759,13 +7416,8 @@ body[data-theme='dark'] .fleetops-towing-entry-timeline-row {
     display: flex;
     align-items: center;
     justify-content: center;
-    background-color: #f3f4f6;
-    color: #9ca3af;
-}
-
-body[data-theme='dark'] .fleetops-card-image-placeholder {
-    background-color: #273244;
-    color: #6b7280;
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
 }
 
 .fb-canvas .fb-card-grid .fleetops-card-image-placeholder {
@@ -7788,11 +7440,7 @@ body[data-theme='dark'] .fleetops-card-image-placeholder {
     min-width: 0;
     font-size: 0.75rem;
     line-height: 1rem;
-    color: #9ca3af;
-}
-
-body[data-theme='dark'] .fleetops-card-meta {
-    color: #6b7280;
+    color: var(--fb-muted);
 }
 
 .fleetops-card-meta > svg {
@@ -7808,16 +7456,12 @@ body[data-theme='dark'] .fleetops-card-meta {
 }
 
 .fleetops-card-meta-link {
-    color: #3b82f6;
+    color: var(--fb-accent);
     font-weight: 500;
 }
 
 .fleetops-card-meta-link:hover {
     opacity: 0.75;
-}
-
-body[data-theme='dark'] .fleetops-card-meta-link {
-    color: #60a5fa;
 }
 
 /* In a canvas window's card grid the meta rows take the window's muted text and accent. */
@@ -8213,7 +7857,7 @@ body[data-theme='dark'] .inspection-sheet__body {
 }
 
 .inspection-choice__option:focus-visible {
-    outline: 2px solid #2563eb;
+    outline: 2px solid var(--fb-accent);
     outline-offset: -2px;
 }
 
@@ -8643,7 +8287,7 @@ body[data-theme='dark'] .inspection-link-panel {
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #374151;
+    color: var(--fb-text);
 }
 
 body[data-theme='dark'] .inspection-link-panel__header {
@@ -8682,23 +8326,23 @@ body[data-theme='dark'] .inspection-link-panel__header {
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    background-color: #e5e7eb;
-    color: #374151;
+    background-color: var(--fb-border);
+    color: var(--fb-text);
 }
 
 .inspection-link__state[data-state='active'] {
-    background-color: #16a34a;
+    background-color: var(--fb-ok);
     color: #fff;
 }
 
 .inspection-link__state[data-state='expired'],
 .inspection-link__state[data-state='revoked'] {
-    background-color: #dc2626;
+    background-color: var(--fb-critical);
     color: #fff;
 }
 
 .inspection-link__state[data-state='used'] {
-    background-color: #2563eb;
+    background-color: var(--fb-accent);
     color: #fff;
 }
 
@@ -8768,11 +8412,7 @@ body[data-theme='dark'] .inspection-link__url {
 }
 
 .inspection-link__warn {
-    color: #b45309;
-}
-
-body[data-theme='dark'] .inspection-link__warn {
-    color: #fbbf24;
+    color: var(--fb-warn);
 }
 
 /* The PIN that goes with a link, with ways to copy it or send it again. */
@@ -8830,15 +8470,10 @@ body[data-theme='dark'] .inspection-link__pin-code {
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
-    border: 1px solid #bbf7d0;
+    border: 1px solid color-mix(in srgb, var(--fb-ok) 30%, transparent);
     border-radius: 0.5rem;
-    background-color: #f0fdf4;
+    background-color: var(--fb-ok-subtle);
     padding: 0.625rem;
-}
-
-body[data-theme='dark'] .inspection-link-generated {
-    border-color: #166534;
-    background-color: rgb(22 101 52 / 20%);
 }
 
 .inspection-link-generated__title {
@@ -8857,15 +8492,11 @@ body[data-theme='dark'] .inspection-link-generated__title {
 .inspection-link-generated__help {
     margin: 0;
     font-size: 0.6875rem;
-    color: #166534;
-}
-
-body[data-theme='dark'] .inspection-link-generated__help {
-    color: #86efac;
+    color: var(--fb-ok);
 }
 
 .inspection-link-generated .inspection-link__url {
-    background-color: #fff;
+    background-color: var(--fb-surface);
 }
 
 body[data-theme='dark'] .inspection-link-generated .inspection-link__url {
@@ -9032,7 +8663,7 @@ body[data-theme='dark'] .inspection-link-generated .inspection-link__url {
 }
 
 .inspection-defect-chip:focus-visible {
-    outline: 2px solid #2563eb;
+    outline: 2px solid var(--fb-accent);
     outline-offset: 2px;
 }
 
@@ -9183,7 +8814,7 @@ body[data-theme='dark'] .inspection-flyout {
 }
 
 .inspection-flyout__close:focus-visible {
-    outline: 2px solid #2563eb;
+    outline: 2px solid var(--fb-accent);
 }
 
 .inspection-flyout__body {
@@ -9407,7 +9038,7 @@ html body .inspection-flyout textarea.inspection-defect-comment.form-input:focus
 }
 
 .inspection-tray__row:focus-visible {
-    outline: 2px solid #2563eb;
+    outline: 2px solid var(--fb-accent);
     outline-offset: -2px;
 }
 
@@ -9501,12 +9132,7 @@ html body .inspection-flyout textarea.inspection-defect-comment.form-input:focus
     width: 1.25rem;
     height: 1.25rem;
     box-shadow: none;
-    border: 1px solid #e5e7eb;
-}
-
-body[data-theme='dark'] .resource-list-pill .fleetbase-pill-body img.flb--img,
-body[data-theme='dark'] .resource-list-pill .fleetbase-pill-body .resource-pill-icon {
-    border-color: #374151;
+    border: 1px solid var(--fb-border);
 }
 
 .resource-list-pill .fleetbase-pill-body .resource-pill-online-dot {
@@ -11614,9 +11240,9 @@ body.fleetbase-console .ember-basic-dropdown-content.oc-menu {
 }
 
 .oc-ov-dot--start {
-    background: #1e3a8a;
+    background: var(--fb-accent);
     color: #dbeafe;
-    border-color: #3b82f6;
+    border-color: var(--fb-accent);
 }
 
 .oc-ov-dot--complete {
@@ -11628,12 +11254,12 @@ body.fleetbase-console .ember-basic-dropdown-content.oc-menu {
 .oc-ov-dot--end {
     background: #7f1d1d;
     color: #fee2e2;
-    border-color: #ef4444;
+    border-color: var(--fb-critical);
 }
 
 .oc-ov-card--start {
     background: #172554;
-    border-color: #3b82f6;
+    border-color: var(--fb-accent);
 }
 
 .oc-ov-card--complete {
@@ -11643,7 +11269,7 @@ body.fleetbase-console .ember-basic-dropdown-content.oc-menu {
 
 .oc-ov-card--end {
     background: #3f1212;
-    border-color: #ef4444;
+    border-color: var(--fb-critical);
 }
 
 .oc-ov-card--start .oc-ov-tag,
@@ -11932,7 +11558,7 @@ body[data-theme='light'] .oc-ov-card--end .oc-ov-tag {
     height: 1.75rem;
     flex: none;
     border-radius: 0.375rem;
-    background: #2563eb;
+    background: var(--fb-accent);
 }
 
 .oc-preview__title {
@@ -14249,11 +13875,6 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
     }
 }
 
-/* Dark theme. */
-body[data-theme='dark'] .vehicle-papers-danger-link {
-    color: #fca5a5 !important;
-}
-
 /* Driver panel: Documents and Devices, one line per thing with one action.
    Badges, buttons, statuses and versions never wrap or shrink; only the name
    and the grey line under it shorten, with an ellipsis. */
@@ -14272,15 +13893,15 @@ body[data-theme='dark'] .vehicle-papers-danger-link {
     font-weight: 400;
     letter-spacing: 0;
     text-transform: none;
-    color: #6b7280;
+    color: var(--fb-muted);
 }
 
 .driver-panel-list {
-    background: #fff;
-    border: 1px solid #e5e7eb;
+    background: var(--fb-surface);
+    border: 1px solid var(--fb-border);
     border-radius: 6px;
     font-size: 13px;
-    color: #111827;
+    color: var(--fb-text);
 }
 
 .driver-panel-row {
@@ -14289,7 +13910,7 @@ body[data-theme='dark'] .vehicle-papers-danger-link {
     gap: 12px;
     min-width: 0;
     padding: 10px 14px;
-    border-top: 1px solid #f3f4f6;
+    border-top: 1px solid var(--fb-border);
 }
 
 .driver-panel-row:first-child {
@@ -14315,12 +13936,12 @@ body[data-theme='dark'] .vehicle-papers-danger-link {
 .driver-panel-row__name {
     font-size: 13px;
     font-weight: 700;
-    color: #111827;
+    color: var(--fb-text);
 }
 
 .driver-panel-row__line {
     font-size: 12px;
-    color: #6b7280;
+    color: var(--fb-muted);
 }
 
 .driver-panel-row__actions {
@@ -14348,20 +13969,20 @@ body[data-theme='dark'] .vehicle-papers-danger-link {
     height: 32px;
     padding: 6px 4px;
     border-radius: 3px;
-    background: #f9fafb;
-    border: 1px solid #d1d5db;
+    background: var(--fb-subtle);
+    border: 1px solid var(--fb-border);
 }
 
 .driver-panel-paper i {
     display: block;
     height: 2px;
     border-radius: 1px;
-    background: #9ca3af;
+    background: var(--fb-muted);
 }
 
 .driver-panel-paper i:first-child {
     width: 70%;
-    background: #2563eb;
+    background: var(--fb-accent);
 }
 
 .driver-panel-paper i:last-child {
@@ -14370,7 +13991,7 @@ body[data-theme='dark'] .vehicle-papers-danger-link {
 
 .driver-panel-paper--none {
     background: transparent;
-    border: 1.5px dashed #9ca3af;
+    border: 1.5px dashed var(--fb-muted);
 }
 
 .driver-panel-phone {
@@ -14381,9 +14002,9 @@ body[data-theme='dark'] .vehicle-papers-danger-link {
     width: 32px;
     height: 32px;
     border-radius: 6px;
-    background: #f3f4f6;
-    border: 1px solid #e5e7eb;
-    color: #4b5563;
+    background: var(--fb-subtle);
+    border: 1px solid var(--fb-border);
+    color: var(--fb-muted);
 }
 
 .driver-panel-badge,
@@ -14394,8 +14015,8 @@ body[data-theme='dark'] .vehicle-papers-danger-link {
 
 .driver-panel-badge--missing .status-badge-inner-wrap {
     background: transparent !important;
-    border: 1px dashed #ef4444;
-    color: #b91c1c !important;
+    border: 1px dashed var(--fb-critical);
+    color: var(--fb-critical) !important;
 }
 
 .driver-panel-mono,
@@ -14407,7 +14028,7 @@ body[data-theme='dark'] .vehicle-papers-danger-link {
 .driver-panel-version {
     flex-shrink: 0;
     font-size: 11px;
-    color: #6b7280;
+    color: var(--fb-muted);
 }
 
 .driver-panel-dev {
@@ -14418,8 +14039,8 @@ body[data-theme='dark'] .vehicle-papers-danger-link {
     height: 18px;
     padding: 0 6px;
     border-radius: 4px;
-    background: #fef3c7;
-    color: #92400e;
+    background: var(--fb-warn-subtle);
+    color: var(--fb-warn);
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.04em;
@@ -14433,7 +14054,7 @@ body[data-theme='dark'] .vehicle-papers-danger-link {
     flex-shrink: 0;
     font-size: 12px;
     font-weight: 600;
-    color: #111827;
+    color: var(--fb-text);
     white-space: nowrap;
 }
 
@@ -14443,15 +14064,15 @@ body[data-theme='dark'] .vehicle-papers-danger-link {
     width: 8px;
     height: 8px;
     border-radius: 4px;
-    background: #9ca3af;
+    background: var(--fb-muted);
 }
 
 .driver-panel-dot--signed-in {
-    background: #10b981;
+    background: var(--fb-ok);
 }
 
 .driver-panel-dot--invalid {
-    background: #ef4444;
+    background: var(--fb-critical);
 }
 
 .driver-panel-spacer {
@@ -14461,7 +14082,7 @@ body[data-theme='dark'] .vehicle-papers-danger-link {
 
 .driver-panel-empty,
 .driver-panel-muted {
-    color: #6b7280;
+    color: var(--fb-muted);
 }
 
 .driver-panel-empty {
@@ -14506,7 +14127,7 @@ body[data-theme='dark'] .vehicle-papers-danger-link {
     gap: 20px;
     align-items: start;
     font-size: 13px;
-    color: #111827;
+    color: var(--fb-text);
 }
 
 .driver-panel-preview {
@@ -14514,9 +14135,9 @@ body[data-theme='dark'] .vehicle-papers-danger-link {
     align-items: center;
     justify-content: center;
     height: 360px;
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--fb-border);
     border-radius: 6px;
-    background: #f9fafb;
+    background: var(--fb-subtle);
     overflow: hidden;
 }
 
@@ -14530,7 +14151,7 @@ body[data-theme='dark'] .vehicle-papers-danger-link {
     width: 100%;
     height: 100%;
     border: 0;
-    background: #fff;
+    background: var(--fb-surface);
 }
 
 .driver-panel-preview__card {
@@ -14558,7 +14179,7 @@ body[data-theme='dark'] .vehicle-papers-danger-link {
 }
 
 .driver-panel-facts dt {
-    color: #6b7280;
+    color: var(--fb-muted);
     font-weight: 400;
 }
 
@@ -14594,7 +14215,7 @@ body[data-theme='dark'] .vehicle-papers-danger-link {
 .driver-panel-label {
     font-size: 12px;
     font-weight: 600;
-    color: #374151;
+    color: var(--fb-text);
 }
 
 @media (width <= 700px) {
@@ -14607,76 +14228,13 @@ body[data-theme='dark'] .vehicle-papers-danger-link {
     }
 }
 
-body[data-theme='dark'] .driver-panel-summary,
-body[data-theme='dark'] .driver-panel-row__line,
-body[data-theme='dark'] .driver-panel-version,
-body[data-theme='dark'] .driver-panel-empty,
-body[data-theme='dark'] .driver-panel-muted,
-body[data-theme='dark'] .driver-panel-facts dt {
-    color: #9ca3af;
-}
-
-body[data-theme='dark'] .driver-panel-list {
-    background: #1f2937;
-    border-color: #374151;
-    color: #f3f4f6;
-}
-
 body[data-theme='dark'] .driver-panel-row {
     border-top-color: #2b3645;
-}
-
-body[data-theme='dark'] .driver-panel-row__name,
-body[data-theme='dark'] .driver-panel-state,
-body[data-theme='dark'] .driver-panel-review {
-    color: #f3f4f6;
-}
-
-body[data-theme='dark'] .driver-panel-label {
-    color: #d1d5db;
-}
-
-body[data-theme='dark'] .driver-panel-paper {
-    background: #e5e7eb;
-    border-color: #e5e7eb;
 }
 
 body[data-theme='dark'] .driver-panel-paper--none {
     background: transparent;
     border-color: #6b7280;
-}
-
-body[data-theme='dark'] .driver-panel-phone {
-    background: #111827;
-    border-color: #374151;
-    color: #d1d5db;
-}
-
-body[data-theme='dark'] .driver-panel-badge--missing .status-badge-inner-wrap {
-    border-color: #f87171;
-    color: #fca5a5 !important;
-}
-
-body[data-theme='dark'] .driver-panel-dev {
-    background: #78350f;
-    color: #fde68a;
-}
-
-body[data-theme='dark'] .driver-panel-dot {
-    background: #6b7280;
-}
-
-body[data-theme='dark'] .driver-panel-dot--signed-in {
-    background: #34d399;
-}
-
-body[data-theme='dark'] .driver-panel-dot--invalid {
-    background: #f87171;
-}
-
-body[data-theme='dark'] .driver-panel-preview {
-    background: #0b1120;
-    border-color: #374151;
 }
 
 /* Order sheet header on the canvas (B2): title + meta line, then status pills. */
@@ -14848,29 +14406,16 @@ body[data-theme='dark'] .fleetops-kpi-card {
 }
 
 .fleetops-kpi-card.is-info .fleetops-kpi-card-value {
-    color: #1d4ed8;
-}
-
-body[data-theme='dark'] .fleetops-kpi-card.is-info .fleetops-kpi-card-value {
-    color: #bfdbfe;
+    color: var(--fb-accent);
 }
 
 .fleetops-kpi-card.is-warn {
-    border-color: #fcd34d;
+    border-color: color-mix(in srgb, var(--fb-warn) 40%, transparent);
 }
 
 .fleetops-kpi-card.is-warn .fleetops-kpi-card-value,
 .fleetops-kpi-card.is-warn .fleetops-kpi-card-caption {
-    color: #b45309;
-}
-
-body[data-theme='dark'] .fleetops-kpi-card.is-warn {
-    border-color: #92400e;
-}
-
-body[data-theme='dark'] .fleetops-kpi-card.is-warn .fleetops-kpi-card-value,
-body[data-theme='dark'] .fleetops-kpi-card.is-warn .fleetops-kpi-card-caption {
-    color: #fde68a;
+    color: var(--fb-warn);
 }
 
 @media (max-width: 1023px) {
@@ -14942,11 +14487,7 @@ body[data-theme='dark'] .fleetops-kpi-card.is-warn .fleetops-kpi-card-caption {
 }
 
 .fleetops-dash-card-count.is-warn {
-    color: #b45309;
-}
-
-body[data-theme='dark'] .fleetops-dash-card-count.is-warn {
-    color: #fde68a;
+    color: var(--fb-warn);
 }
 
 .fleetops-dash-card-note {
@@ -15017,33 +14558,18 @@ body[data-theme='dark'] .fleetops-dash-card-count.is-warn {
 }
 
 .fleetops-attention-badge.is-warn {
-    background-color: #fef3c7;
-    color: #b45309;
+    background-color: var(--fb-warn-subtle);
+    color: var(--fb-warn);
 }
 
 .fleetops-attention-badge.is-info {
-    background-color: #dbeafe;
-    color: #1d4ed8;
+    background-color: var(--fb-info-subtle);
+    color: var(--fb-accent);
 }
 
 .fleetops-attention-badge.is-plan {
-    background-color: #e0e7ff;
-    color: #4338ca;
-}
-
-body[data-theme='dark'] .fleetops-attention-badge.is-warn {
-    background-color: #422006;
-    color: #fde68a;
-}
-
-body[data-theme='dark'] .fleetops-attention-badge.is-info {
-    background-color: #172554;
-    color: #bfdbfe;
-}
-
-body[data-theme='dark'] .fleetops-attention-badge.is-plan {
-    background-color: #1e1b4b;
-    color: #c7d2fe;
+    background-color: var(--fb-info-subtle);
+    color: var(--fb-accent);
 }
 
 .fleetops-attention-text {
@@ -15083,10 +14609,6 @@ body[data-theme='dark'] .fleetops-attention-badge.is-plan {
     color: var(--fb-text-secondary, #475569);
 }
 
-body[data-theme='dark'] .fleetops-status-bar-label {
-    color: #c5cfdf;
-}
-
 .fleetops-status-bar > strong {
     text-align: right;
 }
@@ -15115,12 +14637,8 @@ body[data-theme='dark'] .fleetops-status-bar-label {
 .fleetops-schedule-time {
     flex: none;
     width: 48px;
-    color: #2563eb;
+    color: var(--fb-accent);
     font-size: 12px;
-}
-
-body[data-theme='dark'] .fleetops-schedule-time {
-    color: #93c5fd;
 }
 
 .fleetops-schedule-text {
@@ -15453,18 +14971,12 @@ body .fb-canvas .next-google-container-map .fleetops-google-draw > .fleetops-goo
 .next-google-container-map .fleetops-google-draw-cancel {
     height: 30px;
     padding: 0 12px;
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--fb-border);
     border-radius: 9999px;
-    background: #fff;
-    color: #111827;
+    background: var(--fb-surface);
+    color: var(--fb-text);
     font-size: 12px;
     pointer-events: auto;
-}
-
-body[data-theme='dark'] .next-google-container-map .fleetops-google-draw-cancel {
-    border-color: #374151;
-    background: #111827;
-    color: #f9fafb;
 }
 
 body .fb-canvas .next-google-container-map .fleetops-google-draw .fleetops-google-draw-cancel {
@@ -15981,7 +15493,7 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
 }
 
 .fleetops-map-control.is-pressed {
-    background-color: color-mix(in srgb, #3b82f6 25%, transparent);
+    background-color: color-mix(in srgb, var(--fb-accent) 25%, transparent);
     color: var(--fb-text-strong, var(--fb-text));
 }
 
@@ -15997,7 +15509,7 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
     padding: 0 4px;
     border: 2px solid var(--fb-chrome-solid, #0f1726);
     border-radius: 9px;
-    background-color: #2563eb;
+    background-color: var(--fb-accent);
     color: #fff;
     font-size: 10px;
     font-weight: 700;
@@ -16163,12 +15675,12 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
     width: 12px;
     height: 12px;
     border-radius: 6px;
-    background-color: #fff;
+    background-color: var(--fb-surface);
     transition: transform 120ms ease;
 }
 
 .fleetops-layers-panel-switch[aria-checked='true'] {
-    background-color: #2563eb;
+    background-color: var(--fb-accent);
 }
 
 .fleetops-layers-panel-switch[aria-checked='true'] > span {
@@ -16335,7 +15847,7 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
 }
 
 .fleetops-route-listing-table tbody tr.is-selected {
-    background-color: color-mix(in srgb, #3b82f6 14%, transparent);
+    background-color: color-mix(in srgb, var(--fb-accent) 14%, transparent);
     box-shadow: inset 3px 0 0 #60a5fa;
 }
 
@@ -16377,7 +15889,7 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
 }
 
 .fleetops-route-state.is-in_progress {
-    background-color: color-mix(in srgb, #3b82f6 18%, transparent);
+    background-color: color-mix(in srgb, var(--fb-accent) 18%, transparent);
     color: #93c5fd;
 }
 
@@ -16387,7 +15899,7 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
 }
 
 .fleetops-route-state.is-completed {
-    background-color: color-mix(in srgb, #22c55e 16%, transparent);
+    background-color: color-mix(in srgb, var(--fb-ok) 16%, transparent);
     color: #86efac;
 }
 
@@ -16429,7 +15941,7 @@ body[data-theme='light'] .fleetops-route-state.is-completed {
 
 .fleetops-route-stop.is-on_time {
     border-color: #22c55e;
-    background-color: color-mix(in srgb, #22c55e 22%, transparent);
+    background-color: color-mix(in srgb, var(--fb-ok) 22%, transparent);
     color: #86efac;
 }
 
@@ -16446,9 +15958,9 @@ body[data-theme='light'] .fleetops-route-state.is-completed {
 }
 
 .fleetops-route-stop.is-current {
-    border-color: #93c5fd;
-    background-color: #2563eb;
-    box-shadow: 0 0 0 3px color-mix(in srgb, #3b82f6 30%, transparent);
+    border-color: color-mix(in srgb, var(--fb-info) 40%, transparent);
+    background-color: var(--fb-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--fb-focus) 30%, transparent);
 }
 
 body[data-theme='light'] .fleetops-route-stop.is-on_time {
@@ -16665,7 +16177,7 @@ body .fb-canvas .fleetops-canvas-map-chrome .next-drawer > .next-drawer-panel-co
 }
 
 .fleetops-active-orders-panel-row.is-selected {
-    background-color: color-mix(in srgb, #3b82f6 12%, transparent);
+    background-color: color-mix(in srgb, var(--fb-accent) 12%, transparent);
 }
 
 /* The checkbox takes the tone bar's place under the pointer, or once anything is checked. */
@@ -17616,11 +17128,11 @@ body[data-theme='light'] .fleetops-scheduler-status.is-active {
 }
 
 .fleetops-scheduler-driver.is-busy .fleetops-scheduler-load-bar > span {
-    background: #f59e0b;
+    background: var(--fb-warn);
 }
 
 .fleetops-scheduler-driver.is-full .fleetops-scheduler-load-bar > span {
-    background: #ef4444;
+    background: var(--fb-critical);
 }
 
 /* Many selected: one bar to assign them, floating over the lanes. */
@@ -18436,7 +17948,7 @@ body[data-theme='dark'] .fleetops-schedule-sheet .fleetops-schedule-sheet-select
     padding: 6px;
     border: 1px solid var(--fb-border);
     border-radius: 10px;
-    background-color: #fff;
+    background-color: var(--fb-surface);
 }
 
 .fleetops-join-code-body {
@@ -18489,7 +18001,7 @@ body[data-theme='dark'] .fleetops-schedule-sheet .fleetops-schedule-sheet-select
 /* Settings › Payments › Onboard: Stripe's embedded onboarding, on white as Stripe draws it. */
 .fleetops-stripe-onboarding {
     min-height: 80px;
-    background-color: #fff;
+    background-color: var(--fb-surface);
 }
 
 .fleetops-stripe-onboarding.is-idle {
@@ -21799,11 +21311,11 @@ body .fleetops-oc-new.oc-page {
 }
 
 .fleetops-oc-step-dot.is-complete {
-    background-color: #16a34a;
+    background-color: var(--fb-ok);
 }
 
 .fleetops-oc-step-dot.is-end {
-    background-color: #dc2626;
+    background-color: var(--fb-critical);
 }
 
 .fleetops-oc-step-dot.is-ghost {
@@ -22206,7 +21718,7 @@ body .fleetops-oc-tags input.emberTagInput-input {
 
 .fleetops-oc-cf-required {
     margin-left: 2px;
-    color: #ef4444;
+    color: var(--fb-critical);
 }
 
 .fleetops-oc-cf-meta {
@@ -22410,7 +21922,7 @@ body[data-theme='dark'] .fleetops-oc-sbar {
     width: 8px;
     height: 8px;
     border-radius: 4px;
-    background-color: #f59e0b;
+    background-color: var(--fb-warn);
 }
 
 .fleetops-oc-sbar-label {
@@ -22474,15 +21986,15 @@ body[data-theme='dark'] .fleetops-oc-sbar {
 }
 
 .flow-activity-band--start {
-    fill: #3b82f6;
+    fill: var(--fb-accent);
 }
 
 .flow-activity-band--complete {
-    fill: #16a34a;
+    fill: var(--fb-ok);
 }
 
 .flow-activity-band--end {
-    fill: #ef4444;
+    fill: var(--fb-critical);
 }
 
 body .fleetops-oc-content .oc-flow-canvas {
@@ -22760,7 +22272,7 @@ body .fleetops-oc-content .flow-activity-link-label-text {
 }
 
 .fleetops-oc-new-tile.is-transport {
-    background-color: #2563eb;
+    background-color: var(--fb-accent);
 }
 
 .fleetops-oc-new-tile.is-passenger {
@@ -26435,7 +25947,7 @@ button.orch-stop:hover {
     width: 8px;
     height: 8px;
     border-radius: 999px;
-    background: #ffffff;
+    background: var(--fb-surface);
     content: '';
     transition: transform 120ms ease;
 }
@@ -27382,7 +26894,7 @@ button.orch-stop:hover {
     width: 16px;
     height: 3px;
     border-radius: 2px;
-    background: linear-gradient(90deg, #3b82f6 0 33%, #10b981 33% 66%, #f59e0b 66%);
+    background: linear-gradient(90deg, var(--fb-accent) 0 33%, var(--fb-ok) 33% 66%, var(--fb-warn) 66%);
 }
 
 .orch-legend-dot {
@@ -27419,7 +26931,7 @@ button.orch-stop:hover {
 }
 
 .orch-legend-dot.is-ticked {
-    background: #3b82f6;
+    background: var(--fb-accent);
 }
 
 .orch-legend-dot.is-pool {
@@ -28012,7 +27524,7 @@ button.orch-stop:hover {
 }
 
 .orch-tip .orch-muted {
-    color: #9ca3af;
+    color: var(--fb-muted);
 }
 
 .orch-tip-head {
@@ -28043,7 +27555,7 @@ button.orch-stop:hover {
 }
 
 .orch-tip-kind {
-    color: #9ca3af;
+    color: var(--fb-muted);
     white-space: nowrap;
     font-size: 11px;
     text-transform: uppercase;
