@@ -7,7 +7,7 @@
  *
  *   - Live tracking markers with smooth animation (custom rAF interpolation)
  *   - Marker rotation via CSS transforms on AdvancedMarkerElement
- *   - Geofence drawing via DrawingManager (with fallback for deprecation)
+ *   - Geofence drawing via GoogleMapsDrawTool (Google removed the DrawingManager in 3.65)
  *   - Editable polygons and circles
  *   - Custom right-click context menus
  *   - InfoWindow popups with custom HTML
@@ -27,6 +27,7 @@ import { getOwner } from '@ember/application';
 import { isArray } from '@ember/array';
 import { debug } from '@ember/debug';
 import { waypointIconHtml } from '../../utils/route-colors';
+import GoogleMapsDrawTool from '../../utils/google-maps-draw-tool';
 import { Circle, Feature, Polygon } from '@fleetbase/fleetops-data/utils/geojson';
 
 const DEFAULT_GOOGLE_MAP_STYLES = [
@@ -133,8 +134,8 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
     /** @type {Map<string, google.maps.Data>} */
     _geojsonLayers = new Map();
 
-    /** @type {google.maps.drawing.DrawingManager|null} */
-    _drawingManager = null;
+    /** @type {GoogleMapsDrawTool|null} */
+    _drawTool = null;
 
     /** @type {HTMLElement|null} DOM element for the custom draw toolbar */
     _drawControlEl = null;
@@ -223,7 +224,7 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         });
 
         await this.applyViewSettings(options);
-        await this.#initDrawingManager();
+        this.#initDrawTool();
 
         debug('[GoogleMapsAdapter] Map initialized');
         return this._map;
@@ -268,8 +269,8 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         this._drawControlEl = null;
         this._drawActionEl?.remove();
         this._drawActionEl = null;
-        this._drawingManager?.setMap(null);
-        this._drawingManager = null;
+        this._drawTool?.destroy();
+        this._drawTool = null;
         this._selectedOverlay = null;
         this._draftOverlays.clear();
         this._pendingDeletedDrafts.clear();
@@ -888,26 +889,17 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
     // ─── Drawing Tools ─────────────────────────────────────────────────────────
 
     enableDrawingMode(type, options = {}) {
-        if (!this._drawingManager) {
-            debug('[GoogleMapsAdapter] DrawingManager not initialized');
+        if (!this._drawTool) {
+            debug('[GoogleMapsAdapter] Draw tool not initialized');
             return;
         }
 
-        const modeMap = {
-            polygon: google.maps.drawing.OverlayType.POLYGON,
-            circle: google.maps.drawing.OverlayType.CIRCLE,
-            rectangle: google.maps.drawing.OverlayType.RECTANGLE,
-            polyline: google.maps.drawing.OverlayType.POLYLINE,
-            marker: google.maps.drawing.OverlayType.MARKER,
-        };
-
-        this._drawingManager.setDrawingMode(modeMap[type] ?? null);
-        this._drawingManager.setMap(this._map);
+        this._drawTool.enable(type);
         this._drawingOnCreate = typeof options.onCreate === 'function' ? options.onCreate : null;
     }
 
     disableDrawingMode() {
-        this._drawingManager?.setDrawingMode(null);
+        this._drawTool?.disable();
         this._drawingOnCreate = null;
         // Fire normalized event for listeners
         this.#fireNormalizedEvent('draw:drawstop', {});
@@ -1260,7 +1252,7 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
             };
 
             const script = document.createElement('script');
-            script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=drawing,geometry,marker,routes&callback=${callbackName}&loading=async`;
+            script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=geometry,marker,routes&callback=${callbackName}&loading=async`;
             script.async = true;
             script.onerror = () => reject(new Error('[GoogleMapsAdapter] Failed to load Google Maps API'));
             document.head.appendChild(script);
@@ -1268,71 +1260,41 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
     }
 
     /**
-     * Initialize the DrawingManager (hidden by default).
+     * Set up the draw tool (off until a mode is enabled). Google removed the Drawing
+     * Library's DrawingManager in 3.65, so shapes are drawn with GoogleMapsDrawTool.
      */
-    async #initDrawingManager() {
-        try {
-            const googleMaps = window.google;
-            const { DrawingManager } = await googleMaps.maps.importLibrary('drawing');
-            this._drawingManager = new DrawingManager({
-                drawingControl: false,
-                drawingMode: null,
-                polygonOptions: {
-                    strokeColor: '#3388ff',
-                    fillColor: '#3388ff',
-                    fillOpacity: 0.2,
-                    strokeWeight: 3,
-                    editable: true,
-                    clickable: true,
-                },
-                circleOptions: {
-                    strokeColor: '#3388ff',
-                    fillColor: '#3388ff',
-                    fillOpacity: 0.2,
-                    strokeWeight: 3,
-                    editable: true,
-                    clickable: true,
-                },
-                rectangleOptions: {
-                    strokeColor: '#3388ff',
-                    fillColor: '#3388ff',
-                    fillOpacity: 0.2,
-                    strokeWeight: 3,
-                    editable: true,
-                    clickable: true,
-                },
-            });
+    #initDrawTool() {
+        const shapeOptions = {
+            strokeColor: '#3388ff',
+            fillColor: '#3388ff',
+            fillOpacity: 0.2,
+            strokeWeight: 3,
+            editable: true,
+            clickable: true,
+        };
 
-            // Bridge DrawingManager events to normalized 'draw:created' event
-            this._drawingManager.addListener('overlaycomplete', (e) => {
-                const typeMap = {
-                    [googleMaps.maps.drawing.OverlayType.POLYGON]: 'polygon',
-                    [googleMaps.maps.drawing.OverlayType.CIRCLE]: 'circle',
-                    [googleMaps.maps.drawing.OverlayType.RECTANGLE]: 'rectangle',
-                    [googleMaps.maps.drawing.OverlayType.POLYLINE]: 'polyline',
-                    [googleMaps.maps.drawing.OverlayType.MARKER]: 'marker',
-                };
-
-                const geoJson = this.#overlayToGeoJson(e.overlay, e.type);
-                this._selectedOverlay = e.overlay;
-                this._draftOverlays.add(e.overlay);
-                e.overlay.__overlayType = typeMap[e.type] ?? e.type;
-                this.#bindOverlaySelection(e.overlay);
+        this._drawTool = new GoogleMapsDrawTool(this._map, {
+            shapeOptions: { polygon: shapeOptions, rectangle: shapeOptions, circle: shapeOptions },
+            // Areas already on the map stop taking clicks while drawing, so a shape can be drawn over them.
+            getOverlays: () => [...this._overlays.values(), ...this._draftOverlays],
+            onComplete: ({ type, overlay }) => {
+                const geoJson = this.#overlayToGeoJson(overlay, type);
+                this._selectedOverlay = overlay;
+                this._draftOverlays.add(overlay);
+                overlay.__overlayType = type;
+                this.#bindOverlaySelection(overlay);
 
                 const normalizedEvent = {
-                    layerType: typeMap[e.type] ?? e.type,
-                    layer: e.overlay,
+                    layerType: type,
+                    layer: overlay,
                     geoJson,
                     toGeoJSON: () => geoJson,
                 };
 
                 this._drawingOnCreate?.(normalizedEvent);
                 this.#fireNormalizedEvent('draw:created', normalizedEvent);
-                this._drawingManager.setDrawingMode(null);
-            });
-        } catch (e) {
-            debug('[GoogleMapsAdapter] DrawingManager not available: ' + e.message);
-        }
+            },
+        });
     }
 
     #ensureDrawToolbar() {
@@ -1989,14 +1951,14 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
      * @returns {Object|null}
      */
     #overlayToGeoJson(overlay, type) {
-        if (type === google.maps.drawing.OverlayType.POLYGON) {
+        if (type === 'polygon') {
             const path = overlay.getPath().getArray();
             const coords = path.map((p) => [p.lng(), p.lat()]);
             coords.push(coords[0]); // Close the ring
             return new Polygon([coords]);
         }
 
-        if (type === google.maps.drawing.OverlayType.RECTANGLE) {
+        if (type === 'rectangle') {
             const bounds = overlay.getBounds();
             const ne = bounds.getNorthEast();
             const sw = bounds.getSouthWest();
@@ -2011,13 +1973,13 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
             return new Polygon([coords]);
         }
 
-        if (type === google.maps.drawing.OverlayType.CIRCLE) {
+        if (type === 'circle') {
             const center = overlay.getCenter();
             const radius = overlay.getRadius();
             return new Circle([center.lng(), center.lat()], radius);
         }
 
-        if (type === google.maps.drawing.OverlayType.POLYLINE) {
+        if (type === 'polyline') {
             const path = overlay.getPath().getArray();
             const coords = path.map((p) => [p.lng(), p.lat()]);
             return new Feature({
@@ -2034,15 +1996,15 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         if (!overlay) return null;
 
         if (typeof overlay.getPath === 'function') {
-            return this.#overlayToGeoJson(overlay, google.maps.drawing.OverlayType.POLYGON);
+            return this.#overlayToGeoJson(overlay, 'polygon');
         }
 
         if (typeof overlay.getBounds === 'function' && typeof overlay.getCenter !== 'function') {
-            return this.#overlayToGeoJson(overlay, google.maps.drawing.OverlayType.RECTANGLE);
+            return this.#overlayToGeoJson(overlay, 'rectangle');
         }
 
         if (typeof overlay.getCenter === 'function' && typeof overlay.getRadius === 'function') {
-            return this.#overlayToGeoJson(overlay, google.maps.drawing.OverlayType.CIRCLE);
+            return this.#overlayToGeoJson(overlay, 'circle');
         }
 
         return null;
@@ -2068,22 +2030,6 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
     }
 
     /**
-     * Map normalized draw event name to Google Maps DrawingManager event.
-     *
-     * @param {string} normalizedEvent
-     * @returns {string}
-     */
-    #drawEvent(normalizedEvent) {
-        const map = {
-            'draw:created': 'overlaycomplete',
-            'draw:edited': 'overlaycomplete',
-            'draw:deleted': 'overlaycomplete',
-            'draw:drawstop': 'drawingmode_changed',
-        };
-        return map[normalizedEvent] ?? normalizedEvent;
-    }
-
-    /**
      * Normalize a Google Maps map event to a cross-provider event object.
      *
      * @param {string} event - Original event name
@@ -2097,22 +2043,6 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
             type: event,
             latlng,
             originalEvent: gmEvent.domEvent ?? gmEvent,
-            _gmEvent: gmEvent,
-        };
-    }
-
-    /**
-     * Normalize a Google Maps drawing event.
-     *
-     * @param {string} event
-     * @param {*} gmEvent
-     * @returns {Object}
-     */
-    #normalizeDrawEvent(event, gmEvent) {
-        return {
-            type: event,
-            layer: gmEvent?.overlay ?? null,
-            layerType: gmEvent?.type ?? null,
             _gmEvent: gmEvent,
         };
     }
