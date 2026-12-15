@@ -66,6 +66,10 @@
             <Orchestrator::PoolStep
                 @orders={{this.dayOrders}}
                 @dayLabel={{this.dayLabel}}
+                @day={{this.day}}
+                @dayRelative={{this.dayRelative}}
+                @onShiftDay={{this.shiftDay}}
+                @onSetDay={{this.setDay}}
                 @undatedCount={{this.undatedCount}}
                 @selectedOrderIds={{this.selectedOrderIds}}
                 @isLoading={{this.loadOrders.isRunning}}

@@ -4457,6 +4457,8 @@ orchestrator:
         not-sent: Not sent. Drivers see nothing until you commit and publish.
         pool: Pool
         pool-title: 'Pool · {day}'
+        pick-day: Pick the day to plan
+        go-today: Today
         pool-filter: Pool filter
         pool-filter-all: All
         pool-filter-imported: Imported

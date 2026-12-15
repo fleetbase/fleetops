@@ -1585,7 +1585,13 @@ export default class OrchestratorWorkbenchComponent extends Component {
     }
 
     @action shiftDay(days) {
-        this.day = localDay(addDays(this.dayDate, days));
+        this.setDay(localDay(addDays(this.dayDate, days)));
+    }
+
+    /** Plan another day (Y-m-d): its pool, resources, current routes and plans. */
+    @action setDay(day) {
+        if (!day || day === this.day) return;
+        this.day = day;
         this.openedRun = null;
         this.openedRunOrders = [];
         this.selectedOrderIds = new Set();

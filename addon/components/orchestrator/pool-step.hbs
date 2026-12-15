@@ -2,7 +2,8 @@
 {{! Orchestrator::PoolStep — the day's orders to plan (O1). }}
 <div class="orch-step orch-pool {{if this.isDraggingFile 'is-dropping'}}" data-test-orch-pool {{on "dragover" this.dragOver}} {{on "dragleave" this.dragLeave}} {{on "drop" this.drop}}>
     <div class="orch-section-head">
-        <span class="orch-eyebrow">{{t "orchestrator.canvas.pool-title" day=@dayLabel}}</span>
+        <span class="orch-eyebrow">{{t "orchestrator.canvas.pool"}}</span>
+        <Orchestrator::DayPicker @day={{@day}} @dayLabel={{@dayLabel}} @dayRelative={{@dayRelative}} @onShiftDay={{@onShiftDay}} @onSetDay={{@onSetDay}} />
         <span class="orch-grow"></span>
         <button
             type="button"

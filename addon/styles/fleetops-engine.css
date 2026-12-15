@@ -24716,6 +24716,74 @@ body[data-theme='dark'] .fleetops-routes-date {
     color: var(--fb-muted);
 }
 
+/* The day the Orchestrator plans: ‹ day › and Today (Orchestrator::DayPicker). */
+.orch-day-picker {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+}
+
+.orch-day-step {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: var(--fb-radius-control, 8px);
+    background: transparent;
+    color: var(--fb-muted);
+    cursor: pointer;
+}
+
+.orch-day-step:hover {
+    background: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+.orch-day-current {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: var(--fb-radius-control, 8px);
+    color: var(--fb-text);
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.orch-day-current:hover,
+.orch-day-current:focus-within {
+    background: var(--fb-subtle);
+}
+
+.orch-day-relative {
+    color: var(--fb-muted);
+    font-weight: 500;
+}
+
+/* The native date input covers the label, invisible, so a click opens its calendar. */
+.orch-day-input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.orch-btn.orch-day-today {
+    height: 24px;
+    margin-left: 4px;
+    padding: 0 8px;
+    font-size: 12px;
+}
+
 .orch-mono {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 12px;
