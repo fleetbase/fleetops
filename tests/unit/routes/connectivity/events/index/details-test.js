@@ -47,7 +47,7 @@ class StoreServiceStub extends Service {
     }
 }
 
-module('Unit | Route | connectivity/events/details', function (hooks) {
+module('Unit | Route | connectivity/events/index/details', function (hooks) {
     setupTest(hooks);
 
     hooks.beforeEach(function () {
@@ -59,12 +59,12 @@ module('Unit | Route | connectivity/events/details', function (hooks) {
     });
 
     test('it exists', function (assert) {
-        let route = this.owner.lookup('route:connectivity/events/details');
+        let route = this.owner.lookup('route:connectivity/events/index/details');
         assert.ok(route);
     });
 
     test('it fetches the selected device event by public id', function (assert) {
-        let route = this.owner.lookup('route:connectivity/events/details');
+        let route = this.owner.lookup('route:connectivity/events/index/details');
         let store = this.owner.lookup('service:store');
 
         let model = route.model({ public_id: 'device_event_123' });
@@ -74,7 +74,7 @@ module('Unit | Route | connectivity/events/details', function (hooks) {
     });
 
     test('it redirects unauthorized users back to the events index', function (assert) {
-        let route = this.owner.lookup('route:connectivity/events/details');
+        let route = this.owner.lookup('route:connectivity/events/index/details');
         let abilities = this.owner.lookup('service:abilities');
         let hostRouter = this.owner.lookup('service:host-router');
         let notifications = this.owner.lookup('service:notifications');
@@ -88,7 +88,7 @@ module('Unit | Route | connectivity/events/details', function (hooks) {
     });
 
     test('it reports route errors and returns to the events index', function (assert) {
-        let route = this.owner.lookup('route:connectivity/events/details');
+        let route = this.owner.lookup('route:connectivity/events/index/details');
         let hostRouter = this.owner.lookup('service:host-router');
         let notifications = this.owner.lookup('service:notifications');
         let error = new Error('device event request failed');

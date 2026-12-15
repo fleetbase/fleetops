@@ -1,174 +1,145 @@
-<div class="flex flex-col gap-3 p-3" ...attributes>
-    <section class="overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
-        <div class="flex flex-col gap-3 p-3 lg:flex-row lg:items-start lg:justify-between">
-            <div class="min-w-0">
-                <div class="flex flex-wrap items-center gap-2">
-                    <h2 class="truncate text-base font-bold text-gray-900 dark:text-gray-100">{{smart-humanize this.eventType}}</h2>
-                    <Badge @status={{this.severity}} @hideStatusDot={{true}}>{{smart-humanize this.severity}}</Badge>
-                    <Badge @status={{this.processedStatus}} @hideStatusDot={{true}}>{{this.processedLabel}}</Badge>
-                </div>
-
-                <p class="mt-2 max-w-4xl text-sm leading-5 text-gray-700 dark:text-gray-200">{{n-a this.message}}</p>
-
-                <div class="mt-2 flex flex-wrap gap-2 text-xs text-gray-500 dark:text-gray-300">
-                    <span>Occurred: {{n-a (format-date-fns this.occurredAt "dd MMM yyyy, HH:mm")}}</span>
-                    <span>Processed: {{n-a (format-date-fns this.processedAt "dd MMM yyyy, HH:mm")}}</span>
-                    <span>Public ID: {{n-a @resource.public_id}}</span>
-                    <span>UUID: {{n-a @resource.id}}</span>
-                </div>
-            </div>
+{{! A connectivity event: its message, then severity / processing / device / provider as a stat strip, the event and its device as cards, and the raw payload, data and meta. }}
+<div class="fleetops-tm-sheet fleetops-event-details" ...attributes>
+    <div class="fleetops-event-summary">
+        <p class="fleetops-event-message">{{n-a this.message}}</p>
+        <div class="fleetops-event-times">
+            <span>Occurred {{n-a (format-date-fns this.occurredAt "dd MMM yyyy, HH:mm")}}</span>
+            <span>Processed {{n-a (format-date-fns this.processedAt "dd MMM yyyy, HH:mm")}}</span>
+            <span class="fleetops-tm-mono">{{n-a @resource.public_id}}</span>
         </div>
-    </section>
+    </div>
 
-    <section class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="fleetops-stat-strip is-boxed" data-test-device-event-metrics>
         {{#each this.metrics as |metric|}}
-            <div class="fleet-ops-widget fleet-ops-kpi-tile fleetops-connectivity-kpi-tile {{metric.accentClass}} relative min-h-[82px] overflow-hidden rounded-md border bg-white shadow-sm dark:bg-gray-800">
-                <div class="flex h-full items-start justify-between gap-2 p-3">
-                    <div class="min-w-0">
-                        <div class="truncate text-[10px] font-bold uppercase text-gray-500 dark:text-gray-400">{{metric.label}}</div>
-                        <div class="mt-1 truncate text-lg font-extrabold leading-none text-gray-900 dark:text-gray-50">{{n-a metric.value}}</div>
-                        {{#if metric.meta}}
-                            <div class="mt-1 truncate text-xs text-gray-500 dark:text-gray-300">{{metric.meta}}</div>
-                        {{/if}}
-                    </div>
-                    <div class="fleetops-connectivity-kpi-icon flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md text-[13px]">
-                        <FaIcon @icon={{metric.icon}} />
-                    </div>
-                </div>
+            <div class="fleetops-stat fleetops-tm-stat {{if metric.tone (concat 'is-' metric.tone)}}">
+                <span class="fleetops-stat-label">{{metric.label}}</span>
+                <span class="fleetops-stat-value is-small">{{n-a (smart-humanize metric.value)}}</span>
+                {{#if metric.meta}}
+                    <span class="fleetops-stat-help">{{metric.meta}}</span>
+                {{/if}}
             </div>
         {{/each}}
-    </section>
+    </div>
 
-    <section class="grid grid-cols-1 gap-3 xl:grid-cols-2">
-        <div class="overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
-            <div class="border-b border-gray-200 px-3 py-2 dark:border-gray-700">
-                <h3 class="text-sm font-bold text-gray-900 dark:text-gray-100">Event Details</h3>
+    <Settings::Section @title="Event details" @tip="What the device or provider reported, and how long Fleet-Ops took to process it.">
+        <dl class="fleetops-tm-kv is-two">
+            <div class="fleetops-tm-kv-item">
+                <dt>Event type</dt>
+                <dd>{{n-a (smart-humanize this.eventType)}}</dd>
             </div>
-            <div class="grid grid-cols-1 gap-2 p-3 sm:grid-cols-2 lg:grid-cols-3">
-                <div class="field-info-container">
-                    <div class="field-name">Event Type</div>
-                    <div class="field-value">{{n-a (smart-humanize this.eventType)}}</div>
-                </div>
-                <div class="field-info-container">
-                    <div class="field-name">Severity</div>
-                    <div class="field-value"><Badge @status={{this.severity}}>{{smart-humanize this.severity}}</Badge></div>
-                </div>
-                <div class="field-info-container">
-                    <div class="field-name">State</div>
-                    <div class="field-value">{{n-a (smart-humanize @resource.state)}}</div>
-                </div>
-                <div class="field-info-container">
-                    <div class="field-name">Code</div>
-                    <div class="field-value">{{n-a @resource.code}}</div>
-                </div>
-                <div class="field-info-container">
-                    <div class="field-name">Reason</div>
-                    <div class="field-value">{{n-a @resource.reason}}</div>
-                </div>
-                <div class="field-info-container">
-                    <div class="field-name">Mileage</div>
-                    <div class="field-value">{{n-a @resource.mileage}}</div>
-                </div>
-                <div class="field-info-container">
-                    <div class="field-name">Age</div>
-                    <div class="field-value">{{#if this.ageMinutes}}{{this.ageMinutes}} minutes{{else}}{{n-a null}}{{/if}}</div>
-                </div>
-                <div class="field-info-container">
-                    <div class="field-name">Processing Delay</div>
-                    <div class="field-value">{{#if this.processingDelay}}{{this.processingDelay}} minutes{{else}}{{n-a null}}{{/if}}</div>
-                </div>
-                <div class="field-info-container sm:col-span-2 lg:col-span-3">
-                    <div class="field-name">Comment</div>
-                    <div class="field-value whitespace-pre-line">{{n-a @resource.comment}}</div>
-                </div>
+            <div class="fleetops-tm-kv-item">
+                <dt>Severity</dt>
+                <dd><Badge @status={{this.severity}}>{{smart-humanize this.severity}}</Badge></dd>
             </div>
-        </div>
+            <div class="fleetops-tm-kv-item">
+                <dt>State</dt>
+                <dd>{{n-a (smart-humanize @resource.state)}}</dd>
+            </div>
+            <div class="fleetops-tm-kv-item">
+                <dt>Code</dt>
+                <dd>{{n-a @resource.code}}</dd>
+            </div>
+            <div class="fleetops-tm-kv-item">
+                <dt>Reason</dt>
+                <dd>{{n-a @resource.reason}}</dd>
+            </div>
+            <div class="fleetops-tm-kv-item">
+                <dt>Mileage</dt>
+                <dd>{{n-a @resource.mileage}}</dd>
+            </div>
+            <div class="fleetops-tm-kv-item">
+                <dt>Age</dt>
+                <dd>{{#if this.ageMinutes}}{{this.ageMinutes}} minutes{{else}}{{n-a null}}{{/if}}</dd>
+            </div>
+            <div class="fleetops-tm-kv-item">
+                <dt>Processing delay</dt>
+                <dd>{{#if this.processingDelay}}{{this.processingDelay}} minutes{{else}}{{n-a null}}{{/if}}</dd>
+            </div>
+            <div class="fleetops-tm-kv-item">
+                <dt>UUID</dt>
+                <dd class="fleetops-tm-mono">{{n-a @resource.id}}</dd>
+            </div>
+            <div class="fleetops-tm-kv-item">
+                <dt>Comment</dt>
+                <dd class="whitespace-pre-line">{{n-a @resource.comment}}</dd>
+            </div>
+        </dl>
+    </Settings::Section>
 
-        <div class="overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
-            <div class="border-b border-gray-200 px-3 py-2 dark:border-gray-700">
-                <h3 class="text-sm font-bold text-gray-900 dark:text-gray-100">Device & Provider</h3>
+    <Settings::Section @title="Device & provider" @tip="The hardware that sent the event and the connection it came through.">
+        <dl class="fleetops-tm-kv is-two">
+            <div class="fleetops-tm-kv-item">
+                <dt>Device</dt>
+                <dd>
+                    {{#let (resource-relation this.resource "device") as |device|}}
+                        <Device::Pill
+                            @device={{device}}
+                            @titleFallback={{n-a this.deviceName}}
+                            @onClick={{unless device (if this.deviceRouteModel this.openDevice)}}
+                            data-test-device-event-device-link
+                        />
+                    {{/let}}
+                </dd>
             </div>
-            <div class="grid grid-cols-1 gap-2 p-3 sm:grid-cols-2 lg:grid-cols-3">
-                <div class="field-info-container">
-                    <div class="field-name">Device</div>
-                    <div class="field-value">
-                        {{#let (resource-relation this.resource "device") as |device|}}
-                            <Device::Pill @device={{device}} @titleFallback={{n-a this.deviceName}} @onClick={{unless device (if this.deviceRouteModel this.openDevice)}} data-test-device-event-device-link />
-                        {{/let}}
-                    </div>
-                </div>
-                <div class="field-info-container">
-                    <div class="field-name">Device UUID</div>
-                    <div class="field-value">{{n-a @resource.device_uuid}}</div>
-                </div>
-                <div class="field-info-container">
-                    <div class="field-name">Device ID</div>
-                    <div class="field-value">{{n-a @resource.device_id}}</div>
-                </div>
-                <div class="field-info-container">
-                    <div class="field-name">IMEI</div>
-                    <div class="field-value">{{n-a @resource.device_imei}}</div>
-                </div>
-                <div class="field-info-container">
-                    <div class="field-name">Serial Number</div>
-                    <div class="field-value">{{n-a @resource.device_serial_number}}</div>
-                </div>
-                <div class="field-info-container">
-                    <div class="field-name">IDENT</div>
-                    <div class="field-value">{{n-a @resource.ident}}</div>
-                </div>
-                <div class="field-info-container">
-                    <div class="field-name">Provider</div>
-                    <div class="field-value">
-                        {{#let (resource-relation this.resource "telematic") as |telematic|}}
-                            <Telematic::Pill @telematic={{telematic}} @titleFallback={{n-a this.providerLabel}} @onClick={{unless telematic (if this.telematicRouteModel this.openTelematic)}} data-test-device-event-telematic-link />
-                        {{/let}}
-                    </div>
-                </div>
-                <div class="field-info-container">
-                    <div class="field-name">Protocol</div>
-                    <div class="field-value">{{n-a @resource.protocol}}</div>
-                </div>
-                <div class="field-info-container">
-                    <div class="field-name">Telematic UUID</div>
-                    <div class="field-value">{{n-a @resource.telematic_uuid}}</div>
-                </div>
-                <div class="field-info-container">
-                    <div class="field-name">Device Status</div>
-                    <div class="field-value" data-test-device-event-device-status>
-                        {{#if this.deviceStatus}}
-                            <Badge @status={{this.deviceStatus}}>{{smart-humanize this.deviceStatus}}</Badge>
-                        {{else}}
-                            {{n-a null}}
-                        {{/if}}
-                    </div>
-                </div>
+            <div class="fleetops-tm-kv-item">
+                <dt>Device status</dt>
+                <dd data-test-device-event-device-status>
+                    {{#if this.deviceStatus}}
+                        <Badge @status={{this.deviceStatus}}>{{smart-humanize this.deviceStatus}}</Badge>
+                    {{else}}
+                        {{n-a null}}
+                    {{/if}}
+                </dd>
             </div>
-        </div>
-    </section>
+            <div class="fleetops-tm-kv-item">
+                <dt>Device ID</dt>
+                <dd>{{n-a @resource.device_id}}</dd>
+            </div>
+            <div class="fleetops-tm-kv-item">
+                <dt>Device UUID</dt>
+                <dd class="fleetops-tm-mono">{{n-a @resource.device_uuid}}</dd>
+            </div>
+            <div class="fleetops-tm-kv-item">
+                <dt>IMEI</dt>
+                <dd>{{n-a @resource.device_imei}}</dd>
+            </div>
+            <div class="fleetops-tm-kv-item">
+                <dt>Serial number</dt>
+                <dd>{{n-a @resource.device_serial_number}}</dd>
+            </div>
+            <div class="fleetops-tm-kv-item">
+                <dt>IDENT</dt>
+                <dd>{{n-a @resource.ident}}</dd>
+            </div>
+            <div class="fleetops-tm-kv-item">
+                <dt>Provider</dt>
+                <dd>
+                    {{#let (resource-relation this.resource "telematic") as |telematic|}}
+                        <Telematic::Pill
+                            @telematic={{telematic}}
+                            @titleFallback={{n-a this.providerLabel}}
+                            @onClick={{unless telematic (if this.telematicRouteModel this.openTelematic)}}
+                            data-test-device-event-telematic-link
+                        />
+                    {{/let}}
+                </dd>
+            </div>
+            <div class="fleetops-tm-kv-item">
+                <dt>Protocol</dt>
+                <dd>{{n-a @resource.protocol}}</dd>
+            </div>
+            <div class="fleetops-tm-kv-item">
+                <dt>Telematic UUID</dt>
+                <dd class="fleetops-tm-mono">{{n-a @resource.telematic_uuid}}</dd>
+            </div>
+        </dl>
+    </Settings::Section>
 
-    <section class="grid grid-cols-1 gap-3 xl:grid-cols-3">
-        <div class="overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
-            <div class="border-b border-gray-200 px-3 py-2 dark:border-gray-700">
-                <h3 class="text-sm font-bold text-gray-900 dark:text-gray-100">Payload</h3>
-            </div>
-            <pre class="max-h-80 overflow-auto bg-gray-900 p-3 text-[11px] leading-5 text-gray-100">{{n-a this.payloadJson}}</pre>
-        </div>
+    {{#each this.rawBlocks as |block|}}
+        <Settings::Section @title={{block.title}}>
+            <pre class="fleetops-event-json">{{n-a block.json}}</pre>
+        </Settings::Section>
+    {{/each}}
 
-        <div class="overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
-            <div class="border-b border-gray-200 px-3 py-2 dark:border-gray-700">
-                <h3 class="text-sm font-bold text-gray-900 dark:text-gray-100">Data</h3>
-            </div>
-            <pre class="max-h-80 overflow-auto bg-gray-900 p-3 text-[11px] leading-5 text-gray-100">{{n-a this.dataJson}}</pre>
-        </div>
-
-        <div class="overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
-            <div class="border-b border-gray-200 px-3 py-2 dark:border-gray-700">
-                <h3 class="text-sm font-bold text-gray-900 dark:text-gray-100">Meta</h3>
-            </div>
-            <pre class="max-h-80 overflow-auto bg-gray-900 p-3 text-[11px] leading-5 text-gray-100">{{n-a this.metaJson}}</pre>
-        </div>
-    </section>
-
-    <CustomField::Yield @subject={{@resource}} @viewMode={{true}} @wrapperClass="bordered-top" />
+    <CustomField::Yield @subject={{@resource}} @viewMode={{true}} />
 </div>

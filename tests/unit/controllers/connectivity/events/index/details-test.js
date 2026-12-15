@@ -39,7 +39,7 @@ class HostRouterServiceStub extends Service {
     }
 }
 
-module('Unit | Controller | connectivity/events/details', function (hooks) {
+module('Unit | Controller | connectivity/events/index/details', function (hooks) {
     setupTest(hooks);
 
     hooks.beforeEach(function () {
@@ -48,12 +48,12 @@ module('Unit | Controller | connectivity/events/details', function (hooks) {
     });
 
     test('it exists', function (assert) {
-        let controller = this.owner.lookup('controller:connectivity/events/details');
+        let controller = this.owner.lookup('controller:connectivity/events/index/details');
         assert.ok(controller);
     });
 
     test('mark processed updates the current model timestamp without refreshing the route', async function (assert) {
-        let controller = this.owner.lookup('controller:connectivity/events/details');
+        let controller = this.owner.lookup('controller:connectivity/events/index/details');
         let deviceEventActions = this.owner.lookup('service:device-event-actions');
         let hostRouter = this.owner.lookup('service:host-router');
         let event = {
@@ -78,7 +78,7 @@ module('Unit | Controller | connectivity/events/details', function (hooks) {
     });
 
     test('processed state does not carry across route models', function (assert) {
-        let controller = this.owner.lookup('controller:connectivity/events/details');
+        let controller = this.owner.lookup('controller:connectivity/events/index/details');
         let processedEvent = {
             id: 'event_1',
             processed_at: new Date('2026-06-23T12:00:00.000Z'),
@@ -99,7 +99,7 @@ module('Unit | Controller | connectivity/events/details', function (hooks) {
     });
 
     test('mark processed exposes loading state and ignores duplicate clicks while running', async function (assert) {
-        let controller = this.owner.lookup('controller:connectivity/events/details');
+        let controller = this.owner.lookup('controller:connectivity/events/index/details');
         let deviceEventActions = this.owner.lookup('service:device-event-actions');
         let event = {
             id: 'event_1',

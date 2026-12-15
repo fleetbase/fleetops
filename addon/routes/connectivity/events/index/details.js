@@ -1,9 +1,9 @@
 import Route from '@ember/routing/route';
 import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
-import cachedRecord from '../../../utils/cached-record';
+import cachedRecord from '../../../../utils/cached-record';
 
-export default class ConnectivityEventsDetailsRoute extends Route {
+export default class ConnectivityEventsIndexDetailsRoute extends Route {
     @service abilities;
     @service hostRouter;
     @service intl;

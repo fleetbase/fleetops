@@ -227,7 +227,9 @@ export default buildRoutes(function () {
         });
 
         this.route('events', function () {
-            this.route('details', { path: '/:public_id' });
+            this.route('index', { path: '/' }, function () {
+                this.route('details', { path: '/:public_id' });
+            });
         });
 
         this.route('tracking');

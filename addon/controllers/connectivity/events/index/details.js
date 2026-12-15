@@ -17,7 +17,7 @@ function toDate(value) {
     return Number.isNaN(date.getTime()) ? value : date;
 }
 
-export default class ConnectivityEventsDetailsController extends Controller {
+export default class ConnectivityEventsIndexDetailsController extends Controller {
     @service deviceEventActions;
     @service hostRouter;
 
@@ -37,6 +37,16 @@ export default class ConnectivityEventsDetailsController extends Controller {
 
     get processedLabel() {
         return this.isProcessed ? 'Processed' : 'Unprocessed';
+    }
+
+    get actionButtons() {
+        return [
+            {
+                icon: 'refresh',
+                helpText: 'Refresh',
+                fn: this.refresh,
+            },
+        ];
     }
 
     @action goBack() {

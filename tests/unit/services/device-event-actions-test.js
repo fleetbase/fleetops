@@ -15,7 +15,7 @@ module('Unit | Service | device-event-actions', function (hooks) {
         let event = { id: 'event_1' };
 
         service.transitionTo = (routeName, resource) => {
-            assert.strictEqual(routeName, 'connectivity.events.details');
+            assert.strictEqual(routeName, 'connectivity.events.index.details');
             assert.strictEqual(resource, event);
         };
 

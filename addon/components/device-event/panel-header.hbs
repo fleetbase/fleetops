@@ -1,0 +1,34 @@
+{{#if this.isCanvas}}
+    <SheetHead @icon="bolt" @title={{this.title}} @meta={{this.sheetMeta}} @pills={{this.sheetPills}} @header={{this.args}}>
+        {{#unless @isProcessed}}
+            <Button
+                @icon="check"
+                @text="Mark Processed"
+                @type="primary"
+                @size="xs"
+                @isLoading={{@isMarkingProcessed}}
+                @disabled={{@isMarkingProcessed}}
+                @onClick={{@onMarkProcessed}}
+                data-test-device-event-mark-processed
+            />
+        {{/unless}}
+    </SheetHead>
+{{else}}
+    <Overlay::Header @title={{this.title}} @onPressCancel={{@onPressCancel}} class="resource-panel-header" ...attributes>
+        <:actions>
+            <Layout::Resource::Panel::HeaderActions @resource={{@resource}} @actionButtons={{@actionButtons}}>
+                {{#unless @isProcessed}}
+                    <Button
+                        @icon="check"
+                        @text="Mark Processed"
+                        @type="primary"
+                        @size="xs"
+                        @isLoading={{@isMarkingProcessed}}
+                        @disabled={{@isMarkingProcessed}}
+                        @onClick={{@onMarkProcessed}}
+                    />
+                {{/unless}}
+            </Layout::Resource::Panel::HeaderActions>
+        </:actions>
+    </Overlay::Header>
+{{/if}}

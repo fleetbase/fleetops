@@ -51,10 +51,6 @@ export default class DeviceEventDetailsComponent extends Component {
         return this.isProcessed ? 'Processed' : 'Unprocessed';
     }
 
-    get severityAccentClass() {
-        return warningSeverities.includes(String(this.severity ?? '').toLowerCase()) ? 'fleetops-connectivity-kpi-accent-amber' : 'fleetops-connectivity-kpi-accent-green';
-    }
-
     get message() {
         return get(this.resource, 'message');
     }
@@ -111,17 +107,24 @@ export default class DeviceEventDetailsComponent extends Component {
         return firstPresent(get(this.resource, 'device.status'), get(this.resource, 'device_status'), get(this.resource, 'device_connection_status'));
     }
 
+    get severityTone() {
+        return warningSeverities.includes(String(this.severity ?? '').toLowerCase()) ? 'warning' : null;
+    }
+
     get metrics() {
         return [
-            { label: 'Severity', value: this.severity, icon: 'triangle-exclamation', accentClass: this.severityAccentClass },
-            {
-                label: 'Processing',
-                value: this.processedLabel,
-                icon: this.isProcessed ? 'check' : 'clock',
-                accentClass: this.isProcessed ? 'fleetops-connectivity-kpi-accent-green' : 'fleetops-connectivity-kpi-accent-rose',
-            },
-            { label: 'Device', value: this.deviceName, meta: this.deviceIdentifier, icon: 'microchip', accentClass: 'fleetops-connectivity-kpi-accent-blue' },
-            { label: 'Provider', value: this.providerLabel, icon: 'satellite-dish', accentClass: 'fleetops-connectivity-kpi-accent-green' },
+            { label: 'Severity', value: this.severity, tone: this.severityTone },
+            { label: 'Processing', value: this.processedLabel, tone: this.isProcessed ? null : 'warning' },
+            { label: 'Device', value: this.deviceName, meta: this.deviceIdentifier },
+            { label: 'Provider', value: this.providerLabel },
+        ];
+    }
+
+    get rawBlocks() {
+        return [
+            { title: 'Payload', json: this.payloadJson },
+            { title: 'Data', json: this.dataJson },
+            { title: 'Meta', json: this.metaJson },
         ];
     }
 
