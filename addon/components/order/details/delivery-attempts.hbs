@@ -2,15 +2,15 @@
     <ContentPanel @title={{t "order.delivery-attempts.title"}} @isLoading={{@isLoading}} @open={{true}} @wrapperClass="bordered-top">
         <div class="flex flex-col space-y-4" data-test-delivery-attempts>
             {{#each this.rows key="id" as |attempt|}}
-                <div class="rounded-lg border border-gray-200 dark:border-gray-700 p-3 space-y-3" data-test-delivery-attempt={{attempt.id}}>
+                <div class="rounded-lg border border-border p-3 space-y-3" data-test-delivery-attempt={{attempt.id}}>
                     <div class="flex items-start justify-between">
                         <div>
-                            <div class="text-sm font-semibold text-red-600 dark:text-red-400">
+                            <div class="text-sm font-semibold text-critical">
                                 {{t "order.delivery-attempts.attempt" number=attempt.number}}
                                 ·
                                 {{attempt.reason_label}}
                             </div>
-                            <div class="text-xs text-gray-500 dark:text-gray-400">
+                            <div class="text-xs text-muted">
                                 {{format-date-fns attempt.occurred_at "dd MMM yyyy HH:mm"}}
                                 {{#if attempt.driver_name}}· {{attempt.driver_name}}{{/if}}
                                 {{#if attempt.waypoint_name}}· {{attempt.waypoint_name}}{{/if}}
@@ -44,7 +44,7 @@
                             {{#each attempt.calls as |call|}}
                                 <div>{{format-date-fns call.at "HH:mm"}}{{#if call.length}} ({{call.length}}){{/if}}</div>
                             {{else}}
-                                <div class="text-gray-500">{{t "order.delivery-attempts.no-calls"}}</div>
+                                <div class="text-muted">{{t "order.delivery-attempts.no-calls"}}</div>
                             {{/each}}
                         </div>
                         <div>
@@ -55,7 +55,7 @@
                                     <div>{{t "order.delivery-attempts.distance" metres=attempt.distance_m}}</div>
                                 {{/if}}
                             {{else}}
-                                <div class="text-gray-500">{{t "order.delivery-attempts.no-position"}}</div>
+                                <div class="text-muted">{{t "order.delivery-attempts.no-position"}}</div>
                             {{/if}}
                         </div>
                         <div>
@@ -63,7 +63,7 @@
                             {{#if attempt.outcome}}
                                 <div>{{attempt.outcomeLabel}}{{#if attempt.decided_by}} · {{t (concat "order.delivery-attempts.decided-by." attempt.decided_by)}}{{/if}}</div>
                             {{else}}
-                                <div class="text-gray-500">{{t "order.delivery-attempts.undecided"}}</div>
+                                <div class="text-muted">{{t "order.delivery-attempts.undecided"}}</div>
                             {{/if}}
                             {{#if attempt.neighbour}}
                                 <div>{{t "order.delivery-attempts.neighbour" name=attempt.neighbour.name house=attempt.neighbour.house}}</div>
@@ -78,7 +78,7 @@
                                 <div>{{t "order.delivery-attempts.rescheduled" date=attempt.reschedule_date}}</div>
                             {{/if}}
                             {{#if attempt.overridden}}
-                                <div class="text-gray-500">{{t "order.delivery-attempts.overridden" from=attempt.overriddenLabel name=attempt.overridden.by_name}}</div>
+                                <div class="text-muted">{{t "order.delivery-attempts.overridden" from=attempt.overriddenLabel name=attempt.overridden.by_name}}</div>
                             {{/if}}
                         </div>
                     </div>
@@ -94,14 +94,14 @@
                             {{/each}}
                             {{#if (and attempt.proof_url (eq attempt.outcome "neighbour"))}}
                                 <a href={{attempt.proof_url}} target={{attempt.proof}} title={{t "order.delivery-attempts.signature"}}>
-                                    <Image src={{attempt.proof_url}} class="w-24 h-24 rounded-md shadow-sm bg-white object-contain" />
+                                    <Image src={{attempt.proof_url}} class="w-24 h-24 rounded-md shadow-sm bg-surface object-contain" />
                                 </a>
                             {{/if}}
                         </div>
                     {{/if}}
 
                     {{#if attempt.instruction}}
-                        <div class="text-xs rounded-md bg-blue-50 dark:bg-blue-900 p-2">
+                        <div class="text-xs rounded-md bg-info-subtle p-2">
                             <span class="font-semibold">{{t "order.delivery-attempts.instruction" name=attempt.instruction.by_name}}</span>
                             {{attempt.instructionLabel}}{{#if attempt.instruction.date}} ({{attempt.instruction.date}}){{/if}}{{#if attempt.instruction.message}}: “{{attempt.instruction.message}}”{{/if}}
                         </div>

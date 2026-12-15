@@ -2,7 +2,7 @@
     {{#if @resource.hasIntermediateWaypoints}}
         <div class="space-y-2">
             {{#each @resource.entitiesByDestination as |group|}}
-                <div class="rounded-md border border-gray-200 dark:border-gray-900 p-3">
+                <div class="rounded-md border border-border p-3">
                     <div class="mb-3 flex justify-between items-start">
                         <div class="flex-1">
                             {{#if group.waypoint.customer}}
@@ -27,7 +27,7 @@
                             {{/if}}
                             <DisplayPlace @place={{group.waypoint}} @addressClass="text-sm" @hideBadges={{true}} />
                             <div class="flex align-self mt-1">
-                                <ClickToCopy @value={{group.waypoint.tracking}} class="rounded-md bg-yellow-300 text-yellow-900 px-2 py-1 text-sm">{{t "order.fields.tracking"}}
+                                <ClickToCopy @value={{group.waypoint.tracking}} class="rounded-md bg-warn-subtle text-warn px-2 py-1 text-sm">{{t "order.fields.tracking"}}
                                     {{group.waypoint.tracking}}
                                 </ClickToCopy>
                             </div>
@@ -50,7 +50,7 @@
                                 >
                                     <div class="next-dd-menu mx-0 mt-0i" aria-labelledby="user-menu">
                                         <div class="px-1">
-                                            <div class="text-sm flex flex-row items-center px-3 py-1 rounded-md my-1 text-gray-300">
+                                            <div class="text-sm flex flex-row items-center px-3 py-1 rounded-md my-1 text-muted">
                                                 {{t "order.fields.waypoint-actions"}}
                                             </div>
                                         </div>

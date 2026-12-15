@@ -1,7 +1,7 @@
 <ContentPanel @title={{t "order.fields.service"}} @open={{true}} @wrapperClass="bordered-top">
     <div>
         {{#if this.hasServiceQuoteOverride}}
-            <div class="rounded-md border border-blue-200 bg-blue-50 px-3 py-3 text-blue-800 dark:border-blue-800 dark:bg-blue-900 dark:text-blue-100">
+            <div class="rounded-md border border-accent bg-info-subtle px-3 py-3 text-accent">
                 <div class="flex items-start justify-between gap-3">
                     <div>
                         <div class="text-sm font-semibold">{{this.serviceQuoteOverride.title}}</div>
@@ -17,22 +17,22 @@
                         <Spinner class="text-sm flex flex-row items-center" @iconClass="mr-2" @loadingMessage="Generating contract quote..." />
                     </div>
                 {{else if this.overrideQuote}}
-                    <div class="mt-3 rounded-md border border-blue-300 bg-blue-600/20 text-blue-50 dark:border-blue-600 dark:bg-blue-950/30">
-                        <div class="border-b border-blue-300 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-blue-100/80 dark:border-blue-700 dark:text-blue-200/80">
+                    <div class="mt-3 rounded-md border border-accent bg-accent text-accent">
+                        <div class="border-b border-accent px-3 py-2 text-xs font-semibold uppercase tracking-wide text-accent">
                             {{t "order.fields.breakdown"}}
                         </div>
-                        <div class="divide-y divide-blue-300/70 dark:divide-blue-700">
+                        <div class="divide-y divide-accent">
                             {{#each this.overrideQuoteItems as |item|}}
                                 <div class="flex flex-col gap-1 px-3 py-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
-                                    <span class="min-w-0 whitespace-normal break-words text-sm font-semibold text-blue-50 dark:text-blue-100 w-3/4">{{item.details}}</span>
-                                    <span class="shrink-0 text-right text-sm font-medium text-blue-50 dark:text-blue-100">
+                                    <span class="min-w-0 whitespace-normal break-words text-sm font-semibold text-accent w-3/4">{{item.details}}</span>
+                                    <span class="shrink-0 text-right text-sm font-medium text-accent">
                                         {{format-currency item.amount this.overrideCurrency}}
                                     </span>
                                 </div>
                             {{/each}}
                             <div class="flex flex-col gap-1 px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-                                <span class="font-semibold text-blue-50 dark:text-blue-100">{{t "common.total"}}</span>
-                                <span class="shrink-0 text-right font-semibold text-blue-50 dark:text-blue-100">
+                                <span class="font-semibold text-accent">{{t "common.total"}}</span>
+                                <span class="shrink-0 text-right font-semibold text-accent">
                                     {{format-currency this.overrideQuote.amount this.overrideCurrency}}
                                 </span>
                             </div>
@@ -84,12 +84,12 @@
                 </div>
                 {{#if this.shouldShowServiceQuotesLoader}}
                     <div class="flex items-center justify-center py-5">
-                        <Spinner class="text-sm dark:text-gray-100 flex flex-row items-center" @iconClass="mr-2" @loadingMessage={{t "order.fields.loading-message"}} />
+                        <Spinner class="text-sm flex flex-row items-center" @iconClass="mr-2" @loadingMessage={{t "order.fields.loading-message"}} />
                     </div>
                 {{else}}
                     <InfoBlock class="my-3" @text={{t "order.fields.service-quote-info"}} />
                     {{#if (and this.isAutoRefreshingServiceQuotes this.hasServiceQuotes)}}
-                        <div class="my-3 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-blue-700 dark:border-blue-800 dark:bg-blue-900 dark:text-blue-100">
+                        <div class="my-3 rounded-md border border-accent bg-info-subtle px-3 py-2 text-accent">
                             <Spinner
                                 class="text-sm flex flex-row items-center"
                                 @iconClass="mr-2"
@@ -102,7 +102,7 @@
                             <div class="radio-group-item shadow-sm flex-col pl-0i pr-0i {{if (eq @resource.service_quote_uuid serviceQuote.uuid) 'is-checked'}}">
                                 <div class="flex flex-row items-center mb-2.5 px-4">
                                     <RadioButton
-                                        @radioClass="focus:ring-blue-500 h-6 w-6 text-blue-500"
+                                        @radioClass="focus:ring-accent h-6 w-6 text-accent"
                                         @radioId={{serviceQuote.uuid}}
                                         @value={{serviceQuote.uuid}}
                                         @groupValue={{@resource.service_quote_uuid}}

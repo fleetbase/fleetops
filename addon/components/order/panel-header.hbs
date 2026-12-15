@@ -5,7 +5,7 @@
         <div class="flex flex-1 flex-row items-start justify-between">
             <div class="flex flex-row space-x-3">
                 <div class="pt-1">
-                    <div class="rounded-md bg-white p-1">
+                    <div class="rounded-md bg-surface p-1">
                         <img src={{concat "data:image/png;base64," @resource.tracking_number.qr_code}} class="w-12 h-12" alt={{@resource.public_id}} />
                     </div>
                 </div>
@@ -18,8 +18,8 @@
                         {{/if}}
                     </div>
                     <div class="mt-1">
-                        <div class="text-xs text-gray-400 dark:text-gray-500">Date Created: {{@resource.createdAt}}</div>
-                        <div class="text-xs text-gray-400 dark:text-gray-500">Type: {{smart-humanize @resource.type}}</div>
+                        <div class="text-xs text-muted">Date Created: {{@resource.createdAt}}</div>
+                        <div class="text-xs text-muted">Type: {{smart-humanize @resource.type}}</div>
                     </div>
                 </div>
             </div>

@@ -197,13 +197,13 @@
         </div>
     {{/if}}
 
-    <div class="text-xs uppercase tracking-wide font-semibold text-gray-500 dark:text-gray-400 mb-2">Labels</div>
+    <div class="text-xs uppercase tracking-wide font-semibold text-muted mb-2">Labels</div>
     <div class="tracking-intelligence-labels">
         <div class="flex flex-row items-center justify-center space-x-3">
-            <div class="rounded-md bg-white p-2">
+            <div class="rounded-md bg-surface p-2">
                 <img src={{concat "data:image/png;base64," @resource.tracking_number.qr_code}} class="w-12 h-12" alt={{@resource.public_id}} />
             </div>
-            <div class="rounded-md bg-white p-2">
+            <div class="rounded-md bg-surface p-2">
                 <img src={{concat "data:image/png;base64," @resource.tracking_number.barcode}} class="w-36 h-12" alt={{@resource.public_id}} />
             </div>
         </div>
