@@ -346,3 +346,16 @@
         </div>
     </Layout::Section::Body>
 {{/if}}
+{{! A clicked order: its schedule sheet, on the canvas and in the classic layout alike. }}
+{{#if this.sheetOrder}}
+    {{#each (array this.sheetOrder) key="id" as |order|}}
+        <Order::ScheduleSheet
+            @order={{order}}
+            @drivers={{this.drivers}}
+            @timeZone={{this.timezone}}
+            @onClose={{this.closeOrderSheet}}
+            @onSaved={{this.didChangeSchedule}}
+            @onConflict={{this.showScheduleConflict}}
+        />
+    {{/each}}
+{{/if}}

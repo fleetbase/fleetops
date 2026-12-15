@@ -675,39 +675,24 @@ export default class OperationsSchedulerIndexController extends Controller {
         if (order) this.viewEvent(order);
     }
 
+    /** The order whose schedule sheet is open (Order::ScheduleSheet), else null. */
+    @tracked sheetOrder = null;
+
     @action viewEvent(order) {
-        this.modalsManager.show('modals/order-event', {
-            title: this.intl.t('scheduler.scheduling-for', { orderId: order.tracking ?? order.public_id }),
-            acceptButtonText: this.intl.t('common.save-changes'),
-            acceptButtonIcon: 'save',
-            hideDeclineButton: true,
-            order,
-            reschedule: (date) => {
-                if (date && typeof date.toDate === 'function') date = date.toDate();
-                order.set('scheduled_at', date);
-            },
-            unschedule: async (modalsManager, done) => {
-                modalsManager.startLoading();
-                await this.scheduling.unscheduleOrder(order);
-                done();
-            },
-            confirm: async (modalsManager, done) => {
-                modalsManager.startLoading();
-                if (!order.get('hasDirtyAttributes')) return done();
-                try {
-                    await order.save();
-                    if (order.scheduled_at) {
-                        this.notifications.success(this.intl.t('scheduler.success-message', { orderId: order.public_id, orderAt: order.scheduledAt }));
-                    } else {
-                        this.notifications.info(this.intl.t('scheduler.info-message', { orderId: order.public_id }));
-                    }
-                    done();
-                } catch (error) {
-                    this.notifications.serverError(error);
-                    modalsManager.stopLoading();
-                }
-            },
-        });
+        this.sheetOrder = order;
+    }
+
+    @action closeOrderSheet() {
+        this.sheetOrder = null;
+    }
+
+    /** The sheet moved or unscheduled its order: recompute the board's lists. */
+    @action didChangeSchedule() {
+        this._orderRevision += 1;
+    }
+
+    @action showScheduleConflict(order, driverId, scheduledAt, conflicts) {
+        this._showConflictModal(order, driverId, scheduledAt, conflicts);
     }
 
     _viewShiftEvent(event) {
