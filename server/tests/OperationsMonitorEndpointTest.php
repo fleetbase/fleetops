@@ -31,9 +31,10 @@ test('operations monitor cache is invalidated by live cache and resource mutatio
     $fleetController = file_get_contents(__DIR__ . '/../src/Http/Controllers/Internal/v1/FleetController.php');
 
     expect($cache)->toContain("'operations-monitor'");
-    expect($driverObserver)->toContain("LiveCacheService::invalidateMultiple(['drivers', 'operations-monitor'])");
-    expect($vehicleObserver)->toContain("LiveCacheService::invalidateMultiple(['vehicles', 'operations-monitor'])");
-    expect($fleetObserver)->toContain("LiveCacheService::invalidate('operations-monitor')");
+    // Observers retire the written record's company entries (queue and API writes have no session company)
+    expect($driverObserver)->toContain('LiveCacheService::invalidateMultiple([\'drivers\', \'operations-monitor\'], $driver->company_uuid)');
+    expect($vehicleObserver)->toContain('LiveCacheService::invalidateMultiple([\'vehicles\', \'operations-monitor\'], $vehicle->company_uuid)');
+    expect(substr_count($fleetObserver, 'LiveCacheService::invalidate(\'operations-monitor\', $fleet->company_uuid)'))->toBe(3);
     expect(substr_count($fleetController, 'static::invalidateOperationsMonitor();'))->toBe(4);
     expect($fleetController)->toContain("LiveCacheService::invalidate('operations-monitor')");
 });

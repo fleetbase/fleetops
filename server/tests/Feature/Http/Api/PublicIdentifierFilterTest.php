@@ -73,6 +73,14 @@ function fleetopsIdentifierFilterBoot(): SQLiteConnection
             $blueprint->timestamp('deleted_at')->nullable();
         });
     }
+    // The drivers list counts each driver's orders in SQL (withCount)
+    $schema->create('orders', function ($blueprint) {
+        $blueprint->increments('id');
+        foreach (['uuid', 'company_uuid', 'driver_assigned_uuid'] as $column) {
+            $blueprint->string($column)->nullable();
+        }
+        $blueprint->timestamp('deleted_at')->nullable();
+    });
 
     $rows  = ['VEH-10', 'VEH-100', 'VEH-101'];
     $index = 0;

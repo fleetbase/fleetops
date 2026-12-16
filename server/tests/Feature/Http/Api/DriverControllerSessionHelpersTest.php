@@ -112,6 +112,13 @@ function fleetopsDriverSessionHelpersBoot(): SQLiteConnection
         'user_devices' => ['uuid', 'public_id', 'user_uuid', 'token', 'platform', 'status'],
         'vendors'      => ['uuid', 'public_id', 'company_uuid', 'name'],
         'directives'   => ['uuid', 'public_id', 'company_uuid', 'key', 'rules', 'subject_uuid', 'subject_type'],
+        // The drivers list counts each driver's orders in SQL (withCount)
+        'orders'       => ['uuid', 'company_uuid', 'driver_assigned_uuid', 'tracking_number_uuid', 'status'],
+        // ... and eager loads what its resource reads
+        'tracking_numbers'    => ['uuid', 'public_id', 'company_uuid', 'tracking_number'],
+        'vehicles'            => ['uuid', 'public_id', 'company_uuid', 'name'],
+        'custom_field_values' => ['uuid', 'company_uuid', 'custom_field_uuid', 'subject_uuid', 'subject_type', 'value', 'value_type'],
+        'custom_fields'       => ['uuid', 'company_uuid', 'name', 'label', 'type', 'subject_type'],
     ];
     foreach ($tables as $table => $columns) {
         $schema->create($table, function ($blueprint) use ($columns) {

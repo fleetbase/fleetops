@@ -247,3 +247,35 @@ test('internal metrics controller skips compare and uses explicit windows when r
         ->and($controller->metric->compareCalls)->toBe([])
         ->and($controller->metric->sparklineCalls)->toBe([]);
 });
+
+test('a metrics answer is kept for a minute per database, company, metric and query', function () {
+    Illuminate\Support\Facades\Cache::flush();
+    $controller = new FleetOpsInternalMetricsControllerProbe();
+    $query      = ['start' => '2026-05-01 00:00:00', 'end' => '2026-05-31 23:59:59', 'compare' => false];
+    $request    = fn (array $values = [], ?object $user = null) => new FleetOpsInternalMetricsRequestFake(array_merge($query, $values), $user ?? fleetopsInternalMetricsUser());
+
+    $first  = $controller->show($request(), 'orders_completed');
+    $cached = $controller->show($request(), 'orders_completed');
+    // The query's key order does not matter
+    $controller->show(new FleetOpsInternalMetricsRequestFake(array_reverse($query, true), fleetopsInternalMetricsUser()), 'orders_completed');
+    expect($controller->metricCalls)->toHaveCount(1);
+
+    // Another query, another company or the sandbox database is its own answer
+    $controller->show($request(['compare' => true]), 'orders_completed');
+    $other                = fleetopsInternalMetricsUser();
+    $other->company->uuid = 'other-company-uuid';
+    $controller->show($request([], $other), 'orders_completed');
+    $connection = config('fleetbase.connection.db');
+    config(['fleetbase.connection.db' => 'sandbox']);
+    $controller->show($request(), 'orders_completed');
+    config(['fleetbase.connection.db' => $connection]);
+
+    // The legacy bulk answer is kept the same way
+    $controller->all($request());
+    $controller->all($request());
+
+    expect(MetricsController::CACHE_TTL)->toBe(60)
+        ->and($cached->getData(true))->toBe($first->getData(true))
+        ->and($controller->metricCalls)->toHaveCount(4)
+        ->and($controller->bulkCalls)->toHaveCount(1);
+});

@@ -232,9 +232,9 @@ class FleetOpsDriverObserverProbe extends DriverObserver
     public array $unassigned    = [];
     public ?User $user          = null;
 
-    protected function invalidateLiveCache(): void
+    protected function invalidateLiveCache(Driver $driver): void
     {
-        $this->invalidations[] = ['drivers', 'operations-monitor'];
+        $this->invalidations[] = ['drivers', 'operations-monitor', $driver->uuid];
     }
 
     protected function unassignOrders(Driver $driver): int
@@ -293,9 +293,9 @@ class FleetOpsVehicleObserverProbe extends VehicleObserver
         return 1;
     }
 
-    protected function invalidateLiveCache(): void
+    protected function invalidateLiveCache(Vehicle $vehicle): void
     {
-        $this->invalidated[] = ['vehicles', 'operations-monitor'];
+        $this->invalidated[] = ['vehicles', 'operations-monitor', $vehicle->uuid];
     }
 }
 
@@ -1237,10 +1237,11 @@ test('driver observer defaults location unassigns related records and deletes dr
 
     expect($driver->location)->toBeInstanceOf(Fleetbase\LaravelMysqlSpatial\Types\Point::class)
         ->and($driver->vehicle_uuid)->toBeNull()
+        // Each write retires the live entries of the written driver (its company, see LiveCacheService)
         ->and($observer->invalidations)->toBe([
-            ['drivers', 'operations-monitor'],
-            ['drivers', 'operations-monitor'],
-            ['drivers', 'operations-monitor'],
+            ['drivers', 'operations-monitor', 'driver-uuid'],
+            ['drivers', 'operations-monitor', 'driver-uuid'],
+            ['drivers', 'operations-monitor', 'driver-uuid'],
         ])
         ->and($observer->unassigned)->toBe(['driver-uuid'])
         ->and($user->deleted)->toBeTrue()
@@ -1279,15 +1280,15 @@ test('vehicle observer assigns requested driver and invalidates caches', functio
         ->and($vehicle->getRelation('driver'))->toBe($observer->driver)
         ->and($observer->deleted)->toBe(['vehicle-uuid'])
         ->and($observer->invalidated)->toBe([
-            ['vehicles', 'operations-monitor'],
-            ['vehicles', 'operations-monitor'],
-            ['vehicles', 'operations-monitor'],
+            ['vehicles', 'operations-monitor', 'vehicle-uuid'],
+            ['vehicles', 'operations-monitor', 'vehicle-uuid'],
+            ['vehicles', 'operations-monitor', 'vehicle-uuid'],
         ]);
 
     $withoutDriver = new FleetOpsVehicleObserverProbe();
     $withoutDriver->created(new Vehicle());
 
-    expect($withoutDriver->invalidated)->toBe([['vehicles', 'operations-monitor']]);
+    expect($withoutDriver->invalidated)->toBe([['vehicles', 'operations-monitor', null]]);
 });
 
 test('service rate observer syncs rate and parcel fee inputs and deletes loaded fees', function () {
