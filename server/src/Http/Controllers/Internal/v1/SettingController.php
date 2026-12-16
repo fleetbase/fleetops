@@ -659,6 +659,10 @@ class SettingController extends Controller
     {
         $defaults = [
             'mapProvider'                 => 'leaflet',
+            'mapTheme'                    => 'auto',
+            'leafletTilePreset'           => '',
+            'stadiaApiKey'                => '',
+            'maptilerApiKey'              => '',
             'leafletTileUrl'              => '',
             'leafletDarkTileUrl'          => '',
             'googleMapsMapType'           => 'roadmap',
@@ -761,9 +765,23 @@ class SettingController extends Controller
             $googleMapsMapType = 'roadmap';
         }
 
+        $mapTheme = data_get($settings, 'mapTheme', 'auto');
+        if (!in_array($mapTheme, ['auto', 'light', 'dark'], true)) {
+            $mapTheme = 'auto';
+        }
+
+        $leafletTilePreset = data_get($settings, 'leafletTilePreset', '');
+        if (!in_array($leafletTilePreset, ['osm', 'stadia', 'maptiler', 'custom'], true)) {
+            $leafletTilePreset = '';
+        }
+
         return [
             ...$settings,
             'mapProvider'                => $mapProvider,
+            'mapTheme'                   => $mapTheme,
+            'leafletTilePreset'          => $leafletTilePreset,
+            'stadiaApiKey'               => $this->sanitizeTileApiKey(data_get($settings, 'stadiaApiKey', '')),
+            'maptilerApiKey'             => $this->sanitizeTileApiKey(data_get($settings, 'maptilerApiKey', '')),
             'leafletTileUrl'             => $this->sanitizeTileUrl(data_get($settings, 'leafletTileUrl', '')),
             'leafletDarkTileUrl'         => $this->sanitizeTileUrl(data_get($settings, 'leafletDarkTileUrl', '')),
             'googleMapsMapType'          => $googleMapsMapType,
@@ -866,6 +884,22 @@ class SettingController extends Controller
      * Sanitize a Leaflet XYZ tile URL template — only http(s) URLs are accepted,
      * anything else is discarded so the frontend falls back to the default tiles.
      */
+    /**
+     * A tile provider API key the organisation entered: letters, digits, '-' and '_' only,
+     * as Stadia Maps and MapTiler issue them. Anything else is dropped, since the key ends
+     * up in tile URLs.
+     */
+    protected function sanitizeTileApiKey($key): string
+    {
+        if (!is_string($key)) {
+            return '';
+        }
+
+        $key = trim($key);
+
+        return preg_match('/^[A-Za-z0-9_-]{1,128}$/', $key) ? $key : '';
+    }
+
     protected function sanitizeTileUrl($url): string
     {
         if (!is_string($url)) {
