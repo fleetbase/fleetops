@@ -154,7 +154,7 @@
                                     <td class="font-mono text-xs">{{row.tracking}}</td>
                                     <td>
                                         {{#if row.failed}}
-                                            <Badge @status="danger" @hideStatusDot={{true}} @disableHumanize={{true}} @text={{t "driver-pay.couldnt-deliver"}} />
+                                            <Badge @status="error" @hideStatusDot={{true}} @disableHumanize={{true}} @text={{t "driver-pay.couldnt-deliver"}} />
                                         {{/if}}
                                         {{#if row.isOpen}}
                                             {{#each row.lines as |line|}}

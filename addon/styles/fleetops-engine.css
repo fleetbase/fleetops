@@ -28277,3 +28277,27 @@ body .fb-canvas .fleetops-scope-table .next-table-wrapper > table > tbody > tr >
 .fleetops-form-sheet-body .input-group:last-child {
     margin-bottom: 0;
 }
+
+/* Device details: the tiles and panels follow the sheet's width, not the viewport's (viewport breakpoints put four
+   tiles in a row inside a narrow sheet and cut their values to "long off…"). */
+.fleetops-device-details {
+    container-type: inline-size;
+}
+
+.fleetops-device-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+@container (min-width: 52rem) {
+    .fleetops-device-kpi-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+.fleetops-device-panel-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+    gap: 0.75rem;
+}

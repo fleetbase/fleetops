@@ -39,7 +39,7 @@
                 <div class="field-name">Priority</div>
                 <div class="field-value">
                     {{#if (eq @resource.priority "critical")}}
-                        <Badge @status="danger">Critical</Badge>
+                        <Badge @status="error">Critical</Badge>
                     {{else if (eq @resource.priority "high")}}
                         <Badge @status="warning">High</Badge>
                     {{else if (eq @resource.priority "medium")}}

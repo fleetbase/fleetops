@@ -122,7 +122,7 @@ export default class WidgetRevenueTrendComponent extends Component {
     get deltaStatus() {
         const pct = this.data?.summary?.delta_pct;
         if (typeof pct !== 'number' || pct === 0) return null;
-        return pct > 0 ? 'success' : 'danger';
+        return pct > 0 ? 'success' : 'error';
     }
 
     get deltaText() {

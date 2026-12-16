@@ -20,7 +20,7 @@ export default class WidgetMaintenanceOverviewComponent extends Component {
         switch (priority) {
             case 'high':
             case 'urgent':
-                return 'danger';
+                return 'error';
             case 'medium':
             case 'normal':
                 return 'warning';

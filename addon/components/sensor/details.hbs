@@ -60,7 +60,7 @@
                     {{#if (eq @resource.threshold_status "normal")}}
                         <Badge @status="success">Normal</Badge>
                     {{else if (eq @resource.threshold_status "out_of_range")}}
-                        <Badge @status="danger">Out of Range</Badge>
+                        <Badge @status="error">Out of Range</Badge>
                     {{else if (eq @resource.threshold_status "above_maximum")}}
                         <Badge @status="warning">Above Maximum</Badge>
                     {{else if (eq @resource.threshold_status "below_minimum")}}

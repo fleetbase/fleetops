@@ -53,7 +53,7 @@ export default class WidgetOnTimeDeliveryComponent extends Component {
     get deltaStatus() {
         const d = this.data?.delta_pct;
         if (typeof d !== 'number' || d === 0) return null;
-        return d > 0 ? 'success' : 'danger';
+        return d > 0 ? 'success' : 'error';
     }
 
     get deltaText() {

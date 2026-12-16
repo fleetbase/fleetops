@@ -26,7 +26,7 @@
                 <div class="field-name">Priority</div>
                 <div class="field-value">
                     {{#if (eq @resource.priority "critical")}}
-                        <Badge @status="danger">Critical</Badge>
+                        <Badge @status="error">Critical</Badge>
                     {{else if (eq @resource.priority "high")}}
                         <Badge @status="warning">High</Badge>
                     {{else if (eq @resource.priority "medium")}}
@@ -81,7 +81,7 @@
             {{#if @resource.is_overdue}}
                 <div class="field-info-container">
                     <div class="field-name">Overdue</div>
-                    <div class="field-value"><Badge @status="danger">Overdue</Badge></div>
+                    <div class="field-value"><Badge @status="error">Overdue</Badge></div>
                 </div>
             {{else if @resource.days_until_due}}
                 <div class="field-info-container">

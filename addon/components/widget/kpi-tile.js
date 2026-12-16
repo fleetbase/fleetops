@@ -55,7 +55,7 @@ export default class WidgetKpiTileComponent extends Component {
         if (typeof pct !== 'number' || pct === 0) return 'info';
         const positive = pct > 0;
         const isGood = this.deltaInverse ? !positive : positive;
-        return isGood ? 'success' : 'danger';
+        return isGood ? 'success' : 'error';
     }
 
     get deltaText() {

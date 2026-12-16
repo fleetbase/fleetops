@@ -49,6 +49,6 @@ export default class WidgetTopDriversComponent extends Component {
         if (typeof pct !== 'number') return 'info';
         if (pct >= 95) return 'success';
         if (pct >= 85) return 'warning';
-        return 'danger';
+        return 'error';
     }
 }
