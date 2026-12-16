@@ -30,7 +30,7 @@
         {{else if (not this.configured)}}
             {{! State 2: no kinds yet, so there is nothing to compare vehicles against. }}
             <section class="vehicle-papers-panel" aria-label={{t "vehicle-papers.fleet.title"}} data-test-vehicle-papers-fleet-not-set-up>
-                <p class="vehicle-papers-empty">{{t "vehicle-papers.fleet.not-set-up"}}</p>
+                <p class="vehicle-papers-empty">{{if this.noneNeeded (t "vehicle-papers.fleet.none-needed") (t "vehicle-papers.fleet.not-set-up")}}</p>
                 <div class="vehicle-papers-line vehicle-papers-line--end">
                     <LinkTo @route="settings.vehicle-papers" class="btn btn-primary btn-sm whitespace-nowrap shrink-0">{{t "vehicle-papers.set-up"}}</LinkTo>
                 </div>

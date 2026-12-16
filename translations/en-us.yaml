@@ -2798,6 +2798,7 @@ vehicle-papers:
         settings-link: Settings › Vehicle papers
         load-failed: The fleet's papers could not be loaded.
         not-set-up: No kinds of paper are set up, so there is nothing to compare vehicles against. Papers already on vehicles are kept.
+        none-needed: No kind of paper is needed by any vehicle yet, so there is nothing to compare vehicles against. Choose who needs each kind in Settings › Vehicle papers.
         kpi-ending: '{days, plural, one {Ending in the next # day} other {Ending in the next # days}}'
         kpi-in-order: Vehicles in order
         kpi-of: of {count}
