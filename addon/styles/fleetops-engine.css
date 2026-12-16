@@ -23105,6 +23105,15 @@ body[data-theme='dark'] .fleetops-routes-date {
     max-width: calc(100vw - var(--fb-inset-left) - 338px - var(--fb-inset-right) - 72px);
 }
 
+/* A sheet on the right (a route, the optimisation wizard): the legend centres in the gap
+   between the rail and the sheet, a little tighter, instead of running under the sheet. */
+.next-view-section-container:has(.fb-sheet.is-right:not(.is-hidden)) .fleetops-routes-canvas .fleetops-routes-legend {
+    left: calc((var(--fb-inset-left) + 338px + 100vw - var(--fb-inset-right) - 440px) / 2);
+    gap: 8px;
+    max-width: calc(100vw - var(--fb-inset-left) - 338px - var(--fb-inset-right) - 440px - 12px);
+    padding: 0 8px;
+}
+
 .fleetops-routes-legend > span {
     display: inline-flex;
     flex: none;
