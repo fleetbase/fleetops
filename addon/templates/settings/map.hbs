@@ -1,9 +1,46 @@
 <Settings::Page @title={{t "settings.map.fleet-ops-map-settings"}} @isLoading={{not this.settingsLoaded}}>
     <Settings::Section @title={{t "settings.map.configure-map"}} @tip={{t "settings.map.map-section-help"}}>
+        <Settings::Row @label={{t "settings.map.map-theme"}} @tip={{t "settings.map.map-theme-help-text"}}>
+            <Settings::Choice @label={{t "settings.map.map-theme"}} @value={{this.mapTheme}} @options={{this.mapThemeOptions}} @onChange={{this.selectMapTheme}} />
+        </Settings::Row>
         <Settings::Row @label={{t "settings.map.map-provider"}} @tip={{t "settings.map.map-provider-help-text"}}>
             <Settings::Choice @label={{t "settings.map.map-provider"}} @value={{this.mapProvider}} @options={{this.mapProviderOptions}} @onChange={{this.selectMapProvider}} />
         </Settings::Row>
         {{#if this.isLeafletSelected}}
+            <Settings::Row @label={{t "settings.map.tile-style"}} @tip={{t "settings.map.tile-style-help-text"}} @indent={{true}}>
+                <Settings::Choice
+                    @label={{t "settings.map.tile-style"}}
+                    @value={{this.leafletTilePreset}}
+                    @options={{this.leafletTilePresetOptions}}
+                    @onChange={{this.selectLeafletTilePreset}}
+                />
+            </Settings::Row>
+        {{/if}}
+        {{#if (and this.isLeafletSelected (eq this.leafletTilePreset "stadia"))}}
+            <Settings::Row @label={{t "settings.map.stadia-api-key"}} @tip={{t "settings.map.stadia-api-key-help-text"}} @indent={{true}}>
+                <Input
+                    @type="text"
+                    @value={{this.stadiaApiKey}}
+                    autocomplete="off"
+                    spellcheck="false"
+                    class="form-input fb-settings-wide-input"
+                    aria-label={{t "settings.map.stadia-api-key"}}
+                />
+            </Settings::Row>
+        {{/if}}
+        {{#if (and this.isLeafletSelected (eq this.leafletTilePreset "maptiler"))}}
+            <Settings::Row @label={{t "settings.map.maptiler-api-key"}} @tip={{t "settings.map.maptiler-api-key-help-text"}} @indent={{true}}>
+                <Input
+                    @type="text"
+                    @value={{this.maptilerApiKey}}
+                    autocomplete="off"
+                    spellcheck="false"
+                    class="form-input fb-settings-wide-input"
+                    aria-label={{t "settings.map.maptiler-api-key"}}
+                />
+            </Settings::Row>
+        {{/if}}
+        {{#if (and this.isLeafletSelected (eq this.leafletTilePreset "custom"))}}
             <Settings::Row @label={{t "settings.map.leaflet-tile-url"}} @tip={{t "settings.map.leaflet-tile-url-help-text"}} @indent={{true}}>
                 <Input
                     @type="text"

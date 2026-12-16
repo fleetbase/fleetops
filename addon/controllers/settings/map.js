@@ -4,6 +4,7 @@ import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
 import { task } from 'ember-concurrency';
 import MAP_PROVIDER_OPTIONS from '../../utils/map-provider-options';
+import { tilePresetName } from '@fleetbase/ember-ui/utils/map-tile-presets';
 import { isLatitude, isLongitude, isZoom, toCoordinate } from '../../utils/map-default-view';
 
 export default class SettingsMapController extends Controller {
@@ -35,6 +36,10 @@ export default class SettingsMapController extends Controller {
      * @var {String}
      */
     @tracked mapProvider = 'leaflet';
+    @tracked mapTheme = 'auto';
+    @tracked leafletTilePreset = 'osm';
+    @tracked stadiaApiKey = '';
+    @tracked maptilerApiKey = '';
     @tracked leafletTileUrl = '';
     @tracked leafletDarkTileUrl = '';
     @tracked googleMapsMapType = 'roadmap';
@@ -70,6 +75,35 @@ export default class SettingsMapController extends Controller {
     }
 
     // ─── Computed getters ──────────────────────────────────────────────────────
+
+    /**
+     * The map theme choices: follow the console, or keep one look.
+     *
+     * @memberof SettingsMapController
+     * @return {Array}
+     */
+    get mapThemeOptions() {
+        return [
+            { label: this.intl.t('settings.map.theme-auto'), value: 'auto' },
+            { label: this.intl.t('settings.map.theme-light'), value: 'light' },
+            { label: this.intl.t('settings.map.theme-dark'), value: 'dark' },
+        ];
+    }
+
+    /**
+     * The Leaflet tile styles. Only OpenStreetMap needs no key.
+     *
+     * @memberof SettingsMapController
+     * @return {Array}
+     */
+    get leafletTilePresetOptions() {
+        return [
+            { label: 'OpenStreetMap', value: 'osm' },
+            { label: 'Stadia Maps', value: 'stadia' },
+            { label: 'MapTiler', value: 'maptiler' },
+            { label: this.intl.t('settings.map.tile-style-custom'), value: 'custom' },
+        ];
+    }
 
     /**
      * True when the user has selected Google Maps as the provider.
@@ -133,6 +167,14 @@ export default class SettingsMapController extends Controller {
         this.mapProvider = option?.value ?? option ?? 'leaflet';
     }
 
+    @action selectMapTheme(value) {
+        this.mapTheme = value;
+    }
+
+    @action selectLeafletTilePreset(value) {
+        this.leafletTilePreset = value;
+    }
+
     /**
      * Receives coordinates typed into, or picked on the map of, the default
      * center input.
@@ -154,6 +196,10 @@ export default class SettingsMapController extends Controller {
     @task *saveSettings() {
         const settings = {
             mapProvider: this.mapProvider,
+            mapTheme: this.mapTheme,
+            leafletTilePreset: this.leafletTilePreset,
+            stadiaApiKey: (this.stadiaApiKey ?? '').trim(),
+            maptilerApiKey: (this.maptilerApiKey ?? '').trim(),
             leafletTileUrl: (this.leafletTileUrl ?? '').trim(),
             leafletDarkTileUrl: (this.leafletDarkTileUrl ?? '').trim(),
             googleMapsMapType: this.googleMapsMapType,
@@ -191,6 +237,10 @@ export default class SettingsMapController extends Controller {
             const response = yield this.mapSettings.load({ force: true });
 
             this.mapProvider = response?.mapProvider ?? 'leaflet';
+            this.mapTheme = response?.mapTheme ?? 'auto';
+            this.leafletTilePreset = tilePresetName(response ?? {});
+            this.stadiaApiKey = response?.stadiaApiKey ?? '';
+            this.maptilerApiKey = response?.maptilerApiKey ?? '';
             this.leafletTileUrl = response?.leafletTileUrl ?? '';
             this.leafletDarkTileUrl = response?.leafletDarkTileUrl ?? '';
             this.googleMapsMapType = response?.googleMapsMapType ?? 'roadmap';

@@ -14,6 +14,10 @@ function installGoogleMapsStub(context) {
             this.mapTypeIds.push(mapTypeId);
         }
 
+        getMapTypeId() {
+            return this.mapTypeIds[this.mapTypeIds.length - 1];
+        }
+
         setOptions(options = {}) {
             this.setOptionsCalls.push(options);
             this.options = {
@@ -165,5 +169,48 @@ module('Unit | Service | map-adapter/google', function (hooks) {
         const transitStyle = this.map.options.styles.find((style) => style.featureType === 'transit');
 
         assert.strictEqual(transitStyle, undefined);
+    });
+
+    test('a dark theme without a Map ID styles roadmap and terrain, and restyles in place', async function (assert) {
+        const service = this.owner.lookup('service:map-adapter/google');
+        const isDark = (styles) => styles.some((style) => style.elementType === 'geometry' && !style.featureType);
+
+        await service.initializeMap(document.createElement('div'), { theme: 'dark', mapTypeId: 'roadmap' });
+        const map = this.map;
+
+        assert.true(isDark(map.options.styles), 'made dark');
+        assert.notOk('colorScheme' in map.options, 'no colorScheme without a Map ID');
+
+        assert.strictEqual(service.applyTheme('dark'), 'unchanged');
+        assert.strictEqual(service.applyTheme('light'), 'restyled');
+        assert.false(isDark(map.options.styles), 'light again, on the same map');
+        assert.strictEqual(this.map, map, 'the map was not made again');
+
+        await service.applyViewSettings({ mapTypeId: 'satellite' });
+        assert.strictEqual(service.applyTheme('dark'), 'restyled');
+        assert.false(isDark(map.options.styles), 'satellite keeps its imagery untouched');
+
+        await service.applyViewSettings({ mapTypeId: 'terrain' });
+        assert.true(isDark(map.options.styles), 'terrain takes the theme');
+    });
+
+    test('a Map ID map gets colorScheme at creation and asks to be made again', async function (assert) {
+        const service = this.owner.lookup('service:map-adapter/google');
+
+        await service.initializeMap(document.createElement('div'), { mapId: 'abc', theme: 'dark' });
+        assert.strictEqual(this.map.options.colorScheme, 'DARK');
+
+        assert.strictEqual(service.applyTheme('light'), 'recreate');
+        assert.strictEqual(service.applyTheme('light'), 'unchanged', 'the theme is remembered');
+
+        await service.initializeMap(document.createElement('div'), { mapId: 'abc' });
+        assert.strictEqual(this.map.options.colorScheme, 'LIGHT');
+    });
+
+    test('there is no theme to apply without a map', function (assert) {
+        const service = this.owner.lookup('service:map-adapter/google');
+        service.destroyMap();
+
+        assert.strictEqual(service.applyTheme('dark'), 'unchanged');
     });
 });

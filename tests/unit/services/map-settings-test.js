@@ -86,4 +86,31 @@ module('Unit | Service | map-settings', function (hooks) {
         assert.deepEqual(service.companyCountryCenter, { latitude: -25.58, longitude: 134.5, zoom: 4 });
         assert.true(service.fitMapToVehicles);
     });
+
+    test('the map theme and the tile source', function (assert) {
+        const service = this.owner.lookup('service:map-settings');
+        const theme = document.body.dataset.theme;
+
+        assert.strictEqual(service.mapTheme, 'auto', 'follows the console by default');
+
+        service.applySettings({ mapTheme: 'bogus' });
+        assert.strictEqual(service.mapTheme, 'auto');
+
+        service.applySettings({ mapTheme: 'dark', leafletTilePreset: 'stadia', stadiaApiKey: 'k', leafletTileUrl: '', leafletDarkTileUrl: '' });
+        assert.strictEqual(service.mapTheme, 'dark');
+        assert.strictEqual(service.resolvedMapTheme, 'dark');
+        assert.deepEqual(service.tileSource, {
+            leafletTilePreset: 'stadia',
+            stadiaApiKey: 'k',
+            maptilerApiKey: '',
+            leafletTileUrl: '',
+            leafletDarkTileUrl: '',
+            mapTheme: 'dark',
+        });
+
+        service.applySettings({ mapTheme: 'auto' });
+        document.body.dataset.theme = 'light';
+        assert.strictEqual(service.resolvedMapTheme, 'light', 'auto resolves to the console theme');
+        document.body.dataset.theme = theme;
+    });
 });

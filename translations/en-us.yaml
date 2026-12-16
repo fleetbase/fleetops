@@ -4086,10 +4086,22 @@ settings:
         map-provider: Provider
         map-provider-help-text: Choose the map engine used to render the live operations map. Leaflet uses OpenStreetMap tiles and requires no API key. Google Maps requires a valid Google Maps JavaScript API key.
         select-map-provider: Select map provider
+        map-theme: Theme
+        map-theme-help-text: Light or dark map tiles for every map in the console. Follow console switches with the console theme. Satellite and hybrid Google maps keep their imagery. A Google map with a Map ID uses the light or dark variant of its cloud style.
+        theme-auto: Follow console
+        theme-light: Light
+        theme-dark: Dark
+        tile-style: Tile style
+        tile-style-help-text: OpenStreetMap needs no key; its dark look is the same tiles recoloured to match the console. Stadia Maps and MapTiler have their own light and dark styles and use your organization's own API key. Custom uses your own tile URLs.
+        tile-style-custom: Custom
+        stadia-api-key: Stadia Maps API key
+        stadia-api-key-help-text: Your organization's Stadia Maps API key. Stadia serves localhost without one; elsewhere add a key or register your domain with Stadia. The key is sent with each tile request, so restrict it to your domains.
+        maptiler-api-key: MapTiler API key
+        maptiler-api-key-help-text: Your organization's MapTiler API key. Without one the map uses OpenStreetMap. The key is sent with each tile request, so restrict it to your domains.
         leaflet-tile-url: Tile URL
-        leaflet-tile-url-help-text: Optional custom XYZ tile provider URL template used by the Leaflet map. Leave blank to use the default OpenStreetMap tiles which require no API key. Use this to point Leaflet at your own tile provider, including keyed providers such as CARTO.
+        leaflet-tile-url-help-text: The XYZ tile URL template used by the Leaflet map, such as https://tiles.example.com/{z}/{x}/{y}.png. Include any key your provider needs.
         leaflet-dark-tile-url: Dark mode tile URL
-        leaflet-dark-tile-url-help-text: Optional tile provider URL used when the console is in dark mode. Leave blank to fall back to the tile provider URL above, or the default OpenStreetMap tiles.
+        leaflet-dark-tile-url-help-text: Optional tile URL used when the map is dark. Leave blank to use the tile URL above, recoloured to match the console.
         google-maps-map-type: Map type
         google-maps-map-type-help-text: The default map style to display when Google Maps is active.
         select-map-type: Select map type
