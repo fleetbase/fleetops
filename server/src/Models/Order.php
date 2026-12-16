@@ -4,12 +4,12 @@ namespace Fleetbase\FleetOps\Models;
 
 use Fleetbase\Casts\Json;
 use Fleetbase\Casts\PolymorphicType;
-use Fleetbase\FleetOps\Events\OrderCanceled;
 use Fleetbase\FleetOps\Events\OrderCompleted;
-use Fleetbase\FleetOps\Events\OrderDispatched;
 use Fleetbase\FleetOps\Events\OrderDriverAssigned;
 use Fleetbase\FleetOps\Events\OrderDriverUnassigned;
 use Fleetbase\FleetOps\Flow\Activity;
+use Fleetbase\FleetOps\Jobs\FireOrderCanceled;
+use Fleetbase\FleetOps\Jobs\FireOrderDispatched;
 use Fleetbase\FleetOps\Notifications\OrderUnassigned;
 use Fleetbase\FleetOps\Support\DriverMatching;
 use Fleetbase\FleetOps\Support\LabelPdf;
@@ -1423,7 +1423,9 @@ class Order extends Model
         // same moment would be a second notification about one action.
         \Fleetbase\FleetOps\Support\OrderDriverPushes::dispatching($this);
 
-        dispatch(fn () => event(new OrderDispatched($this)))->afterCommit();
+        // A named job (not a queued closure) that reads the order again, so the event
+        // survives a deploy between dispatch and run (audit Q-3)
+        FireOrderDispatched::dispatch($this->uuid, $this->getConnectionName())->afterCommit();
 
         return $this;
     }
@@ -1567,11 +1569,8 @@ class Order extends Model
 
         // The event carries the activity when a reason was given, so the canceled
         // notifications (which read the activity details) include it.
-        return dispatch(function () use ($reasonActivity) {
-            $event           = new OrderCanceled($this);
-            $event->activity = $reasonActivity;
-            event($event);
-        })->afterCommit();
+        // A named job (not a queued closure), see dispatch()
+        return FireOrderCanceled::dispatch($this->uuid, $this->getConnectionName(), $reasonActivity)->afterCommit();
     }
 
     /**
