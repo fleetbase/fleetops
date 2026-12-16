@@ -2,10 +2,15 @@ import Service from '@ember/service';
 import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { getLeafletTileUrl } from '../utils/leaflet-tile-url';
+import { MAP_THEMES, resolveMapTheme } from '@fleetbase/ember-ui/utils/map-theme';
 import { defaultMapCenter, companyCountryCenter } from '../utils/map-default-view';
 
 const DEFAULT_SETTINGS = {
     mapProvider: 'leaflet',
+    mapTheme: 'auto',
+    leafletTilePreset: '',
+    stadiaApiKey: '',
+    maptilerApiKey: '',
     leafletTileUrl: '',
     leafletDarkTileUrl: '',
     googleMapsApiKey: '',
@@ -73,6 +78,35 @@ export default class MapSettingsService extends Service {
 
     get fitMapToVehicles() {
         return Boolean(this.settings.fitMapToVehicles);
+    }
+
+    /**
+     * The company's map theme: 'auto' (follow the console), 'light' or 'dark'.
+     *
+     * @return {String}
+     */
+    get mapTheme() {
+        return MAP_THEMES.includes(this.settings.mapTheme) ? this.settings.mapTheme : 'auto';
+    }
+
+    /**
+     * The light or dark look the maps have now.
+     *
+     * @return {String} 'light' or 'dark'
+     */
+    get resolvedMapTheme() {
+        return resolveMapTheme(this.mapTheme);
+    }
+
+    /**
+     * What a `layers.themed-tile` needs to draw the company's tiles: the preset, its key,
+     * the custom URLs and the theme setting. A new object each time the settings change.
+     *
+     * @return {Object}
+     */
+    get tileSource() {
+        const { leafletTilePreset, stadiaApiKey, maptilerApiKey, leafletTileUrl, leafletDarkTileUrl } = this.settings;
+        return { leafletTilePreset, stadiaApiKey, maptilerApiKey, leafletTileUrl, leafletDarkTileUrl, mapTheme: this.mapTheme };
     }
 
     get isGoogleMaps() {

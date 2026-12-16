@@ -7,41 +7,11 @@ import { debug } from '@ember/debug';
 import { colorForId, routeColorForStatus, routeStyleForStatus, waypointIconHtml } from '../../utils/route-colors';
 import { buildRoutePointMarkerPresentation, buildRoutePointsFromPayload } from '../../utils/route-visualization';
 import ensureLeafletPluginsReady, { hasLeafletPluginsReady } from '../../utils/leaflet-plugin-loader';
+import { buildGoogleMapStyles } from '../../services/map-adapter/google';
+import { onConsoleThemeChange } from '@fleetbase/ember-ui/utils/map-theme';
 
 const PREVIEW_MAX_ZOOM_TWO_POINTS = 13;
 const PREVIEW_MAX_ZOOM_MULTI_POINTS = 12;
-const GOOGLE_MAP_STYLES = [
-    {
-        featureType: 'all',
-        elementType: 'labels.icon',
-        stylers: [{ visibility: 'off' }],
-    },
-    {
-        featureType: 'poi',
-        elementType: 'all',
-        stylers: [{ visibility: 'off' }],
-    },
-    {
-        featureType: 'transit',
-        elementType: 'all',
-        stylers: [{ visibility: 'off' }],
-    },
-    {
-        featureType: 'administrative.land_parcel',
-        elementType: 'all',
-        stylers: [{ visibility: 'off' }],
-    },
-    {
-        featureType: 'road',
-        elementType: 'labels.icon',
-        stylers: [{ visibility: 'off' }],
-    },
-    {
-        featureType: 'landscape.man_made',
-        elementType: 'labels',
-        stylers: [{ visibility: 'off' }],
-    },
-];
 
 export default class AiRoutePreviewMapComponent extends Component {
     @service mapSettings;
@@ -62,8 +32,12 @@ export default class AiRoutePreviewMapComponent extends Component {
     computeToken = 0;
     googleApiLoadPromise = null;
 
+    // A Google preview restyles when the console theme flips (the Leaflet one follows by itself).
+    stopWatchingTheme = onConsoleThemeChange(() => this.googleMap && this.applyGoogleViewSettings());
+
     willDestroy() {
         super.willDestroy(...arguments);
+        this.stopWatchingTheme();
         this.clearGoogleListeners();
         this.clearGoogleRoute();
         this.googleTrafficLayer?.setMap(null);
@@ -165,12 +139,6 @@ export default class AiRoutePreviewMapComponent extends Component {
             .filter((stop) => stop.location.every((coordinate) => Number.isFinite(coordinate)));
     }
 
-    get tileUrl() {
-        const theme = document.body?.dataset?.theme;
-
-        return this.mapSettings.getLeafletTileUrl(theme === 'dark' ? 'dark' : 'light');
-    }
-
     get emptyText() {
         if (this.error) {
             return 'Unable to preview the route right now.';
@@ -233,6 +201,8 @@ export default class AiRoutePreviewMapComponent extends Component {
 
         if (this.mapSettings.googleMapsMapId) {
             mapOptions.mapId = this.mapSettings.googleMapsMapId;
+            // A Map ID map takes its light or dark look from colorScheme, set only here.
+            mapOptions.colorScheme = this.mapSettings.resolvedMapTheme === 'dark' ? 'DARK' : 'LIGHT';
         }
 
         this.googleMap = new Map(element, mapOptions);
@@ -317,11 +287,11 @@ export default class AiRoutePreviewMapComponent extends Component {
     }
 
     get googleMapStyles() {
-        if (this.mapSettings.showGoogleMapsTransitLayer) {
-            return GOOGLE_MAP_STYLES.filter((style) => style.featureType !== 'transit');
-        }
-
-        return GOOGLE_MAP_STYLES;
+        return buildGoogleMapStyles({
+            showTransitLayer: this.mapSettings.showGoogleMapsTransitLayer,
+            theme: this.mapSettings.resolvedMapTheme,
+            mapTypeId: this.mapSettings.googleMapsMapType ?? 'roadmap',
+        });
     }
 
     fitLeafletMap() {

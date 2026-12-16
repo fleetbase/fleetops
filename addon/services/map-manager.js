@@ -148,6 +148,7 @@ export default class MapManagerService extends Service {
             mapTypeId: options.mapTypeId ?? this.mapSettings.googleMapsMapType,
             showTrafficLayer: options.showTrafficLayer ?? this.mapSettings.showGoogleMapsTrafficLayer,
             showTransitLayer: options.showTransitLayer ?? this.mapSettings.showGoogleMapsTransitLayer,
+            theme: options.theme ?? this.mapSettings.resolvedMapTheme,
         });
 
         return Promise.resolve(map).then((nativeMap) => {
@@ -174,6 +175,20 @@ export default class MapManagerService extends Service {
      */
     @action invalidateSize() {
         this.adapter?.invalidateSize();
+    }
+
+    /**
+     * Show the map in the company's map theme as it resolves now (see map-settings).
+     *
+     * @returns {String} 'unchanged', 'restyled', or 'recreate' when the map has to be
+     *   made again (a Google map with a Map ID)
+     */
+    @action applyMapTheme() {
+        if (typeof this.adapter?.applyTheme !== 'function') {
+            return 'unchanged';
+        }
+
+        return this.adapter.applyTheme(this.mapSettings.resolvedMapTheme);
     }
 
     @action applyViewSettingsFromSettings() {

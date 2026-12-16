@@ -27,7 +27,7 @@
                 {{set-container-dimensions}}
                 as |layers|
             >
-                <layers.tile @url={{this.tileUrl}} />
+                <layers.themed-tile @source={{(map-tile-source)}} />
 
                 {{#if this.load.isIdle}}
                     {{! Drivers — fleetops' rotating tracking-marker matches the operational

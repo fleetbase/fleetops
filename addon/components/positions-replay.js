@@ -30,10 +30,6 @@ export default class PositionsReplayComponent extends Component {
     @tracked latitude = this.args.resource.latitude || this.location.getLatitude();
     @tracked longitude = this.args.resource.longitude || this.location.getLongitude();
     @tracked zoom = 14;
-    get tileUrl() {
-        return this.mapSettings.getLeafletTileUrl('light');
-    }
-
     /** Computed properties - read state from service */
     get isReplaying() {
         return this.positionPlayback.isPlaying;

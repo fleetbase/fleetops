@@ -29,6 +29,7 @@ import { debug } from '@ember/debug';
 import { waypointIconHtml } from '../../utils/route-colors';
 import GoogleMapsDrawTool from '../../utils/google-maps-draw-tool';
 import { Circle, Feature, Polygon } from '@fleetbase/fleetops-data/utils/geojson';
+import googleDarkMapStyles, { isThemedMapType } from '../../utils/google-map-theme-styles';
 
 const DEFAULT_GOOGLE_MAP_STYLES = [
     {
@@ -63,8 +64,9 @@ const DEFAULT_GOOGLE_MAP_STYLES = [
     },
 ];
 
-function buildGoogleMapStyles({ showTransitLayer = false, googleOptions = {} } = {}) {
-    const baseStyles = showTransitLayer ? DEFAULT_GOOGLE_MAP_STYLES.filter((style) => style.featureType !== 'transit') : DEFAULT_GOOGLE_MAP_STYLES;
+export function buildGoogleMapStyles({ showTransitLayer = false, googleOptions = {}, theme = 'light', mapTypeId = 'roadmap' } = {}) {
+    const transitStyles = showTransitLayer ? DEFAULT_GOOGLE_MAP_STYLES.filter((style) => style.featureType !== 'transit') : DEFAULT_GOOGLE_MAP_STYLES;
+    const baseStyles = theme === 'dark' && isThemedMapType(mapTypeId) ? [...googleDarkMapStyles(), ...transitStyles] : transitStyles;
 
     if (googleOptions.styles === undefined) {
         return baseStyles;
@@ -173,6 +175,15 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
     /** @type {boolean} */
     _supportsAdvancedMarkers = false;
 
+    /** The map theme drawn now: 'light' or 'dark'. */
+    _theme = 'light';
+
+    /** The Map ID the map was made with, if any: its theme is fixed at creation. */
+    _mapId = null;
+
+    /** The view settings the styles were last built from. */
+    _styleOptions = {};
+
     /** @type {Object|null} */
     _drawControlConfig = null;
 
@@ -204,22 +215,28 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         const { AdvancedMarkerElement } = await googleMaps.maps.importLibrary('marker');
         this._advancedMarkerElementClass = AdvancedMarkerElement;
         const mergedGoogleOptions = options.googleOptions ?? {};
+        const mapTypeId = options.mapTypeId ?? googleMaps.maps.MapTypeId.ROADMAP;
+        this._theme = options.theme === 'dark' ? 'dark' : 'light';
         const mergedMapStyles = buildGoogleMapStyles({
             showTransitLayer: options.showTransitLayer,
             googleOptions: mergedGoogleOptions,
+            theme: this._theme,
+            mapTypeId,
         });
         const mapId = options.mapId ?? mergedGoogleOptions.mapId ?? this.#getConfig()?.googleMaps?.mapId ?? this.#getConfig()?.GOOGLE_MAPS_MAP_ID ?? null;
         this._supportsAdvancedMarkers = Boolean(mapId && mapId !== 'FLEETOPS_MAP');
+        this._mapId = mapId || null;
 
         this._map = new Map(element, {
             center: { lat: options.lat ?? 1.3521, lng: options.lng ?? 103.8198 },
             zoom: options.zoom ?? 12,
-            mapTypeId: options.mapTypeId ?? googleMaps.maps.MapTypeId.ROADMAP,
+            mapTypeId,
             disableDefaultUI: options.disableDefaultUI ?? true,
             gestureHandling: options.gestureHandling ?? 'greedy',
             clickableIcons: mergedGoogleOptions.clickableIcons ?? false,
             ...mergedGoogleOptions,
-            ...(mapId ? { mapId } : {}),
+            // A Map ID map takes its light or dark look from colorScheme, which can only be set here.
+            ...(mapId ? { mapId, colorScheme: this._theme === 'dark' ? 'DARK' : 'LIGHT' } : {}),
             styles: mergedMapStyles,
         });
 
@@ -288,6 +305,28 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         debug('[GoogleMapsAdapter] Map destroyed');
     }
 
+    /**
+     * Show the map in a light or dark theme.
+     *
+     * Without a Map ID the JSON styles change in place. A Map ID map's colorScheme can
+     * only be set when it is made, so the caller has to make it again.
+     *
+     * @param {String} theme 'light' or 'dark'
+     * @return {String} 'unchanged', 'restyled' or 'recreate'
+     */
+    applyTheme(theme) {
+        const next = theme === 'dark' ? 'dark' : 'light';
+        if (!this._map || next === this._theme) return 'unchanged';
+
+        this._theme = next;
+        if (this._mapId) return 'recreate';
+
+        this._map.setOptions({
+            styles: buildGoogleMapStyles({ ...this._styleOptions, theme: next, mapTypeId: this._map.getMapTypeId() }),
+        });
+        return 'restyled';
+    }
+
     invalidateSize() {
         if (!this._map) return;
         google.maps.event.trigger(this._map, 'resize');
@@ -303,11 +342,14 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         const showTransitLayer = Boolean(options.showTransitLayer);
         const googleOptions = options.googleOptions ?? {};
 
+        this._styleOptions = { showTransitLayer, googleOptions };
         this._map.setMapTypeId?.(mapTypeId);
         this._map.setOptions?.({
             styles: buildGoogleMapStyles({
                 showTransitLayer,
                 googleOptions,
+                theme: this._theme,
+                mapTypeId,
             }),
         });
 

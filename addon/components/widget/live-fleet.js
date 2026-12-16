@@ -8,13 +8,12 @@ import { task } from 'ember-concurrency';
 import config from '../../config/environment';
 import { renderCompleted, waitForInsertedAndSized } from '@fleetbase/ember-ui/utils/dom';
 import LeafletTrackingMarkerComponent from '../leaflet-tracking-marker';
+import { registerThemedTileLayer } from '@fleetbase/ember-ui/instance-initializers/register-leaflet-themed-tile-layer';
 import ensureLeafletDrawEditNamespace from '../../utils/leaflet-draw-namespace-guard';
-import { DEFAULT_LEAFLET_TILE_ATTRIBUTION } from '../../utils/leaflet-tile-url';
 import { FIT_VEHICLES_MAX_ZOOM, positionedBounds } from '../../utils/map-default-view';
 
 const DEFAULT_CENTER = [1.31, 103.85];
 const DEFAULT_ZOOM = 11;
-const TILE_ATTRIBUTION = DEFAULT_LEAFLET_TILE_ATTRIBUTION;
 const RECONCILE_INTERVAL_MS = 5 * 60_000;
 
 /**
@@ -32,13 +31,6 @@ export default class WidgetLiveFleetComponent extends Component {
 
     @tracked data = null;
     @tracked error = null;
-
-    tileAttribution = TILE_ATTRIBUTION;
-
-    get tileUrl() {
-        const isDark = typeof document !== 'undefined' && document.documentElement?.dataset?.theme === 'dark';
-        return this.mapSettings.getLeafletTileUrl(isDark ? 'dark' : 'light');
-    }
 
     socketChannel = null;
     socketActive = false;
@@ -118,6 +110,8 @@ export default class WidgetLiveFleetComponent extends Component {
      */
     #ensureTrackingMarkerRegistered() {
         const owner = getOwner(this);
+        // The widget may render in the host, whose ember-leaflet the engine's initializers never reach.
+        registerThemedTileLayer(owner);
         const emberLeaflet = owner?.lookup?.('service:ember-leaflet');
         if (!emberLeaflet) return;
 

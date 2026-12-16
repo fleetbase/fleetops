@@ -8,15 +8,18 @@ import { debug } from '@ember/debug';
 import { guidFor } from '@ember/object/internals';
 import { buildDriverLiveMapContent, buildPlaceInfoWindowContent, buildPlaceTooltipContent, buildVehicleLiveMapContent } from '../../utils/live-map-card-content';
 import placeMarkerIcon from '../../utils/place-marker-icon';
+import { onConsoleThemeChange } from '@fleetbase/ember-ui/utils/map-theme';
 
 export default class MapGoogleLiveMapComponent extends Component {
     @service mapManager;
+    @service mapSettings;
     id = guidFor(this);
     @tracked map = null;
     _infoWindows = new Map();
 
     willDestroy() {
         super.willDestroy(...arguments);
+        this.stopWatchingTheme?.();
         this._closeAllInfoWindows();
         this._infoWindows.clear();
         if (this.mapManager.providerName === 'google') {
@@ -24,11 +27,14 @@ export default class MapGoogleLiveMapComponent extends Component {
         }
     }
 
-    @action async setupMap(element) {
+    @action async setupMap(element, view = {}) {
+        this.element = element;
+        this.stopWatchingTheme ??= onConsoleThemeChange(() => this.themeChanged());
+
         const map = await this.mapManager.initializeMap(element, {
-            lat: this.args.latitude ?? 1.369,
-            lng: this.args.longitude ?? 103.886,
-            zoom: this.args.zoom ?? 12,
+            lat: view.lat ?? this.args.latitude ?? 1.369,
+            lng: view.lng ?? this.args.longitude ?? 103.886,
+            zoom: view.zoom ?? this.args.zoom ?? 12,
             disableDefaultUI: true,
             gestureHandling: 'greedy',
         });
@@ -40,6 +46,22 @@ export default class MapGoogleLiveMapComponent extends Component {
         this.args.onLoad?.({ target: map });
         this.syncResources();
         debug('[GoogleLiveMap] Map initialised');
+    }
+
+    /**
+     * Follow the map theme: restyle in place, or, for a Map ID map, whose colorScheme is
+     * fixed at creation, make the map again where it stands. The markers come back through
+     * the same load as the first time.
+     */
+    @action async themeChanged() {
+        if (!this.map || this.mapManager.applyMapTheme() !== 'recreate') return;
+
+        const center = this.map.getCenter();
+        const zoom = this.map.getZoom();
+        this._closeAllInfoWindows();
+        this._infoWindows.clear();
+        this.element.replaceChildren();
+        await this.setupMap(this.element, { lat: center.lat(), lng: center.lng(), zoom });
     }
 
     @action syncResources() {

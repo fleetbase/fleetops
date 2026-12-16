@@ -10,7 +10,7 @@
             ...attributes
             as |layers|
         >
-            <layers.tile @url={{this.tileSourceUrl}} />
+            <layers.themed-tile @source={{(map-tile-source)}} />
             {{#if @options.zone}}
                 <layers.polygon
                     @id={{@options.zone.id}}

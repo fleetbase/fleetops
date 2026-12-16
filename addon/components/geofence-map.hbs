@@ -8,7 +8,7 @@
     ...attributes
     as |layers|
 >
-    <layers.tile @url={{(leaflet-tile-url)}} />
+    <layers.themed-tile @source={{(map-tile-source)}} />
     {{#each this.polygons as |locations index|}}
         <layers.polygon @id={{concat @resource.id "-" index}} @record={{@resource}} @locations={{locations}} @fillColor={{@resource.color}} @color={{@resource.stroke_color}} as |polygon|>
             {{#if (eq index 0)}}

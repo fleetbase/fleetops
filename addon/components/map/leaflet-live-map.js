@@ -54,7 +54,6 @@ export default class MapLeafletLiveMapComponent extends Component {
     @tracked latitude = this.location.getLatitude();
     @tracked longitude = this.location.getLongitude();
     @tracked contextmenuItems = [];
-    @tracked theme = 'light';
     @tracked routes = [];
     @tracked drivers = [];
     @tracked vehicles = [];
@@ -91,10 +90,6 @@ export default class MapLeafletLiveMapComponent extends Component {
 
     get shownPlaces() {
         return filterLayerRecords(this.places, this.args.layerFilter, 'places');
-    }
-
-    get tileUrl() {
-        return this.mapSettings.getLeafletTileUrl(this.theme);
     }
 
     constructor() {

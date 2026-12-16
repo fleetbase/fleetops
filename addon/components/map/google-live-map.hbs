@@ -4,6 +4,7 @@
     style={{html-safe "width:100%;height:100%"}}
     {{did-insert this.setupMap}}
     {{did-update this.syncResources @drivers @vehicles @places @serviceAreas}}
+    {{did-update this.themeChanged this.mapSettings.mapTheme}}
     ...attributes
 >
 </div>

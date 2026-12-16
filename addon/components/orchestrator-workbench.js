@@ -1062,11 +1062,6 @@ export default class OrchestratorWorkbenchComponent extends Component {
         }
     }
 
-    get tileSourceUrl() {
-        const isDark = document.documentElement.classList.contains('dark');
-        return this.mapSettings.getLeafletTileUrl(isDark ? 'dark' : 'light');
-    }
-
     // ── Computed helpers ──────────────────────────────────────────────────────
 
     get selectedOrderIdsArray() {

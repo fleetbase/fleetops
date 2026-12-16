@@ -17,7 +17,7 @@
                 {{did-update this.syncPreview this.routeSignature}}
                 as |layers|
             >
-                <layers.tile @url={{this.tileUrl}} />
+                <layers.themed-tile @source={{(map-tile-source)}} />
                 {{#if this.hasRouteLine}}
                     {{#each this.routeStyles as |style|}}
                         <layers.polyline
