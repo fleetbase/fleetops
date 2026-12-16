@@ -1,17 +1,23 @@
-> v0.7.7 ~ "VROOM orchestration works with Fleetbase Hosted Routing"
+> v0.7.8 ~ "Photo URLs fetched only from public addresses, and orders keep to your own drivers and vehicles"
 
 ---
-## Fixed
+## Security
 
-- **VROOM orchestration uses Fleetbase Hosted Routing's key.** An install registered for hosted routing (the first-admin onboarding choice, Gantry, or `php artisan routing:register`) and with no VROOM key now solves on the hosted VROOM service.
-  - With no VROOM host configured, the VROOM engine and the manifest optimizer use `https://vroom.routing.fleetbase.io`, as the fleetbase/vroom extension does. A host in the VROOM settings, `vroom.base_uri` or `VROOM_HOST` still wins.
-  - With no VROOM key (organization or system `vroom` setting, `VROOM_API_KEY`), the hosted service gets the install's hosted routing key from the system `valhalla` setting. That key is sent only to a `routing.fleetbase.io` host, and only when it is the hosted service's key, never one for the admin's own Valhalla server.
-  - With no endpoint mode set, it is `binary` for the hosted service and `saas` for any other host.
-- **No more TypeError when the endpoint mode is unset.** With the fleetbase/vroom extension installed and `VROOM_ENDPOINT_MODE` unset, `vroom.endpoint_mode` is null and the engine failed with a TypeError. It now falls back to `binary` or `saas` as above.
+- **Photo URLs no longer make the server fetch internal addresses** ([GHSA-mm7x-23j9-j243](https://github.com/fleetbase/fleetops/security/advisories/GHSA-mm7x-23j9-j243), high; core-api [GHSA-p9p7-573f-r9h8](https://github.com/fleetbase/core-api/security/advisories/GHSA-p9p7-573f-r9h8)).
+  - A contact, driver or entity `photo` given as a URL was downloaded from any address, internal services and cloud metadata included, and the response could then be read back through `photo_url`.
+  - The download happens in core-api, which fixes it in 2.0.10: only public http(s) addresses on ports 80 and 443, each redirect checked again (at most 3), a 10 MB cap, and only real images are stored.
+  - Fleet-Ops now requires core-api `^2.0.10`.
+- **An order can't be given another organization's driver or vehicle.**
+  - Creating or updating an order in the console refuses a `driver_assigned_uuid` or `vehicle_assigned_uuid` from another organization, with a message to choose one of your own. Before, that driver was notified with the order's details.
 
 ---
 ## Upgrading
 
-- No migrations and no new settings.
-- Requires core-api `^2.0.6`.
-- The allocation engine still defaults to `greedy`. Choose VROOM in Orchestrator Settings to use it.
+- No migrations and no new settings in Fleet-Ops.
+- Requires core-api `^2.0.10`.
+- Photo URLs that aren't images (SVG, PDF and others), URLs on ports other than 80 and 443, and chains of more than 3 redirects are now refused. core-api's `fleetbase.file_resolver` config can allow extra hosts or ports, or turn URL downloads off.
+
+---
+## Need help?
+- [GitHub Discussions](https://github.com/fleetbase/fleetbase/discussions)
+- [Discord](https://discord.gg/HnTqQ6zAVn)

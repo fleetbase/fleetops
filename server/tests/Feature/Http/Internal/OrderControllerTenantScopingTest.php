@@ -409,3 +409,47 @@ test('proofs endpoint refuses another companys order', function () {
 
     expect($response->getData(true)['error'] ?? '')->toContain('Unable to retrieve proof');
 });
+
+test('creating or updating an order refuses a driver or vehicle from another company', function () {
+    $connection = fleetopsOrderTenantBoot();
+    fleetopsOrderTenantSeed($connection);
+    $connection->getSchemaBuilder()->create('vehicles', function ($blueprint) {
+        $blueprint->increments('id');
+        foreach (['uuid', 'public_id', 'company_uuid'] as $column) {
+            $blueprint->string($column)->nullable();
+        }
+        $blueprint->timestamps();
+        $blueprint->timestamp('deleted_at')->nullable();
+    });
+    $connection->table('vehicles')->insert([
+        ['uuid' => 'vehicle-own', 'company_uuid' => 'company-1'],
+        ['uuid' => 'vehicle-victim', 'company_uuid' => 'company-2'],
+    ]);
+
+    $probe   = new FleetOpsInternalOrderTenantScopeProbe();
+    $refused = function (array $input) use ($probe): ?array {
+        try {
+            $probe->callHelper('refuseOtherCompanysAssignments', $input);
+        } catch (Fleetbase\Exceptions\FleetbaseRequestValidationException $e) {
+            return $e->getErrors();
+        }
+
+        return null;
+    };
+
+    // Another organization's driver or vehicle can't be put on an order, on create or update
+    expect($refused(['driver_assigned_uuid' => FLEETOPS_TENANT_VICTIM_DRIVER]))->toHaveKey('driver_assigned_uuid')
+        ->and($refused(['vehicle_assigned_uuid' => 'vehicle-victim']))->toHaveKey('vehicle_assigned_uuid')
+        ->and($refused(['driver_assigned_uuid' => ['not-a-uuid']]))->toHaveKey('driver_assigned_uuid')
+        // The caller's own, or clearing the assignment, is fine
+        ->and($refused(['driver_assigned_uuid' => FLEETOPS_TENANT_OWN_DRIVER, 'vehicle_assigned_uuid' => 'vehicle-own']))->toBeNull()
+        ->and($refused(['driver_assigned_uuid' => null, 'vehicle_assigned_uuid' => '']))->toBeNull()
+        ->and($refused(['status' => 'created']))->toBeNull();
+
+    $order = new Order();
+    $input = ['driver_assigned_uuid' => FLEETOPS_TENANT_VICTIM_DRIVER];
+    expect(function () use ($probe, $order, &$input) {
+        $probe->onBeforeUpdate(Request::create('/'), $order, $input);
+    })
+        ->toThrow(Fleetbase\Exceptions\FleetbaseRequestValidationException::class);
+});
