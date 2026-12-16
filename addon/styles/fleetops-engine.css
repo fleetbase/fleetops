@@ -14619,7 +14619,7 @@ body[data-theme='dark'] .fleetops-kpi-card {
 }
 
 .fleetops-status-bar-label {
-    color: var(--fb-text-secondary, #475569);
+    color: var(--fb-muted);
 }
 
 .fleetops-status-bar > strong {
@@ -15520,7 +15520,7 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
     min-width: 18px;
     height: 18px;
     padding: 0 4px;
-    border: 2px solid var(--fb-chrome-solid, #0f1726);
+    border: 2px solid var(--fb-chrome-solid, var(--fb-surface));
     border-radius: 9px;
     background-color: var(--fb-accent);
     color: #fff;
@@ -16579,7 +16579,7 @@ body .fb-canvas .fleetops-canvas-map-chrome .tab-navigation.fleetops-scope-tabs 
     padding: 0;
     border: 0;
     background: transparent;
-    color: var(--fb-subtle-text, #7c8aa3);
+    color: var(--fb-subtle-text, var(--fb-muted));
     font-size: 11px;
     font-weight: 400;
 }
