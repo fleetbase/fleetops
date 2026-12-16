@@ -29,7 +29,9 @@ module('Unit | Route | operations/orders/index (canvas shell)', function (hooks)
         this.owner.register(
             'service:order-socket-events',
             class extends Service {
-                startCompany() {}
+                startCompany() {
+                    calls.push('startCompany');
+                }
             }
         );
         this.controller = this.owner.lookup('controller:operations/orders/index');
@@ -37,11 +39,12 @@ module('Unit | Route | operations/orders/index (canvas shell)', function (hooks)
 
     test('the index syncs the canvas on setup and releases it on exit', function (assert) {
         const route = this.owner.lookup('route:operations/orders/index');
+        assert.deepEqual(this.calls, [], 'building the controller does not subscribe to order events');
 
         route.setupController(this.controller, []);
         route.deactivate();
 
-        assert.deepEqual(this.calls, ['sync', 'release']);
+        assert.deepEqual(this.calls, ['sync', 'startCompany', 'release'], 'the company order events start once the page is set up');
     });
 
     test('order details hand the context back only when returning to the index', function (assert) {

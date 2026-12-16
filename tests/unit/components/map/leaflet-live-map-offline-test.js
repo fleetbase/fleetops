@@ -12,7 +12,8 @@ function liveMap({ isIdle = true, drivers = [], mapManager = {}, map = null } = 
 }
 
 const at = (lat, lng, online = false) => ({ online, location: { type: 'Point', coordinates: [lng, lat] } });
-const showLastKnownPositions = (instance) => Object.getOwnPropertyDescriptor(LeafletLiveMap.prototype, 'showLastKnownPositions').value.call(instance);
+// `showLastKnownPositions` is an @action: a getter that binds it to the instance.
+const showLastKnownPositions = (instance) => instance.showLastKnownPositions();
 
 module('Unit | Component | map/leaflet-live-map (offline fleet, K10)', function () {
     test('the chip shows only when drivers are loaded and none is online', function (assert) {

@@ -19,6 +19,11 @@ function loadScript(src) {
     });
 }
 
+/** Forget a finished load, so a test can load again. */
+export function resetJointJsLoaderForTesting() {
+    loading = null;
+}
+
 /**
  * @return {Promise<Object>} the `joint` global
  */

@@ -2,25 +2,20 @@ import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
 import { render } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
+import Service from '@ember/service';
 
 module('Integration | Component | map/leaflet-live-map', function (hooks) {
     setupRenderingTest(hooks);
 
-    test('it renders', async function (assert) {
-        // Set any properties with this.set('myProperty', 'value');
-        // Handle any actions with this.set('myAction', function(val) { ... });
+    hooks.beforeEach(function () {
+        // The engine host provides this; the dummy app does not.
+        this.owner.register('service:hostRouter', class extends Service {});
+    });
 
-        await render(hbs`<Map::LeafletLiveMap />`);
+    test('it renders the live map wrapper', async function (assert) {
+        await render(hbs`<Map::LeafletLiveMap @wrapperClass="test-live-map" />`);
 
-        assert.dom().hasText('');
-
-        // Template block usage:
-        await render(hbs`
-      <Map::LeafletLiveMap>
-        template block text
-      </Map::LeafletLiveMap>
-    `);
-
-        assert.dom().hasText('template block text');
+        assert.dom('.live-map-component.test-live-map').exists();
+        assert.dom('[data-test-live-map-offline]').doesNotExist('no drivers loaded, no offline chip');
     });
 });
