@@ -53,7 +53,7 @@ class Driver extends FleetbaseResource
             'current_order_reference'       => $this->when(Http::isInternalRequest(), fn () => $this->currentOrderReference()),
             'vehicle'                       => $this->whenLoaded('vehicle', fn () => new VehicleWithoutDriver($this->vehicle)),
             'current_job'                   => $this->whenLoaded('currentJob', fn () => new Order($this->currentJob)),
-            'current_job_id'                => $this->when(Http::isInternalRequest(), data_get($this, 'currentJob.tracking')),
+            'current_job_id'                => $this->when(Http::isInternalRequest(), $this->currentJobTracking()),
             'jobs'                          => $this->whenLoaded('jobs', fn () => $this->getJobs()),
             'vendor'                        => $this->whenLoaded('vendor', fn () => new Vendor($this->vendor)),
             // Public callers receive each assignment as a public id so a write
@@ -95,7 +95,26 @@ class Driver extends FleetbaseResource
 
     protected function assignedOrdersCount(): int
     {
+        // Lists load the count with the drivers (withCount('orders'))
+        if (isset($this->resource->orders_count)) {
+            return (int) $this->resource->orders_count;
+        }
+
         return $this->orders()->count();
+    }
+
+    /**
+     * The current job's tracking number. Lists eager load the job as `currentOrder`
+     * (the same row; `currentJob` is not loaded there, so the nested `current_job`
+     * stays out of list rows), which answers without a query per row.
+     */
+    protected function currentJobTracking(): ?string
+    {
+        if (!$this->relationLoaded('currentJob') && $this->relationLoaded('currentOrder')) {
+            return data_get($this, 'currentOrder.tracking');
+        }
+
+        return data_get($this, 'currentJob.tracking');
     }
 
     protected function currentOrderReference(): ?string

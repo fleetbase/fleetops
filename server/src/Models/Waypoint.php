@@ -71,6 +71,13 @@ class Waypoint extends Model
     protected $with = ['place'];
 
     /**
+     * Relations whose rows the cached waypoint lists embed: the eager loaded place.
+     *
+     * @var string[]
+     */
+    protected $apiCacheDependencies = ['place'];
+
+    /**
      * The attributes excluded from the model's JSON form.
      *
      * @var array

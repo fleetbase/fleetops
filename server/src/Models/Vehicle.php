@@ -572,6 +572,13 @@ class Vehicle extends Model
             return null;
         }
 
+        // Custom avatars are keyed "Custom: {file name}" and the built-in options win
+        // every other key, so only a custom key needs the files query (which ran once
+        // per serialized row, audit C-7).
+        if (!is_string($key) || !Str::startsWith($key, 'Custom: ')) {
+            return static::getAvatarOptions(includeCustom: false)->get($key);
+        }
+
         return static::getAvatarOptions()->get($key);
     }
 
@@ -580,7 +587,7 @@ class Vehicle extends Model
      *
      * @return \Illuminate\Support\Collection
      */
-    public static function getAvatarOptions(?callable $customQueryCallback = null)
+    public static function getAvatarOptions(?callable $customQueryCallback = null, bool $includeCustom = true)
     {
         $options = [
             '2_door_truck.svg',
@@ -618,7 +625,7 @@ class Vehicle extends Model
         if (is_callable($customQueryCallback)) {
             $customQueryCallback($customAvatarsQuery);
         }
-        $customAvatars = $customAvatarsQuery->get();
+        $customAvatars = $includeCustom ? $customAvatarsQuery->get() : collect();
 
         // Get custom avatars
         $customAvatars = collect($customAvatars->mapWithKeys(

@@ -207,6 +207,13 @@ class Place extends Model
             return null;
         }
 
+        // Custom avatars are keyed "Custom: {file name}" and the built-in options win
+        // every other key, so only a custom key needs the files query (which ran once
+        // per serialized row, audit C-7).
+        if (!is_string($key) || !Str::startsWith($key, 'Custom: ')) {
+            return static::getAvatarOptions(includeCustom: false)->get($key);
+        }
+
         return static::getAvatarOptions()->get($key);
     }
 
@@ -215,14 +222,14 @@ class Place extends Model
      *
      * @return \Illuminate\Support\Collection
      */
-    public static function getAvatarOptions()
+    public static function getAvatarOptions(bool $includeCustom = true)
     {
         $options = [
             'basic-building.png',
         ];
 
         // Get custom avatars
-        $customAvatars = collect(File::where('type', 'place-avatar')->get()->mapWithKeys(
+        $customAvatars = collect(($includeCustom ? File::where('type', 'place-avatar')->get() : collect())->mapWithKeys(
             function ($file) {
                 $key = str_replace(['.svg', '.png'], '', 'Custom: ' . $file->original_filename);
 
