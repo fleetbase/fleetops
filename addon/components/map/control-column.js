@@ -78,21 +78,27 @@ export function boundsOf(records = []) {
  * The map's floating panels (this column, Active orders, Scope) sit that much further in,
  * beside the sheet instead of over it.
  *
+ * Sheets opened from the map itself (a new service area or zone) open in the window body,
+ * beside the container: pass it as a host as well.
+ *
  * @param {HTMLElement} container The view section container the sheets open in
+ * @param {HTMLElement[]} [hosts] Every element whose sheets count (default: the container)
  * @returns {Number}
  */
-export function sheetInset(container) {
+export function sheetInset(container, hosts = [container]) {
     if (!container?.getBoundingClientRect) {
         return 0;
     }
 
     const right = container.getBoundingClientRect().right;
     let inset = 0;
-    for (const sheet of container.querySelectorAll(':scope > .fb-sheet.is-right')) {
-        if (sheet.classList.contains('is-hidden') || !sheet.offsetWidth) {
-            continue;
+    for (const host of hosts) {
+        for (const sheet of host?.querySelectorAll?.(':scope > .fb-sheet.is-right') ?? []) {
+            if (sheet.classList.contains('is-hidden') || !sheet.offsetWidth) {
+                continue;
+            }
+            inset = Math.max(inset, right - sheet.getBoundingClientRect().left);
         }
-        inset = Math.max(inset, right - sheet.getBoundingClientRect().left);
     }
     return Math.max(0, Math.round(inset));
 }
@@ -152,6 +158,8 @@ export default class MapControlColumnComponent extends Component {
     @tracked activeOrderCount = 0;
 
     #container = null;
+    /** The window body: sheets opened from the map itself (a new service area or zone) land here, beside the container. */
+    #windowBody = null;
     #chrome = null;
     #controls = null;
     #frame = null;
@@ -189,6 +197,7 @@ export default class MapControlColumnComponent extends Component {
     @action watchSheets(element) {
         this.#controls = element;
         this.#container = element.closest('.next-view-section-container');
+        this.#windowBody = element.closest('.fb-window-body');
         this.#chrome = element.closest('.fleetops-canvas-map-chrome') ?? element.parentElement;
         if (!this.#container || typeof MutationObserver === 'undefined') {
             return;
@@ -201,9 +210,14 @@ export default class MapControlColumnComponent extends Component {
         this.#resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(this.scheduleInset);
         this.#childObserver = new MutationObserver(this.observeSheets);
         this.#childObserver.observe(this.#container, { childList: true });
+        if (this.#windowBody) {
+            this.#childObserver.observe(this.#windowBody, { childList: true });
+        }
         // A sheet slides in: measure again once it has arrived.
-        this.#container.addEventListener('transitionend', this.onSheetMotion);
-        this.#container.addEventListener('animationend', this.onSheetMotion);
+        for (const host of this.sheetHosts) {
+            host.addEventListener('transitionend', this.onSheetMotion);
+            host.addEventListener('animationend', this.onSheetMotion);
+        }
         this.observeSheets();
     }
 
@@ -211,8 +225,10 @@ export default class MapControlColumnComponent extends Component {
         this.#childObserver?.disconnect();
         this.#sheetObserver?.disconnect();
         this.#resizeObserver?.disconnect();
-        this.#container?.removeEventListener('transitionend', this.onSheetMotion);
-        this.#container?.removeEventListener('animationend', this.onSheetMotion);
+        for (const host of this.sheetHosts) {
+            host.removeEventListener('transitionend', this.onSheetMotion);
+            host.removeEventListener('animationend', this.onSheetMotion);
+        }
         window.removeEventListener('resize', this.scheduleInset);
         if (this.#frame) {
             cancelAnimationFrame(this.#frame);
@@ -220,13 +236,13 @@ export default class MapControlColumnComponent extends Component {
         this.#chrome?.style.removeProperty('--fleetops-sheet-inset');
         this.#chrome?.style.removeProperty('--fleetops-map-controls-height');
         this.#controls?.removeAttribute('data-edge-strip');
-        this.#container = this.#chrome = this.#controls = this.#frame = null;
+        this.#container = this.#windowBody = this.#chrome = this.#controls = this.#frame = null;
     }
 
     observeSheets = () => {
         this.#sheetObserver.disconnect();
         this.#resizeObserver?.disconnect();
-        for (const sheet of this.#container.querySelectorAll(':scope > .fb-sheet')) {
+        for (const sheet of this.sheetHosts.flatMap((host) => [...host.querySelectorAll(':scope > .fb-sheet')])) {
             this.#sheetObserver.observe(sheet, { attributes: true, attributeFilter: ['class', 'style'] });
             this.#resizeObserver?.observe(sheet);
         }
@@ -236,8 +252,13 @@ export default class MapControlColumnComponent extends Component {
         this.scheduleInset();
     };
 
+    get sheetHosts() {
+        return [this.#container, this.#windowBody].filter(Boolean);
+    }
+
     onSheetMotion = (event) => {
-        if (event.target?.parentElement === this.#container) {
+        const parent = event.target?.parentElement;
+        if (parent && (parent === this.#container || parent === this.#windowBody)) {
             this.scheduleInset();
         }
     };
@@ -249,7 +270,7 @@ export default class MapControlColumnComponent extends Component {
         this.#frame = requestAnimationFrame(() => {
             this.#frame = null;
             if (this.#chrome && this.#container) {
-                const inset = sheetInset(this.#container);
+                const inset = sheetInset(this.#container, this.sheetHosts);
                 this.#chrome.style.setProperty('--fleetops-sheet-inset', `${inset}px`);
                 // Active orders open above the column, on the same edge: they stop short of it.
                 const column = this.#controls?.querySelector('.fleetops-map-controls-column');
