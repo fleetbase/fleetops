@@ -12236,23 +12236,15 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
    `attempt_failed` (a delivery attempt failed, the order goes on or waits for dispatch) and
    `returning` (the parcel is going back to the depot); `returned` is styled in ember-ui. */
 .status-badge.attempt-failed-status-badge > span {
-    background-color: #991b1b;
-    border-color: #b91c1c;
-    color: #fee2e2;
-}
-
-.status-badge.attempt-failed-status-badge > span svg {
-    color: #fca5a5;
+    --badge-fg: var(--fb-critical);
+    --badge-bg: var(--fb-critical-subtle);
+    --badge-dot: var(--fb-critical-dot);
 }
 
 .status-badge.returning-status-badge > span {
-    background-color: #c2410c;
-    border-color: #c2410c;
-    color: #ffedd5;
-}
-
-.status-badge.returning-status-badge > span svg {
-    color: #fdba74;
+    --badge-fg: var(--fb-hue-orange);
+    --badge-bg: var(--fb-hue-orange-subtle);
+    --badge-dot: var(--fb-hue-orange-dot);
 }
 
 /* Analytics › Delivery attempts (delivery-attempts-report) */
