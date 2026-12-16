@@ -131,6 +131,14 @@ class Contact extends Model
     protected $sessionAgnosticColumns = ['user_uuid'];
 
     /**
+     * Accounts whose holder has just signed in with them, which a customer
+     * contact of any organization may link (see withVerifiedCustomerAccount()).
+     *
+     * @var array<int, string>
+     */
+    protected static array $verifiedCustomerAccounts = [];
+
+    /**
      * Get the activity log options for the model.
      */
     public function getActivitylogOptions(): LogOptions
@@ -363,6 +371,8 @@ class Contact extends Model
             return $user;
         }
 
+        $this->assertCustomerAccountBelongsToOrganization($user);
+
         $this->loadMissing('company');
         if ($this->company) {
             $companyUser = CompanyUser::firstOrCreate(
@@ -505,6 +515,49 @@ class Contact extends Model
         }
 
         throw new CustomerUserConflictException(static::customerUserConflictMessage($user), $user);
+    }
+
+    /**
+     * Refuse a customer account that another organization holds. The account
+     * can be linked when it is already a member of the contact's organization,
+     * when it belongs to no organization, or when its holder has just signed in
+     * with it (see withVerifiedCustomerAccount()). An account picked by uuid
+     * from the console or an API payload is none of these.
+     *
+     * @throws CustomerUserConflictException
+     */
+    public function assertCustomerAccountBelongsToOrganization(User $user): void
+    {
+        if (ProfileAccountManager::isCompanyMember($user, $this->company_uuid)
+            || in_array($user->uuid, static::$verifiedCustomerAccounts, true)
+            || ProfileAccountManager::isUnowned($user)) {
+            return;
+        }
+
+        throw new CustomerUserConflictException('This user account cannot be used for a customer account.', $user);
+    }
+
+    /**
+     * Run the callback with the account allowed to be linked to a customer
+     * contact of any organization. Use it only once the account holder has
+     * proven they own the account, by password or a sign-in code; never for an
+     * account named by a console user or an API client.
+     *
+     * @template TReturn
+     *
+     * @param callable(): TReturn $callback
+     *
+     * @return TReturn
+     */
+    public static function withVerifiedCustomerAccount(User $user, callable $callback): mixed
+    {
+        static::$verifiedCustomerAccounts[] = $user->uuid;
+
+        try {
+            return $callback();
+        } finally {
+            array_pop(static::$verifiedCustomerAccounts);
+        }
     }
 
     public static function customerUserConflictMessage(?User $user = null): string

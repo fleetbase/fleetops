@@ -216,7 +216,9 @@ test('callbacks dispatch configured bridge methods with resolved params', functi
     $resolver->setIntegratedVendor(fleetopsVendorResolverModel());
 
     $resolver->callback('onCreated');
-    expect(collect(FleetOpsVendorBridgeProbe::$calls)->firstWhere(0, 'setWebhook'))->not->toBeNull();
+    expect(collect(FleetOpsVendorBridgeProbe::$calls)->firstWhere(0, 'setWebhook'))->not->toBeNull()
+        // the bridge knows its vendor before the callback runs, as it does through IntegratedVendor::api()
+        ->and(array_slice(FleetOpsVendorBridgeProbe::$calls, 0, 2))->toBe([['setIntegratedVendor'], ['setWebhook', 'https://hooks.example.test/lalamove']]);
 
     // Non-string callbacks are ignored
     expect($resolver->callback(null))->toBeNull();
@@ -247,4 +249,15 @@ test('tracking numbers generate on insert and proofs and templates resolve', fun
     $waypointTemplate = new ReflectionMethod(Waypoint::class, 'resolveActivityTemplateString');
     $waypointTemplate->setAccessible(true);
     expect($waypointTemplate->invoke($waypoint, 'Waypoint {waypoint.type}'))->toBeString();
+});
+
+test('lalamove cancels its order when the order is deleted, not when the vendor is', function () {
+    $callbacks = IntegratedVendors::find('lalamove')->callbacks;
+
+    expect($callbacks)->toHaveKey('onOrderDeleted')
+        ->and($callbacks['onOrderDeleted'])->toHaveKey('cancelFromFleetbaseOrder')
+        // vendor deletion has no order to cancel
+        ->and($callbacks)->not->toHaveKey('onDeleted')
+        // Order::cancelWithReason() already cancels the Lalamove order
+        ->and($callbacks)->not->toHaveKey('onCanceled');
 });

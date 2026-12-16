@@ -21,6 +21,7 @@ use Fleetbase\Http\Requests\ImportRequest;
 use Fleetbase\Models\User;
 use Fleetbase\Support\ApiModelCache;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -43,6 +44,26 @@ class ContactController extends FleetOpsController
      * @var string
      */
     public $resource = 'contact';
+
+    /**
+     * Create a contact. A login account is never picked from the console.
+     */
+    public function createRecord(Request $request)
+    {
+        $this->withoutUserInput($request);
+
+        return parent::createRecord($request);
+    }
+
+    /**
+     * Update a contact. A login account is never picked from the console.
+     */
+    public function updateRecord(Request $request, string $id)
+    {
+        $this->withoutUserInput($request);
+
+        return parent::updateRecord($request, $id);
+    }
 
     /**
      * Handle pre-create transactions.
@@ -285,6 +306,26 @@ class ContactController extends FleetOpsController
     private function resolveUserInput(Request $request, array &$input): void
     {
         unset($input['user_uuid'], $input['user']);
+    }
+
+    /**
+     * Drop `user_uuid` and `user` from the request before the payload is read.
+     * This does not depend on the onBefore hooks, whose `$input` changes may
+     * not reach the saved record.
+     */
+    protected function withoutUserInput(Request $request): void
+    {
+        $payload = $request->input('contact');
+        if (is_array($payload)) {
+            $request->merge(['contact' => Arr::except($payload, ['user_uuid', 'user'])]);
+
+            return;
+        }
+
+        foreach (['user_uuid', 'user'] as $key) {
+            $request->offsetUnset($key);
+            $request->query->remove($key);
+        }
     }
 
     protected function assertCustomerPortalCanSendWelcomeEmail(array $input): void

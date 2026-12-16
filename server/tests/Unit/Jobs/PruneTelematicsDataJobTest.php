@@ -13,12 +13,19 @@ use Symfony\Component\Console\Output\OutputInterface;
  */
 class FleetOpsPruneCommandRunRecorder extends PruneTelematicsData
 {
-    public array $runs = [];
+    public array $runs   = [];
     public int $exitCode = 0;
 
     public function run(InputInterface $input, OutputInterface $output): int
     {
-        $this->runs[] = (string) $input;
+        // Record the options the command receives, not the input's printed form, which
+        // differs between Symfony Console releases (`--no-lock=1` before 7.4.27, `--no-lock` after)
+        $this->runs[] = array_filter([
+            'no-lock'      => $input->hasParameterOption('--no-lock'),
+            'max-batches'  => $input->getParameterOption('--max-batches', null),
+            'company'      => $input->getParameterOption('--company', null),
+            'orphans-only' => $input->hasParameterOption('--orphans-only'),
+        ], fn ($value) => $value !== null && $value !== false);
 
         return $this->exitCode;
     }
@@ -46,9 +53,9 @@ test('prune job is unique per company and runs the command for that company with
             ->and($orphans->uniqueId())->toBe('orphans')
             ->and($orphans->parameters())->toBe(['--no-lock' => true, '--max-batches' => 25, '--orphans-only' => true])
             ->and($recorder->runs)->toBe([
-                '--no-lock=1 --max-batches=200 --company=company-1',
-                '--no-lock=1 --max-batches=25',
-                '--no-lock=1 --max-batches=25 --orphans-only=1',
+                ['no-lock' => true, 'max-batches' => 200, 'company' => 'company-1'],
+                ['no-lock' => true, 'max-batches' => 25],
+                ['no-lock' => true, 'max-batches' => 25, 'orphans-only' => true],
             ])
             ->and($recorder->getLaravel())->toBe(app());
 
