@@ -16191,10 +16191,11 @@ body .fb-canvas .fleetops-canvas-map-chrome .next-drawer > .next-drawer-panel-co
 }
 
 /* The checkbox takes the tone bar's place under the pointer, or once anything is checked. */
+/* The box is the canonical checkbox (ember-ui layout/controls.css); 16px like everywhere else. */
 .fleetops-active-orders-panel-check {
     flex: none;
-    width: 14px;
-    height: 14px;
+    width: 16px;
+    height: 16px;
     margin: 2px 0 0;
     border-radius: 4px;
     cursor: pointer;
@@ -16202,8 +16203,8 @@ body .fb-canvas .fleetops-canvas-map-chrome .next-drawer > .next-drawer-panel-co
 
 .fleetops-active-orders-panel-row > .fleetops-active-orders-panel-check {
     position: absolute;
-    top: 9px;
-    left: 6px;
+    top: 8px;
+    left: 5px;
     opacity: 0;
 }
 

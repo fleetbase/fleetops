@@ -142,7 +142,7 @@
                     <div class="flex items-center gap-1.5 px-2 py-1.5 bg-subtle border-b border-border">
                         <input
                             type="checkbox"
-                            class="form-checkbox h-3.5 w-3.5 rounded text-accent border-border cursor-pointer flex-shrink-0"
+                            class="form-checkbox fleetbase-checkbox"
                             checked={{includes order.public_id this.selectedOrderIdsArray}}
                             {{on "change" (fn @onToggleSelection order)}}
                             {{on "click" this.stopPropagation}}

@@ -8,7 +8,7 @@
     {{! ── Header ─────────────────────────────────────────────────────── }}
     <div class="flex items-center gap-1.5 px-2 py-1.5 bg-subtle border-b border-border">
         {{#if @selectable}}
-            <input type="checkbox" class="form-checkbox h-3.5 w-3.5 rounded text-accent border-border cursor-pointer flex-shrink-0" checked={{@selected}} {{on "click" @onSelect}} />
+            <input type="checkbox" class="form-checkbox fleetbase-checkbox" checked={{@selected}} {{on "click" @onSelect}} />
         {{/if}}
         <a href="javascript:;" class="flex-1 min-w-0 truncate text-xs font-semibold text-text hover:text-accent {{@titleClass}}" {{on "click" (fn this.onTitleClick @order)}}>
             {{@order.tracking}}
