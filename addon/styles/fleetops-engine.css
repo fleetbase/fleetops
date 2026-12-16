@@ -13056,6 +13056,19 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
     color: var(--fb-text);
 }
 
+/* Kinds of paper: seven columns in a settings card. Words wrap whole (the settings table breaks anywhere, which split
+   "certificate" mid-word) and headings may wrap too, with tighter cells, so the row fits without scrolling. */
+.fb-settings-table.vehicle-papers-kinds-table td {
+    padding-inline: 10px;
+    overflow-wrap: normal;
+}
+
+.fb-settings-table.vehicle-papers-kinds-table th {
+    height: auto;
+    padding: 8px 10px;
+    white-space: normal;
+}
+
 .vehicle-papers-muted {
     color: var(--fb-muted);
 }
@@ -24817,7 +24830,8 @@ button.orch-check {
 .orch-avatar {
     border-radius: 999px;
     background: color-mix(in srgb, var(--orch-pin, var(--fb-accent)) 18%, transparent);
-    color: var(--orch-pin, var(--fb-accent));
+    /* Pulled toward the text colour so bright pins (lime, cyan) stay readable on their own light tint. */
+    color: color-mix(in srgb, var(--orch-pin, var(--fb-accent)) 65%, var(--fb-text));
     font-size: 12px;
     font-weight: 600;
 }
