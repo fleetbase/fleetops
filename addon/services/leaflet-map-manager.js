@@ -237,6 +237,7 @@ export default class LeafletMapManagerService extends Service {
         } catch {}
 
         const routingService = this.leafletRoutingControl.getRouter('osrm');
+        await this.leafletRoutingControl.ensure?.(routingService);
         const { router, formatter } = this.leafletRoutingControl.get(routingService);
         const tag = `routing:${Date.now().toString(36)}:${Math.random().toString(36).slice(2, 8)}`;
 

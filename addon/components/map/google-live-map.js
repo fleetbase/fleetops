@@ -226,6 +226,7 @@ export default class MapGoogleLiveMapComponent extends Component {
                 this._infoWindows.get(`place:${markerId}`)?.close();
                 this._infoWindows.delete(`place:${markerId}`);
                 this.mapManager.removeMarker(markerId);
+                this.args.onMarkerRemoved?.(markerId);
             }
         }
     }

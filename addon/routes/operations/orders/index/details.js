@@ -4,6 +4,18 @@ import { action } from '@ember/object';
 import { ORDERS_INDEX_ROUTE } from '../../../../utils/orders-canvas-context';
 import cachedRecord from '../../../../utils/cached-record';
 
+/**
+ * What can name an order in its URL: its public_id (`order_…`) or its id (a UUID).
+ * `/fleet-ops/:public_id` matches any other first segment too (`/fleet-ops/management`,
+ * a stale workspace tab), which must not run the order query (X-4).
+ */
+const ORDER_PUBLIC_ID = /^order_[A-Za-z0-9_-]+$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isOrderIdentifier(segment) {
+    return typeof segment === 'string' && (ORDER_PUBLIC_ID.test(segment) || UUID.test(segment));
+}
+
 export default class OperationsOrdersIndexDetailsRoute extends Route {
     @service notifications;
     @service store;
@@ -65,6 +77,11 @@ export default class OperationsOrdersIndexDetailsRoute extends Route {
     }
 
     model({ public_id }) {
+        // Not an order: back to the orders, without asking the server for one.
+        if (!isOrderIdentifier(public_id) && !this.store.peekAll('order').some((order) => order.public_id === public_id || order.id === public_id)) {
+            return this.hostRouter.transitionTo('console.fleet-ops.operations.orders.index');
+        }
+
         return cachedRecord(this.store, 'order', public_id, () => this.loadOrder(public_id));
     }
 
@@ -104,11 +121,9 @@ export default class OperationsOrdersIndexDetailsRoute extends Route {
         // Canvas layout: Fleet-Ops › Orders › <order>, with its status chips.
         controller.syncCanvasContext();
 
-        // load activity and reload order if lightweight payload
-        await model.loadTrackingActivity();
-        if (model.meta?._index_resource) {
-            await model.reload();
-        }
+        // Load the activity and, for a lightweight list payload, the full order side by side:
+        // the order's payload carries no tracking statuses, so neither overwrites the other.
+        await Promise.all([model.loadTrackingActivity(), model.meta?._index_resource ? model.reload() : null]);
 
         await controller.setupDetailsSession();
     }

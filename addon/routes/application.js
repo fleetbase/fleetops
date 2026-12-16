@@ -31,10 +31,8 @@ export default class ApplicationRoute extends Route {
             return this.hostRouter.transitionTo('console');
         }
 
-        await this.location.getUserLocation();
-        await this.#loadRoutingSettings();
-        await this.#loadTrackingSettings();
-        await this.#loadMapSettings();
+        // Independent of one another, so they load side by side rather than one after another.
+        await Promise.all([this.location.getUserLocation(), this.#loadRoutingSettings(), this.#loadTrackingSettings(), this.#loadMapSettings()]);
     }
 
     async #loadRoutingSettings() {

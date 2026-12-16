@@ -2,15 +2,10 @@ import { debug } from '@ember/debug';
 import ensureLeafletPluginsReady from '../utils/leaflet-plugin-loader';
 
 export function initialize() {
-    let waitForLeaflet = setInterval(() => {
-        let leafletLoaded = window.L !== undefined;
-        if (leafletLoaded) {
-            clearInterval(waitForLeaflet);
-            ensureLeafletPluginsReady().catch((error) => {
-                debug(error.message);
-            });
-        }
-    }, 100);
+    // Waits for Leaflet itself, then loads the Draw and contextmenu plugins.
+    ensureLeafletPluginsReady().catch((error) => {
+        debug(error.message);
+    });
 }
 
 export default {

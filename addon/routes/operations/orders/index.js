@@ -39,6 +39,9 @@ export default class OperationsOrdersIndexRoute extends Route {
     setupController(controller) {
         super.setupController(...arguments);
         controller.syncCanvas?.();
+        // The company's order events, once the console is signed in (A-11: the controller
+        // used to subscribe in its constructor, which can run before the auth check).
+        controller.orderSocketEvents?.startCompany();
     }
 
     deactivate() {

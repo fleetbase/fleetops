@@ -56,12 +56,6 @@ export default class SettingsSchedulingController extends Controller {
         ];
     }
 
-    constructor() {
-        super(...arguments);
-        this.getSettings.perform();
-        this.loadTemplates.perform();
-    }
-
     /**
      * Load scheduling settings from the backend.
      */

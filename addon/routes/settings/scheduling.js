@@ -13,4 +13,14 @@ export default class SettingsSchedulingRoute extends Route {
             return this.hostRouter.transitionTo('console.fleet-ops');
         }
     }
+
+    /**
+     * The settings and templates load when the page opens, not when its controller is built
+     * (A-11: that can be before the auth check, e.g. reloading after signing out).
+     */
+    setupController(controller) {
+        super.setupController(...arguments);
+        controller.getSettings.perform();
+        controller.loadTemplates.perform();
+    }
 }

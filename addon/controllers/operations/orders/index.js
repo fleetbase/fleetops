@@ -587,11 +587,6 @@ export default class OperationsOrdersIndexController extends Controller {
         });
     }
 
-    constructor() {
-        super(...arguments);
-        this.orderSocketEvents.startCompany();
-    }
-
     /** Whether an order's details are open over the map. */
     get isOrderOpen() {
         return String(this.hostRouter.currentRouteName ?? '').startsWith(`${ORDERS_INDEX_ROUTE}.details`);

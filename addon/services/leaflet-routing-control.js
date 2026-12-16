@@ -2,9 +2,12 @@ import Service, { inject as service } from '@ember/service';
 import { tracked } from '@glimmer/tracking';
 import { underscore } from '@ember/string';
 import isRoutingProviderAllowed from '../utils/routing-providers';
+import { debug } from '@ember/debug';
 
 export class RoutingControlRegistry {
     @tracked routers = {};
+    /** Routers whose extension loads on first use: name → loader. */
+    loaders = new Map();
 }
 
 export class RoutingControl {
@@ -41,6 +44,45 @@ export default class LeafletRoutingControlService extends Service {
             ...this.registry.routers,
             [underscore(name)]: getter,
         };
+    }
+
+    /**
+     * Register a router whose extension loads on first use. `load` loads the
+     * extension, which registers its router (see `ensure`).
+     *
+     * @param {String} name
+     * @param {Function} load
+     */
+    registerLazy(name, load) {
+        this.registry.loaders.set(underscore(name), load);
+    }
+
+    /**
+     * Load the router `get(name)` would pick, when its extension has not loaded yet.
+     * Call it before `get()`; a router that fails to load leaves `get()` its fallback.
+     *
+     * @param {String} [name]
+     * @return {Promise}
+     */
+    async ensure(name) {
+        name = name ?? this.getRouter();
+        if (!isRoutingProviderAllowed(name, this.currentUser.getOption('routing', {})?.allowed_providers)) {
+            name = this.getRouter();
+        }
+
+        const { routers, loaders } = this.registry;
+        const key = underscore(name);
+        // `get()` falls back to Valhalla for a router it does not know.
+        const wanted = routers[key] ? null : loaders.has(key) ? key : routers.valhalla ? null : 'valhalla';
+        if (!wanted || !loaders.has(wanted)) {
+            return;
+        }
+
+        try {
+            await loaders.get(wanted)();
+        } catch (error) {
+            debug(`[leaflet-routing-control] loading the ${wanted} router: ${error.message}`);
+        }
     }
 
     /* eslint-disable no-unused-vars */

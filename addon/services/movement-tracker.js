@@ -180,12 +180,23 @@ export class EventBuffer {
     }
 }
 
+/** The owner of a `track()` call that names none: kept until `closeChannels()`. */
+const DEFAULT_OWNER = 'default';
+
 export default class MovementTrackerService extends Service {
     @service socket;
     @service universe;
     @service mapManager;
 
-    @tracked channels = [];
+    /**
+     * One subscription per channel id, however many markers track the record:
+     * `{ channel, consumer, model, owners, closed }`. A channel is released when
+     * its last owner untracks it (A-8: subscriptions used to pile up, one per
+     * marker and per viewport reload, and were never released).
+     *
+     * @type {Map<String, Object>}
+     */
+    subscriptions = new Map();
     @tracked buffers = new Map();
     reconnectConsumer;
 
@@ -196,6 +207,11 @@ export default class MovementTrackerService extends Service {
             this.reconnectConsumer?.return?.();
             this.buffers.forEach((buffer) => buffer.stop());
         });
+    }
+
+    /** The channels currently tracked, one per channel id. */
+    get channels() {
+        return [...this.subscriptions.values()].map(({ channel }) => channel);
     }
 
     #getOwner(owner = null) {
@@ -210,6 +226,10 @@ export default class MovementTrackerService extends Service {
             this.buffers.set(key, buf);
         }
         return buf;
+    }
+
+    #channelId(model, options = {}) {
+        return options?.channelId ?? `${getModelName(model)}.${model.id}`;
     }
 
     registerTrackingMarker(_owner = null) {
@@ -231,12 +251,11 @@ export default class MovementTrackerService extends Service {
     closeChannels() {
         this.watchReconnect.cancelAll();
         this.reconnectConsumer?.return?.();
+        for (const [channelId, subscription] of [...this.subscriptions]) {
+            this.#release(channelId, subscription);
+        }
         this.buffers.forEach((buffer) => buffer.stop());
         this.buffers.clear();
-        this.channels.forEach((channel) => {
-            channel.close();
-        });
-        this.channels = [];
     }
 
     watch(models = []) {
@@ -274,6 +293,17 @@ export default class MovementTrackerService extends Service {
         }
     }
 
+    /**
+     * Move the record's marker with the positions published on its channel.
+     *
+     * A record is subscribed once, however many times it is tracked: later calls
+     * add their `owner` (a marker, say) to the subscription and point it at the
+     * given record. Pass the same `owner` to `untrack()` when the marker goes;
+     * calls without one keep the subscription until `closeChannels()`.
+     *
+     * @param {Object} model a driver or vehicle
+     * @param {Object} [options] `channelId`, `owner`, and the event buffer's `callback` and `waitTime`
+     */
     async track(model, options = {}) {
         // Create socket instance
         const socket = this.socket.instance();
@@ -286,25 +316,39 @@ export default class MovementTrackerService extends Service {
         // Location events to listen for
         const locationEvents = [`${type}.location_changed`, `${type}.simulated_location_changed`, 'position.changed', 'position.simulated'];
 
-        // Listen on the specific channel
-        const channelId = options?.channelId ?? `${type}.${identifier}`;
+        // Listen on the specific channel, once per channel id
+        const channelId = this.#channelId(model, options);
+        const owner = options?.owner ?? DEFAULT_OWNER;
+        const existing = this.subscriptions.get(channelId);
+        if (existing) {
+            existing.owners.add(owner);
+            existing.model = model;
+            const buffer = this.buffers.get(channelId);
+            if (buffer) buffer.model = model;
+            return;
+        }
+
         const channel = socket.subscribe(channelId);
+        // A consumer of our own, so releasing it leaves anyone else reading the channel alone.
+        const consumer = typeof channel.createConsumer === 'function' ? channel.createConsumer() : null;
+        const subscription = { channel, consumer, model, owners: new Set([owner]), closed: false };
+        this.subscriptions.set(channelId, subscription);
 
         // Debug output
         debug(`Tracking movement started for ${type} with id ${identifier}${options?.channelId ? ' on channel ' + channelId : ''}`, model);
 
-        // Track the channel
-        this.channels = [...this.channels, channel];
-
         // Listen to the channel for events
         if (channel.state !== 'subscribed') await channel.listener('subscribe').once();
+        if (subscription.closed) return;
 
         // Create event buffer for tracking model
-        const eventBuffer = this.#getBuffer(channelId, model, options);
+        const eventBuffer = this.#getBuffer(channelId, subscription.model, options);
 
         // Get incoming data and console out
         (async () => {
-            for await (let output of channel) {
+            for await (let output of consumer ?? channel) {
+                if (subscription.closed) break;
+
                 const { event } = output;
 
                 if (locationEvents.includes(event)) {
@@ -313,5 +357,61 @@ export default class MovementTrackerService extends Service {
                 }
             }
         })();
+    }
+
+    /**
+     * Stop tracking for one owner (see `track()`). The channel is released once
+     * no owner is left.
+     *
+     * @param {Object} model
+     * @param {Object} [options] the `channelId` and `owner` given to `track()`
+     * @return {Boolean} whether the channel was released
+     */
+    untrack(model, options = {}) {
+        if (!model) return false;
+
+        const channelId = this.#channelId(model, options);
+        const subscription = this.subscriptions.get(channelId);
+        if (!subscription) return false;
+
+        subscription.owners.delete(options?.owner ?? DEFAULT_OWNER);
+        if (subscription.owners.size > 0) return false;
+
+        this.#release(channelId, subscription);
+        return true;
+    }
+
+    /**
+     * Ends a subscription: its buffer stops, its consumer is killed, and the
+     * channel is closed unless something else still reads it (the route driver
+     * line, a socket service listener).
+     */
+    #release(channelId, subscription) {
+        subscription.closed = true;
+        subscription.owners.clear();
+        if (this.subscriptions.get(channelId) === subscription) {
+            this.subscriptions.delete(channelId);
+        }
+
+        const buffer = this.buffers.get(channelId);
+        if (buffer) {
+            buffer.stop();
+            buffer.clear();
+            this.buffers.delete(channelId);
+        }
+
+        const { channel, consumer } = subscription;
+        let otherConsumers = 0;
+        try {
+            if (consumer && typeof channel.killOutputConsumer === 'function') {
+                channel.killOutputConsumer(consumer.id);
+                otherConsumers = channel.getOutputConsumerStatsList?.().length ?? 0;
+            }
+            if (otherConsumers === 0) {
+                channel.close();
+            }
+        } catch (err) {
+            debug(`[MovementTracker] releasing ${channelId}: ${err.message}`);
+        }
     }
 }

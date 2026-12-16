@@ -42,6 +42,7 @@
             @onPlaceClicked={{fn this.trigger "onPlaceClicked"}}
             @onServiceAreaLayerAdded={{fn this.trigger "onServiceAreaLayerAdded"}}
             @onZoneLayerAdd={{fn this.trigger "onZoneLayerAdd"}}
+            @onMarkerRemoved={{this.onMarkerRemoved}}
             @mapClass={{@mapClass}}
             ...attributes
         />
@@ -84,6 +85,7 @@
                         @rotationAngle={{driver.heading}}
                         @icon={{icon iconUrl=driver.vehicle_avatar iconSize=(array 24 24)}}
                         @onAdd={{fn this.trigger "onDriverAdded" driver}}
+                        @onDestroy={{this.onTrackedMarkerDestroyed}}
                         @onClick={{fn this.trigger "onDriverClicked" driver}}
                         @draggable={{false}}
                         as |marker|
@@ -105,6 +107,7 @@
                         @rotationAngle={{vehicle.heading}}
                         @icon={{icon iconUrl=vehicle.avatar_url iconSize=(array 24 24)}}
                         @onAdd={{fn this.trigger "onVehicleAdded" vehicle}}
+                        @onDestroy={{this.onTrackedMarkerDestroyed}}
                         @onClick={{fn this.trigger "onVehicleClicked" vehicle}}
                         @draggable={{false}}
                         as |marker|

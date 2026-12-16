@@ -240,7 +240,7 @@ export default class CustomerOrdersComponent extends Component {
         }
     }
 
-    @action displayOrderRoute() {
+    @action async displayOrderRoute() {
         const waypoints = this.getRouteCoordinatesFromOrder(this.selectedOrder);
         if (this.cannotRouteWaypoints(waypoints)) {
             return;
@@ -256,6 +256,12 @@ export default class CustomerOrdersComponent extends Component {
         }
 
         const routingService = this.currentUser.getOption('routing', { router: 'valhalla' }).router;
+        // The router's extension may load on first use; a newer route request supersedes this one.
+        const request = (this._routeRequest = {});
+        await this.leafletRoutingControl.ensure?.(routingService);
+        if (this._routeRequest !== request || this.isDestroying || this.isDestroyed || !this.map) {
+            return;
+        }
         const { router, formatter } = this.leafletRoutingControl.get(routingService);
 
         this.routeControl = new RoutingControl({
@@ -432,6 +438,7 @@ export default class CustomerOrdersComponent extends Component {
     }
 
     removeRouteControl() {
+        this._routeRequest = null;
         if (this.routeControl && this.routeControl instanceof RoutingControl) {
             this.routeControl.remove();
         }

@@ -2,6 +2,7 @@ import Service, { inject as service } from '@ember/service';
 import { tracked } from '@glimmer/tracking';
 import { underscore } from '@ember/string';
 import isRoutingProviderAllowed from '../utils/routing-providers';
+import lazyRouteProvider from '../utils/lazy-route-provider';
 
 export class RouteEngineRegistry {
     @tracked engines = {};
@@ -52,6 +53,23 @@ export default class RouteEngineService extends Service {
                 capabilities: normalizedCapabilities,
             },
         };
+    }
+
+    /**
+     * Register a display engine whose extension loads on first use: it is listed
+     * at once and loads when it first computes a route. A real registration under
+     * the name wins.
+     *
+     * @param {String} name
+     * @param {Object} options `name` (the display name) and `load`, which resolves with the service
+     * @param {Object} capabilities as for `register`
+     */
+    registerLazy(name, { name: displayName, load }, capabilities = {}) {
+        if (this.registry.engines[underscore(name)]) {
+            return;
+        }
+
+        this.register(name, lazyRouteProvider({ name: displayName ?? name, load, methods: ['computeRoute', 'optimize'] }), capabilities);
     }
 
     unregister(name) {

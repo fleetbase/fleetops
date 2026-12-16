@@ -19,6 +19,8 @@ import { filterLayerRecords } from '../../utils/canvas-shell';
 export default class MapLeafletLiveMapComponent extends Component {
     liveViewportReloadDebounceMs = 300;
     liveViewportResourceLimit = 500;
+    /** How long a Google map may take to report its first bounds before the live load goes ahead without them. */
+    liveViewportBoundsWaitMs = 10000;
 
     @service mapManager;
     @service mapLayers;
@@ -41,6 +43,7 @@ export default class MapLeafletLiveMapComponent extends Component {
     @service('universe/menu-service') menuService;
     @service geofenceEventBus;
     @service currentUser;
+    @service sandbox;
 
     /** properties */
     id = guidFor(this);
@@ -58,6 +61,21 @@ export default class MapLeafletLiveMapComponent extends Component {
     @tracked places = [];
     @tracked leafletPluginsReady = hasLeafletPluginsReady();
     _viewportReloadLocks = new Set();
+
+    /**
+     * The area the drivers, vehicles and places were last loaded for: `{ bounds, complete, revision }`.
+     * A move that stays inside it reloads nothing, unless a load was cut off at the limit.
+     */
+    #loadedViewport = null;
+
+    /** Markers whose records the movement tracker follows: marker → record. */
+    #trackedMarkers = new Map();
+
+    #sizeObserver = null;
+    #idleListener = null;
+
+    /** Set while the first load runs: viewport reloads wait for it, which catches up after. */
+    #loading = false;
 
     /**
      * The drivers, vehicles and places drawn: all of them, unless the canvas backdrop
@@ -146,6 +164,15 @@ export default class MapLeafletLiveMapComponent extends Component {
             this.map.off('zoomend', this._viewportReloadHandler);
             this._viewportReloadHandler = null;
         }
+        this.#sizeObserver?.disconnect();
+        this.#sizeObserver = null;
+        this.#idleListener?.remove?.();
+        this.#idleListener = null;
+
+        // The map is gone: its markers' channels go too.
+        for (const marker of [...this.#trackedMarkers.keys()]) {
+            this.#untrackMarker(marker);
+        }
     }
 
     @action didLoad({ target: map }) {
@@ -210,7 +237,21 @@ export default class MapLeafletLiveMapComponent extends Component {
     @action onDriverAdded(driver, { target: layer }) {
         this.#setResourceLayer(driver, layer);
         this.#createDriverContextMenu(driver, layer);
-        this.movementTracker.track(driver);
+        this.#trackMarker(driver, layer);
+    }
+
+    /** A driver or vehicle marker left the map: its record's channel is released. */
+    @action onTrackedMarkerDestroyed({ target: marker } = {}) {
+        this.#untrackMarker(marker);
+    }
+
+    /** The Google map dropped a marker (`#removeMarkersNotIn`), by record id. */
+    @action onMarkerRemoved(markerId) {
+        for (const [marker, record] of [...this.#trackedMarkers]) {
+            if (record?.id === markerId) {
+                this.#untrackMarker(marker);
+            }
+        }
     }
 
     @action onDriverClicked(driver) {
@@ -225,7 +266,7 @@ export default class MapLeafletLiveMapComponent extends Component {
     @action onVehicleAdded(vehicle, { target: layer }) {
         this.#setResourceLayer(vehicle, layer);
         this.#createVehicleContextMenu(vehicle, layer);
-        this.movementTracker.track(vehicle);
+        this.#trackMarker(vehicle, layer);
     }
 
     @action onVehicleClicked(vehicle) {
@@ -338,12 +379,16 @@ export default class MapLeafletLiveMapComponent extends Component {
 
     /** load resources and wait for stuff here and trigger map ready **/
     @task *load() {
+        this.#loading = true;
         try {
             yield this.fitToPositionedVehicles.perform();
 
+            // A map without a size has no area yet (its bounds are a point): wait for it, so
+            // the first load asks for what the map shows instead of loading twice.
+            yield this.#whenMapSized();
+
             // Get initial map bounds for spatial filtering (provider-agnostic)
-            const mapBounds = this.mapManager.getBounds?.() ?? (this.map ? this.map.getBounds() : null);
-            const bounds = this.#serializeBoundsForRequest(mapBounds);
+            const bounds = this.#currentRequestBounds();
             const params = this.#liveViewportRequestParams(bounds);
 
             const data = yield all([
@@ -353,12 +398,19 @@ export default class MapLeafletLiveMapComponent extends Component {
                 this.loadResource.perform('places', { params }),
                 this.loadResource.perform('service-areas'),
             ]);
+            this.#rememberLoadedViewport(bounds, data.slice(1, 4));
 
             this.#createMapContextMenu(this.map);
             this.trigger('onLoaded', { map: this.map, data });
             this.ready = true;
         } catch (err) {
             debug('Failed to load live map: ' + err.message);
+        }
+
+        // Moves while loading were held back: catch up if the map left the loaded area.
+        this.#loading = false;
+        if (!this.isDestroying && !this.isDestroyed) {
+            this.reloadResourcesInViewport.perform();
         }
     }
 
@@ -369,24 +421,28 @@ export default class MapLeafletLiveMapComponent extends Component {
         if (this.isViewportReloadSuspended) {
             return;
         }
+        // The first load reads the bounds once the map is sized and catches up after.
+        if (this.#loading) {
+            return;
+        }
 
         yield timeout(this.liveViewportReloadDebounceMs);
 
-        if (this.isViewportReloadSuspended) {
+        if (this.isViewportReloadSuspended || this.#loading) {
             return;
         }
 
         // Get current map bounds (provider-agnostic)
-        const rawBounds = this.mapManager.getBounds?.() ?? this.map?.getBounds();
-        if (!rawBounds) return;
-        const bounds = this.#serializeBoundsForRequest(rawBounds);
+        const bounds = this.#currentRequestBounds();
         if (!bounds) return;
+        if (this.#isInsideLoadedViewport(bounds)) return;
         const params = this.#liveViewportRequestParams(bounds);
 
         // Reload spatially-filtered resources (drivers, vehicles, places)
         // Orders, routes, and service-areas are not spatially filtered
         try {
-            yield all([this.loadResource.perform('vehicles', { params }), this.loadResource.perform('drivers', { params }), this.loadResource.perform('places', { params })]);
+            const data = yield all([this.loadResource.perform('vehicles', { params }), this.loadResource.perform('drivers', { params }), this.loadResource.perform('places', { params })]);
+            this.#rememberLoadedViewport(bounds, data);
         } catch (err) {
             debug('Failed to reload resources in viewport: ' + err.message);
         }
@@ -597,6 +653,142 @@ export default class MapLeafletLiveMapComponent extends Component {
         }
 
         return null;
+    }
+
+    /** The map's bounds as `[south, west, north, east]`, or null when it has none yet. */
+    #currentRequestBounds() {
+        const rawBounds = this.mapManager.getBounds?.() ?? (this.map ? this.map.getBounds?.() : null);
+        const bounds = this.#serializeBoundsForRequest(rawBounds);
+        if (!bounds) return null;
+
+        // A zero-size map reports its centre as its bounds.
+        const [south, west, north, east] = bounds;
+        return south === north && west === east ? null : bounds;
+    }
+
+    /**
+     * Resolves once the map has an area to load for. A Leaflet map waits for its
+     * container to have a size (telling Leaflet about it); a Google map has no bounds
+     * until it first settles, so it waits for its first `idle` with bounds. Anything
+     * else (and tests without a container) resolves at once.
+     */
+    #whenMapSized() {
+        const map = this.map;
+        const container = typeof map?.getContainer === 'function' ? map.getContainer() : null;
+        const hasSize = () => container.clientWidth > 0 && container.clientHeight > 0;
+        if (!container) {
+            return this.#whenMapHasBounds(map);
+        }
+        if (typeof ResizeObserver === 'undefined') {
+            return Promise.resolve();
+        }
+
+        const settle = () => {
+            const size = map.getSize?.();
+            // Leaflet keeps the size it read last; a container sized since needs telling.
+            if (size && (size.x !== container.clientWidth || size.y !== container.clientHeight)) {
+                map.invalidateSize?.({ pan: false });
+            }
+        };
+
+        if (hasSize()) {
+            settle();
+            return Promise.resolve();
+        }
+
+        return new Promise((resolve) => {
+            this.#sizeObserver?.disconnect();
+            const observer = new ResizeObserver(() => {
+                if (!hasSize() || this.isDestroying || this.isDestroyed) return;
+                observer.disconnect();
+                if (this.#sizeObserver === observer) this.#sizeObserver = null;
+                settle();
+                resolve();
+            });
+            this.#sizeObserver = observer;
+            observer.observe(container);
+        });
+    }
+
+    /** A Google map: resolves at its first `idle` that has bounds (at once if it has them). */
+    #whenMapHasBounds(map) {
+        if (this.#currentRequestBounds() || typeof map?.addListener !== 'function') {
+            return Promise.resolve();
+        }
+
+        return new Promise((resolve) => {
+            this.#idleListener?.remove?.();
+            let fallback = null;
+            const startFallback = () => {
+                if (fallback === null && document.visibilityState !== 'hidden') {
+                    fallback = setTimeout(done, this.liveViewportBoundsWaitMs);
+                }
+            };
+            const done = () => {
+                listener.remove?.();
+                clearTimeout(fallback);
+                document.removeEventListener('visibilitychange', startFallback);
+                if (this.#idleListener === listener) this.#idleListener = null;
+                resolve();
+            };
+            const listener = map.addListener('idle', () => {
+                if (!this.#currentRequestBounds() || this.isDestroying || this.isDestroyed) return;
+                done();
+            });
+            // A map that never settles where it can be seen (a bad key never draws) still loads,
+            // unbounded as before, and its first settled view reloads for its area. A hidden tab
+            // draws nothing until shown, so the wait starts when it is.
+            document.addEventListener('visibilitychange', startFallback);
+            startFallback();
+            this.#idleListener = listener;
+        });
+    }
+
+    /**
+     * Remember the area a viewport load covered. It counts as complete only when every
+     * resource came back whole: one cut off at the limit may be missing records a
+     * smaller area inside it would list.
+     */
+    #rememberLoadedViewport(bounds, results = []) {
+        const complete = Boolean(bounds) && results.every((records) => records !== undefined && (records?.length ?? 0) < this.liveViewportResourceLimit);
+        this.#loadedViewport = bounds ? { bounds, complete, revision: this.sandbox?.revision } : null;
+    }
+
+    /** Whether the area is inside the last complete load, whose records are all still loaded. */
+    #isInsideLoadedViewport([south, west, north, east]) {
+        const loaded = this.#loadedViewport;
+        if (!loaded?.complete || loaded.revision !== this.sandbox?.revision) {
+            return false;
+        }
+
+        // Records unloaded since (test mode switched, the store emptied) need loading again.
+        const records = [...this.drivers, ...this.vehicles, ...this.places];
+        if (records.some((record) => record?.isDestroying || record?.isDestroyed)) {
+            return false;
+        }
+
+        const [loadedSouth, loadedWest, loadedNorth, loadedEast] = loaded.bounds;
+        return south >= loadedSouth && west >= loadedWest && north <= loadedNorth && east <= loadedEast;
+    }
+
+    /** Follow a marker's record on its socket channel, until the marker goes. */
+    #trackMarker(record, marker) {
+        if (!record || !marker) return;
+
+        const previous = this.#trackedMarkers.get(marker);
+        if (previous && previous !== record) {
+            this.movementTracker.untrack(previous, { owner: marker });
+        }
+        this.#trackedMarkers.set(marker, record);
+        this.movementTracker.track(record, { owner: marker });
+    }
+
+    #untrackMarker(marker) {
+        const record = this.#trackedMarkers.get(marker);
+        if (!record) return;
+
+        this.#trackedMarkers.delete(marker);
+        this.movementTracker.untrack(record, { owner: marker });
     }
 
     #liveViewportRequestParams(bounds) {
