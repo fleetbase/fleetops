@@ -33,6 +33,7 @@ use Fleetbase\FleetOps\Models\Place;
 use Fleetbase\FleetOps\Models\Proof;
 use Fleetbase\FleetOps\Models\ServiceQuote;
 use Fleetbase\FleetOps\Models\TrackingStatus;
+use Fleetbase\FleetOps\Models\Vehicle;
 use Fleetbase\FleetOps\Models\Waypoint;
 use Fleetbase\FleetOps\Notifications\OrderPing;
 use Fleetbase\FleetOps\Support\AdhocDispatch\AdhocDispatch;
@@ -139,6 +140,7 @@ class OrderController extends FleetOpsController
                     $serviceQuote = ServiceQuote::resolveFromRequest($request);
 
                     $this->normalizeCustomerType($input);
+                    $this->refuseOtherCompanysAssignments($input);
 
                     // if service quote is applied, resolve it
                     if ($serviceQuote instanceof ServiceQuote && $serviceQuote->fromIntegratedVendor()) {
@@ -714,6 +716,42 @@ class OrderController extends FleetOpsController
         return TrackingStatus::where(['tracking_number_uuid' => $trackingNumberUuid, 'code' => $code])->exists();
     }
 
+    /**
+     * Refuse saving an order with a driver or vehicle from another organization.
+     *
+     * `driver_assigned_uuid` and `vehicle_assigned_uuid` are fillable, and the generic create
+     * and update take them from the request as sent. Without this an order could be assigned
+     * another organization's driver, who would then be notified with the order's details.
+     */
+    public function onBeforeUpdate(Request $request, Order $order, array &$input): void
+    {
+        $this->refuseOtherCompanysAssignments($input);
+    }
+
+    protected function refuseOtherCompanysAssignments(array $input): void
+    {
+        $assignments = [
+            'driver_assigned_uuid'  => [Driver::class, 'The selected driver isn\'t in your organization. Choose one of your own drivers.'],
+            'vehicle_assigned_uuid' => [Vehicle::class, 'The selected vehicle isn\'t in your organization. Choose one of your own vehicles.'],
+        ];
+
+        $errors = [];
+        foreach ($assignments as $key => [$model, $message]) {
+            if (!array_key_exists($key, $input) || $input[$key] === null || $input[$key] === '') {
+                continue;
+            }
+
+            $uuid = $input[$key];
+            if (!is_string($uuid) || !$this->scopedToCompany($model::where('uuid', $uuid))->exists()) {
+                $errors[$key] = $message;
+            }
+        }
+
+        if ($errors) {
+            throw new FleetbaseRequestValidationException($errors);
+        }
+    }
+
     protected function findDriverByUuid(string $uuid): ?Driver
     {
         /** @var Driver|null $driver */
@@ -962,8 +1000,8 @@ class OrderController extends FleetOpsController
         // the driver filed or bypasses it, as with proof.
         $inspection       = $request->input('inspection');
         $bypassInspection = $request->boolean('bypass_inspection');
-        $activity    = $request->inputArray('activity');
-        $activity    = new Activity($activity, $order->getConfigFlow());
+        $activity         = $request->inputArray('activity');
+        $activity         = new Activity($activity, $order->getConfigFlow());
 
         // The order's config decides whether the update is allowed. Operators may still correct a
         // finished order, so a terminal status alone doesn't refuse it here.
