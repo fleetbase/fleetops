@@ -20,6 +20,8 @@ use Fleetbase\FleetOps\Support\LiveOrderQuery;
 use Fleetbase\FleetOps\Support\Utils;
 use Fleetbase\FleetOps\Traits\AuthorizesMethods;
 use Fleetbase\Http\Controllers\Controller;
+use Illuminate\Contracts\Support\Responsable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
@@ -53,7 +55,7 @@ class LiveController extends Controller
      */
     public function coordinates()
     {
-        return LiveCacheService::remember('coordinates', [], function () {
+        return $this->rememberJson('coordinates', [], ['fleet-ops list order'], function () {
             $coordinates = [];
 
             // Fetch active orders for the current company
@@ -86,7 +88,7 @@ class LiveController extends Controller
      */
     public function routes()
     {
-        return LiveCacheService::remember('routes', [], function () {
+        return $this->rememberJson('routes', [], ['fleet-ops list route'], function () {
             // Fetch routes that are not canceled or completed and have an assigned driver
             $routes = Route::where('company_uuid', session('company'))
                 ->whereHas(
@@ -134,7 +136,7 @@ class LiveController extends Controller
             'unassigned'   => $unassigned,
         ];
 
-        return LiveCacheService::remember('orders', $cacheParams, function () use ($exclude, $active, $unassigned) {
+        return $this->rememberJson('orders', $cacheParams, ['fleet-ops list order'], function () use ($exclude, $active, $unassigned) {
             $query = LiveOrderQuery::make(session('company'), [
                 'exclude'        => $exclude,
                 'active'         => $active,
@@ -162,7 +164,7 @@ class LiveController extends Controller
         $limit       = $this->normalizeLiveLimit($request);
         $cacheParams = ['bounds' => $bounds, 'limit' => $limit];
 
-        return LiveCacheService::remember('drivers', $cacheParams, function () use ($bounds, $limit) {
+        return $this->rememberJson('drivers', $cacheParams, ['fleet-ops list driver'], function () use ($bounds, $limit) {
             $query = Driver::where(['company_uuid' => session('company')])
                 ->with(['user', 'vehicle.devices'])
                 ->applyDirectivesForPermissions('fleet-ops list driver');
@@ -189,7 +191,7 @@ class LiveController extends Controller
         $limit       = $this->normalizeLiveLimit($request);
         $cacheParams = ['bounds' => $bounds, 'limit' => $limit];
 
-        return LiveCacheService::remember('vehicles', $cacheParams, function () use ($bounds, $limit) {
+        return $this->rememberJson('vehicles', $cacheParams, ['fleet-ops list vehicle'], function () use ($bounds, $limit) {
             // Fetch vehicles that are online
             $query = Vehicle::where(['company_uuid' => session('company')])
                 ->with(['devices', 'driver', 'currentTrailers'])
@@ -289,7 +291,7 @@ class LiveController extends Controller
                     'fleets_count'   => $fleets->count(),
                 ],
             ];
-        });
+        }, null, ['fleet-ops list driver', 'fleet-ops list vehicle', 'fleet-ops list fleet']);
     }
 
     protected function serializeMonitorDriver(Driver $driver): array
@@ -395,7 +397,7 @@ class LiveController extends Controller
             'limit'  => $limit,
         ]);
 
-        return LiveCacheService::remember('places', $cacheParams, function () use ($request, $bounds, $limit) {
+        return $this->rememberJson('places', $cacheParams, ['fleet-ops list place'], function () use ($request, $bounds, $limit) {
             // Query places based on filters
             $query = Place::where(['company_uuid' => session('company')])
                 ->filter(new PlaceFilter($request))
@@ -410,6 +412,30 @@ class LiveController extends Controller
 
             return PlaceIndexResource::collection($places);
         });
+    }
+
+    /**
+     * Remember an endpoint's JSON answer, not the resource or response that renders it.
+     *
+     * A cached resource collection is unserialized and rendered again on every
+     * hit, lazy loading its relations row by row (audit B-13); the rendered JSON
+     * is served as is. The answer is computed without the cache when the user has
+     * directives on `$permissions` (see LiveCacheService::remember()).
+     *
+     * @param string[] $permissions
+     */
+    protected function rememberJson(string $endpoint, array $params, array $permissions, \Closure $build): JsonResponse
+    {
+        $json = LiveCacheService::remember($endpoint, $params, function () use ($build) {
+            $response = $build();
+            if ($response instanceof Responsable) {
+                $response = $response->toResponse(request());
+            }
+
+            return $response->getContent();
+        }, null, $permissions);
+
+        return JsonResponse::fromJsonString($json);
     }
 
     protected function normalizeLiveBounds(Request $request): ?array

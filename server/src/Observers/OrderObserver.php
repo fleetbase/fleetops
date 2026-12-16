@@ -288,7 +288,7 @@ class OrderObserver
      */
     protected function invalidateCache(?Order $order = null): void
     {
-        LiveCacheService::invalidateMultiple(['orders', 'routes', 'coordinates']);
+        LiveCacheService::invalidateMultiple(['orders', 'routes', 'coordinates'], $order?->company_uuid);
 
         // Invalidate order-specific tracker cache if order is provided
         if ($order && $order->uuid) {
