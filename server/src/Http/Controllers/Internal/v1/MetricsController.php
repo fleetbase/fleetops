@@ -8,9 +8,15 @@ use Fleetbase\FleetOps\Support\Metrics\Registry;
 use Fleetbase\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 
 class MetricsController extends Controller
 {
+    /**
+     * Seconds a metrics answer is kept.
+     */
+    public const CACHE_TTL = 60;
+
     public function __construct()
     {
         // Not a resource controller, so AuthorizationGuard cannot resolve a permission for it.
@@ -33,7 +39,8 @@ class MetricsController extends Controller
         $discover = $request->inputArray('discover', []);
 
         try {
-            $data = $this->metricsForCompany($request->user()->company, $start, $end)->with($discover)->get();
+            $company = $request->user()->company;
+            $data    = $this->remember($request, $company, '*all', fn () => $this->metricsForCompany($company, $start, $end)->with($discover)->get());
         } catch (\Exception $e) {
             return response()->error($e->getMessage());
         }
@@ -58,9 +65,21 @@ class MetricsController extends Controller
             return response()->json(['error' => "Unknown metric: {$slug}"], 404);
         }
 
-        [$start, $end] = $this->resolvePeriod($request);
+        $company = $request->user()->company;
 
-        $metric = $this->metricForCompany($class, $request->user()->company)->between($start, $end);
+        return response()->json($this->remember($request, $company, $slug, function () use ($request, $class, $company) {
+            [$start, $end] = $this->resolvePeriod($request);
+
+            return $this->computeMetric($request, $class, $company, $start, $end);
+        }));
+    }
+
+    /**
+     * Compute one metric for the period, with its comparison and sparkline when asked.
+     */
+    protected function computeMetric(Request $request, string $class, $company, $start, $end)
+    {
+        $metric = $this->metricForCompany($class, $company)->between($start, $end);
 
         if ($request->boolean('compare', true)) {
             $duration     = $end->getTimestamp() - $start->getTimestamp();
@@ -74,7 +93,23 @@ class MetricsController extends Controller
             $metric->withSparkline($buckets, 'day');
         }
 
-        return response()->json($metric->get());
+        return $metric->get();
+    }
+
+    /**
+     * Keep a metrics answer for a minute (audit B-12): a dashboard asks for every
+     * tile at once, each an aggregate over the company's orders, and reloads ask
+     * again. Keyed by company, database connection (live or sandbox), metric and
+     * the query options; relative periods (`7d`) move by at most the TTL.
+     */
+    protected function remember(Request $request, $company, string $slug, \Closure $compute)
+    {
+        $query = $request->query();
+        ksort($query);
+        $connection = config('fleetbase.connection.db') ?? config('database.default');
+        $key        = 'fleetops:metrics:' . $connection . ':' . data_get($company, 'uuid') . ':' . $slug . ':' . md5(json_encode($query));
+
+        return Cache::remember($key, static::CACHE_TTL, $compute);
     }
 
     protected function metricsForCompany($company, $start, $end)
