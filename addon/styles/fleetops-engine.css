@@ -14734,12 +14734,12 @@ body[data-theme='dark'] .fleetops-kpi-card {
 /* E1: the "Service areas" panel, shown while an area or zone is drawn: a floating
    card in the map's bottom left corner (272px, 16px radius, 12px padding), its
    bottom level with the control column's on the right, listing service areas with
-   their zones beneath. */
+   their zones beneath. It sits above an open Scope drawer (z-index 800), which otherwise cut it off. */
 .fleetops-service-areas-panel {
     position: absolute;
     bottom: 12px;
     left: 12px;
-    z-index: 21;
+    z-index: 801;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -15538,6 +15538,11 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
 
 /* Layers (Q1): opens beside the column, its bottom level with the column's. Its body
    scrolls, so a row's ⋯ menu, set on the panel itself, is not cut off by it. */
+/* An open layers panel rises above the map drawers (Scope, z-index 800) so their top edge doesn't cut it. */
+.fleetops-map-controls:has(.fleetops-layers-panel) {
+    z-index: 801;
+}
+
 .fleetops-layers-panel {
     position: absolute;
     right: 52px;
