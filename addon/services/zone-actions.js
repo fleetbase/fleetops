@@ -1,6 +1,7 @@
 import ResourceActionService from '@fleetbase/ember-core/services/resource-action';
 import { PANEL_DEFAULTS, closePanelsThen } from '../utils/context-panel';
 import { inject as service } from '@ember/service';
+import { next } from '@ember/runloop';
 
 export default class ZoneActionsService extends ResourceActionService {
     /** Boundary edits and deletes go through the geofence service, which keeps the map and its panels in step. */
@@ -84,6 +85,16 @@ export default class ZoneActionsService extends ResourceActionService {
                 component: 'zone/form',
                 confirm: (modal) => this.modalTask.perform(modal, 'saveTask', zone, { refresh: true, ...saveOptions }),
                 ...options,
+                // Cancelling leaves no unsaved zone behind in the store (it would show in lists and counts).
+                decline: (modal, done) => {
+                    // Once the sheet has gone, so its form no longer reads the record.
+                    next(() => {
+                        if (zone.isNew && !zone.isDestroying && !zone.isDestroyed) {
+                            zone.unloadRecord();
+                        }
+                    });
+                    return typeof options.decline === 'function' ? options.decline(modal, done) : done?.();
+                },
             });
         },
         edit: (zone, options = {}, saveOptions = {}) => {

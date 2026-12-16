@@ -2,6 +2,7 @@ import ResourceActionService from '@fleetbase/ember-core/services/resource-actio
 import { PANEL_DEFAULTS, closePanelsThen } from '../utils/context-panel';
 import { inject as service } from '@ember/service';
 import { tracked } from '@glimmer/tracking';
+import { next } from '@ember/runloop';
 import { debug } from '@ember/debug';
 import { task } from 'ember-concurrency';
 
@@ -90,6 +91,16 @@ export default class ServiceAreaActionsService extends ResourceActionService {
                 component: 'service-area/form',
                 confirm: (modal) => this.modalTask.perform(modal, 'saveTask', serviceArea, { refresh: true, ...saveOptions }),
                 ...options,
+                // Cancelling leaves no unsaved service area behind in the store (it would show in lists and counts).
+                decline: (modal, done) => {
+                    // Once the sheet has gone, so its form no longer reads the record.
+                    next(() => {
+                        if (serviceArea.isNew && !serviceArea.isDestroying && !serviceArea.isDestroyed) {
+                            serviceArea.unloadRecord();
+                        }
+                    });
+                    return typeof options.decline === 'function' ? options.decline(modal, done) : done?.();
+                },
             });
         },
         edit: (serviceArea, options = {}, saveOptions = {}) => {
