@@ -28474,3 +28474,43 @@ body .fb-canvas .fleetops-scope-table .next-table-wrapper > table > tbody > tr >
     flex-wrap: wrap;
     gap: 6px;
 }
+
+/* ── System admin sections (routing, telematics retention, tracking page as rows of a core page) ── */
+
+.fleetops-admin-sections {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+/* An exception's providers: the select fills the control's width. */
+.fleetops-admin-exception-select > .ember-basic-dropdown-trigger {
+    width: 100%;
+}
+
+.fleetops-admin-mono {
+    color: var(--fb-muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+}
+
+.fleetops-admin-color {
+    flex: none;
+    width: 44px;
+    height: 30px;
+    padding: 2px;
+    border: 1px solid var(--fb-border);
+    border-radius: 8px;
+    background-color: transparent;
+    cursor: pointer;
+}
+
+.fleetops-admin-usage th,
+.fleetops-admin-usage td {
+    white-space: nowrap;
+}
+
+.fleetops-admin-usage th.is-number,
+.fleetops-admin-usage td.is-number {
+    text-align: right;
+}
