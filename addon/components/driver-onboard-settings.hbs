@@ -15,32 +15,6 @@
                     @onChange={{this.selectDriverOnboardMethod}}
                 />
             </Settings::Row>
-            {{#if this.showsJoinCode}}
-                <Settings::Row @label={{t "driver-onboard-settings.join-title"}} @tip={{t "driver-onboard-settings.join-help"}} @indent={{true}} @stacked={{true}}>
-                    <div class="fleetops-join-code">
-                        <img src={{this.join.qrCode}} alt={{t "driver-onboard-settings.join-qr-alt"}} width="112" height="112" class="fleetops-join-code-qr" />
-                        <div class="fleetops-join-code-body">
-                            <ClickToCopy
-                                class="form-input fb-settings-copy is-code"
-                                @value={{this.join.joinCode}}
-                                title={{t "driver-onboard-settings.join-code-help"}}
-                            >{{this.join.joinCode}}</ClickToCopy>
-                            <div class="fleetops-join-code-actions">
-                                <Button @size="xs" @icon="download" @text={{t "driver-onboard-settings.join-download"}} @onClick={{this.downloadJoinQrCode}} />
-                                <Button
-                                    @size="xs"
-                                    @icon="rotate"
-                                    @text={{t "driver-onboard-settings.join-replace"}}
-                                    @helpText={{t "driver-onboard-settings.join-replace-help"}}
-                                    @onClick={{perform this.rotateJoinCode}}
-                                    @isLoading={{this.rotateJoinCode.isRunning}}
-                                    @permission="fleet-ops update navigator-settings"
-                                />
-                            </div>
-                        </div>
-                    </div>
-                </Settings::Row>
-            {{/if}}
             <NavigatorAppToggleRow
                 @label={{t "driver-onboard-settings.require-driver-to-upload-onboard-documents"}}
                 @description={{t "driver-onboard-settings.require-driver-to-upload-onboard-documents-help-text"}}
@@ -59,5 +33,42 @@
         {{/if}}
     {{else}}
         <Settings::Row><Skeleton @width="50%" @height="12px" /></Settings::Row>
+    {{/if}}
+</Settings::Section>
+
+{{! NV3: the organization's join link as a QR (the instance link plus its join code), and sending the app link to drivers. }}
+<Settings::Section @title="Join code and QR" data-test-navigator-join>
+    {{#if this.showsJoinCode}}
+        <div class="fb-settings-row fleetops-nv-link">
+            <img src={{this.join.qrCode}} alt={{t "driver-onboard-settings.join-qr-alt"}} width="110" height="110" class="fleetops-nv-qr" />
+            <div class="fleetops-nv-link-body">
+                <span class="fb-settings-muted">The instance link plus its join code: scanning connects the app to this server and starts sign-up for this organization.</span>
+                <div class="fleetops-nv-actions">
+                    <ClickToCopy
+                        class="form-input fb-settings-copy is-code"
+                        @value={{this.join.joinCode}}
+                        title={{t "driver-onboard-settings.join-code-help"}}
+                    >{{this.join.joinCode}}</ClickToCopy>
+                    {{#if this.join.joinLink}}
+                        <Button @size="xs" @icon="copy" @text="Copy link" @onClick={{this.copyJoinLink}} />
+                    {{/if}}
+                    <Button @size="xs" @icon="download" @text={{t "driver-onboard-settings.join-download"}} @onClick={{this.downloadJoinQrCode}} />
+                    <Button
+                        @size="xs"
+                        @icon="rotate"
+                        @text="New code…"
+                        @helpText={{t "driver-onboard-settings.join-replace-help"}}
+                        @onClick={{perform this.rotateJoinCode}}
+                        @isLoading={{this.rotateJoinCode.isRunning}}
+                        @permission="fleet-ops update navigator-settings"
+                    />
+                </div>
+                <NavigatorAppShare />
+            </div>
+        </div>
+    {{else}}
+        <Settings::Row @label="No join code" @sub="Drivers get one when sign-up from the app is on and they start with a join code.">
+            <NavigatorAppShare />
+        </Settings::Row>
     {{/if}}
 </Settings::Section>

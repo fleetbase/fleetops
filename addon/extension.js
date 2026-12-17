@@ -398,7 +398,7 @@ export default {
                     slug: 'navigator-app',
                     icon: 'mobile-screen-button',
                     priority: 55,
-                    description: 'The instance link and QR, the update policy every organization inherits, and the build identity',
+                    description: 'One app for this instance: the link drivers scan, and the update policy',
                     keywords: ['navigator', 'driver app', 'mobile app', 'app link', 'qr code', 'app version', 'update policy', 'minimum version'],
                     settings: [
                         { label: 'Navigator app link', section: 'Instance link', keywords: ['qr', 'deep link'] },
@@ -409,7 +409,6 @@ export default {
             ],
             { slug: 'platform' }
         );
-        registryService.registerRenderableComponent('console:admin:platform:navigator-app', new ExtensionComponent('@fleetbase/fleetops-engine', 'admin/navigator-app-updates'));
         registryService.registerRenderableComponent('console:admin:platform:maps-and-routing', new ExtensionComponent('@fleetbase/fleetops-engine', 'admin/map-settings'));
         registryService.registerRenderableComponent('console:admin:platform:maps-and-routing', new ExtensionComponent('@fleetbase/fleetops-engine', 'admin/routing-settings'));
         registryService.registerRenderableComponent('console:admin:platform:branding', new ExtensionComponent('@fleetbase/fleetops-engine', 'admin/tracking-page-settings'));

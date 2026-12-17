@@ -2,7 +2,12 @@
 {{#if this.loaded}}
 
     {{! Orders and issues }}
-    <Settings::Section @title={{t "navigator-app-display-settings.group-orders"}} @tip={{t "navigator-app-display-settings.group-orders-help"}} data-test-navigator-settings-group="orders">
+    <Settings::Section
+        @count="· 5 settings"
+        @title={{t "navigator-app-display-settings.group-orders"}}
+        @tip={{t "navigator-app-display-settings.group-orders-help"}}
+        data-test-navigator-settings-group="orders"
+    >
         <NavigatorAppToggleRow
             @label={{t "navigator-app-display-settings.show-service-rate"}}
             @description={{t "navigator-app-display-settings.show-service-rate-help-text"}}
@@ -35,8 +40,97 @@
         />
     </Settings::Section>
 
+    {{! Failed deliveries: what a driver who cannot deliver is asked for, and who decides what happens to the parcel. }}
+    <Settings::Section
+        @count="· 5 settings"
+        @title={{t "navigator-app-display-settings.group-failed"}}
+        @tip={{t "navigator-app-display-settings.group-failed-help"}}
+        data-test-navigator-settings-group="failed-deliveries"
+    >
+        <NavigatorAppToggleRow
+            @label={{t "navigator-app-display-settings.failed-delivery-dispatch-decides"}}
+            @description={{t "navigator-app-display-settings.failed-delivery-dispatch-decides-help-text"}}
+            @isToggled={{this.settings.failedDeliveryDispatchDecides}}
+            @onToggle={{this.toggleFailedDeliveryDispatchDecides}}
+        >
+            {{#if this.settings.failedDeliveryDispatchDecides}}
+                <Settings::Row
+                    @label={{t "navigator-app-display-settings.failed-delivery-decide-minutes"}}
+                    @tip={{t "navigator-app-display-settings.failed-delivery-decide-minutes-help-text"}}
+                    @for="failedDeliveryDecideMinutes"
+                    class="is-bare"
+                >
+                    <Settings::Unit @unit={{t "settings.units.minutes"}}>
+                        <input
+                            id="failedDeliveryDecideMinutes"
+                            type="number"
+                            min="1"
+                            max="60"
+                            step="1"
+                            class="form-input"
+                            placeholder="5"
+                            value={{this.settings.failedDeliveryDecideMinutes}}
+                            {{on "change" this.setFailedDeliveryDecideMinutes}}
+                        />
+                    </Settings::Unit>
+                </Settings::Row>
+            {{/if}}
+        </NavigatorAppToggleRow>
+        <NavigatorAppToggleRow
+            @label={{t "navigator-app-display-settings.failed-delivery-call-first"}}
+            @description={{t "navigator-app-display-settings.failed-delivery-call-first-help-text"}}
+            @isToggled={{this.settings.failedDeliveryCallFirst}}
+            @onToggle={{this.toggleFailedDeliveryCallFirst}}
+        />
+        <NavigatorAppToggleRow
+            @label={{t "navigator-app-display-settings.failed-delivery-allow-neighbour"}}
+            @description={{t "navigator-app-display-settings.failed-delivery-allow-neighbour-help-text"}}
+            @isToggled={{this.settings.failedDeliveryAllowNeighbour}}
+            @onToggle={{this.toggleFailedDeliveryAllowNeighbour}}
+        />
+        <NavigatorAppToggleRow
+            @label={{t "navigator-app-display-settings.failed-delivery-allow-safe-place"}}
+            @description={{t "navigator-app-display-settings.failed-delivery-allow-safe-place-help-text"}}
+            @isToggled={{this.settings.failedDeliveryAllowSafePlace}}
+            @onToggle={{this.toggleFailedDeliveryAllowSafePlace}}
+        />
+    </Settings::Section>
+
+    {{! Shifts and hours }}
+    <Settings::Section
+        @count="· 3 settings"
+        @title={{t "navigator-app-display-settings.group-hours"}}
+        @tip={{t "navigator-app-display-settings.group-hours-help"}}
+        data-test-navigator-settings-group="hours"
+    >
+        <NavigatorAppToggleRow
+            @label={{t "navigator-app-display-settings.driver-shifts"}}
+            @description={{t "navigator-app-display-settings.driver-shifts-help-text"}}
+            @isToggled={{this.settings.driverShifts}}
+            @onToggle={{this.toggleDriverShifts}}
+        />
+        <NavigatorAppToggleRow
+            @label={{t "navigator-app-display-settings.driver-breaks"}}
+            @description={{t "navigator-app-display-settings.driver-breaks-help-text"}}
+            @isToggled={{this.settings.driverBreaks}}
+            @onToggle={{this.toggleDriverBreaks}}
+        />
+        <Settings::Row @label={{t "navigator-app-display-settings.hours-rules"}} @tip={{t "navigator-app-display-settings.hours-rules-help-text"}} @for="hoursOfServiceRules">
+            <select id="hoursOfServiceRules" class="form-select form-input" {{on "change" this.setHoursRules}}>
+                {{#each this.hoursRuleOptions as |ruleItem|}}
+                    <option value={{ruleItem.value}} selected={{eq ruleItem.value this.settings.hoursOfServiceRules}}>{{ruleItem.label}}</option>
+                {{/each}}
+            </select>
+        </Settings::Row>
+    </Settings::Section>
+
     {{! Route: whether drivers may change today's route themselves, and whether dispatch approves it first. }}
-    <Settings::Section @title={{t "navigator-app-display-settings.group-route"}} @tip={{t "navigator-app-display-settings.group-route-help"}} data-test-navigator-settings-group="route">
+    <Settings::Section
+        @count="· 4 settings"
+        @title={{t "navigator-app-display-settings.group-route"}}
+        @tip={{t "navigator-app-display-settings.group-route-help"}}
+        data-test-navigator-settings-group="route"
+    >
         <NavigatorAppToggleRow
             @label={{t "navigator-app-display-settings.allow-driver-optimise"}}
             @description={{t "navigator-app-display-settings.allow-driver-optimise-help-text"}}
@@ -65,6 +159,7 @@
 
     {{! Drivers who run their own work: adding waypoints to their orders, and creating new orders. }}
     <Settings::Section
+        @count="· 9 settings"
         @title={{t "navigator-app-display-settings.own-work-title"}}
         @tip={{t "navigator-app-display-settings.own-work-help"}}
         @badge={{t "navigator-app-display-settings.own-work-new"}}
@@ -211,84 +306,6 @@
                 {{/each}}
             </tbody>
         </table>
-    </Settings::Section>
-
-    {{! Failed deliveries: what a driver who cannot deliver is asked for, and who decides what happens to the parcel. }}
-    <Settings::Section
-        @title={{t "navigator-app-display-settings.group-failed"}}
-        @tip={{t "navigator-app-display-settings.group-failed-help"}}
-        data-test-navigator-settings-group="failed-deliveries"
-    >
-        <NavigatorAppToggleRow
-            @label={{t "navigator-app-display-settings.failed-delivery-dispatch-decides"}}
-            @description={{t "navigator-app-display-settings.failed-delivery-dispatch-decides-help-text"}}
-            @isToggled={{this.settings.failedDeliveryDispatchDecides}}
-            @onToggle={{this.toggleFailedDeliveryDispatchDecides}}
-        >
-            {{#if this.settings.failedDeliveryDispatchDecides}}
-                <Settings::Row
-                    @label={{t "navigator-app-display-settings.failed-delivery-decide-minutes"}}
-                    @tip={{t "navigator-app-display-settings.failed-delivery-decide-minutes-help-text"}}
-                    @for="failedDeliveryDecideMinutes"
-                    class="is-bare"
-                >
-                    <Settings::Unit @unit={{t "settings.units.minutes"}}>
-                        <input
-                            id="failedDeliveryDecideMinutes"
-                            type="number"
-                            min="1"
-                            max="60"
-                            step="1"
-                            class="form-input"
-                            placeholder="5"
-                            value={{this.settings.failedDeliveryDecideMinutes}}
-                            {{on "change" this.setFailedDeliveryDecideMinutes}}
-                        />
-                    </Settings::Unit>
-                </Settings::Row>
-            {{/if}}
-        </NavigatorAppToggleRow>
-        <NavigatorAppToggleRow
-            @label={{t "navigator-app-display-settings.failed-delivery-call-first"}}
-            @description={{t "navigator-app-display-settings.failed-delivery-call-first-help-text"}}
-            @isToggled={{this.settings.failedDeliveryCallFirst}}
-            @onToggle={{this.toggleFailedDeliveryCallFirst}}
-        />
-        <NavigatorAppToggleRow
-            @label={{t "navigator-app-display-settings.failed-delivery-allow-neighbour"}}
-            @description={{t "navigator-app-display-settings.failed-delivery-allow-neighbour-help-text"}}
-            @isToggled={{this.settings.failedDeliveryAllowNeighbour}}
-            @onToggle={{this.toggleFailedDeliveryAllowNeighbour}}
-        />
-        <NavigatorAppToggleRow
-            @label={{t "navigator-app-display-settings.failed-delivery-allow-safe-place"}}
-            @description={{t "navigator-app-display-settings.failed-delivery-allow-safe-place-help-text"}}
-            @isToggled={{this.settings.failedDeliveryAllowSafePlace}}
-            @onToggle={{this.toggleFailedDeliveryAllowSafePlace}}
-        />
-    </Settings::Section>
-
-    {{! Shifts and hours }}
-    <Settings::Section @title={{t "navigator-app-display-settings.group-hours"}} @tip={{t "navigator-app-display-settings.group-hours-help"}} data-test-navigator-settings-group="hours">
-        <NavigatorAppToggleRow
-            @label={{t "navigator-app-display-settings.driver-shifts"}}
-            @description={{t "navigator-app-display-settings.driver-shifts-help-text"}}
-            @isToggled={{this.settings.driverShifts}}
-            @onToggle={{this.toggleDriverShifts}}
-        />
-        <NavigatorAppToggleRow
-            @label={{t "navigator-app-display-settings.driver-breaks"}}
-            @description={{t "navigator-app-display-settings.driver-breaks-help-text"}}
-            @isToggled={{this.settings.driverBreaks}}
-            @onToggle={{this.toggleDriverBreaks}}
-        />
-        <Settings::Row @label={{t "navigator-app-display-settings.hours-rules"}} @tip={{t "navigator-app-display-settings.hours-rules-help-text"}} @for="hoursOfServiceRules">
-            <select id="hoursOfServiceRules" class="form-select form-input" {{on "change" this.setHoursRules}}>
-                {{#each this.hoursRuleOptions as |ruleItem|}}
-                    <option value={{ruleItem.value}} selected={{eq ruleItem.value this.settings.hoursOfServiceRules}}>{{ruleItem.label}}</option>
-                {{/each}}
-            </select>
-        </Settings::Row>
     </Settings::Section>
 {{else}}
     <Skeleton::WindowSettings @embedded={{true}} />

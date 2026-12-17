@@ -62,6 +62,14 @@ export default class DriverOnboardSettingsComponent extends Component {
         }
     }
 
+    @action copyJoinLink() {
+        if (!this.join?.joinLink) {
+            return;
+        }
+        navigator.clipboard?.writeText(this.join.joinLink);
+        this.notifications.success('Join link copied.');
+    }
+
     @action downloadJoinQrCode() {
         if (!this.join?.qrCodeSvg) {
             return;

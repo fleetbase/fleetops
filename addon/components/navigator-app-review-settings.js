@@ -35,6 +35,13 @@ export default class NavigatorAppReviewSettingsComponent extends Component {
         return this.status?.enabled === true;
     }
 
+    /** "+1 202 555 0144 · code set 27 Oct · never texted". */
+    get signInSub() {
+        const at = this.status?.code_generated_at ? new Date(this.status.code_generated_at) : null;
+        const code = at && !Number.isNaN(at.getTime()) ? `code set ${at.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}` : 'no code yet';
+        return [this.status?.phone_display, code, 'never texted'].filter(Boolean).join(' · ');
+    }
+
     get codeCreatedAt() {
         const at = this.status?.code_generated_at;
         return at ? new Date(at).toLocaleString() : null;

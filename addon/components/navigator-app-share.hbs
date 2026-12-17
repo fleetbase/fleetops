@@ -1,0 +1,58 @@
+{{! Share with drivers (NV3): pick drivers or send to all; the picker opens under the button. Not a setting, so the settings bar ignores it. }}
+<div class="fleetops-nv-share" data-settings-ignore data-test-navigator-share>
+    <div class="fleetops-nv-actions">
+        <Button
+            @size="xs"
+            @icon="paper-plane"
+            @text="Share with drivers…"
+            @onClick={{this.toggle}}
+            @permission="fleet-ops update navigator-settings"
+            aria-expanded={{if this.isOpen "true" "false"}}
+        />
+        <span class="fb-settings-muted">Email or SMS, up to 200 drivers · moved here from System admin</span>
+    </div>
+    {{#if this.isOpen}}
+        <ModelSelect
+            @modelName="driver"
+            @placeholder={{t "navigator-app-link.share-placeholder"}}
+            @triggerClass="form-select form-input"
+            @infiniteScroll={{true}}
+            @renderInPlace={{true}}
+            @onChange={{this.addDriver}}
+            as |driver|
+        >
+            <SelectOption::Driver @option={{driver}} />
+        </ModelSelect>
+        {{#if this.hasSelectedDrivers}}
+            <div class="fleetops-nv-chips">
+                {{#each this.selectedDrivers as |driver|}}
+                    <span class="fb-settings-tag">
+                        {{driver.name}}
+                        <button type="button" aria-label={{t "navigator-app-link.remove-driver" name=driver.name}} {{on "click" (fn this.removeDriver driver)}}>
+                            <FaIcon @icon="times" @size="xs" />
+                        </button>
+                    </span>
+                {{/each}}
+            </div>
+        {{/if}}
+        <div class="fleetops-nv-actions">
+            <Button
+                @type="primary"
+                @size="xs"
+                @icon="paper-plane"
+                @text={{t "navigator-app-link.send-selected"}}
+                @onClick={{perform this.sendToSelected}}
+                @isLoading={{this.sendToSelected.isRunning}}
+                @disabled={{not this.hasSelectedDrivers}}
+            />
+            <Button @size="xs" @icon="users" @text={{t "navigator-app-link.send-all"}} @onClick={{perform this.sendToAll}} @isLoading={{this.sendToAll.isRunning}} />
+        </div>
+        {{#if this.lastShare.failed.length}}
+            <ul class="fb-settings-muted">
+                {{#each this.lastShare.failed as |failure|}}
+                    <li>{{failure.name}}: {{failure.reason}}</li>
+                {{/each}}
+            </ul>
+        {{/if}}
+    {{/if}}
+</div>
