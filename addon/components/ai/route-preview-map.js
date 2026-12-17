@@ -31,9 +31,12 @@ export default class AiRoutePreviewMapComponent extends Component {
     googleListeners = [];
     computeToken = 0;
     googleApiLoadPromise = null;
+    googleMapElement = null;
+    // The light or dark look the Google map was made with: a Map ID map keeps it for life.
+    googleMapTheme = null;
 
-    // A Google preview restyles when the console theme flips (the Leaflet one follows by itself).
-    stopWatchingTheme = onConsoleThemeChange(() => this.googleMap && this.applyGoogleViewSettings());
+    // A Google preview follows the console theme (the Leaflet one follows by itself).
+    stopWatchingTheme = onConsoleThemeChange(() => this.themeChanged());
 
     willDestroy() {
         super.willDestroy(...arguments);
@@ -186,9 +189,50 @@ export default class AiRoutePreviewMapComponent extends Component {
     @action async setupGoogleMap(element) {
         await this.mapSettings.load();
         await this.loadGoogleMapsApi();
+        await this.createGoogleMap(element);
+        this.syncPreview();
+    }
 
+    /**
+     * The console theme or the theme setting changed. A map without a Map ID restyles in
+     * place; a Map ID map takes colorScheme only when it is made, so it is made again in the
+     * same element and the route already calculated is drawn on it.
+     */
+    @action async themeChanged() {
+        if (!this.googleMap) {
+            return;
+        }
+
+        if (!this.mapSettings.googleMapsMapId || this.mapSettings.resolvedMapTheme === this.googleMapTheme) {
+            this.applyGoogleViewSettings();
+            return;
+        }
+
+        const element = this.googleMapElement;
+        this.clearGoogleListeners();
+        this.clearGoogleRoute();
+        this.googleTrafficLayer?.setMap(null);
+        this.googleTransitLayer?.setMap(null);
+        this.googleTrafficLayer = null;
+        this.googleTransitLayer = null;
+        this.googleMap = null;
+
+        await this.createGoogleMap(element);
+        if (this.isDestroying || this.isDestroyed) {
+            return;
+        }
+
+        await this.drawGoogleRoute().catch((error) => this.logRenderError(error));
+    }
+
+    async createGoogleMap(element) {
         const googleMaps = window.google;
         const { Map } = await googleMaps.maps.importLibrary('maps');
+        if (this.isDestroying || this.isDestroyed) {
+            return;
+        }
+
+        const theme = this.mapSettings.resolvedMapTheme;
         const mapOptions = {
             center: { lat: this.center.lat, lng: this.center.lng },
             zoom: 12,
@@ -202,12 +246,14 @@ export default class AiRoutePreviewMapComponent extends Component {
         if (this.mapSettings.googleMapsMapId) {
             mapOptions.mapId = this.mapSettings.googleMapsMapId;
             // A Map ID map takes its light or dark look from colorScheme, set only here.
-            mapOptions.colorScheme = this.mapSettings.resolvedMapTheme === 'dark' ? 'DARK' : 'LIGHT';
+            mapOptions.colorScheme = theme === 'dark' ? 'DARK' : 'LIGHT';
         }
 
+        element.replaceChildren();
+        this.googleMapElement = element;
+        this.googleMapTheme = theme;
         this.googleMap = new Map(element, mapOptions);
         this.applyGoogleViewSettings();
-        this.syncPreview();
     }
 
     @action syncPreview() {

@@ -4,6 +4,7 @@
             <div
                 class="fleetbase-ai-create-order-preview__google"
                 {{did-insert this.setupGoogleMap}}
+                {{did-update this.themeChanged this.mapSettings.mapTheme}}
                 {{did-update this.syncPreview this.routeSignature this.mapSettings.googleMapsMapType this.mapSettings.showGoogleMapsTrafficLayer this.mapSettings.showGoogleMapsTransitLayer}}
             ></div>
         {{else if this.leafletPluginsReady}}
