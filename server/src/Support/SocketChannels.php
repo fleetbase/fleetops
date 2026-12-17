@@ -44,7 +44,8 @@ use Illuminate\Http\Request;
  * - a driver: their own driver record, their current vehicle and its devices and positions, and
  *   orders assigned to them (directly, or through one of the order's payload entities);
  * - a customer: orders they are the customer of, and the driver and vehicle of those orders while
- *   they are active.
+ *   they are active (not completed or canceled), whether the driver is assigned to the order or to
+ *   one of its payload entities.
  *
  * Public tracking channels (`tracking.{opaque}`) are denied here to everyone: only a `tracking`
  * token, whose scope names the channel exactly, can subscribe to one.
@@ -213,12 +214,29 @@ class SocketChannels
     }
 
     /**
-     * Drivers: a driver only themselves. Never a customer, because the driver's location events
-     * carry their phone number; customers follow the driver through their order instead.
+     * Drivers: a driver themselves; a customer the driver of one of their active orders, assigned to
+     * the order or to one of its payload entities. The customer already sees that driver's name,
+     * photo and phone number on the order, and can chat with and call them.
      */
     public static function narrowDriver(SocketPrincipal $principal, Model $driver): bool
     {
-        return $principal->kind === 'driver' && static::isSelf($principal, $driver->uuid);
+        if ($principal->kind === 'driver') {
+            return static::isSelf($principal, $driver->uuid);
+        }
+
+        if ($principal->kind !== 'customer') {
+            return false;
+        }
+
+        $connection = $driver->getConnectionName();
+        $orders     = static::activeCustomerOrders($principal, $connection);
+        $payloads   = (clone $orders)->whereNotNull('payload_uuid')->select('payload_uuid')->toBase();
+
+        return (clone $orders)->where('driver_assigned_uuid', $driver->uuid)->exists()
+            || Entity::on($connection)
+                ->where('driver_assigned_uuid', $driver->uuid)
+                ->whereIn('payload_uuid', $payloads)
+                ->exists();
     }
 
     /**

@@ -292,7 +292,7 @@ test('a driver reaches only their own driver record, vehicle, devices, positions
     expect(socketChannelsAllows($walker, 'vehicle.vehicles-a'))->toBeFalse();
 });
 
-test('a customer reaches their own orders and the vehicle of their active orders, never a driver', function () {
+test('a customer reaches their own orders, and the driver and vehicle of their active orders', function () {
     socketChannelsBoot();
     $customer = socketChannelsCustomer();
 
@@ -302,11 +302,20 @@ test('a customer reaches their own orders and the vehicle of their active orders
         ->and(socketChannelsAllows($customer, 'order.order-a2'))->toBeFalse()
         ->and(socketChannelsAllows($customer, 'order.orders-b'))->toBeFalse();
 
-    // Not even the driver of an active order of theirs: driver events carry the driver's phone.
-    expect(socketChannelsAllows($customer, 'driver.driver-a1'))->toBeFalse()
-        ->and(socketChannelsAllows($customer, 'driverAssigned.driver_a1'))->toBeFalse()
-        ->and(socketChannelsAllows($customer, 'driver.driver-a3'))->toBeFalse()
-        ->and(socketChannelsAllows($customer, 'driver.driver-a2'))->toBeFalse();
+    // The driver of an active order of theirs (order-a1 started, order-a5 created), never the
+    // driver of a completed one (order-a3, driver-a2) or of someone else's order.
+    expect(socketChannelsAllows($customer, 'driver.driver-a1'))->toBeTrue()
+        ->and(socketChannelsAllows($customer, 'driverAssigned.driver_a1'))->toBeTrue()
+        ->and(socketChannelsAllows($customer, 'driver.driver-a3'))->toBeTrue()
+        ->and(socketChannelsAllows($customer, 'driver.driver-a2'))->toBeFalse()
+        ->and(socketChannelsAllows($customer, 'driver.drivers-b'))->toBeFalse();
+
+    // A driver assigned to a payload entity of an active order: contact-a2's order-a2 has
+    // entity-a2 with driver-a1. driver-a3 drives none of contact-a2's orders.
+    $other = socketChannelsPrincipal('customer', 'contact-a2', ['ids' => ['contact-a2', 'contact_a2']]);
+    expect(socketChannelsAllows($other, 'driver.driver-a1'))->toBeTrue()
+        ->and(socketChannelsAllows($other, 'driver.driver-a2'))->toBeTrue()
+        ->and(socketChannelsAllows($other, 'driver.driver-a3'))->toBeFalse();
 
     // vehicle-a1 is assigned to an active order; vehicle-a3 is driven by an active order's driver.
     expect(socketChannelsAllows($customer, 'vehicle.vehicle-a1'))->toBeTrue()
