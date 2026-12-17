@@ -722,6 +722,44 @@ function fleetopsOrderStartOffer(SQLiteConnection $connection, string $driverUui
     $connection->table('order_offers')->insert(['uuid' => 'offer-' . $driverUuid, 'company_uuid' => 'company-1', 'order_uuid' => 'order-1', 'driver_uuid' => $driverUuid, 'status' => 'pending', 'expires_at' => $expiresAt]);
 }
 
+test('an adhoc order removed before the locked reload returns not found without claiming an offer', function () {
+    $connection = fleetopsOrderStartBoot();
+    fleetopsOrderStartRide($connection);
+    fleetopsOrderStartOffer($connection, 'driver-1');
+
+    $controller = new class extends OrderController {
+        protected function findOrder(string $id, array $with = [], array $withCount = []): Order
+        {
+            $order = parent::findOrder($id, $with, $withCount);
+            $order->getConnection()->table('orders')->where('uuid', $order->uuid)->delete();
+
+            return $order;
+        }
+    };
+
+    $response = $controller->startOrder('order_start', Request::create('/x', 'POST', ['assign' => 'driver_one']));
+
+    expect($response->getStatusCode())->toBe(404)
+        ->and($response->getData(true)['error'])->toBe('Order resource not found.')
+        ->and($connection->table('order_offers')->value('status'))->toBe('pending')
+        ->and($connection->table('drivers')->where('uuid', 'driver-1')->value('current_job_uuid'))->toBeNull();
+});
+
+test('an adhoc order already assigned to another driver refuses the next acceptance', function () {
+    $connection = fleetopsOrderStartBoot();
+    fleetopsOrderStartRide($connection, ['driver_assigned_uuid' => 'driver-2']);
+    fleetopsOrderStartOffer($connection, 'driver-1');
+
+    $response = (new OrderController())->startOrder('order_start', Request::create('/x', 'POST', ['assign' => 'driver_one']));
+
+    expect($response->getStatusCode())->toBe(409)
+        ->and($response->getData(true)['error'])->toContain('taken by another driver')
+        ->and($connection->table('orders')->value('driver_assigned_uuid'))->toBe('driver-2')
+        ->and($connection->table('orders')->value('started'))->toBe(0)
+        ->and($connection->table('order_offers')->value('status'))->toBe('pending')
+        ->and($connection->table('drivers')->where('uuid', 'driver-1')->value('current_job_uuid'))->toBeNull();
+});
+
 test('accepting an adhoc ride refuses unknown, foreign, offline and impersonated drivers', function () {
     $connection = fleetopsOrderStartBoot();
     fleetopsOrderStartRide($connection);
@@ -754,6 +792,68 @@ test('a ride with timed offers can only be accepted by the driver it is offered 
         ->and($connection->table('orders')->value('started'))->toBe(1)
         ->and($connection->table('order_offers')->where('driver_uuid', 'driver-1')->value('status'))->toBe('accepted');
 });
+
+test('an undispatched adhoc ride leaves the assignment and all offers unchanged when start is refused', function () {
+    $connection = fleetopsOrderStartBoot();
+    fleetopsOrderStartRide($connection, ['status' => 'created', 'dispatched' => 0, 'dispatched_at' => null]);
+    fleetopsOrderStartOffer($connection, 'driver-1');
+    fleetopsOrderStartOffer($connection, 'driver-2');
+
+    $response = (new OrderController())->startOrder('order_start', Request::create('/x', 'POST', ['assign' => 'driver_one']));
+
+    expect($response->getStatusCode())->toBe(400)
+        ->and($response->getData(true)['error'])->toContain('not been dispatched')
+        ->and($connection->table('orders')->value('driver_assigned_uuid'))->toBeNull()
+        ->and($connection->table('order_offers')->pluck('status')->all())->toBe(['pending', 'pending']);
+});
+
+test('a late adhoc start failure rolls back the claim, start, driver job and tracking', function (bool $throws) {
+    $connection = fleetopsOrderStartBoot();
+    fleetopsOrderStartRide($connection);
+    fleetopsOrderStartOffer($connection, 'driver-1');
+    fleetopsOrderStartOffer($connection, 'driver-2');
+    $snapshot = fn () => array_map(
+        fn (string $table) => $connection->table($table)->get()->toArray(),
+        ['orders', 'drivers', 'order_offers', 'tracking_statuses']
+    );
+    $before = $snapshot();
+
+    $controller = new class($throws) extends OrderController {
+        public function __construct(private bool $throws)
+        {
+        }
+
+        public function updateActivity($id, Request $request)
+        {
+            $response = parent::updateActivity($id, $request);
+            if ($response instanceof JsonResponse) {
+                throw new LogicException('Expected the native activity update to succeed.');
+            }
+            if ($this->throws) {
+                throw new RuntimeException('Failed after recording the start activity.');
+            }
+
+            return response()->json(['error' => 'Start could not be completed.'], 422);
+        }
+    };
+    $start = fn () => $controller->startOrder('order_start', Request::create('/x', 'POST', ['assign' => 'driver_one']));
+
+    if ($throws) {
+        expect($start)->toThrow(RuntimeException::class, 'Failed after recording the start activity.');
+    } else {
+        expect($start()->getStatusCode())->toBe(422);
+    }
+
+    expect($snapshot())->toEqual($before);
+    $retry = (new OrderController())->startOrder('order_start', Request::create('/x', 'POST', ['assign' => 'driver_one']));
+    expect($retry)->not->toBeNull()
+        ->and($connection->table('orders')->value('driver_assigned_uuid'))->toBe('driver-1')
+        ->and($connection->table('drivers')->where('uuid', 'driver-1')->value('current_job_uuid'))->toBe('order-1')
+        ->and($connection->table('order_offers')->pluck('status')->all())->toBe(['accepted', 'withdrawn']);
+})->with([
+    'HTTP 422'  => false,
+    'exception' => true,
+]);
 
 test('of two drivers accepting the same adhoc order only the first gets it', function () {
     $connection = fleetopsOrderStartBoot();

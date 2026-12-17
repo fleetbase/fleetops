@@ -48,6 +48,7 @@ use Fleetbase\Models\User;
 use Fleetbase\Support\Auth;
 use Fleetbase\Support\TemplateString;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
@@ -57,6 +58,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\Response;
 
 class OrderController extends Controller
 {
@@ -1180,19 +1182,44 @@ class OrderController extends Controller
      */
     public function startOrder(string $id, Request $request)
     {
-        $skipDispatch      = $request->or(['skip_dispatch', 'skipDispatch'], false);
-        $assignAdhocDriver = $request->input('assign');
+        try {
+            $order = $this->findOrder($id);
+        } catch (ModelNotFoundException $exception) {
+            return $this->jsonResponse(['error' => 'Order resource not found.'], 404);
+        }
+
+        if (!$order->adhoc) {
+            return $this->startResolvedOrder($order->loadMissing(['payload.waypoints', 'driverAssigned']), $request);
+        }
 
         try {
-            $order = $this->findOrder($id, ['payload.waypoints', 'driverAssigned']);
-        } catch (ModelNotFoundException $exception) {
-            return response()->json(
-                [
-                    'error' => 'Order resource not found.',
-                ],
-                404
-            );
+            return $order->getConnection()->transaction(function () use ($order, $request) {
+                // Reload under the lock before invoking the strategy. A claim and the
+                // ensuing start must see the same order state and either both commit or both roll back.
+                $lockedOrder = $order->newQuery()->whereKey($order->getKey())
+                    ->where('company_uuid', $order->company_uuid)
+                    ->with(['payload.waypoints', 'driverAssigned'])
+                    ->lockForUpdate()->first();
+                if (!$lockedOrder) {
+                    return $this->jsonResponse(['error' => 'Order resource not found.'], 404);
+                }
+
+                $response = $this->startResolvedOrder($lockedOrder, $request);
+                if ($response instanceof Response && !$response->isSuccessful()) {
+                    throw new HttpResponseException($response);
+                }
+
+                return $response;
+            });
+        } catch (HttpResponseException $exception) {
+            return $exception->getResponse();
         }
+    }
+
+    protected function startResolvedOrder(Order $order, Request $request)
+    {
+        $skipDispatch      = $request->or(['skip_dispatch', 'skipDispatch'], false);
+        $assignAdhocDriver = $request->input('assign');
 
         if ($order->started) {
             return response()->apiError('Order has already started.');
@@ -1297,6 +1324,10 @@ class OrderController extends Controller
             return null;
         }
 
+        if ($order->driver_assigned_uuid !== null) {
+            return response()->apiError('This order was taken by another driver.', 409);
+        }
+
         if (!$driver->online) {
             return response()->apiError('Go online to accept orders.', 422);
         }
@@ -1307,7 +1338,7 @@ class OrderController extends Controller
             return response()->apiError('This order is no longer offered to you.', 409);
         }
 
-        $claimed = Order::withoutGlobalScopes()
+        $claimed = $order->newQueryWithoutScopes()
             ->where('uuid', $order->uuid)
             ->whereNull('driver_assigned_uuid')
             ->where('status', '!=', 'canceled')
