@@ -730,6 +730,25 @@ map:
         controls: Map controls
         autohide: Auto-hide controls
         autohide-hint: Hide the controls at the map's edge; point at the bottom right corner to show them
+        map-style: Map style
+        company-default: Company default
+        company-default-hint: Go back to the map style set in Fleet-Ops settings
+        theme: Theme
+        theme-auto: Auto
+        theme-light: Light
+        theme-dark: Dark
+        provider: Map
+        provider-leaflet: Leaflet
+        provider-google: Google
+        tiles: Tiles
+        tiles-osm: OSM
+        tiles-stadia: Stadia
+        tiles-maptiler: MapTiler
+        tiles-custom: Custom
+        light-url: Light tile URL
+        dark-url: Dark tile URL (optional)
+        tile-url-hint: >-
+            An http(s) address with '{z}', '{x}' and '{y}' in it, such as https://tile.example.com/'{z}'/'{x}'/'{y}'.png
     service-areas-panel:
         title: Service areas
         add-area: Area

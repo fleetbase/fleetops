@@ -15704,6 +15704,35 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
     outline-offset: 1px;
 }
 
+.fleetops-layers-panel-row.is-field {
+    padding-left: 32px;
+}
+
+.fleetops-layers-panel-input {
+    flex: 1;
+    min-width: 0;
+    height: 26px;
+    padding: 0 8px;
+    border: 1px solid var(--fb-border);
+    border-radius: 6px;
+    background-color: var(--fb-field, transparent);
+    color: var(--fb-text);
+    font-size: 12px;
+}
+
+.fleetops-layers-panel-input::placeholder {
+    color: var(--fb-muted);
+}
+
+.fleetops-layers-panel-input:focus-visible {
+    outline: 2px solid var(--fb-focus);
+    outline-offset: 1px;
+}
+
+.fleetops-layers-panel-input[aria-invalid='true'] {
+    border-color: var(--fb-danger, #ef4444);
+}
+
 .fleetops-layers-panel-rule {
     height: 1px;
     margin: 4px -4px;
