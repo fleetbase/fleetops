@@ -1,5 +1,31 @@
 {{#if this.isCanvas}}
-    <SheetHead @icon="box" @title={{@resource.tracking}} @meta={{this.meta}} @pills={{this.sheetPills}} @header={{this.args}} />
+    {{! X4: the order's QR code leads its tracking number, then its status and how far it has come. }}
+    <SheetHead
+        @icon="box"
+        @title={{@resource.tracking}}
+        @header={{this.args}}
+        class="fleetops-order-dock-head"
+    >
+        <:lead>
+            {{#if this.qrCode}}
+                <span class="fleetops-order-dock-qr" data-test-order-qr>
+                    <img src={{this.qrCode}} alt="QR code for {{@resource.tracking}}" />
+                </span>
+            {{/if}}
+        </:lead>
+        <:facts>
+            <span class="fleetops-sheet-pill is-{{this.statusTone}}" data-test-sheet-pill="status">● {{this.statusLabel}}</span>
+            {{#each this.facts as |fact|}}
+                <span class="fleetops-order-dock-fact-inline" data-test-order-fact={{fact.key}}>
+                    <span>{{fact.label}}</span>
+                    <strong class="is-{{or fact.tone 'plain'}}">{{fact.value}}</strong>
+                </span>
+            {{/each}}
+            <RegistryYield @registry="fleet-ops:component:order:details:actions" as |RegistryComponent|>
+                <RegistryComponent @resource={{@resource}} @order={{@resource}} />
+            </RegistryYield>
+        </:facts>
+    </SheetHead>
 {{else}}
     <div class="px-4 py-2">
         <div class="flex flex-1 flex-row items-start justify-between">

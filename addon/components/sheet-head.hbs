@@ -1,11 +1,15 @@
 <div class="fleetops-sheet-head" data-test-sheet-head {{did-insert this.nameRecordCrumb}} {{did-update this.nameRecordCrumb @title}} ...attributes>
-    <span class="fleetops-sheet-head-tile" aria-hidden="true" data-test-sheet-tile>
-        {{#if @photoUrl}}
-            <img src={{@photoUrl}} alt="" />
-        {{else}}
-            <FaIcon @icon={{or @icon "file-lines"}} />
-        {{/if}}
-    </span>
+    {{#if (has-block "lead")}}
+        {{yield to="lead"}}
+    {{else}}
+        <span class="fleetops-sheet-head-tile" aria-hidden="true" data-test-sheet-tile>
+            {{#if @photoUrl}}
+                <img src={{@photoUrl}} alt="" />
+            {{else}}
+                <FaIcon @icon={{or @icon "file-lines"}} />
+            {{/if}}
+        </span>
+    {{/if}}
     <div class="fleetops-sheet-head-main">
         <div class="fleetops-sheet-head-title">
             <strong data-test-sheet-title>{{@title}}</strong>
@@ -13,7 +17,9 @@
                 <span class="fleetops-sheet-head-meta" data-test-sheet-meta>{{@meta}}</span>
             {{/if}}
         </div>
-        {{#if @pills.length}}
+        {{#if (has-block "facts")}}
+            <div class="fleetops-sheet-facts">{{yield to="facts"}}</div>
+        {{else if @pills.length}}
             <div class="fleetops-sheet-pills">
                 {{#each @pills as |pill|}}
                     <span class="fleetops-sheet-pill is-{{or pill.tone 'neutral'}}" data-test-sheet-pill={{pill.key}}>{{pill.label}}</span>

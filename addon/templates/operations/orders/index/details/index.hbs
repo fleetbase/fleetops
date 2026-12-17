@@ -1,2 +1,6 @@
-<Order::Details @resource={{@model}} @onActivityChanged={{perform this.parent.refresh}} @proofReloadToken={{this.parent.proofReloadToken}} @isLoadingActivity={{this.parent.refresh.isRunning}} />
-<Spacer @height="300px" />
+{{#if this.parent.canvasShell.isCanvas}}
+    <Order::DispatchView @resource={{@model}} @controller={{this.parent}} @isClosed={{this.parent.isClosed}} @onActivityChanged={{this.parent.handleActivityModalFinish}} />
+{{else}}
+    <Order::Details @resource={{@model}} @onActivityChanged={{perform this.parent.refresh}} @proofReloadToken={{this.parent.proofReloadToken}} @isLoadingActivity={{this.parent.refresh.isRunning}} />
+    <Spacer @height="300px" />
+{{/if}}

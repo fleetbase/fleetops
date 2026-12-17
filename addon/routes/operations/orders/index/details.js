@@ -43,6 +43,9 @@ export default class OperationsOrdersIndexDetailsRoute extends Route {
             const controller = this.controllerFor('operations.orders.index.details');
             controller.teardownRealtime();
             controller.teardownRoutingControls();
+            controller.stopListeningToWindow?.();
+            // The map is everyone's again: drivers, vehicles and places come back.
+            controller.releaseMapContext?.();
         }
 
         return true;

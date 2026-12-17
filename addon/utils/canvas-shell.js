@@ -92,6 +92,46 @@ export function isBackdropService(backdrop) {
 }
 
 /**
+ * Whether a backdrop layer group asks to be the only one shown: one of its
+ * layers is an object with `exclusive: true` (`exclusiveLayers`).
+ *
+ * @param {Object} group `{ owner, layers }`
+ * @returns {Boolean}
+ */
+function isExclusiveGroup(group) {
+    return Array.isArray(group?.layers) && group.layers.some((layer) => typeof layer === 'object' && layer?.exclusive === true);
+}
+
+/**
+ * The layer groups of a backdrop state that count. A record view that is about
+ * one thing (an order's details: its route, its stops, its driver) asks for its
+ * layers exclusively, and while it does the other owners' layers (the orders
+ * map's drivers and vehicles, say) are set aside; they come back when it
+ * releases. The latest exclusive request wins.
+ *
+ * @param {Object|null} state `backdrop.state`
+ * @returns {Array<Object>} `[{ owner, layers }]`
+ */
+export function effectiveLayerGroups(state) {
+    const groups = Array.isArray(state?.layers) ? state.layers : [];
+    const exclusive = groups.filter(isExclusiveGroup);
+    return exclusive.length ? [exclusive[exclusive.length - 1]] : groups;
+}
+
+/**
+ * Layers that show only what a record view is about, setting every other owner's
+ * layers aside while requested. `driverIds` narrows the drivers to those (none
+ * when empty); vehicles and places are hidden.
+ *
+ * @param {Object} [options]
+ * @param {Array<String>} [options.driverIds] Driver ids (or public ids) to keep on the map
+ * @returns {Array<Object>}
+ */
+export function exclusiveLayers({ driverIds = [] } = {}) {
+    return [{ id: 'drivers', ids: driverIds.filter(Boolean), exclusive: true }];
+}
+
+/**
  * The layer categories to show for a backdrop state: the union of every owner's
  * requested layers, or the defaults when nobody has asked for any.
  *
@@ -101,7 +141,7 @@ export function isBackdropService(backdrop) {
  * @returns {String[]}
  */
 export function requestedLayerIds(state) {
-    const groups = Array.isArray(state?.layers) ? state.layers : [];
+    const groups = effectiveLayerGroups(state);
     const ids = new Set();
 
     for (const group of groups) {
@@ -128,7 +168,7 @@ export function requestedLayerIds(state) {
  * @returns {Object|null} `{ drivers, vehicles, places }`
  */
 export function requestedLayerFilter(state) {
-    const groups = Array.isArray(state?.layers) ? state.layers : [];
+    const groups = effectiveLayerGroups(state);
     if (!groups.some((group) => Array.isArray(group?.layers) && group.layers.length)) {
         return null;
     }

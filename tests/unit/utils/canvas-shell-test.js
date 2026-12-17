@@ -10,6 +10,9 @@ import {
     liveMapBackdropTarget,
     lookupOptional,
     requestedLayerIds,
+    requestedLayerFilter,
+    effectiveLayerGroups,
+    exclusiveLayers,
 } from '@fleetbase/fleetops-engine/utils/canvas-shell';
 
 module('Unit | Utility | canvas-shell', function () {
@@ -120,5 +123,27 @@ module('Unit | Utility | canvas-shell', function () {
         assert.notStrictEqual(target, liveMapBackdropTarget);
         assert.strictEqual(backdropTargetFor(pane), target, 'one per pane');
         assert.notStrictEqual(backdropTargetFor(owner({})), target, 'another pane, another holder');
+    });
+
+    test('exclusiveLayers keeps only the named drivers', function (assert) {
+        assert.deepEqual(exclusiveLayers({ driverIds: ['d1', null, 'driver_x', undefined] }), [{ id: 'drivers', ids: ['d1', 'driver_x'], exclusive: true }]);
+        assert.deepEqual(exclusiveLayers(), [{ id: 'drivers', ids: [], exclusive: true }], 'no driver: no drivers');
+    });
+
+    test('an exclusive request sets every other owner aside, the latest one wins', function (assert) {
+        const orders = { owner: 'orders', layers: ['drivers', 'vehicles', 'orders'] };
+        const first = { owner: 'details-a', layers: exclusiveLayers({ driverIds: ['a'] }) };
+        const second = { owner: 'details-b', layers: exclusiveLayers({ driverIds: ['b'] }) };
+
+        assert.deepEqual(effectiveLayerGroups({ layers: [orders] }), [orders], 'no exclusive request: every owner');
+        assert.deepEqual(effectiveLayerGroups({ layers: [orders, first] }), [first]);
+        assert.deepEqual(effectiveLayerGroups({ layers: [orders, first, second] }), [second], 'the latest exclusive request');
+        assert.deepEqual(effectiveLayerGroups(null), [], 'no state');
+
+        const filter = requestedLayerFilter({ layers: [orders, first] });
+        assert.deepEqual([...filter.drivers], ['a'], "only the order's driver");
+        assert.false(filter.vehicles, 'vehicles hidden');
+        assert.false(filter.places, 'places hidden');
+        assert.deepEqual(requestedLayerIds({ layers: [orders, first] }), ['drivers']);
     });
 });

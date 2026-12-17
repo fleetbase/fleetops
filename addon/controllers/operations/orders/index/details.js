@@ -8,6 +8,11 @@ import { task } from 'ember-concurrency';
 import { colorForId, routeColorForStatus, routeStyleForStatus } from '../../../../utils/route-colors';
 import { buildRoutePointMarkerPresentation, buildRoutePointsFromPayload } from '../../../../utils/route-visualization';
 import { orderDetailsChips, orderDetailsCrumbs } from '../../../../utils/orders-canvas-context';
+import { exclusiveLayers } from '../../../../utils/canvas-shell';
+
+/** Backdrop owner of an open order's map: only its route, stops and driver show while it is requested. */
+export const ORDER_DETAILS_BACKDROP_OWNER = 'fleet-ops:order-details';
+const ORDER_DETAILS_ROUTE = 'console.fleet-ops.operations.orders.index.details';
 
 export default class OperationsOrdersIndexDetailsController extends Controller {
     @controller('operations.orders.index') index;
@@ -23,10 +28,15 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
     @service abilities;
     @service canvasShell;
     @service intl;
+    @service workspace;
     @tracked routingControl;
     @tracked routingCompleted = false;
     @tracked realtimeOrderPublicId = null;
     @tracked proofReloadToken = 0;
+
+    /** True while the window showing this order is minimized: the map is everyone's again until it comes back. */
+    mapSuspended = false;
+    #windowListeners = null;
 
     get routePoints() {
         return buildRoutePointsFromPayload(this.model?.payload);
@@ -317,9 +327,73 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
         }
     }
 
+    /**
+     * The map shows only this order: its route and stops (the routing control) and
+     * its driver, live. On the canvas that is an exclusive backdrop request, which
+     * sets aside the orders map's drivers and vehicles and every place until it is
+     * released (details closed, the window minimized, another tab focused). Switching
+     * to another order requests again under the same owner, so it swaps in place.
+     */
     syncMapContext() {
+        if (this.canvasShell.usesBackdrop) {
+            const driver = this.model?.driver_assigned;
+            this.canvasShell.requestLayers(ORDER_DETAILS_BACKDROP_OWNER, {
+                layers: exclusiveLayers({ driverIds: [driver?.id, driver?.public_id] }),
+                route: ORDER_DETAILS_ROUTE,
+            });
+            return;
+        }
+
         this.leafletLayerVisibilityManager.hideCategory('drivers');
         this.leafletLayerVisibilityManager.showModelLayer(this.model.driver_assigned);
+    }
+
+    releaseMapContext() {
+        this.canvasShell.releaseLayers?.(ORDER_DETAILS_BACKDROP_OWNER);
+    }
+
+    /**
+     * Minimizing the window that shows this order gives the map back (its route
+     * comes off, every marker returns); restoring it puts the order back on.
+     * Focusing another tab leaves the details route, which tears down as usual.
+     */
+    listenToWindow() {
+        const workspace = this.workspace;
+        if (this.#windowListeners || typeof workspace?.on !== 'function') {
+            return;
+        }
+
+        const isShown = (tab) => !tab || tab === workspace.activeTab;
+        const minimized = (tab) => {
+            if (isShown(tab) && this.isDetailsRouteCurrent && !this.mapSuspended) {
+                this.mapSuspended = true;
+                this.teardownRoutingControls();
+                this.releaseMapContext();
+            }
+        };
+        const restored = (tab) => {
+            if (isShown(tab) && this.mapSuspended) {
+                this.mapSuspended = false;
+                if (this.isDetailsRouteCurrent && this.model) {
+                    this.syncRoutingControl();
+                    this.syncMapContext();
+                }
+            }
+        };
+
+        workspace.on('window.minimized', minimized);
+        workspace.on('window.restored', restored);
+        this.#windowListeners = { minimized, restored };
+    }
+
+    stopListeningToWindow() {
+        const listeners = this.#windowListeners;
+        if (listeners && typeof this.workspace?.off === 'function') {
+            this.workspace.off('window.minimized', listeners.minimized);
+            this.workspace.off('window.restored', listeners.restored);
+        }
+        this.#windowListeners = null;
+        this.mapSuspended = false;
     }
 
     teardownRoutingControls() {
@@ -360,8 +434,16 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
         // Switching the index to its map view resets the context bar to the index's, so the order's goes on after.
         this.index.changeLayout('map');
         this.syncCanvasContext();
+        this.listenToWindow();
         await this.setupRealtime();
-        await this.syncRoutingControl();
+
+        // Minimized while it reloaded (a socket refresh): the map stays everyone's until the window comes back.
+        if (this.mapSuspended || !this.isDetailsRouteCurrent) {
+            return;
+        }
+
+        // Isolate the order on the map first: drawing its route waits for the map, which on a cold load is still starting.
         this.syncMapContext();
+        await this.syncRoutingControl();
     }
 }
