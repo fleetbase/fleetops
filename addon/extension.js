@@ -388,45 +388,32 @@ export default {
             ],
         });
 
-        // Register admin sections
+        // System admin (SH1). Fleet-Ops joins core groups instead of adding its own: the Navigator app's
+        // instance page joins Platform, and its other admin settings are sections in core pages.
         menuService.registerAdminMenuPanel(
-            'Fleet-Ops',
+            'Platform',
             [
                 new MenuItem({
-                    title: 'Routing',
-                    icon: 'route',
-                    component: new ExtensionComponent('@fleetbase/fleetops-engine', 'admin/routing-settings'),
-                }),
-                new MenuItem({
-                    title: 'Map',
-                    icon: 'map',
-                    component: new ExtensionComponent('@fleetbase/fleetops-engine', 'admin/map-settings'),
-                }),
-                new MenuItem({
-                    title: 'Navigator App',
-                    icon: 'location-arrow',
+                    title: 'Navigator app',
+                    slug: 'navigator-app',
+                    icon: 'mobile-screen-button',
+                    priority: 55,
+                    description: 'The instance link and QR, the update policy every organization inherits, and the build identity',
+                    keywords: ['navigator', 'driver app', 'mobile app', 'app link', 'qr code', 'app version', 'update policy', 'minimum version'],
+                    settings: [
+                        { label: 'Navigator app link', section: 'Instance link', keywords: ['qr', 'deep link'] },
+                        { label: 'App update policy', section: 'Update policy', keywords: ['minimum version', 'latest version', 'force update'] },
+                    ],
                     component: new ExtensionComponent('@fleetbase/fleetops-engine', 'admin/navigator-app'),
                 }),
-                new MenuItem({
-                    title: 'Navigator App Updates',
-                    icon: 'mobile-screen-button',
-                    component: new ExtensionComponent('@fleetbase/fleetops-engine', 'admin/navigator-app-updates'),
-                }),
-                new MenuItem({
-                    title: 'Telematics',
-                    icon: 'satellite-dish',
-                    component: new ExtensionComponent('@fleetbase/fleetops-engine', 'admin/telematics-settings'),
-                }),
-                new MenuItem({
-                    title: 'Tracking Page',
-                    icon: 'magnifying-glass-location',
-                    component: new ExtensionComponent('@fleetbase/fleetops-engine', 'admin/tracking-page-settings'),
-                }),
             ],
-            {
-                slug: 'fleet-ops',
-            }
+            { slug: 'platform' }
         );
+        registryService.registerRenderableComponent('console:admin:platform:navigator-app', new ExtensionComponent('@fleetbase/fleetops-engine', 'admin/navigator-app-updates'));
+        registryService.registerRenderableComponent('console:admin:platform:maps-and-routing', new ExtensionComponent('@fleetbase/fleetops-engine', 'admin/map-settings'));
+        registryService.registerRenderableComponent('console:admin:platform:maps-and-routing', new ExtensionComponent('@fleetbase/fleetops-engine', 'admin/routing-settings'));
+        registryService.registerRenderableComponent('console:admin:platform:branding', new ExtensionComponent('@fleetbase/fleetops-engine', 'admin/tracking-page-settings'));
+        registryService.registerRenderableComponent('console:admin:maintenance:data-retention', new ExtensionComponent('@fleetbase/fleetops-engine', 'admin/telematics-settings'));
 
         // Links printed or emailed without the public `~/` prefix (/track-order?order=...) land
         // inside the console. Signed-out visitors are sent on to the public route after login;

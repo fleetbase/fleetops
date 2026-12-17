@@ -44,14 +44,28 @@
     </ContentPanel>
 </div>
 
-<EmberWormhole @to="next-view-section-subheader-actions">
-    <Button
-        @type="primary"
-        @size="sm"
-        @icon="save"
-        @text="Save Changes"
-        @onClick={{perform this.saveSettings}}
-        @isLoading={{or this.saveSettings.isRunning this.loadSettings.isRunning}}
-        @disabled={{this.saveSettings.isRunning}}
-    />
-</EmberWormhole>
+{{#if @inSection}}
+    <div class="console-admin-section-actions">
+        <Button
+            @type="primary"
+            @size="sm"
+            @icon="save"
+            @text="Save Changes"
+            @onClick={{perform this.saveSettings}}
+            @isLoading={{or this.saveSettings.isRunning this.loadSettings.isRunning}}
+            @disabled={{this.saveSettings.isRunning}}
+        />
+    </div>
+{{else}}
+    <EmberWormhole @to="next-view-section-subheader-actions">
+        <Button
+            @type="primary"
+            @size="sm"
+            @icon="save"
+            @text="Save Changes"
+            @onClick={{perform this.saveSettings}}
+            @isLoading={{or this.saveSettings.isRunning this.loadSettings.isRunning}}
+            @disabled={{this.saveSettings.isRunning}}
+        />
+    </EmberWormhole>
+{{/if}}

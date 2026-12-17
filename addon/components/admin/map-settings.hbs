@@ -13,14 +13,29 @@
     <InputGroup @name="Google Map ID" @value={{this.googleMapsMapId}} @helpText="Required for Google Advanced Markers and cloud-based map styling." />
 </ContentPanel>
 
-<EmberWormhole @to="next-view-section-subheader-actions">
-    <Button
-        @type="primary"
-        @size="sm"
-        @icon="save"
-        @text="Save Changes"
-        @onClick={{perform this.saveSettings}}
-        @isLoading={{or this.saveSettings.isRunning this.loadSettings.isRunning}}
-        @disabled={{this.saveSettings.isRunning}}
-    />
-</EmberWormhole>
+{{! A section of a System admin page (SH1) saves itself; as a page of its own its Save sits in the page header. }}
+{{#if @inSection}}
+    <div class="console-admin-section-actions">
+        <Button
+            @type="primary"
+            @size="sm"
+            @icon="save"
+            @text="Save Changes"
+            @onClick={{perform this.saveSettings}}
+            @isLoading={{or this.saveSettings.isRunning this.loadSettings.isRunning}}
+            @disabled={{this.saveSettings.isRunning}}
+        />
+    </div>
+{{else}}
+    <EmberWormhole @to="next-view-section-subheader-actions">
+        <Button
+            @type="primary"
+            @size="sm"
+            @icon="save"
+            @text="Save Changes"
+            @onClick={{perform this.saveSettings}}
+            @isLoading={{or this.saveSettings.isRunning this.loadSettings.isRunning}}
+            @disabled={{this.saveSettings.isRunning}}
+        />
+    </EmberWormhole>
+{{/if}}
