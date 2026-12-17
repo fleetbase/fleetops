@@ -4099,7 +4099,7 @@ settings:
         maptiler-api-key: MapTiler API key
         maptiler-api-key-help-text: Your organization's MapTiler API key. Without one the map uses OpenStreetMap. The key is sent with each tile request, so restrict it to your domains.
         leaflet-tile-url: Tile URL
-        leaflet-tile-url-help-text: The XYZ tile URL template used by the Leaflet map, such as https://tiles.example.com/{z}/{x}/{y}.png. Include any key your provider needs.
+        leaflet-tile-url-help-text: The XYZ tile URL template used by the Leaflet map, such as https://tiles.example.com/'{z}'/'{x}'/'{y}'.png. Include any key your provider needs.
         leaflet-dark-tile-url: Dark mode tile URL
         leaflet-dark-tile-url-help-text: Optional tile URL used when the map is dark. Leave blank to use the tile URL above, recoloured to match the console.
         google-maps-map-type: Map type
