@@ -28,7 +28,7 @@ export default class MapGoogleLiveMapComponent extends Component {
     }
 
     @action async setupMap(element, view = {}) {
-        this.element = element;
+        this.mapElement = element;
         this.stopWatchingTheme ??= onConsoleThemeChange(() => this.themeChanged());
 
         const map = await this.mapManager.initializeMap(element, {
@@ -60,8 +60,8 @@ export default class MapGoogleLiveMapComponent extends Component {
         const zoom = this.map.getZoom();
         this._closeAllInfoWindows();
         this._infoWindows.clear();
-        this.element.replaceChildren();
-        await this.setupMap(this.element, { lat: center.lat(), lng: center.lng(), zoom });
+        this.mapElement.replaceChildren();
+        await this.setupMap(this.mapElement, { lat: center.lat(), lng: center.lng(), zoom });
     }
 
     @action syncResources() {
