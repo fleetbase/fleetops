@@ -32,7 +32,11 @@ export default function googleDarkMapStyles(palette = darkMapPalette()) {
     const color = (name) => [{ color: toHex(palette[name]) }];
 
     return [
-        { elementType: 'geometry', stylers: color('land') },
+        // Each kind of area by name: a bare `elementType: 'geometry'` rule also paints the tile
+        // edges, drawing a faint grid across the map.
+        { featureType: 'landscape', elementType: 'geometry', stylers: color('land') },
+        { featureType: 'poi', elementType: 'geometry', stylers: color('land') },
+        { featureType: 'transit', elementType: 'geometry', stylers: color('road') },
         { elementType: 'labels.text.fill', stylers: color('label') },
         { elementType: 'labels.text.stroke', stylers: color('halo') },
         { featureType: 'administrative', elementType: 'geometry.stroke', stylers: color('border') },

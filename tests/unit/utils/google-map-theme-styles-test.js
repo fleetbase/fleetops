@@ -15,7 +15,8 @@ module('Unit | Utility | google-map-theme-styles', function () {
         const styles = googleDarkMapStyles(palette);
         const find = (featureType, elementType) => styles.find((s) => s.featureType === featureType && s.elementType === elementType);
 
-        assert.deepEqual(find(undefined, 'geometry').stylers, [{ color: '#010203' }]);
+        assert.deepEqual(find('landscape', 'geometry').stylers, [{ color: '#010203' }]);
+        assert.notOk(find(undefined, 'geometry'), 'no rule paints every geometry, which would draw the tile edges');
         assert.deepEqual(find('water', 'geometry').stylers, [{ color: '#040506' }]);
         assert.deepEqual(find('road', 'geometry').stylers, [{ color: '#070809' }]);
         assert.deepEqual(find('poi.park', 'geometry').stylers, [{ color: '#0a0b0c' }]);

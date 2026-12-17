@@ -59,6 +59,10 @@ function installGoogleMapsStub(context) {
             MapTypeId: {
                 ROADMAP: 'roadmap',
             },
+            // The draw tool projects through an OverlayView it puts on the map.
+            OverlayView: class OverlayView {
+                setMap() {}
+            },
             drawing: {
                 OverlayType: {
                     POLYGON: 'polygon',
@@ -173,7 +177,7 @@ module('Unit | Service | map-adapter/google', function (hooks) {
 
     test('a dark theme without a Map ID styles roadmap and terrain, and restyles in place', async function (assert) {
         const service = this.owner.lookup('service:map-adapter/google');
-        const isDark = (styles) => styles.some((style) => style.elementType === 'geometry' && !style.featureType);
+        const isDark = (styles) => styles.some((style) => style.featureType === 'landscape' && style.elementType === 'geometry');
 
         await service.initializeMap(document.createElement('div'), { theme: 'dark', mapTypeId: 'roadmap' });
         const map = this.map;
