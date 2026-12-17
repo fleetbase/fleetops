@@ -1,0 +1,248 @@
+<Order::Form::CanvasSection @section={{@section}} @title="Route and customers" @help="Each stop has its own customer, contact and time window. Drag to reorder.">
+    <div class="fleetops-nof-bar">
+        {{#if this.allowsMultipleWaypoints}}
+            <Toggle @isToggled={{this.multipleWaypoints}} @onToggle={{this.toggleWaypoints}} @label="Multiple stops" />
+        {{/if}}
+        {{#if this.multipleWaypoints}}
+            <div class="fleetops-nof-bar-summary">
+                {{#if this.customerCount}}
+                    <Order::CustomerAvatarStack @waypoints={{@resource.payload.waypoints}} @size="xs" />
+                    <strong>{{this.customerCount}} {{if (eq this.customerCount 1) "customer" "customers"}}</strong>
+                {{/if}}
+                {{#if this.routeSummary}}<span>{{this.routeSummary}}</span>{{/if}}
+            </div>
+            {{#if this.routeOptimization.availableEngines}}
+                <RouteOptimizationEngineSelectButton @onClick={{perform this.optimizeRouteWithService}} @isLoading={{this.optimizeRouteWithService.isRunning}} />
+            {{else}}
+                <Button
+                    @type="magic"
+                    @icon="wand-magic-sparkles"
+                    @text={{t "order.fields.optimize-route"}}
+                    @size="sm"
+                    @onClick={{perform this.optimizeRoute}}
+                    @permission="fleet-ops optimize order"
+                    @helpText={{t "order.fields.optimize-route-help-text"}}
+                    @disabled={{lt @resource.payload.waypoints.length 3}}
+                    @isLoading={{this.optimizeRoute.isRunning}}
+                />
+            {{/if}}
+        {{else if this.routeSummary}}
+            <div class="fleetops-nof-bar-summary"><span>{{this.routeSummary}}</span></div>
+        {{/if}}
+    </div>
+
+    {{#if this.multipleWaypoints}}
+        <DragSortList class="fleetops-nof-stops" @items={{@resource.payload.waypoints}} @dragEndAction={{this.sortWaypoints}} as |waypoint index|>
+            {{#let (get this.stopCards index) as |card|}}
+                <div class="fleetops-nof-stop" id={{concat "waypoint_" card.number}} data-test-waypoint-row={{card.number}}>
+                    <div class="fleetops-nof-stop-row">
+                        <span class="fleetops-nof-grip grip-cursor" aria-hidden="true"><FaIcon @icon="grip-vertical" /></span>
+                        <span class="fleetops-nof-marker" style={{card.stop.badgeStyle}}>{{card.number}}</span>
+                        <div class="fleetops-nof-stop-place">
+                            <ModelSelect
+                                @modelName="place"
+                                @selectedItemComponent={{component "select-option/place" compact=true}}
+                                @selectedModel={{waypoint.place}}
+                                @placeholder={{concat "Stop " card.number ": search a place"}}
+                                @triggerClass="form-select form-input"
+                                @infiniteScroll={{false}}
+                                @customSearchEndpoint="places/search"
+                                @query={{hash geo=true latitude=this.location.latitude longitude=this.location.longitude}}
+                                @renderInPlace={{true}}
+                                @onChange={{fn this.setWaypointPlace index}}
+                                @permission={{cannot-write @resource}}
+                                as |place|
+                            >
+                                <SelectOption::Place @option={{place}} />
+                            </ModelSelect>
+                        </div>
+                        <div class="fleetops-nof-segmented" role="radiogroup" aria-label="Stop type">
+                            <button
+                                type="button"
+                                role="radio"
+                                aria-checked={{if card.isPickup "true" "false"}}
+                                class={{if card.isPickup "is-on"}}
+                                {{on "click" (fn this.setStopType waypoint "pickup")}}
+                            >Pickup</button>
+                            <button
+                                type="button"
+                                role="radio"
+                                aria-checked={{if card.isPickup "false" "true"}}
+                                class={{unless card.isPickup "is-on"}}
+                                {{on "click" (fn this.setStopType waypoint "dropoff")}}
+                            >Dropoff</button>
+                        </div>
+                        {{#if waypoint.place}}
+                            <button
+                                type="button"
+                                class="fleetops-nof-icon-btn"
+                                aria-label="Edit place"
+                                title="Edit place"
+                                disabled={{cannot-write waypoint.place}}
+                                {{on "click" (fn this.editPlace waypoint.place)}}
+                            >
+                                <FaIcon @icon="pencil" @size="xs" />
+                            </button>
+                        {{/if}}
+                        <button
+                            type="button"
+                            class="fleetops-nof-icon-btn"
+                            aria-label="Remove stop"
+                            title="Remove stop"
+                            disabled={{eq @resource.payload.waypoints.length 1}}
+                            {{on "click" (fn this.removeWaypoint waypoint)}}
+                        >
+                            <FaIcon @icon="trash-can" @size="xs" />
+                        </button>
+                    </div>
+                    <div class="fleetops-nof-stop-row is-indented">
+                        <div class="fleetops-nof-stop-customer">
+                            <ModelSelect
+                                @modelName="customer"
+                                @selectedItemComponent={{component "select-option/customer" compact=true}}
+                                @selectedModel={{waypoint.customer}}
+                                @placeholder={{t "order.fields.customer-placeholder"}}
+                                @triggerClass="form-select form-input"
+                                @infiniteScroll={{false}}
+                                @renderInPlace={{true}}
+                                @allowClear={{true}}
+                                @onChange={{fn this.setWaypointCustomer waypoint}}
+                                @permission={{cannot-write @resource}}
+                                as |model|
+                            >
+                                <SelectOption::Customer @option={{model}} />
+                            </ModelSelect>
+                        </div>
+                        <button
+                            type="button"
+                            class="fleetops-nof-window {{if card.window 'has-window'}}"
+                            aria-expanded={{if card.windowOpen "true" "false"}}
+                            {{on "click" (fn this.toggleWindow waypoint)}}
+                        >
+                            <FaIcon @icon="clock" @size="xs" />
+                            <span>{{or card.window "Time window"}}</span>
+                        </button>
+                    </div>
+                    {{#if card.windowOpen}}
+                        <div class="fleetops-nof-stop-row is-indented fleetops-nof-window-edit">
+                            <InputGroup @name="Window start" @wrapperClass="fleetops-nof-field">
+                                <DateTimeInput class="form-input" @value={{waypoint.time_window_start}} @onUpdate={{fn this.setStopWindow waypoint "time_window_start"}} />
+                            </InputGroup>
+                            <InputGroup @name="Window end" @wrapperClass="fleetops-nof-field">
+                                <DateTimeInput class="form-input" @value={{waypoint.time_window_end}} @onUpdate={{fn this.setStopWindow waypoint "time_window_end"}} />
+                            </InputGroup>
+                        </div>
+                    {{/if}}
+                    {{#if
+                        (or
+                            card.itemsLine
+                            waypoint.place.hasInvalidCoordinates
+                            (and @resource.facilitator.isIntegratedVendor (is-not-facilitator-supported-place @resource.facilitator waypoint.place))
+                        )
+                    }}
+                        <div class="fleetops-nof-stop-row is-indented fleetops-nof-stop-foot">
+                            {{#if card.itemsLine}}
+                                <span class="fleetops-nof-muted">{{if card.isPickup "Picks up" "Drops"}}</span>
+                                <span class="fleetops-nof-chip"><FaIcon @icon="box" @size="xs" /> {{card.itemsLine}}</span>
+                            {{/if}}
+                            {{#if waypoint.place.hasInvalidCoordinates}}
+                                <span class="fleetops-nof-warn"><FaIcon @icon="triangle-exclamation" @size="xs" /> {{t "order.fields.invalid-coordinates"}}</span>
+                            {{/if}}
+                            {{#if (and @resource.facilitator.isIntegratedVendor (is-not-facilitator-supported-place @resource.facilitator waypoint.place))}}
+                                <span class="fleetops-nof-error">{{concat @resource.facilitator.name (t "order.fields.infoblock-text")}}</span>
+                            {{/if}}
+                        </div>
+                    {{/if}}
+                </div>
+            {{/let}}
+        </DragSortList>
+
+        {{! Keyed on the next stop number, so the picker starts empty again after each stop is added. }}
+        {{#each (array this.nextStopNumber) key="@identity" as |nextNumber|}}
+            <div class="fleetops-nof-add-stop">
+                <span class="fleetops-nof-marker is-ghost">{{nextNumber}}</span>
+                <div class="fleetops-nof-stop-place">
+                    <ModelSelect
+                        @modelName="place"
+                        @selectedItemComponent={{component "select-option/place" compact=true}}
+                        @selectedModel={{null}}
+                        @placeholder={{concat "Add stop " this.nextStopNumber ": search a place"}}
+                        @triggerClass="form-select form-input"
+                        @infiniteScroll={{false}}
+                        @customSearchEndpoint="places/search"
+                        @query={{hash geo=true latitude=this.location.latitude longitude=this.location.longitude}}
+                        @renderInPlace={{true}}
+                        @onChange={{this.addStopAt}}
+                        @permission={{cannot-write @resource}}
+                        data-test-waypoint-add
+                        as |place|
+                    >
+                        <SelectOption::Place @option={{place}} />
+                    </ModelSelect>
+                </div>
+            </div>
+        {{/each}}
+    {{else}}
+        <div class="fleetops-nof-stops">
+            {{#each this.singleSlots as |slot|}}
+                {{#let (get @resource.payload slot.key) as |place|}}
+                    <div class="fleetops-nof-stop" data-test-route-slot={{slot.key}}>
+                        <div class="fleetops-nof-stop-row">
+                            <span class="fleetops-nof-marker is-{{slot.key}}">{{slot.label}}</span>
+                            <span class="fleetops-nof-stop-label">{{slot.title}}{{#if slot.required}} <span class="fleetops-nof-required">*</span>{{/if}}</span>
+                            <div class="fleetops-nof-stop-place">
+                                <ModelSelect
+                                    @modelName="place"
+                                    @selectedItemComponent={{component "select-option/place" compact=true}}
+                                    @selectedModel={{place}}
+                                    @placeholder={{slot.placeholder}}
+                                    @triggerClass="form-select form-input"
+                                    @infiniteScroll={{false}}
+                                    @customSearchEndpoint="places/search"
+                                    @query={{hash geo=true latitude=this.location.latitude longitude=this.location.longitude}}
+                                    @renderInPlace={{true}}
+                                    @onChange={{fn this.setPayloadPlace slot.key}}
+                                    @permission={{cannot-write @resource}}
+                                    as |option|
+                                >
+                                    <SelectOption::Place @option={{option}} />
+                                </ModelSelect>
+                            </div>
+                            {{#if place}}
+                                <button
+                                    type="button"
+                                    class="fleetops-nof-icon-btn"
+                                    aria-label="Edit place"
+                                    title="Edit place"
+                                    data-test-edit-place={{slot.key}}
+                                    {{on "click" (fn this.editPlace place)}}
+                                >
+                                    <FaIcon @icon="pencil" @size="xs" />
+                                </button>
+                                <button type="button" class="fleetops-nof-icon-btn" aria-label="Clear" title="Clear" {{on "click" (fn this.setPayloadPlace slot.key null)}}>
+                                    <FaIcon @icon="xmark" @size="xs" />
+                                </button>
+                            {{/if}}
+                        </div>
+                        {{#if (or place.hasInvalidCoordinates (and @resource.facilitator.isIntegratedVendor (is-not-facilitator-supported-place @resource.facilitator place)))}}
+                            <div class="fleetops-nof-stop-row is-indented fleetops-nof-stop-foot">
+                                {{#if place.hasInvalidCoordinates}}
+                                    <span class="fleetops-nof-warn"><FaIcon @icon="triangle-exclamation" @size="xs" /> {{t "order.fields.invalid-coordinates"}}</span>
+                                {{/if}}
+                                {{#if (and @resource.facilitator.isIntegratedVendor (is-not-facilitator-supported-place @resource.facilitator place))}}
+                                    <span class="fleetops-nof-error">{{concat @resource.facilitator.name (t "order.fields.infoblock-text")}}</span>
+                                {{/if}}
+                            </div>
+                        {{/if}}
+                    </div>
+                {{/let}}
+            {{/each}}
+        </div>
+    {{/if}}
+
+    <RegistryYield @registry="fleet-ops:component:order:form" as |RegistryComponent|>
+        <div class="fleetops-nof-slot">
+            <RegistryComponent @order={{@resource}} @resource={{@resource}} />
+        </div>
+    </RegistryYield>
+</Order::Form::CanvasSection>

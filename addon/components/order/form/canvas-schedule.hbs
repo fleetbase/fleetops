@@ -1,0 +1,133 @@
+<Order::Form::CanvasSection @section={{@section}} @title="Schedule and driver" @help="When it leaves, the window the route must fit, and who takes it.">
+    <:aside>
+        {{#if this.show.adhoc}}
+            <Toggle
+                @label={{t "order.fields.ad-hoc"}}
+                @wrapperClass="fleetops-nof-toggle"
+                @isToggled={{@resource.adhoc}}
+                @onToggle={{this.toggleAdhoc}}
+                @disabled={{or (cannot-write @resource) @resource.facilitator.isIntegratedVendor}}
+            />
+        {{/if}}
+    </:aside>
+    <:default>
+        <div class="fleetops-nof-grid is-schedule">
+            {{#if this.show.schedule}}
+                <InputGroup @name="Dispatch at" @helpText={{t "order.fields.schedule-help-text"}} @wrapperClass="fleetops-nof-field">
+                    <DateTimeInput
+                        class="form-input"
+                        @value={{@resource.scheduled_at}}
+                        @minDate={{format-date-fns (now) "yyyy-MM-dd"}}
+                        @minTime={{format-date-fns (now) "HH:mm"}}
+                        @onUpdate={{this.setScheduledAt}}
+                        @disabled={{or @resource.dispatched (cannot-write @resource)}}
+                    />
+                </InputGroup>
+            {{/if}}
+            <InputGroup @name="Priority" @helpText="0 to 100. Higher is planned first when capacity is short." @wrapperClass="fleetops-nof-field">
+                <div class="fleetops-nof-suffixed">
+                    <Input @value={{@resource.orchestrator_priority}} @type="number" min="0" max="100" class="fleetops-nof-bare" placeholder="0" disabled={{cannot-write @resource}} />
+                    <span class="fleetops-nof-unit">/100</span>
+                </div>
+            </InputGroup>
+            <InputGroup @name="Window start" @helpText="Earliest arrival at the delivery. A time alone lands on the scheduled date." @wrapperClass="fleetops-nof-field">
+                <DateTimeInput class="form-input" @value={{@resource.time_window_start}} @onUpdate={{fn this.setTimeWindow "time_window_start"}} @disabled={{cannot-write @resource}} />
+            </InputGroup>
+            <InputGroup @name="Window end" @helpText="Latest arrival at the delivery." @wrapperClass="fleetops-nof-field">
+                <DateTimeInput class="form-input" @value={{@resource.time_window_end}} @onUpdate={{fn this.setTimeWindow "time_window_end"}} @disabled={{cannot-write @resource}} />
+            </InputGroup>
+        </div>
+
+        {{#if @resource.adhoc}}
+            <div class="fleetops-nof-grid is-three">
+                <InputGroup
+                    @name={{t "order.fields.adhoc-ping"}}
+                    @type="number"
+                    @value={{@resource.adhoc_distance}}
+                    @helpText={{t "order.fields.adhoc-ping-help-text"}}
+                    @wrapperClass="fleetops-nof-field"
+                />
+                <InputGroup @name={{t "order.fields.adhoc-strategy"}} @helpText={{t "order.fields.adhoc-strategy-help-text"}} @wrapperClass="fleetops-nof-field">
+                    <Select
+                        @value={{this.adhocStrategy}}
+                        @options={{this.adhocStrategyOptions}}
+                        @optionLabel="label"
+                        @optionValue="name"
+                        @onSelect={{this.setAdhocStrategy}}
+                        class="w-full"
+                        data-test-order-adhoc-strategy
+                    />
+                </InputGroup>
+                <InputGroup
+                    @name={{t "order.fields.required-vehicle-type"}}
+                    @value={{@resource.required_vehicle_type}}
+                    @placeholder={{t "order.fields.required-vehicle-type-placeholder"}}
+                    @helpText={{t "order.fields.required-vehicle-type-help-text"}}
+                    @wrapperClass="fleetops-nof-field"
+                    data-test-order-required-vehicle-type
+                />
+            </div>
+            <p class="fleetops-nof-note is-info"><FaIcon @icon="circle-info" @size="xs" /> {{t "order.fields.adhoc-ping-message"}}</p>
+        {{else}}
+            <div class="fleetops-nof-grid is-one">
+                {{#if this.show.driver}}
+                    <InputGroup @name="Driver" @helpText={{t "order.fields.assign-driver-help-text"}} @wrapperClass="fleetops-nof-field">
+                        <ModelSelect
+                            @modelName="driver"
+                            @selectedItemComponent={{component "select-option/driver" compact=true}}
+                            @selectedModel={{@resource.driver_assigned}}
+                            @query={{if @resource.facilitator (hash facilitator=@resource.facilitator.id) (hash)}}
+                            @placeholder="Dispatch later"
+                            @triggerClass="form-select form-input"
+                            @infiniteScroll={{false}}
+                            @renderInPlace={{true}}
+                            @allowClear={{true}}
+                            @disabled={{@resource.facilitator.isIntegratedVendor}}
+                            @permission="fleet-ops create order"
+                            @onChange={{perform this.selectDriver}}
+                            as |model|
+                        >
+                            <SelectOption::Driver @option={{model}} />
+                        </ModelSelect>
+                    </InputGroup>
+                {{/if}}
+            </div>
+        {{/if}}
+
+        <div class="fleetops-nof-grid">
+            {{#if (and this.show.vehicle (not @resource.adhoc))}}
+                <InputGroup @name="Vehicle" @helpText={{or this.vehicleNote (t "order.fields.assign-vehicle-help-text")}} @wrapperClass="fleetops-nof-field">
+                    <ModelSelect
+                        @modelName="vehicle"
+                        @selectedItemComponent={{component "select-option/vehicle" compact=true}}
+                        @selectedModel={{@resource.vehicle_assigned}}
+                        @placeholder={{t "order.fields.assign-vehicle-placeholder"}}
+                        @triggerClass="form-select form-input"
+                        @infiniteScroll={{false}}
+                        @renderInPlace={{true}}
+                        @allowClear={{true}}
+                        @disabled={{@resource.facilitator.isIntegratedVendor}}
+                        @permission="fleet-ops create order"
+                        @onChange={{fn (mut @resource.vehicle_assigned)}}
+                        as |model|
+                    >
+                        <SelectOption::Vehicle @option={{model}} />
+                    </ModelSelect>
+                </InputGroup>
+            {{/if}}
+            <InputGroup @name="Required skills" @helpText="Skills the driver and vehicle must have." @wrapperClass="fleetops-nof-field">
+                <MultiSelect
+                    @options={{get-fleet-ops-options "driverSkills"}}
+                    @selected={{@resource.required_skills}}
+                    @onChange={{fn (mut @resource.required_skills)}}
+                    @placeholder="Any driver"
+                    @triggerClass="form-select form-input"
+                    @disabled={{cannot-write @resource}}
+                    as |option|
+                >
+                    {{option.label}}
+                </MultiSelect>
+            </InputGroup>
+        </div>
+    </:default>
+</Order::Form::CanvasSection>

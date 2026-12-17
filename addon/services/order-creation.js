@@ -25,7 +25,7 @@ export default class OrderCreationService extends Service.extend(Evented) {
     }
 
     getContext(key) {
-        return key ? this.context[key] : this.context;
+        return key ? this.context?.[key] : this.context;
     }
 
     addContext(key, value) {

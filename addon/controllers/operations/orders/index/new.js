@@ -21,6 +21,7 @@ export default class OperationsOrdersIndexNewController extends Controller {
     @service orderValidation;
     @service events;
     @service sidebar;
+    @service canvasShell;
     @tracked order;
     @tracked overlay;
 

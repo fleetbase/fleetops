@@ -1,0 +1,107 @@
+<Order::Form::CanvasSection @section={{@section}} @title="Order" @help="The type picks the order config: its flow, custom fields and item templates.">
+    <RegistryYield @registry="fleet-ops:component:order:form:start" as |RegistryComponent|>
+        <div class="fleetops-nof-slot">
+            <RegistryComponent @order={{@resource}} @resource={{@resource}} @controller={{@controller}} />
+        </div>
+    </RegistryYield>
+    <div class="fleetops-nof-grid">
+        <InputGroup @name={{t "order.fields.order-type"}} @helpText={{t "order.fields.order-type-help-text"}} @required={{true}} @wrapperClass="fleetops-nof-field">
+            <div class="fleetbase-model-select fleetbase-power-select ember-model-select">
+                <PowerSelect
+                    @options={{this.orderConfigActions.allOrderConfigs}}
+                    @selected={{@resource.order_config}}
+                    @selectedItemComponent={{component "select-option/order-config" compact=true}}
+                    @onChange={{perform this.selectOrderConfig}}
+                    @placeholder={{t "order.fields.order-type-placeholder"}}
+                    @triggerClass="form-select form-input"
+                    @disabled={{or (cannot-write @resource) this.orderTypeLocked}}
+                    as |orderConfig|
+                >
+                    <SelectOption::OrderConfig @option={{orderConfig}} />
+                </PowerSelect>
+            </div>
+        </InputGroup>
+
+        {{#if this.show.internalId}}
+            <InputGroup
+                @name={{t "order.fields.internal-id"}}
+                @value={{@resource.internal_id}}
+                @helpText={{t "order.fields.internal-id-help-text"}}
+                @disabled={{cannot-write @resource}}
+                @wrapperClass="fleetops-nof-field"
+            />
+        {{/if}}
+
+        {{#if this.show.customer}}
+            <InputGroup @name="Bill-to customer" @helpText={{t "order.fields.customer-help-text"}} @wrapperClass="fleetops-nof-field">
+                <ModelSelect
+                    @modelName="customer"
+                    @selectedItemComponent={{component "select-option/customer" compact=true}}
+                    @selectedModel={{@resource.customer}}
+                    @placeholder={{t "order.fields.customer-placeholder"}}
+                    @triggerClass="form-select form-input"
+                    @infiniteScroll={{false}}
+                    @renderInPlace={{true}}
+                    @allowClear={{true}}
+                    @disabled={{cannot-write @resource}}
+                    @onChange={{this.selectCustomer}}
+                    as |model|
+                >
+                    <SelectOption::Customer @option={{model}} />
+                </ModelSelect>
+            </InputGroup>
+        {{/if}}
+
+        {{#if this.show.facilitator}}
+            <InputGroup @name={{t "order.fields.facilitator"}} @helpText={{t "order.fields.facilitator-help-text"}} @wrapperClass="fleetops-nof-field">
+                <ModelSelect
+                    @modelName="facilitator"
+                    @selectedItemComponent={{component "select-option/facilitator" compact=true}}
+                    @selectedModel={{@resource.facilitator}}
+                    @placeholder="Our own fleet"
+                    @triggerClass="form-select form-input"
+                    @allowClear={{true}}
+                    @infiniteScroll={{false}}
+                    @renderInPlace={{true}}
+                    @disabled={{cannot-write @resource}}
+                    @onChange={{this.selectFacilitator}}
+                    as |model|
+                >
+                    <SelectOption::Facilitator @option={{model}} />
+                </ModelSelect>
+            </InputGroup>
+        {{/if}}
+
+        {{#if (and this.show.serviceType @resource.facilitator.isIntegratedVendor @resource.facilitator.service_types.length)}}
+            <InputGroup
+                @name={{t "order.fields.service-type"}}
+                @helpText={{concat (t "order.fields.service-type-help-text") @resource.facilitator.name "."}}
+                @wrapperClass="fleetops-nof-field"
+            >
+                <Select
+                    class="w-full"
+                    @options={{@resource.facilitator.service_types}}
+                    @value={{this.integratedVendorServiceType}}
+                    @optionLabel="description"
+                    @optionValue="key"
+                    @onSelect={{this.selectIntegratedServiceType}}
+                    @placeholder={{t "order.fields.service-type-placeholder"}}
+                    @disabled={{cannot "fleet-ops create order"}}
+                />
+            </InputGroup>
+        {{/if}}
+
+        {{#if this.profileDetailFields}}
+            <div class="contents">
+                <LazyEngineComponent @component={{this.profileDetailFields}} as |ProfileDetailFields|>
+                    <ProfileDetailFields @resource={{@resource}} @order={{@resource}} @profile={{this.profile}} />
+                </LazyEngineComponent>
+            </div>
+        {{/if}}
+    </div>
+    <RegistryYield @registry="fleet-ops:component:order:form:details" as |RegistryComponent|>
+        <div class="fleetops-nof-slot">
+            <RegistryComponent @order={{@resource}} @resource={{@resource}} />
+        </div>
+    </RegistryYield>
+</Order::Form::CanvasSection>

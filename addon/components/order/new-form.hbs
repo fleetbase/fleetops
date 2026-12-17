@@ -1,0 +1,90 @@
+{{! W1: the new order, one sheet beside the live map. Sections are always open; the index says what is done and jumps to a section; the footer creates. }}
+<div class="fleetops-nof" data-test-new-order-form ...attributes>
+    {{#if this.profile}}
+        {{! An order type with an extension presentation profile keeps its own form layout. }}
+        <Order::Form @resource={{@resource}} @controller={{@controller}} />
+    {{else}}
+        <nav class="fleetops-nof-index" aria-label="Sections">
+            {{#each this.sections key="id" as |entry|}}
+                <a href="#{{entry.anchor}}" class="fleetops-nof-index-chip is-{{entry.state}}" {{on "click" (fn this.jumpTo entry.id)}} data-test-new-order-index={{entry.id}}>
+                    <span class="fleetops-nof-dot" aria-hidden="true"></span>
+                    {{entry.label}}
+                </a>
+            {{/each}}
+        </nav>
+
+        <div class="fleetops-nof-body">
+            <Order::Form::CanvasOrder @resource={{@resource}} @controller={{@controller}} @section={{this.sectionsById.order}} @onCustomFieldsReady={{this.setCustomFields}} />
+            <Order::Form::CanvasRoute @resource={{@resource}} @controller={{@controller}} @section={{this.sectionsById.route}} />
+            <Order::Form::CanvasPayload @resource={{@resource}} @controller={{@controller}} @section={{this.sectionsById.payload}} />
+
+            {{#if this.hasCustomFieldGroups}}
+                <Order::Form::CanvasSection
+                    @section={{this.sectionsById.fields}}
+                    @title="Custom fields"
+                    @help={{concat "From the " (or @resource.order_config.name "order") " config, each at its set width."}}
+                >
+                    {{#each this.customFields.customFieldGroups as |group|}}
+                        <div class="fleetops-nof-group">
+                            <div class="fleetops-nof-group-head">
+                                <strong>{{group.name}}</strong>
+                                <span class="fleetops-nof-chip">{{or group.meta.grid_size 2}} columns</span>
+                            </div>
+                            <div class="fleetops-nof-grid" style={{html-safe (concat "--nof-cols:" (or group.meta.grid_size 2))}}>
+                                {{#each group.customFields as |customField|}}
+                                    <CustomField::Input @customField={{customField}} @subject={{@resource.order_config}} @onChange={{this.customFields.setFieldValue}} />
+                                {{/each}}
+                            </div>
+                        </div>
+                    {{/each}}
+                </Order::Form::CanvasSection>
+            {{/if}}
+
+            <Order::Form::CanvasSchedule @resource={{@resource}} @controller={{@controller}} @section={{this.sectionsById.driver}} />
+            <Order::Form::CanvasPrice @resource={{@resource}} @controller={{@controller}} @section={{this.sectionsById.price}} />
+            <Order::Form::CanvasDocuments @resource={{@resource}} @controller={{@controller}} @section={{this.sectionsById.notes}} />
+            <Order::Form::CanvasProof @resource={{@resource}} @controller={{@controller}} @section={{this.sectionsById.proof}} @dispatchLine={{this.dispatchLine}} />
+        </div>
+    {{/if}}
+
+    <footer class="fleetops-nof-foot">
+        <div class="fleetops-nof-foot-price">
+            <div class="fleetops-nof-foot-line">
+                {{#if this.selectedQuote}}
+                    <strong>{{format-currency this.selectedQuote.amount this.selectedQuote.currency}}</strong>
+                {{else}}
+                    <strong>No price</strong>
+                {{/if}}
+                {{#if this.priceLine}}<span class="fleetops-nof-muted">{{this.priceLine}}</span>{{/if}}
+            </div>
+            {{#if this.requiredLine}}
+                <a href="#new-order-{{this.firstRequiredSection}}" class="fleetops-nof-required" {{on "click" (fn this.jumpTo this.firstRequiredSection)}}>{{this.requiredLine}}</a>
+            {{/if}}
+            {{#if this.warningLine}}
+                <a href="#new-order-route" class="fleetops-nof-warn" {{on "click" (fn this.jumpTo "route")}}>{{this.warningLine}}</a>
+            {{/if}}
+        </div>
+        <div class="fleetops-nof-foot-actions">
+            <Button
+                @text="Create"
+                @disabled={{not this.canCreate}}
+                @isLoading={{@isCreating}}
+                @onClick={{fn this.create false}}
+                @permission="fleet-ops create order"
+                data-test-new-order-create
+            />
+            {{#unless @resource.facilitator.isIntegratedVendor}}
+                <Button
+                    @type="primary"
+                    @icon="paper-plane"
+                    @text="Create & dispatch"
+                    @disabled={{not this.canCreate}}
+                    @isLoading={{@isCreating}}
+                    @onClick={{fn this.create true}}
+                    @permission="fleet-ops create order"
+                    data-test-new-order-create-dispatch
+                />
+            {{/unless}}
+        </div>
+    </footer>
+</div>
