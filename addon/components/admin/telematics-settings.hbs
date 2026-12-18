@@ -1,23 +1,12 @@
-{{! In System admin › Maintenance › Data retention it is tagged sections of rows, the first carrying the one Save for the policy; as a page of its own it keeps its panels. }}
+{{! In System admin › Maintenance › Data retention it is tagged sections of rows, saved together from the page's settings bar; as a page of its own it keeps its panels. }}
 {{#if @inSection}}
     <div class="fleetops-admin-sections" data-test-fleetops-admin-telematics>
-        <Settings::Section
-            @title="Device events and position history"
-            @badge="Fleet-Ops"
-            @tip="The telematics retention policy for all organizations. Organizations choose device event and position history retention within these limits from Fleet-Ops › Settings › Telematics. A maximum takes precedence over organization preferences, inherited defaults and requests to keep history forever. Reducing a maximum can delete existing history at the next cleanup."
-        >
-            <:actions>
-                <Button
-                    @type="primary"
-                    @size="xs"
-                    @icon="check"
-                    @text="Save"
-                    @onClick={{perform this.saveSettings}}
-                    @disabled={{or this.saveSettings.isRunning this.loadSettings.isRunning (not this.settingsLoaded)}}
-                    @isLoading={{or this.saveSettings.isRunning this.loadSettings.isRunning}}
-                />
-            </:actions>
-            <:default>
+        <Settings::Draft class="fleetops-admin-sections" @onSave={{perform this.saveSettings}} @onDiscard={{perform this.loadSettings}}>
+            <Settings::Section
+                @title="Device events and position history"
+                @badge="Fleet-Ops"
+                @tip="The telematics retention policy for all organizations. Organizations choose device event and position history retention within these limits from Fleet-Ops › Settings › Telematics. A maximum takes precedence over organization preferences, inherited defaults and requests to keep history forever. Reducing a maximum can delete existing history at the next cleanup."
+            >
                 <Settings::Row
                     @label="Default device event retention"
                     @sub="For organizations that inherit it · 0 keeps them forever"
@@ -68,51 +57,51 @@
                         <Input id="fleetops-admin-event-compact" @type="number" @value={{this.eventCompactAfterDays}} min="0" max="3650" class="form-input" />
                     </Settings::Unit>
                 </Settings::Row>
-            </:default>
-        </Settings::Section>
+            </Settings::Section>
 
-        <Settings::Section @title="Delivery inbox and sync runs" @badge="Fleet-Ops" @tip="Saved with the policy above.">
-            <Settings::Row
-                @label="Processed deliveries"
-                @sub="Delivery envelopes once processed · 0 keeps them forever"
-                @tip="Delete processed delivery envelopes across all organizations after this many hours. 0 keeps them forever."
-                @for="fleetops-admin-processed-retention"
-            >
-                <Settings::Unit @unit="hours">
-                    <Input id="fleetops-admin-processed-retention" @type="number" @value={{this.processedRetentionHours}} min="0" max="720" class="form-input" />
-                </Settings::Unit>
-            </Settings::Row>
-            <Settings::Row
-                @label="Quarantined deliveries"
-                @sub="Envelopes that could not be processed · 0 keeps them forever"
-                @tip="Delete quarantined delivery envelopes across all organizations after this many days. 0 keeps them forever."
-                @for="fleetops-admin-quarantine-retention"
-            >
-                <Settings::Unit @unit="days">
-                    <Input id="fleetops-admin-quarantine-retention" @type="number" @value={{this.quarantineRetentionDays}} min="0" max="365" class="form-input" />
-                </Settings::Unit>
-            </Settings::Row>
-            <Settings::Row
-                @label="Sync run diagnostics"
-                @sub="Finished sync runs · 0 keeps them forever"
-                @tip="Delete finished sync run diagnostics across all organizations after this many days. 0 keeps them forever."
-                @for="fleetops-admin-sync-run-retention"
-            >
-                <Settings::Unit @unit="days">
-                    <Input id="fleetops-admin-sync-run-retention" @type="number" @value={{this.syncRunRetentionDays}} min="0" max="365" class="form-input" />
-                </Settings::Unit>
-            </Settings::Row>
-        </Settings::Section>
+            <Settings::Section @title="Delivery inbox and sync runs" @badge="Fleet-Ops" @tip="Saved with the policy above.">
+                <Settings::Row
+                    @label="Processed deliveries"
+                    @sub="Delivery envelopes once processed · 0 keeps them forever"
+                    @tip="Delete processed delivery envelopes across all organizations after this many hours. 0 keeps them forever."
+                    @for="fleetops-admin-processed-retention"
+                >
+                    <Settings::Unit @unit="hours">
+                        <Input id="fleetops-admin-processed-retention" @type="number" @value={{this.processedRetentionHours}} min="0" max="720" class="form-input" />
+                    </Settings::Unit>
+                </Settings::Row>
+                <Settings::Row
+                    @label="Quarantined deliveries"
+                    @sub="Envelopes that could not be processed · 0 keeps them forever"
+                    @tip="Delete quarantined delivery envelopes across all organizations after this many days. 0 keeps them forever."
+                    @for="fleetops-admin-quarantine-retention"
+                >
+                    <Settings::Unit @unit="days">
+                        <Input id="fleetops-admin-quarantine-retention" @type="number" @value={{this.quarantineRetentionDays}} min="0" max="365" class="form-input" />
+                    </Settings::Unit>
+                </Settings::Row>
+                <Settings::Row
+                    @label="Sync run diagnostics"
+                    @sub="Finished sync runs · 0 keeps them forever"
+                    @tip="Delete finished sync run diagnostics across all organizations after this many days. 0 keeps them forever."
+                    @for="fleetops-admin-sync-run-retention"
+                >
+                    <Settings::Unit @unit="days">
+                        <Input id="fleetops-admin-sync-run-retention" @type="number" @value={{this.syncRunRetentionDays}} min="0" max="365" class="form-input" />
+                    </Settings::Unit>
+                </Settings::Row>
+            </Settings::Section>
 
-        <Settings::Section @title="Activity logging" @badge="Fleet-Ops" @tip="Saved with the policy above.">
-            <Settings::Row
-                @label="Log telemetry activity"
-                @sub="Every poll can add several activity rows per device"
-                @tip="Write telemetry-driven device, event and vehicle saves to the activity log for all organizations. Every poll can add several activity rows per device."
-            >
-                <Toggle @isToggled={{this.logTelemetryActivity}} @onToggle={{fn (mut this.logTelemetryActivity)}} aria-label="Log telemetry activity" />
-            </Settings::Row>
-        </Settings::Section>
+            <Settings::Section @title="Activity logging" @badge="Fleet-Ops" @tip="Saved with the policy above.">
+                <Settings::Row
+                    @label="Log telemetry activity"
+                    @sub="Every poll can add several activity rows per device"
+                    @tip="Write telemetry-driven device, event and vehicle saves to the activity log for all organizations. Every poll can add several activity rows per device."
+                >
+                    <Toggle @isToggled={{this.logTelemetryActivity}} @onToggle={{fn (mut this.logTelemetryActivity)}} aria-label="Log telemetry activity" />
+                </Settings::Row>
+            </Settings::Section>
+        </Settings::Draft>
 
         <Settings::Section
             @title="Storage usage"

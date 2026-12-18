@@ -7,6 +7,14 @@
             {{/in-element}}
         {{/if}}
     {{/if}}
+    {{! Below the pages of the dock's menu; a split's right window leaves the menu to the main one. }}
+    {{#unless this.isSplitPane}}
+        <EmberWormhole @to="dock-flyout-section">
+            <div data-dock-context-for="console.fleet-ops">
+                <Layout::FleetOpsSidebar::LiveOperations />
+            </div>
+        </EmberWormhole>
+    {{/unless}}
 {{else}}
     <Layout::YieldSidebar>
         <Layout::FleetOpsSidebar @controller={{this}} @onClickCreateOrder={{transition-to "operations.orders.index.new"}} />

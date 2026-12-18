@@ -1,18 +1,7 @@
-{{! In System admin › Maps and routing (PS2) it is a tagged section of rows that saves itself; as a page of its own it keeps its panel. }}
+{{! In System admin › Maps and routing (PS2) it is a tagged section of rows saved from the page's settings bar; as a page of its own it keeps its panel. }}
 {{#if @inSection}}
-    <Settings::Section @title="Map provider" @badge="Fleet-Ops" data-test-fleetops-admin-map>
-        <:actions>
-            <Button
-                @type="primary"
-                @size="xs"
-                @icon="check"
-                @text="Save"
-                @onClick={{perform this.saveSettings}}
-                @isLoading={{or this.saveSettings.isRunning this.loadSettings.isRunning}}
-                @disabled={{this.saveSettings.isRunning}}
-            />
-        </:actions>
-        <:default>
+    <Settings::Draft @onSave={{perform this.saveSettings}} @onDiscard={{perform this.loadSettings}}>
+        <Settings::Section @title="Map provider" @badge="Fleet-Ops" data-test-fleetops-admin-map>
             <Settings::Row @label="Map provider" @sub="Tiles in the console and tracking pages · organizations can override it" @for="fleetops-admin-map-provider">
                 <select id="fleetops-admin-map-provider" class="form-select form-input" {{on "change" this.selectMapProvider}}>
                     {{#each this.mapProviderOptions as |providerOption|}}
@@ -23,8 +12,8 @@
             <Settings::Row @label="Google Map ID" @sub="Advanced markers and vector styling" @for="fleetops-admin-map-id">
                 <Input id="fleetops-admin-map-id" class="form-input" @value={{this.googleMapsMapId}} placeholder="—" />
             </Settings::Row>
-        </:default>
-    </Settings::Section>
+        </Settings::Section>
+    </Settings::Draft>
 {{else}}
     <ContentPanel @title="Configure Map" @open={{true}} @wrapperClass="bordered-classic">
         <InputGroup @name="Default Map Provider" @helpText="Sets the default map provider for all organizations unless they override it in their own Fleet-Ops map settings.">

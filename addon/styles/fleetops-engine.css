@@ -22977,6 +22977,7 @@ body .fleetops-oc-content .flow-activity-link-label-text {
 /* The day's routes: a glass rail docked left, from the top bar to the taskbar. */
 .fleetops-routes-rail {
     transition:
+        left 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
         transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
         opacity 160ms ease;
     position: fixed;
@@ -23297,13 +23298,16 @@ body[data-theme='dark'] .fleetops-routes-date {
     z-index: calc(var(--fb-z-sheet) - 1);
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: safe center;
     gap: 14px;
     max-width: calc(100vw - var(--fb-inset-left) - var(--fb-inset-right) - 24px);
     transform: translateX(-50%);
     height: 32px;
     padding: 0 12px;
-    overflow: hidden;
+
+    /* Too narrow for every key: it starts at the first and scrolls, instead of cutting both ends. */
+    overflow: auto hidden;
+    scrollbar-width: none;
     border: 1px solid var(--fb-chrome-border);
     border-radius: 10px;
     background-color: var(--fb-chrome);
@@ -23313,6 +23317,11 @@ body[data-theme='dark'] .fleetops-routes-date {
     font-size: 11.5px;
     white-space: nowrap;
     pointer-events: auto;
+}
+
+/* Centred in the room right of the rail, so a pinned menu does not push the rail over it. */
+.fleetops-routes-canvas:not(:has(.fleetops-routes-sheet)):has(.fleetops-routes-rail:not(.is-tucked)) .fleetops-routes-legend {
+    left: calc((var(--fb-inset-left) + 338px + 100vw - var(--fb-inset-right) - 60px) / 2);
 }
 
 .fleetops-routes-canvas:not(:has(.fleetops-routes-sheet)) .fleetops-routes-legend {
@@ -30263,4 +30272,253 @@ body[data-theme] .fleetops-story-input:focus {
 .fleetops-nof-suffixed:focus-within,
 .fleetops-nof-prefixed:focus-within {
     border-color: var(--fb-accent);
+}
+
+/* ── Live operations, in the dock's menu ──────────────────────────────── */
+.fleetops-live-ops {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    font-size: 13px;
+}
+
+/* One height whatever the tab lists, so the pages above never move: the list scrolls inside it. */
+.fb-dock-flyout-section:has(.fleetops-live-ops:not(.is-folded)) {
+    flex: none;
+    height: 44%;
+}
+
+.fleetops-live-ops-heading {
+    flex: none;
+    margin: 0;
+    padding: 5px 8px;
+}
+
+/* Like the menu's group headings, with who is online at the end. */
+.fleetops-live-ops-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    height: 28px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--fb-muted);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.fleetops-live-ops-toggle:hover {
+    color: var(--fb-text);
+}
+
+.fleetops-live-ops-caret {
+    flex: none;
+    width: 10px;
+    color: var(--fb-muted);
+}
+
+.fleetops-live-ops-title {
+    flex: 1;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+
+.fleetops-live-ops-online {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+}
+
+.fleetops-live-ops-dot {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin: 0 2px 0 1px;
+    border-radius: 50%;
+    background-color: color-mix(in srgb, var(--fb-muted) 55%, transparent);
+}
+
+.fleetops-live-ops-dot.is-online {
+    background-color: var(--fb-ok-dot, var(--fb-ok));
+}
+
+.fleetops-live-ops-tools {
+    flex: none;
+    padding: 0 12px;
+}
+
+.fleetops-live-ops-tabs {
+    display: flex;
+    gap: 2px;
+    margin-bottom: 8px;
+    padding: 2px;
+    border: 1px solid var(--fb-border);
+    border-radius: 9px;
+}
+
+.fleetops-live-ops-tab {
+    flex: 1;
+    height: 24px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--fb-muted);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.fleetops-live-ops-tab:hover {
+    color: var(--fb-text);
+}
+
+.fleetops-live-ops-tab.is-active {
+    background-color: color-mix(in srgb, var(--fb-text) 9%, transparent);
+    color: var(--fb-text);
+    font-weight: 600;
+}
+
+.fleetops-live-ops-filter.fb-dock-flyout-filter {
+    height: 30px;
+    margin: 0 0 6px;
+}
+
+.fleetops-live-ops-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0 8px 8px;
+    overflow: hidden auto;
+    scrollbar-gutter: stable;
+    list-style: none;
+    overscroll-behavior: contain;
+}
+
+.fleetops-live-ops-row {
+    position: relative;
+    display: flex;
+    border-radius: var(--fb-radius-control);
+}
+
+.fleetops-live-ops-row:hover,
+.fleetops-live-ops-row:focus-within {
+    background-color: color-mix(in srgb, var(--fb-text) 7%, transparent);
+}
+
+.fleetops-live-ops-open {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    height: 28px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    color: var(--fb-text);
+    font: inherit;
+    font-size: 12.5px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.fleetops-live-ops-row.is-depth-1 .fleetops-live-ops-open {
+    padding-left: 24px;
+}
+
+.fleetops-live-ops-row.is-depth-2 .fleetops-live-ops-open {
+    padding-left: 40px;
+}
+
+.fleetops-live-ops-row.is-depth-3 .fleetops-live-ops-open {
+    padding-left: 56px;
+}
+
+.fleetops-live-ops-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-live-ops-detail {
+    flex: none;
+    color: var(--fb-muted);
+    font-size: 11.5px;
+    white-space: nowrap;
+}
+
+/* ⋯ takes the detail's place while the row is hovered, as ↗ Tab does in the pages above. */
+.fleetops-live-ops-actions {
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    opacity: 0;
+}
+
+.fleetops-live-ops-actions .btn-wrapper {
+    display: flex;
+    box-shadow: none;
+}
+
+.fleetops-live-ops-row:hover .fleetops-live-ops-actions,
+.fleetops-live-ops-row:focus-within .fleetops-live-ops-actions {
+    opacity: 1;
+}
+
+.fleetops-live-ops-row:hover .fleetops-live-ops-detail,
+.fleetops-live-ops-row:focus-within .fleetops-live-ops-detail {
+    visibility: hidden;
+}
+
+/* A quiet 20px glyph in the 28px row: the shared button's own height and border fill the row. */
+body[data-theme] .fleetops-live-ops .fleetops-live-ops-actions .btn-wrapper > .btn.btn-xs.fleetops-live-ops-more {
+    justify-content: center;
+    width: 22px;
+    height: 20px;
+    min-height: 0;
+    padding: 0;
+    border-color: transparent;
+    border-radius: 5px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--fb-muted);
+    font-size: 11px;
+}
+
+body[data-theme] .fleetops-live-ops .fleetops-live-ops-actions .btn-wrapper > .btn.btn-xs.fleetops-live-ops-more:hover,
+body[data-theme] .fleetops-live-ops .fleetops-live-ops-actions .btn-wrapper > .btn.btn-xs.fleetops-live-ops-more.dd-is-open {
+    background-color: color-mix(in srgb, var(--fb-text) 11%, transparent);
+    color: var(--fb-text);
+}
+
+.fleetops-live-ops-empty {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 8px;
+    color: var(--fb-muted);
+    font-size: 12.5px;
+}
+
+.fleetops-live-ops-empty-action {
+    flex: none;
+    border: 0;
+    background: transparent;
+    color: var(--fb-accent);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
 }

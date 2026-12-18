@@ -2,6 +2,7 @@ import Controller from '@ember/controller';
 import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { getOwner } from '@ember/application';
+import { isSplitPane } from '@fleetbase/ember-ui/utils/split-pane';
 import { backdropTargetFor } from '../utils/canvas-shell';
 
 export default class ApplicationController extends Controller {
@@ -12,6 +13,11 @@ export default class ApplicationController extends Controller {
     /** Where the live map renders: the backdrop of the application instance this engine is mounted in. */
     get backdropTarget() {
         return backdropTargetFor(getOwner(this.hostRouter));
+    }
+
+    /** The right window of a split view, an application instance of its own. */
+    get isSplitPane() {
+        return isSplitPane(getOwner(this.hostRouter));
     }
 
     get isOpsNavigationsActive() {

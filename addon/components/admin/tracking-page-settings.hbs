@@ -1,23 +1,12 @@
-{{! In System admin › Branding it is a tagged section of rows that saves itself; as a page of its own its Save sits in the page header. }}
+{{! In System admin › Branding it is a tagged section of rows saved from the page's settings bar; as a page of its own its Save sits in the page header. }}
 {{#if @inSection}}
-    <Settings::Section
-        @title="Tracking page"
-        @badge="Fleet-Ops"
-        @tip="Instance-wide defaults for the generic customer tracking page. Organizations can also run their own page from their Fleet-Ops settings. The logo comes from the instance branding."
-        data-test-fleetops-admin-tracking-page
-    >
-        <:actions>
-            <Button
-                @type="primary"
-                @size="xs"
-                @icon="check"
-                @text="Save"
-                @onClick={{perform this.saveSettings}}
-                @isLoading={{or this.saveSettings.isRunning this.loadSettings.isRunning}}
-                @disabled={{this.saveSettings.isRunning}}
-            />
-        </:actions>
-        <:default>
+    <Settings::Draft @onSave={{perform this.saveSettings}} @onDiscard={{perform this.loadSettings}}>
+        <Settings::Section
+            @title="Tracking page"
+            @badge="Fleet-Ops"
+            @tip="Instance-wide defaults for the generic customer tracking page. Organizations can also run their own page from their Fleet-Ops settings. The logo comes from the instance branding."
+            data-test-fleetops-admin-tracking-page
+        >
             <Settings::Row @label="Generic tracking page" @sub="Serves /~/track for every organization that allows it">
                 <Toggle @isToggled={{this.genericEnabled}} @onToggle={{fn (mut this.genericEnabled)}} aria-label="Generic tracking page" />
             </Settings::Row>
@@ -54,8 +43,8 @@
             <Settings::Row @label="Show “Powered by Fleetbase”" @sub="The default for organizations that haven't chosen">
                 <Toggle @isToggled={{this.poweredBy}} @onToggle={{fn (mut this.poweredBy)}} aria-label="Show Powered by Fleetbase" />
             </Settings::Row>
-        </:default>
-    </Settings::Section>
+        </Settings::Section>
+    </Settings::Draft>
 {{else}}
     <ContentPanel @title="Generic Tracking Page" @open={{true}} @wrapperClass="bordered-classic">
         <div class="space-y-5">

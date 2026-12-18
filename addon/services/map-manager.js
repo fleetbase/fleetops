@@ -480,7 +480,8 @@ export default class MapManagerService extends Service {
         }
 
         const bounds = map.getBoundingClientRect();
-        const insets = getComputedStyle(canvas);
+        // The stage's insets leave room for a pinned menu too; the canvas' own are the chrome's.
+        const insets = getComputedStyle(canvas.querySelector('.fb-canvas-stage') ?? canvas);
         const inset = (name, fallback) => parseFloat(insets.getPropertyValue(name)) || fallback;
         const area = {
             left: bounds.left + inset('--fb-inset-left', 72),
