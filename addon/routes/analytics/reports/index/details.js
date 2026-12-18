@@ -23,10 +23,6 @@ export default class AnalyticsReportsIndexDetailsRoute extends Route {
         }
     }
 
-    queryParams = {
-        view: { refreshModel: false },
-    };
-
     model({ public_id }) {
         return this.store.queryRecord('report', { public_id, single: true });
     }

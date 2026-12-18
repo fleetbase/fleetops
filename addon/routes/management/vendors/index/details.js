@@ -24,10 +24,6 @@ export default class ManagementVendorsIndexDetailsRoute extends Route {
         }
     }
 
-    queryParams = {
-        view: { refreshModel: false },
-    };
-
     model({ public_id }) {
         const isIntegratedVendor = typeof public_id === 'string' && public_id.startsWith('integrated_vendor_');
         const modelName = isIntegratedVendor ? 'integrated-vendor' : 'vendor';
