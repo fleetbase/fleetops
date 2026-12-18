@@ -142,6 +142,14 @@ class OrderFilter extends Filter
         }
     }
 
+    /** `open=1`: orders that are not finished, with or without a driver. */
+    public function open($open)
+    {
+        if (Utils::castBoolean($open)) {
+            $this->builder->whereNotIn('status', ['completed', 'expired', 'order_canceled', 'canceled']);
+        }
+    }
+
     public function status(string|array $status)
     {
         // handle `active` alias status

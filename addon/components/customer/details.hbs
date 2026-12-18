@@ -1,51 +1,70 @@
-<div class="details-wrapper" ...attributes>
-    <ContentPanel @title={{t "common.details"}} @open={{true}} @wrapperClass="bordered-top">
-        <div class="grid grid-cols-2 gap-2 text-xs">
-            <div class="field-info-container">
-                <div class="field-name">{{t "common.name"}}</div>
-                <div class="field-value">{{n-a @resource.name}}</div>
+<div class="fleetops-profile" data-test-customer-details ...attributes>
+    <div class="fleetops-profile-stats">
+        {{#if this.contactSummary.canListOrders}}
+            <div class="fleetops-stat" data-test-customer-stat="orders">
+                <span class="fleetops-stat-label">{{t "contact.orders.open-title"}}</span>
+                <strong class="fleetops-stat-value">{{if this.orders this.orders.openCount "–"}}</strong>
+                <span class="fleetops-stat-help">{{if this.orders (t "contact.orders.in-total" count=this.orders.total) "–"}}</span>
             </div>
-            <div class="field-info-container">
-                <div class="field-name">{{t "common.title"}}</div>
-                <div class="field-value">{{n-a @resource.title}}</div>
-            </div>
-            <div class="field-info-container">
-                <div class="field-name">{{t "common.email"}}</div>
-                <ClickToCopy @value={{@resource.email}} class="field-value">{{n-a @resource.email}}</ClickToCopy>
-            </div>
-            <div class="field-info-container">
-                <div class="field-name">{{t "common.phone"}}</div>
-                <ClickToCopy @value={{@resource.phone}} class="field-value">{{n-a @resource.phone}}</ClickToCopy>
-            </div>
-            <div class="field-info-container">
-                <div class="field-name">{{t "common.internal-id"}}</div>
-                <div class="field-value">{{n-a @resource.internal_id}}</div>
-            </div>
-            <div class="field-info-container">
-                <div class="field-name">{{t "common.type"}}</div>
-                <div class="field-value"><Badge @status="info" @hideStatusDot={{true}}>{{smart-humanize @resource.type}}</Badge></div>
-            </div>
-            <div class="field-info-container col-span-2">
-                <div class="field-name">{{t "common.address"}}</div>
-                <div class="field-value">{{n-a @resource.address}}</div>
+        {{/if}}
+        <RegistryYield @registry="fleet-ops:component:customer:details:stats" as |RegistryComponent|>
+            <RegistryComponent @resource={{@resource}} />
+        </RegistryYield>
+        <div class="fleetops-stat" data-test-customer-stat="addresses">
+            <span class="fleetops-stat-label">{{t "customer.fields.addresses"}}</span>
+            <strong class="fleetops-stat-value">{{this.addresses.length}}</strong>
+            <span class="fleetops-stat-help">{{if @resource.has_place (t "customer.details.has-primary") (t "customer.details.no-primary")}}</span>
+        </div>
+        <div class="fleetops-stat" data-test-customer-stat="sign-in">
+            <span class="fleetops-stat-label">{{t "contact.login.last-sign-in"}}</span>
+            <strong class="fleetops-stat-value is-small">{{or this.lastSignIn (t "contact.login.never")}}</strong>
+        </div>
+    </div>
+
+    <div class="fleetops-profile-panes">
+        <div class="fleetops-profile-main">
+            <Contact::OpenOrders @resource={{@resource}} />
+            <RegistryYield @registry="fleet-ops:component:customer:details:overview" as |RegistryComponent|>
+                <RegistryComponent @resource={{@resource}} />
+            </RegistryYield>
+            <div class="fleetops-facts-block fleetops-facts-custom">
+                <CustomField::Yield @subject={{@resource}} @viewMode={{true}} />
             </div>
         </div>
-    </ContentPanel>
-    <ContentPanel @title={{t "customer.fields.addresses"}} @open={{true}} @wrapperClass="bordered-top">
-        {{#if @resource.places.length}}
-            <div class="space-y-2 text-xs">
-                {{#each @resource.places as |place|}}
-                    <div class="flex items-center justify-between gap-2">
-                        <Place::Pill @place={{place}} @subtitle={{place.address}} />
-                        {{#if (eq place.id @resource.place_uuid)}}
-                            <Badge @status="info" @hideStatusDot={{true}}>{{t "customer.fields.primary-address"}}</Badge>
-                        {{/if}}
-                    </div>
+
+        <div class="fleetops-profile-side">
+            <div class="fleetops-facts-block">
+                <div class="fleetops-facts-head">
+                    <strong>{{t "contact.details.contact-details"}}</strong>
+                    {{#if (can-write @resource)}}<button type="button" class="fleetops-profile-link" {{on "click" this.edit}}>{{t "contact.details.edit"}}</button>{{/if}}
+                </div>
+                <dl class="fleetops-facts-grid">
+                    <div class="is-full"><dt>{{t "common.email"}}</dt><dd title={{@resource.email}}>{{n-a @resource.email "–"}}</dd></div>
+                    <div><dt>{{t "common.phone"}}</dt><dd>{{n-a @resource.phone "–"}}</dd></div>
+                    <div><dt>{{t "common.title"}}</dt><dd title={{@resource.title}}>{{n-a @resource.title "–"}}</dd></div>
+                    <div><dt>{{t "common.internal-id"}}</dt><dd title={{@resource.internal_id}}>{{n-a @resource.internal_id "–"}}</dd></div>
+                </dl>
+            </div>
+
+            <div class="fleetops-facts-block" data-test-customer-addresses>
+                <div class="fleetops-facts-head">
+                    <strong>{{t "customer.fields.addresses"}}</strong>
+                    {{#if (can-write @resource)}}<button type="button" class="fleetops-profile-link" {{on "click" this.addAddress}}>{{t "contact.details.add"}}</button>{{/if}}
+                </div>
+                {{#each this.addresses key="place.id" as |item|}}
+                    <button type="button" class="fleetops-profile-line is-button" title={{item.place.address}} {{on "click" (fn this.openPlace item.place)}}>
+                        <FaIcon @icon="location-dot" @fixedWidth={{true}} aria-hidden="true" />
+                        {{#if item.place.name}}<strong>{{item.place.name}}</strong>{{/if}}
+                        <span class="fleetops-profile-line-text">{{or item.place.street1 item.place.address}}</span>
+                        {{#if item.isPrimary}}<span class="fleetops-facts-state is-info">{{t "customer.fields.primary-address"}}</span>{{/if}}
+                    </button>
+                {{else}}
+                    <p class="fleetops-profile-note">{{t "customer.fields.no-addresses"}}</p>
                 {{/each}}
             </div>
-        {{else}}
-            <div class="text-xs text-muted">{{t "customer.fields.no-addresses"}}</div>
-        {{/if}}
-    </ContentPanel>
-    <CustomField::Yield @subject={{@resource}} @viewMode={{true}} @wrapperClass="bordered-top" />
+
+            <Contact::LoginAccess @resource={{@resource}} @title={{t "customer.details.portal-access"}} />
+            <Contact::Vendors @resource={{@resource}} @hideWhenEmpty={{true}} />
+        </div>
+    </div>
 </div>

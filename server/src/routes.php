@@ -595,6 +595,7 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                 $router->post('import', $controller('import'));
                                 $router->get('facilitators/{id}', $controller('getAsFacilitator'));
                                 $router->get('customers/{id}', $controller('getAsCustomer'));
+                                $router->get('{id}/vendors', $controller('vendors'));
                                 $router->post('{id}/convert-to-vendor', $controller('convertToVendor'));
                             }
                         );

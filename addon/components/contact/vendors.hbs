@@ -1,0 +1,15 @@
+{{#if this.isShown}}
+    <div class="fleetops-facts-block" data-test-contact-vendors ...attributes>
+        <div class="fleetops-facts-head"><strong>{{t "contact.vendors.title"}}</strong></div>
+        {{#each this.vendors key="id" as |vendor|}}
+            <button type="button" class="fleetops-profile-line is-button" disabled={{not this.canOpen}} {{on "click" (fn this.open vendor)}} data-test-contact-vendor={{vendor.public_id}}>
+                <FaIcon @icon="building" @fixedWidth={{true}} aria-hidden="true" />
+                <strong>{{vendor.name}}</strong>
+                <span class="fleetops-profile-line-text">{{smart-humanize vendor.role}}</span>
+                <Badge @status={{vendor.status}} />
+            </button>
+        {{else}}
+            <p class="fleetops-profile-note">{{t "contact.vendors.none"}}</p>
+        {{/each}}
+    </div>
+{{/if}}

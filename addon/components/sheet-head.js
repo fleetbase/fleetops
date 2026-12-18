@@ -14,7 +14,7 @@ const DETAILS_ROUTE = /\.details$/;
  * - `@pills`: `[{ key, label, tone }]` (`utils/sheet-pills`), tone ok, info, warn, critical or neutral
  * - `@header`: the panel header component's own args, forwarded to the header actions
  *
- * The block is yielded into the header actions.
+ * The block is yielded into the header actions; a `pills` block follows `@pills` in their row.
  *
  * While shown, it names the record in the context bar: a page left on the
  * default crumbs ends in "Details", which also titles its workspace tab, so that

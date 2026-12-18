@@ -1,21 +1,33 @@
 import Controller from '@ember/controller';
 import { inject as service } from '@ember/service';
-import { isArray } from '@ember/array';
+import extensionTabs from '../../../../utils/extension-tabs';
 
 export default class ManagementCustomersIndexDetailsController extends Controller {
     @service('universe/menu-service') menuService;
     @service customerActions;
+    @service abilities;
+    @service contactSummary;
     @service hostRouter;
     @service intl;
 
     get tabs() {
-        const registeredTabs = this.menuService.getMenuItems('fleet-ops:component:customer:details');
         return [
             {
                 route: 'management.customers.index.details.index',
-                label: 'Overview',
+                label: this.intl.t('common.overview'),
+                icon: 'user',
             },
-            ...(isArray(registeredTabs) ? registeredTabs : []),
+            ...(this.contactSummary.canListOrders
+                ? [
+                      {
+                          route: 'management.customers.index.details.orders',
+                          label: this.intl.t('resource.orders'),
+                          icon: 'box',
+                          badge: this.contactSummary.orders(this.model, 'customer')?.total,
+                      },
+                  ]
+                : []),
+            ...extensionTabs(this, 'fleet-ops:component:customer:details', this.model),
         ];
     }
 

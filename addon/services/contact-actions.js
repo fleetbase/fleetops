@@ -5,7 +5,10 @@ import { PANEL_DEFAULTS, closePanelsThen, registeredPanelTabs } from '../utils/c
 import { confirmLoginAction, hasInactiveLogin, hasLinkedUser, hasManagedLogin, linkedUserStatus, updateProfileFromResponse } from '../utils/profile-login-actions';
 
 export default class ContactActionsService extends ResourceActionService {
+    @service abilities;
     @service fetch;
+    @service orderCreation;
+    @service store;
     @service placeActions;
     @service notifications;
     @service hostRouter;
@@ -60,7 +63,8 @@ export default class ContactActionsService extends ResourceActionService {
                 actionButtons: this.panelActionButtons(contact),
                 tabs: [
                     { key: 'overview', label: this.intl.t('common.overview'), component: 'contact/details' },
-                    ...registeredPanelTabs(this.menuService, 'fleet-ops:component:contact:details'),
+                    ...this.ordersPanelTab,
+                    ...registeredPanelTabs(this.menuService, 'fleet-ops:component:contact:details').filter((tab) => !tab.permission || this.abilities.can(tab.permission)),
                 ],
                 ...PANEL_DEFAULTS,
                 ...options,
@@ -100,6 +104,10 @@ export default class ContactActionsService extends ResourceActionService {
             });
         },
     };
+
+    get ordersPanelTab() {
+        return this.abilities.can('fleet-ops list order') ? [{ key: 'orders', label: this.intl.t('resource.orders'), component: 'contact/orders' }] : [];
+    }
 
     @action async viewPlace(contact) {
         const place = await contact.place;

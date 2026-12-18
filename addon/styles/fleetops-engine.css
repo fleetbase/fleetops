@@ -14293,6 +14293,11 @@ body[data-theme='dark'] .driver-panel-paper--none {
     line-height: 1.3;
 }
 
+/* The actions take only their own width, so the line beside the name gets the rest. */
+.fleetops-sheet-head > .resource-panel-header-actions {
+    flex: none;
+}
+
 .fleetops-sheet-head-meta {
     overflow: hidden;
     color: var(--fb-muted);
@@ -29479,6 +29484,364 @@ body[data-theme] .fleetops-story-input:focus {
 }
 
 .fleetops-order-story-sheet .fleetops-facts-custom .next-content-panel-wrapper .field-value {
+    margin-top: 0;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+/* ── Customer and contact details ─────────────────────────────────────────
+   Figures across the top, then what is going on beside who they are. Built from
+   the order's facts; extensions put `fleetops-stat`s and `fleetops-facts-block`s in. */
+.fleetops-profile {
+    container: fleetops-profile / inline-size;
+    display: flex;
+    min-height: 100%;
+    flex-direction: column;
+    color: var(--fb-text);
+    font-size: 13px;
+}
+
+.fleetops-profile-stats {
+    display: grid;
+    flex: none;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+/* Not `+`: a lazily loaded extension leaves a hidden element after its own. */
+.fleetops-profile-stats > .fleetops-stat ~ .fleetops-stat {
+    border-left: 1px solid var(--fb-border);
+}
+
+.fleetops-profile-stats .fleetops-stat-value {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-profile-panes {
+    display: grid;
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr) 284px;
+}
+
+.fleetops-profile-main,
+.fleetops-profile-side {
+    min-width: 0;
+    padding: 0 16px 24px;
+}
+
+.fleetops-profile-side {
+    border-left: 1px solid var(--fb-border);
+}
+
+@container fleetops-profile (max-width: 560px) {
+    .fleetops-profile-panes {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fleetops-profile-main {
+        padding-bottom: 0;
+    }
+
+    .fleetops-profile-side {
+        border-top: 1px solid var(--fb-border);
+        border-left: 0;
+    }
+}
+
+.fleetops-profile .fleetops-facts-grid > .is-full {
+    grid-column: 1 / -1;
+}
+
+.fleetops-profile-link {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--fb-accent);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.fleetops-profile-link:hover {
+    text-decoration: underline;
+}
+
+.fleetops-profile-line {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    height: 32px;
+    align-items: center;
+    gap: 8px;
+    color: var(--fb-text);
+    font-size: 12.5px;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.fleetops-profile-line > svg,
+.fleetops-profile-line > i {
+    flex: none;
+    color: var(--fb-muted);
+}
+
+.fleetops-profile-line > strong {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+}
+
+.fleetops-profile-line-text {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--fb-muted);
+    font-size: 12px;
+    text-overflow: ellipsis;
+}
+
+.fleetops-profile-line > .status-badge,
+.fleetops-profile-line > .btn,
+.fleetops-profile-line > .btn-wrapper {
+    flex: none;
+}
+
+/* The hover fill reaches past the text, which stays in line with its block's title. */
+.fleetops-profile-line.is-button {
+    width: calc(100% + 16px);
+    margin: 0 -8px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+}
+
+.fleetops-profile-line.is-button:hover:not(:disabled) {
+    background-color: var(--fb-subtle);
+}
+
+.fleetops-profile-line.is-button:focus-visible,
+.fleetops-profile-link:focus-visible,
+.fleetops-profile-row-link:focus-visible,
+.fleetops-profile-segment > button:focus-visible {
+    border-radius: 6px;
+    outline: 2px solid var(--fb-focus);
+    outline-offset: 1px;
+}
+
+.fleetops-profile-note {
+    margin: 0;
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.fleetops-profile-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.fleetops-profile-bar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 50px;
+    padding: 8px 16px;
+}
+
+.fleetops-profile-segment {
+    display: inline-flex;
+    padding: 2px;
+    border: 1px solid var(--fb-border);
+    border-radius: 9px;
+    background-color: var(--fb-subtle);
+}
+
+.fleetops-profile-segment > button {
+    height: 24px;
+    padding: 0 9px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--fb-muted);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.fleetops-profile-segment > button[aria-pressed='true'] {
+    background-color: var(--fb-surface);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1);
+    color: var(--fb-text);
+    font-weight: 600;
+}
+
+.fleetops-profile-table-wrap {
+    overflow-x: auto;
+}
+
+.fleetops-profile-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+}
+
+.fleetops-profile-table th {
+    height: 32px;
+    padding: 0 12px;
+    border-top: 1px solid var(--fb-border);
+    border-bottom: 1px solid var(--fb-border);
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.fleetops-profile-table td {
+    height: 40px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--fb-border);
+    white-space: nowrap;
+}
+
+.fleetops-profile-table th:first-child,
+.fleetops-profile-table td:first-child {
+    padding-left: 16px;
+}
+
+.fleetops-profile-table .is-end {
+    text-align: right;
+}
+
+.fleetops-profile-table td.is-clipped {
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fleetops-profile-table tbody tr {
+    position: relative;
+}
+
+.fleetops-profile-table tbody tr:hover {
+    background-color: var(--fb-subtle);
+}
+
+.fleetops-profile-row-link {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--fb-text);
+    font-weight: 600;
+}
+
+/* The whole row opens the record. */
+.fleetops-profile-row-link::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+}
+
+.fleetops-profile-more,
+.fleetops-profile-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 16px;
+    color: var(--fb-muted);
+}
+
+.fleetops-profile-empty {
+    margin: 16px;
+    padding: 28px 16px;
+    border: 1px dashed var(--fb-border);
+    border-radius: 12px;
+}
+
+.fleetops-profile-form {
+    padding: 0 20px;
+}
+
+.fleetops-profile-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 12px;
+}
+
+.fleetops-profile-fields > .is-full {
+    grid-column: 1 / -1;
+}
+
+@container fleetops-profile (max-width: 420px) {
+    .fleetops-profile-fields {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.fleetops-profile-photo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.fleetops-profile-photo > img {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    object-fit: cover;
+}
+
+.fleetops-profile-actions.is-inline {
+    margin-top: 0;
+}
+
+/* Custom fields' own panels, drawn like the rest of the facts. */
+.fleetops-profile .fleetops-facts-custom .next-content-panel-wrapper .next-content-panel-header,
+.fleetops-profile .fleetops-facts-custom .next-content-panel-wrapper .next-content-panel-header-left,
+.fleetops-profile .fleetops-facts-custom .next-content-panel-wrapper .next-content-panel-header-right {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+}
+
+.fb-canvas
+    .fleetops-profile
+    .fleetops-facts-custom
+    .next-content-panel-wrapper
+    .next-content-panel-container
+    .next-content-panel
+    .next-content-panel-header
+    .next-content-panel-title-container
+    .panel-title {
+    color: var(--fb-text);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.fleetops-profile .fleetops-facts-custom .next-content-panel-wrapper .next-content-panel-container .next-content-panel .next-content-panel-body .next-content-panel-body-inner {
+    padding: 8px 0 0;
+}
+
+.fleetops-profile .fleetops-facts-custom .field-name {
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.fleetops-profile .fleetops-facts-custom .field-value {
     margin-top: 0;
     font-size: 12.5px;
     font-weight: 600;

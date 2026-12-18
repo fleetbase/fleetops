@@ -140,6 +140,33 @@ class ContactController extends FleetOpsController
         ]);
     }
 
+    /**
+     * The vendors a contact belongs to as personnel, with their role there.
+     */
+    public function vendors(string $id)
+    {
+        $contact = Contact::where('company_uuid', session('company'))
+            ->where(fn ($query) => $query->where('uuid', $id)->orWhere('public_id', $id))
+            ->first();
+
+        if (!$contact) {
+            return response()->error('Contact not found.', 404);
+        }
+
+        $vendors = $contact->vendorMemberships()->with('vendor')->latest()->get()
+            ->filter(fn (VendorPersonnel $personnel) => $personnel->vendor !== null)
+            ->map(fn (VendorPersonnel $personnel) => [
+                'id'        => $personnel->vendor->uuid,
+                'public_id' => $personnel->vendor->public_id,
+                'name'      => $personnel->vendor->name,
+                'type'      => $personnel->vendor->type,
+                'role'      => $personnel->role ?? 'member',
+                'status'    => $personnel->status ?? 'active',
+            ]);
+
+        return response()->json(['vendors' => $vendors->values()]);
+    }
+
     #[SkipAuthorizationCheck]
     public function convertToVendor(Request $request, string $id)
     {

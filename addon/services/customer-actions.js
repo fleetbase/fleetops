@@ -50,7 +50,8 @@ export default class CustomerActionsService extends ContactActionsService {
                 actionButtons: this.panelActionButtons(customer),
                 tabs: [
                     { key: 'overview', label: this.intl.t('common.overview'), component: 'customer/details' },
-                    ...registeredPanelTabs(this.menuService, 'fleet-ops:component:customer:details'),
+                    ...this.ordersPanelTab,
+                    ...registeredPanelTabs(this.menuService, 'fleet-ops:component:customer:details').filter((tab) => !tab.permission || this.abilities.can(tab.permission)),
                 ],
                 ...PANEL_DEFAULTS,
                 ...options,
@@ -90,4 +91,42 @@ export default class CustomerActionsService extends ContactActionsService {
             });
         },
     };
+
+    /** A first address becomes the customer's primary one; later ones are saved beside it. */
+    addAddress(customer) {
+        if (!customer.has_place) {
+            return this.createPlace(customer);
+        }
+
+        return this.placeActions.modal.create(
+            {},
+            {},
+            {
+                callback: async (place) => {
+                    try {
+                        await this.fetch.put(`places/${place.id}`, { place: { owner_uuid: customer.id, owner_type: 'fleet-ops:contact' } });
+                        await customer.reload();
+                    } catch (error) {
+                        this.notifications.serverError(error);
+                    }
+                },
+            }
+        );
+    }
+
+    /** Start an order with this customer filled in. */
+    async createOrder(customer) {
+        await this.hostRouter.transitionTo('console.fleet-ops.operations.orders.index.new');
+
+        const order = this.orderCreation.order;
+        if (!order) {
+            return;
+        }
+
+        const { id, public_id, name, email, phone, photo_url } = customer;
+        const record = this.store.push({
+            data: { id, type: 'customer-contact', attributes: { uuid: id, public_id, name, email, phone, photo_url, type: 'customer', customer_type: 'contact' } },
+        });
+        order.setProperties({ customer: record, customer_uuid: id, customer_type: 'fleet-ops:contact' });
+    }
 }

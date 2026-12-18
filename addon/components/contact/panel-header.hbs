@@ -1,6 +1,18 @@
 {{#if this.isCanvas}}
-    <SheetHead @icon="address-book" @photoUrl={{@resource.photo_url}} @title={{@resource.name}} @meta={{this.sheetMeta}} @pills={{this.sheetPills}} @header={{this.args}}>
-        {{yield}}
+    <SheetHead
+        @icon={{if this.isCustomer "user-tie" "address-book"}}
+        @photoUrl={{@resource.photo_url}}
+        @title={{@resource.name}}
+        @meta={{this.sheetMeta}}
+        @pills={{this.sheetPills}}
+        @header={{this.args}}
+    >
+        <:pills>
+            <RegistryYield @registry={{this.pillsRegistry}} as |RegistryComponent|>
+                <RegistryComponent @resource={{@resource}} />
+            </RegistryYield>
+        </:pills>
+        <:default>{{yield}}</:default>
     </SheetHead>
 {{else}}
     <div class="px-4 py-2">

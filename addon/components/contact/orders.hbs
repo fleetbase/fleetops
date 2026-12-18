@@ -1,0 +1,56 @@
+<div class="fleetops-profile" data-test-contact-orders {{did-update this.reload @resource.id}} ...attributes>
+    <div class="fleetops-profile-bar">
+        <div class="fleetops-profile-segment" role="group" aria-label={{t "resource.orders"}}>
+            <button type="button" aria-pressed={{if this.isOpenOnly "true" "false"}} {{on "click" (fn this.show true)}} data-test-orders-open>{{t "contact.orders.open"}}
+                {{this.summary.openCount}}</button>
+            <button type="button" aria-pressed={{if this.isOpenOnly "false" "true"}} {{on "click" (fn this.show false)}} data-test-orders-all>{{t "contact.orders.all"}}
+                {{this.summary.total}}</button>
+        </div>
+        {{#if this.canCreateOrder}}
+            <Button @type="primary" @size="sm" @icon="plus" @text={{t "contact.orders.new"}} @onClick={{this.createOrder}} />
+        {{/if}}
+    </div>
+
+    {{#if this.orders.length}}
+        <div class="fleetops-profile-table-wrap">
+            <table class="fleetops-profile-table">
+                <thead>
+                    <tr>
+                        <th scope="col">{{t "resource.order"}}</th>
+                        <th scope="col">{{t "common.status"}}</th>
+                        <th scope="col">{{t "contact.orders.pickup"}}</th>
+                        <th scope="col">{{t "contact.orders.dropoff"}}</th>
+                        <th scope="col">{{t "contact.orders.scheduled"}}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#each this.orders key="id" as |order|}}
+                        <tr data-test-contact-order={{order.public_id}}>
+                            <td><button type="button" class="fleetops-profile-row-link" {{on "click" (fn this.openOrder order)}}>{{or order.tracking order.public_id}}</button></td>
+                            <td><Badge @status={{order.status}} /></td>
+                            <td class="is-clipped" title={{order.pickupName}}>{{n-a order.pickupName "—"}}</td>
+                            <td class="is-clipped" title={{order.dropoffName}}>{{n-a order.dropoffName "—"}}</td>
+                            <td>{{or order.scheduledAt order.createdAt}}</td>
+                        </tr>
+                    {{/each}}
+                </tbody>
+            </table>
+        </div>
+        {{#if this.hasMore}}
+            <div class="fleetops-profile-more">
+                <Button @size="sm" @text={{t "contact.orders.more"}} @isLoading={{this.loadOrders.isRunning}} @onClick={{this.loadMore}} />
+            </div>
+        {{/if}}
+    {{else if this.loadOrders.isRunning}}
+        <div class="fleetops-profile-empty"><Spinner /></div>
+    {{else if this.loadOrders.last.isError}}
+        <div class="fleetops-profile-empty" data-test-orders-error>
+            <strong>{{t "contact.orders.error"}}</strong>
+            <Button @size="sm" @text={{t "contact.orders.retry"}} @onClick={{this.reload}} />
+        </div>
+    {{else}}
+        <div class="fleetops-profile-empty" data-test-orders-empty>
+            <strong>{{if this.isOpenOnly (t "contact.orders.none-open") (t "contact.orders.none")}}</strong>
+        </div>
+    {{/if}}
+</div>

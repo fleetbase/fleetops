@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
  * Every count is taken in one UNION ALL query and cached per company, so the
  * menu costs one cheap request however many pages it shows or how often it
  * opens. Counts follow what the pages list: a company's records, without
- * soft-deleted ones (the models' own scopes), contacts and customers apart by type,
+ * soft-deleted ones (the models' own scopes), customers apart from every other contact,
  * orders with a routed payload and tracking (OrderFilter::listable).
  */
 class PageCounts
@@ -34,7 +34,7 @@ class PageCounts
         'trailer'                   => [Models\Trailer::class],
         'fleet'                     => [Models\Fleet::class],
         'vendor'                    => [Models\Vendor::class],
-        'contact'                   => [Models\Contact::class, ['type' => 'contact']],
+        'contact'                   => [Models\Contact::class, [], [Models\Contact::class, 'excludeCustomers']],
         'customer'                  => [Models\Contact::class, ['type' => 'customer']],
         'place'                     => [Models\Place::class],
         'fuel-report'               => [Models\FuelReport::class],

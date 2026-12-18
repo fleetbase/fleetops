@@ -19,7 +19,7 @@ test('only the counts of pages the user may list are given', function () {
 
 test('customers are counted on their own and shown to whoever may list contacts', function () {
     expect(PageCounts::MODELS['customer'][1])->toBe(['type' => 'customer'])
-        ->and(PageCounts::MODELS['contact'][1])->toBe(['type' => 'contact'])
+        ->and(PageCounts::MODELS['contact'][2][1])->toBe('excludeCustomers')
         ->and(PageCounts::permissionFor('customer'))->toBe('list contact')
         ->and(PageCounts::permissionFor('driver'))->toBe('list driver');
 });

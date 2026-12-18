@@ -860,11 +860,75 @@ activity:
                     returned: Triggers when the parcel of a failed delivery was handed in at the depot.
 
 contact:
+    new: New contact
     fields:
         contact-details: Contact Details
         upload-new-photo: Upload New Photo
+    details:
+        about: About
+        add: Add
+        added: Added
+        call: Call
+        contact-details: Contact details
+        contact-id: Contact ID
+        copied: Copied
+        copy: Copy
+        edit: Edit
+        no-address: No address
+        no-email: No email
+        no-phone: No phone number
+        reach: How to reach them
+        send-email: Email
+        show-on-map: Show on map
+    form:
+        address: Address
+        reach: How to reach them
+        reference: Reference
+        who: Who they are
+    login:
+        active: Active
+        active-text: Can sign in.
+        inactive: Deactivated
+        inactive-text: Cannot sign in. Their orders and history are kept.
+        last-sign-in: Last sign-in
+        never: Never
+        none-text: No login.
+        pending: Pending
+        pending-text: Has not signed in yet.
+        pill-active: Login active
+        pill-inactive: Login deactivated
+        pill-pending: Login pending
+        signed-in: Last signed in {ago}.
+        staff: Team member
+        staff-text: Signs in with a team member's login, managed in IAM.
+        actions:
+            deactivate: Deactivate
+            open-iam: Open IAM
+            reactivate: Reactivate
+            reset-password: Reset password
+            send-credentials: Send credentials
+    orders:
+        all: All
+        dropoff: Drop-off
+        error: The orders could not be loaded.
+        handled-title: Orders they handle
+        in-total: '{count, number} in total'
+        more: Show more
+        new: New order
+        none: No orders yet.
+        none-open: No open orders.
+        open: Open
+        open-title: Open orders
+        pickup: Pickup
+        retry: Try again
+        scheduled: Scheduled
+        view-all: All orders
+    vendors:
+        none: Not part of a vendor. A vendor's Personnel tab adds people to it.
+        title: Belongs to
 
 customer:
+    new: New customer
     export-title: Export customers
     import-title: Import customers from a spreadsheet
     login: Login
@@ -872,6 +936,10 @@ customer:
         active: Active
         pending: Pending
         inactive: Deactivated
+    details:
+        has-primary: One is primary
+        no-primary: No primary address
+        portal-access: Portal access
     fields:
         addresses: Addresses
         no-addresses: This customer has no saved addresses.

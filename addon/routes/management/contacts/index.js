@@ -21,6 +21,7 @@ export default class ManagementContactsIndexRoute extends Route {
     };
 
     model(params) {
-        return this.store.query('contact', { ...params, type: 'contact' });
+        // Everyone who is not a customer, whatever type the API gave them.
+        return this.store.query('contact', { ...params, without_customers: 1 });
     }
 }

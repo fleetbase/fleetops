@@ -5,6 +5,7 @@ import cachedRecord from '../../../../utils/cached-record';
 
 export default class ManagementCustomersIndexDetailsRoute extends Route {
     @service store;
+    @service contactSummary;
     @service notifications;
     @service hostRouter;
     @service abilities;
@@ -26,5 +27,11 @@ export default class ManagementCustomersIndexDetailsRoute extends Route {
 
     model({ public_id }) {
         return cachedRecord(this.store, 'contact', public_id, () => this.store.findRecord('contact', public_id));
+    }
+
+    // Opened again: its orders and other figures may have changed since.
+    setupController(controller, model) {
+        super.setupController(...arguments);
+        this.contactSummary.refresh(model);
     }
 }

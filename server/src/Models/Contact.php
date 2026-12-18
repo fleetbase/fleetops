@@ -706,4 +706,25 @@ class Contact extends Model
 
         return $companyUser;
     }
+
+    /**
+     * Everyone who is not a customer: what the Contacts page lists. Customers have a page
+     * of their own; any other type (or none) the API gave a contact belongs with contacts.
+     *
+     * @param \Illuminate\Database\Eloquent\Builder $query
+     *
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public static function excludeCustomers($query)
+    {
+        return $query->where(fn ($query) => $query->whereNull('type')->orWhere('type', '!=', 'customer'));
+    }
+
+    /**
+     * The vendors this contact is personnel of.
+     */
+    public function vendorMemberships(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(VendorPersonnel::class, 'contact_uuid', 'uuid');
+    }
 }

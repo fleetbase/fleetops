@@ -19,11 +19,12 @@
         </div>
         {{#if (has-block "facts")}}
             <div class="fleetops-sheet-facts">{{yield to="facts"}}</div>
-        {{else if @pills.length}}
+        {{else if (or @pills.length (has-block "pills"))}}
             <div class="fleetops-sheet-pills">
                 {{#each @pills as |pill|}}
                     <span class="fleetops-sheet-pill is-{{or pill.tone 'neutral'}}" data-test-sheet-pill={{pill.key}}>{{pill.label}}</span>
                 {{/each}}
+                {{yield to="pills"}}
             </div>
         {{/if}}
     </div>
