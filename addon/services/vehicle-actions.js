@@ -420,7 +420,7 @@ export default class VehicleActionsService extends ResourceActionService {
 
     @action locate(vehicle, options = {}) {
         // On the canvas the vehicle is shown on the map behind the windows; the modal is for when that map is out of view.
-        if (!options.modal && this.mapManager.showInView(vehicle)) {
+        if (!options.modal && this.mapManager.showInView(vehicle, { openCard: options.openCard })) {
             return;
         }
 
@@ -473,7 +473,7 @@ export default class VehicleActionsService extends ResourceActionService {
      */
     detailsMenuItems(vehicle, { onDeleted } = {}) {
         return [
-            { text: this.intl.t('vehicle.actions.locate-vehicle'), icon: 'location-dot', fn: () => this.locate(vehicle), permission: 'fleet-ops view vehicle' },
+            { id: 'locate', text: this.intl.t('vehicle.actions.locate-vehicle'), icon: 'location-dot', fn: () => this.locate(vehicle), permission: 'fleet-ops view vehicle' },
             { text: this.intl.t('vehicle.actions.attach-device'), icon: 'link', fn: () => this.attachDevice(vehicle), permission: 'fleet-ops update vehicle' },
             ...(Number(vehicle?.assigned_orders_count) > 0
                 ? [{ text: this.intl.t('vehicle.actions.unassign-orders'), icon: 'truck-ramp-box', fn: () => this.unassignOrders(vehicle), permission: 'fleet-ops update vehicle' }]

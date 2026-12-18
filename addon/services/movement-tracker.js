@@ -22,6 +22,7 @@ import { registerDestructor } from '@ember/destroyable';
 import telemetryTimestamp from '../utils/telemetry-timestamp';
 import getModelName from '@fleetbase/ember-core/utils/get-model-name';
 import LeafletTrackingMarkerComponent from '../components/leaflet-tracking-marker';
+import { recordReading } from '../utils/live-readings';
 
 export class EventBuffer {
     @tracked events = [];
@@ -116,6 +117,8 @@ export class EventBuffer {
                 this.latestPositionAt = observedAt;
                 this.model?.setProperties?.({ location: data.location, speed: data.speed, heading: data.heading });
             }
+            // What the marker's card shows. The time is ours when the event has none: the server's has no zone.
+            recordReading(this.model, { speed: data?.speed, heading: data?.heading, at: data?.additionalData?.position_at });
 
             // Resolve marker via adapter (provider-agnostic) or Leaflet fallback
             const markerId = this.#getMarkerId();

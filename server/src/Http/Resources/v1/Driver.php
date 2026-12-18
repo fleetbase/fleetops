@@ -10,6 +10,7 @@ use Fleetbase\Http\Resources\User;
 use Fleetbase\LaravelMysqlSpatial\Types\Point;
 use Fleetbase\Support\Http;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Carbon;
 
 class Driver extends FleetbaseResource
 {
@@ -72,6 +73,8 @@ class Driver extends FleetbaseResource
             'currency'                      => $this->currencyCode(),
             'city'                          => data_get($this, 'city', Utils::getCapitalCityFromCountryCode($this->country)),
             'online'                        => data_get($this, 'online', false),
+            // Only where the query asked for it (the live map): when the last position was recorded.
+            'last_position_at'              => $this->when(isset($this->resource->last_position_at), fn () => Carbon::parse($this->resource->last_position_at)->toIso8601String()),
             // When the driver went on duty; null while off duty.
             'online_since'                  => $this->online_since,
             // When the driver started the break they are on; null when not on one.

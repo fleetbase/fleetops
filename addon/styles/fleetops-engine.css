@@ -4684,100 +4684,192 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
     box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.25);
 }
 
-.fleetops-google-popover {
-    min-width: 220px;
-    max-width: 260px;
-    padding: 0.75rem;
-    border-radius: 1rem;
-    background: #111827;
-    color: #f9fafb;
-    box-shadow: 0 16px 40px rgba(15, 23, 42, 0.28);
+/* ── Marker label and card (Map::MarkerCards): over the map, under the canvas' windows ── */
+.live-map-component:has(> .fleetops-marker-cards) {
+    position: relative;
 }
 
-.fleetops-google-popover--compact {
-    min-width: 180px;
-}
-
-.fleetops-google-popover__row {
-    display: flex;
-    gap: 0.75rem;
-    align-items: flex-start;
-}
-
-.fleetops-google-popover__avatar {
-    width: 48px;
-    height: 48px;
-    flex-shrink: 0;
-    object-fit: cover;
-    border-radius: 0.75rem;
-    background: #374151;
-}
-
-.fleetops-google-popover__vehicle {
-    width: 56px;
-    height: 48px;
-    flex-shrink: 0;
-    object-fit: cover;
-    border-radius: 0.75rem;
-    background: #374151;
-}
-
-.fleetops-google-popover__body {
-    min-width: 0;
-    flex: 1;
-}
-
-.fleetops-google-popover__title {
-    font-size: 0.8rem;
-    line-height: 1.2;
-    font-weight: 700;
-    color: #f9fafb;
-}
-
-.fleetops-google-popover__meta {
-    margin-top: 0.2rem;
-    font-size: 0.72rem;
-    line-height: 1.35;
-    color: #d1d5db;
-}
-
-.gm-style .gm-style-iw-c {
-    padding: 0 !important;
-    background: transparent !important;
-    border-radius: 1rem !important;
-    box-shadow: none !important;
-}
-
-.gm-style .gm-style-iw-d {
-    overflow: hidden !important;
-    max-height: none !important;
-}
-
-.gm-style .gm-style-iw-tc::after {
-    background: #111827 !important;
-}
-
-.fleetops-google-popover__close {
+.fleetops-marker-cards {
     position: absolute;
-    top: 0.25rem;
-    right: 0.35rem;
-    z-index: 1;
-    width: 1rem;
-    height: 1rem;
-    border: 0;
-    border-radius: 9999px;
-    background: rgba(31, 41, 55, 0.8);
-    color: #d1d5db;
-    font-size: 0.8rem;
-    line-height: 1rem;
-    text-align: center;
-    cursor: pointer;
+    z-index: 1001;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
 }
 
-.fleetops-google-popover__close:hover {
-    background: rgba(55, 65, 81, 0.95);
-    color: #fff;
+.fleetops-marker-card,
+.fleetops-marker-label,
+.fleetops-marker-ring {
+    position: absolute;
+    top: 0;
+    left: 0;
+    visibility: hidden;
 }
+
+.fleetops-marker-card {
+    z-index: 1;
+    pointer-events: auto;
+}
+
+.fleetops-marker-label {
+    z-index: 2;
+}
+
+.fleetops-marker-ring {
+    --ring: calc(var(--marker-size, 20px) + 14px);
+
+    box-sizing: border-box;
+    width: var(--ring);
+    height: var(--ring);
+    margin: calc(var(--ring) / -2) 0 0 calc(var(--ring) / -2);
+    border: 4px solid color-mix(in srgb, var(--fb-accent) 45%, transparent);
+    border-radius: 50%;
+}
+
+.fleetops-marker-card-arrow {
+    position: absolute;
+    bottom: -5px;
+    left: var(--arrow, 50%);
+    box-sizing: border-box;
+    width: 10px;
+    height: 10px;
+    margin-left: -5px;
+    border-right: 1px solid var(--fb-border);
+    border-bottom: 1px solid var(--fb-border);
+    background: var(--fb-surface);
+    transform: rotate(45deg);
+}
+
+.fleetops-marker-card[data-side='below'] .fleetops-marker-card-arrow {
+    top: -5px;
+    bottom: auto;
+    transform: rotate(225deg);
+}
+
+.fleetops-marker-card:is([data-side='left'], [data-side='right']) .fleetops-marker-card-arrow {
+    top: var(--arrow, 50%);
+    right: -5px;
+    bottom: auto;
+    left: auto;
+    margin: -5px 0 0;
+    transform: rotate(-45deg);
+}
+
+.fleetops-marker-card[data-side='right'] .fleetops-marker-card-arrow {
+    right: auto;
+    left: -5px;
+    transform: rotate(135deg);
+}
+
+.fleetops-marker-label-body {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    box-sizing: border-box;
+    max-width: 288px;
+    padding: 6px 11px 6px 9px;
+    border: 1px solid var(--fb-border);
+    border-radius: 10px;
+    background: var(--fb-surface);
+    box-shadow: var(--fb-shadow-sheet);
+    color: var(--fb-text);
+    white-space: nowrap;
+}
+
+.fleetops-marker-label-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--fb-neutral-dot);
+}
+
+.fleetops-marker-label-dot.is-on {
+    background: var(--fb-ok-dot);
+}
+
+.fleetops-marker-label-dot.is-stopped {
+    background: var(--fb-warn-dot);
+}
+
+.fleetops-marker-label-pin {
+    flex: none;
+    color: var(--fb-accent);
+    font-size: 13px;
+}
+
+.fleetops-marker-label-text {
+    min-width: 0;
+}
+
+.fleetops-marker-label-text > * {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fleetops-marker-label-text > b {
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 17px;
+}
+
+.fleetops-marker-label-text > span {
+    color: var(--fb-muted);
+    font-size: 11.5px;
+    line-height: 16px;
+}
+
+/* Several markers on one spot: a list of them. */
+.fleetops-marker-stack-title {
+    padding: 10px 12px 8px;
+    font-weight: 700;
+}
+
+.fleetops-marker-stack-list {
+    overflow-y: auto;
+    max-height: 238px;
+    padding: 4px;
+    border-top: 1px solid var(--fb-border);
+}
+
+.fleetops-marker-stack-list > button {
+    display: block;
+    width: 100%;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: inherit;
+    text-align: left;
+}
+
+.fleetops-marker-stack-list > button:hover {
+    background: var(--fb-subtle);
+}
+
+.fleetops-marker-label-body.is-inline {
+    display: flex;
+    width: 100%;
+    max-width: none;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+}
+
+.is-inline .fleetops-marker-label-text {
+    display: flex;
+    flex: 1 1 auto;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.is-inline .fleetops-marker-label-text > b {
+    font-weight: 600;
+}
+
 
 /* Tracking intelligence panel */
 .tracking-intelligence {

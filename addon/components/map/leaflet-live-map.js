@@ -15,6 +15,8 @@ import ensureLeafletPluginsReady, { hasLeafletPluginsReady } from '../../utils/l
 import { FIT_VEHICLES_MAX_ZOOM, isZoom, positionedBounds } from '../../utils/map-default-view';
 import { FLEET_LAYERS } from '../../services/map-layers';
 import { filterLayerRecords } from '../../utils/canvas-shell';
+import { seedReading } from '../../utils/live-readings';
+import MarkerCards from '../../utils/marker-cards';
 
 export default class MapLeafletLiveMapComponent extends Component {
     liveViewportReloadDebounceMs = 300;
@@ -92,6 +94,13 @@ export default class MapLeafletLiveMapComponent extends Component {
         return filterLayerRecords(this.places, this.args.layerFilter, 'places');
     }
 
+    /** The label and card of this map's drivers, vehicles and places. Their Open is what opens the record. */
+    markerCards = new MarkerCards({
+        boxOf: (id) => this.mapManager.markerBox(id),
+        isShown: ({ type, record }) => this.mapLayers.shows(pluralize(type), record),
+        onOpen: ({ type, record }) => this.trigger(`on${capitalize(type)}Clicked`, record),
+    });
+
     constructor() {
         super(...arguments);
 
@@ -134,6 +143,7 @@ export default class MapLeafletLiveMapComponent extends Component {
 
     willDestroy() {
         super.willDestroy();
+        this.markerCards.destroy();
 
         // Clean up event listener using stored reference
         if (this._locationUpdateHandler) {
@@ -174,6 +184,7 @@ export default class MapLeafletLiveMapComponent extends Component {
         this.#setMap(map);
         this.#createMapContextMenu(map);
         this.trigger('onLoad', ...arguments);
+        map.on('click', this.markerCards.close);
         this.load.perform();
         // Listen for map move/zoom events to trigger viewport-based resource reload
         this._viewportReloadHandler = () => this.reloadResourcesInViewport.perform();
@@ -191,6 +202,11 @@ export default class MapLeafletLiveMapComponent extends Component {
         this.#setMapFromAdapter(map);
         this.trigger('onLoad', { target: map });
         this.load.perform();
+    }
+
+    /** The canvas draws its windows over this map, so its cards keep clear of them. */
+    get isBackdrop() {
+        return (this.args.wrapperClass ?? '').includes('fleetops-backdrop-live-map-inner');
     }
 
     suspendViewportReload(lockId = 'default') {
@@ -233,6 +249,7 @@ export default class MapLeafletLiveMapComponent extends Component {
         this.#setResourceLayer(driver, layer);
         this.#createDriverContextMenu(driver, layer);
         this.#trackMarker(driver, layer);
+        this.markerCards.add('driver', driver);
     }
 
     /** A driver or vehicle marker left the map: its record's channel is released. */
@@ -242,6 +259,7 @@ export default class MapLeafletLiveMapComponent extends Component {
 
     /** The Google map dropped a marker (`#removeMarkersNotIn`), by record id. */
     @action onMarkerRemoved(markerId) {
+        this.markerCards.remove(markerId);
         for (const [marker, record] of [...this.#trackedMarkers]) {
             if (record?.id === markerId) {
                 this.#untrackMarker(marker);
@@ -262,6 +280,7 @@ export default class MapLeafletLiveMapComponent extends Component {
         this.#setResourceLayer(vehicle, layer);
         this.#createVehicleContextMenu(vehicle, layer);
         this.#trackMarker(vehicle, layer);
+        this.markerCards.add('vehicle', vehicle);
     }
 
     @action onVehicleClicked(vehicle) {
@@ -275,6 +294,7 @@ export default class MapLeafletLiveMapComponent extends Component {
 
     @action onPlaceAdded(place, { target: layer }) {
         this.#setResourceLayer(place, layer);
+        this.markerCards.add('place', place);
     }
 
     @action onPlaceClicked(place) {
@@ -459,7 +479,10 @@ export default class MapLeafletLiveMapComponent extends Component {
         const url = `fleet-ops/live/${path}`;
 
         try {
-            const data = yield this.fetch.get(url, params, { normalizeToEmberData: true, normalizeModelType: singularize(dasherize(name)) });
+            // Read before it becomes records: a driver's speed and last position time are not on the model.
+            const answer = yield this.fetch.get(url, params);
+            this.#seedReadings(name, answer);
+            const data = this.fetch.normalizeModel?.(answer, singularize(dasherize(name))) ?? answer;
 
             this.trigger(callback, data);
             this[name] = data;
@@ -784,6 +807,58 @@ export default class MapLeafletLiveMapComponent extends Component {
 
         this.#trackedMarkers.delete(marker);
         this.movementTracker.untrack(record, { owner: marker });
+        this.markerCards.remove(record.id);
+    }
+
+    /** The marker's card offers what a right-click does, less what its own Open does. */
+    @action cardMenuFor({ type, record }) {
+        if (type === 'place') {
+            return this.#placeMenuItems(record);
+        }
+
+        const items = this.mapManager
+            .getContextMenuItems(`${type}:${record.public_id}`)
+            .filter((item) => !item.isView)
+            .map(({ separator, text, cardText, glyph, danger, callback }) => ({ separator, label: cardText ?? text, icon: glyph, danger, fn: callback }));
+
+        // What deletes goes last, apart from the rest.
+        return [...items.filter(({ danger }) => !danger), { separator: true }, ...items.filter(({ danger }) => danger)];
+    }
+
+    #placeMenuItems(place) {
+        return [
+            {
+                label: this.intl.t('live-map.card.edit-place'),
+                icon: 'pencil',
+                permission: 'fleet-ops update place',
+                fn: () => this.placeActions.panel.edit(place, { useDefaultSaveTask: true }),
+            },
+            { separator: true },
+            { label: this.intl.t('live-map.card.delete-place'), icon: 'trash', danger: true, permission: 'fleet-ops delete place', fn: () => this.placeActions.delete(place) },
+        ];
+    }
+
+    /** What the server knew of each driver and vehicle when it answered, for their cards. */
+    #seedReadings(name, records) {
+        if (!isArray(records)) return;
+
+        for (const record of records) {
+            // The server answers 0 for what was never reported; both at 0 means no reading, not a stop.
+            const motion = record.speed || record.heading ? { speed: record.speed, heading: record.heading } : {};
+            if (name === 'drivers') {
+                seedReading(record.uuid ?? record.id, {
+                    ...motion,
+                    at: record.last_position_at,
+                    order: { id: record.current_job_uuid, reference: record.current_order_reference },
+                });
+            } else if (name === 'vehicles' && record.meta?._index_resource) {
+                seedReading(record.uuid ?? record.id, {
+                    ...motion,
+                    at: record.meta.position_at,
+                    order: { id: record.meta.current_order_id, reference: record.meta.current_order_reference },
+                });
+            }
+        }
     }
 
     #liveViewportRequestParams(bounds) {
@@ -999,28 +1074,48 @@ export default class MapLeafletLiveMapComponent extends Component {
         }
     }
 
+    /** Whether the user may do what a marker's menu item does. */
+    #allows({ permission }) {
+        return !permission || !this.abilities.cannot(permission);
+    }
+
     #createDriverContextMenu(driver, layer) {
         let items = [
             {
                 separator: true,
             },
             {
+                isView: true,
                 text: this.intl.t('live-map.view-driver', { driverName: driver.name }),
                 callback: () => this.driverActions.panel.view(driver),
             },
             {
                 text: this.intl.t('live-map.edit-driver', { driverName: driver.name }),
+                cardText: this.intl.t('live-map.card.edit-driver'),
+                glyph: 'pencil',
+                permission: 'fleet-ops update driver',
                 callback: () => this.driverActions.panel.edit(driver, { useDefaultSaveTask: true }),
             },
             {
                 text: this.intl.t('live-map.delete-driver', { driverName: driver.name }),
+                cardText: this.intl.t('live-map.card.delete-driver'),
+                glyph: 'trash',
+                danger: true,
+                permission: 'fleet-ops delete driver',
                 callback: () => this.driverActions.delete(driver),
             },
-            {
-                text: this.intl.t('live-map.view-vehicle-for', { driverName: driver.name }),
-                callback: () => this.vehicleActions.panel.view(driver.vehicle),
-            },
-        ];
+            ...(driver.vehicle_uuid
+                ? [
+                      {
+                          text: this.intl.t('live-map.view-vehicle-for', { driverName: driver.name }),
+                          cardText: this.intl.t('live-map.card.view-vehicle'),
+                          glyph: 'truck',
+                          permission: 'fleet-ops view vehicle',
+                          callback: () => this.vehicleActions.panel.view(driver.vehicle),
+                      },
+                  ]
+                : []),
+        ].filter((item) => this.#allows(item));
 
         // append items from universe registry
         const registeredContextMenuItems = this.menuService.getMenuItems('fleet-ops:contextmenu:driver');
@@ -1057,18 +1152,26 @@ export default class MapLeafletLiveMapComponent extends Component {
                 separator: true,
             },
             {
+                isView: true,
                 text: this.intl.t('live-map.view-vehicle', { vehicleName: vehicle.displayName }),
                 callback: () => this.vehicleActions.panel.view(vehicle),
             },
             {
                 text: this.intl.t('live-map.edit-vehicle', { vehicleName: vehicle.displayName }),
+                cardText: this.intl.t('live-map.card.edit-vehicle'),
+                glyph: 'pencil',
+                permission: 'fleet-ops update vehicle',
                 callback: () => this.vehicleActions.panel.edit(vehicle, { useDefaultSaveTask: true }),
             },
             {
                 text: this.intl.t('live-map.delete-vehicle', { vehicleName: vehicle.displayName }),
+                cardText: this.intl.t('live-map.card.delete-vehicle'),
+                glyph: 'trash',
+                danger: true,
+                permission: 'fleet-ops delete vehicle',
                 callback: () => this.vehicleActions.delete(vehicle),
             },
-        ];
+        ].filter((item) => this.#allows(item));
 
         // append items from universe registry
         const registeredContextMenuItems = this.menuService.getMenuItems('fleet-ops:contextmenu:vehicle');

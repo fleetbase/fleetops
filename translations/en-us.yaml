@@ -3863,6 +3863,51 @@ live-map:
     service-area: Service Area
     edit-boundaries: 'Edit Boundaries: {resource}'
     zone: Zone
+    card:
+        stack: '{count} here'
+        online: Online
+        offline: Offline
+        no-vehicle: no vehicle
+        reconnecting: Reconnecting
+        speed: Speed
+        heading: Heading
+        stopped: Stopped
+        stopped-seconds: 'Stopped {count} s'
+        stopped-minutes: 'Stopped {count} min'
+        stopped-hours: 'Stopped {count} h'
+        stopped-days: 'Stopped {count, plural, =1 {1 day} other {# days}}'
+        for-now: Just now
+        for-seconds: '{count} s'
+        for-minutes: '{count} min'
+        for-hours: '{count} h'
+        for-days: '{count} d'
+        updated: Updated
+        ago-now: Now
+        ago-seconds: '{count} s ago'
+        ago-minutes: '{count} min ago'
+        ago-hours: '{count} h ago'
+        ago-days: '{count} d ago'
+        seen-now: seen just now
+        seen-seconds: 'seen {count} s ago'
+        seen-minutes: 'seen {count} min ago'
+        seen-hours: 'seen {count} h ago'
+        seen-days: 'seen {count, plural, =1 {1 day ago} other {# days ago}}'
+        last-seen: Last seen
+        driver: Driver
+        vehicle: Vehicle
+        order: Order
+        trailer: Trailer
+        model: Model
+        phone: Phone
+        call: Call
+        center: Center
+        edit-driver: Edit driver
+        delete-driver: Delete driver
+        view-vehicle: View vehicle
+        edit-vehicle: Edit vehicle
+        delete-vehicle: Delete vehicle
+        edit-place: Edit place
+        delete-place: Delete place
 
 order-config:
     create-new-title: Create a new order configuration
@@ -5204,6 +5249,14 @@ select-option:
         serial_number: S/N
         call_sign: Call sign
 resource-summary:
+    open: Open
+    online: Online
+    offline: Offline
+    close: Close
+    more: More actions
+    failed: Could not load the rest
+    show-on-map: Show on map
+    call: Call
     facts:
         address: Address
         altitude: Altitude

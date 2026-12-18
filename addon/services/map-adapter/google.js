@@ -28,6 +28,7 @@ import { isArray } from '@ember/array';
 import { debug } from '@ember/debug';
 import { waypointIconHtml } from '../../utils/route-colors';
 import escapeHtml from '../../utils/escape-html';
+import { markerBoxAt } from '../../utils/marker-card-placement';
 import GoogleMapsDrawTool from '../../utils/google-maps-draw-tool';
 import { Circle, Feature, Polygon } from '@fleetbase/fleetops-data/utils/geojson';
 import googleDarkMapStyles, { isThemedMapType } from '../../utils/google-map-theme-styles';
@@ -533,6 +534,11 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
             marker.addListener('rightclick', (event) => options.onRightClick(this.#normalizeMapEvent('rightclick', event)));
         }
 
+        if (typeof options.onHover === 'function' && content) {
+            content.addEventListener('mouseenter', () => options.onHover(true));
+            content.addEventListener('mouseleave', () => options.onHover(false));
+        }
+
         if (options.tooltip && content) {
             marker.__tooltipCleanup = this.#attachMarkerTooltip(content, options.tooltip, options.tooltipOptions ?? {});
         }
@@ -608,6 +614,25 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         // Apply rotation to the content element
         marker.content.style.transform = `rotate(${degrees}deg)`;
         marker.content.style.transformOrigin = 'center center';
+    }
+
+    /** See `MapManagerService.markerBox`. Null until Google has drawn the map once. */
+    markerBox(id) {
+        const marker = this._markers.get(id);
+        const position = marker ? this.#extractMarkerPosition(marker) : null;
+        const projection = position ? this.#ensureTooltipOverlayView()?.getProjection?.() : null;
+        const point = projection?.fromLatLngToContainerPixel?.(new google.maps.LatLng(position.lat, position.lng));
+        if (!point) return null;
+
+        // An advanced marker stands on its point; a classic one is anchored by its icon.
+        if (marker.content) {
+            const size = [marker.content.offsetWidth || 20, marker.content.offsetHeight || 20];
+            return markerBoxAt(point, size, [size[0] / 2, size[1]]);
+        }
+
+        const icon = marker.getIcon?.();
+        const size = icon?.scaledSize ?? icon?.size;
+        return markerBoxAt(point, size ? [size.width, size.height] : undefined, icon?.anchor ? [icon.anchor.x, icon.anchor.y] : null);
     }
 
     /** Show or hide a marker without taking it off the map. */
@@ -2341,6 +2366,11 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
 
         if (typeof options.onRightClick === 'function') {
             marker.addListener('rightclick', (event) => options.onRightClick(this.#normalizeMapEvent('rightclick', event)));
+        }
+
+        if (typeof options.onHover === 'function') {
+            marker.addListener('mouseover', () => options.onHover(true));
+            marker.addListener('mouseout', () => options.onHover(false));
         }
 
         if (options.tooltip) {

@@ -1,0 +1,13 @@
+<span class="fleetops-marker-label-body {{if @inline 'is-inline'}}">
+    {{#if this.isPlace}}
+        <FaIcon @icon="location-dot" class="fleetops-marker-label-pin" />
+    {{else}}
+        <i class="fleetops-marker-label-dot is-{{this.tone}}"></i>
+    {{/if}}
+    <span class="fleetops-marker-label-text">
+        <b data-test-marker-label-name>{{this.name}}</b>
+        {{#if this.line}}
+            <span data-test-marker-label-line>{{this.line}}</span>
+        {{/if}}
+    </span>
+</span>

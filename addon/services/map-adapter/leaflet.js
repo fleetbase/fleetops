@@ -19,6 +19,7 @@ import { isArray } from '@ember/array';
 import { debug } from '@ember/debug';
 import { isNone } from '@ember/utils';
 import escapeHtml from '../../utils/escape-html';
+import { markerBoxAt } from '../../utils/marker-card-placement';
 import { next } from '@ember/runloop';
 import { createGeoJsonFromLayer } from '../../utils/leaflet-to-geojson';
 import { waypointIconHtml } from '../../utils/route-colors';
@@ -279,6 +280,16 @@ export default class LeafletAdapter extends MapAdapterInterface {
         if (typeof marker.setRotationAngle === 'function') {
             marker.setRotationAngle(degrees);
         }
+    }
+
+    /** See `MapManagerService.markerBox`. Null once the marker is off the map. */
+    markerBox(id) {
+        const marker = this._markers.get(id);
+        if (!marker?._map || typeof marker.getLatLng !== 'function') return null;
+
+        const { iconSize, iconAnchor } = marker.options?.icon?.options ?? {};
+        const pair = (value) => (value ? (isArray(value) ? value : [value.x ?? value, value.y ?? value]) : undefined);
+        return markerBoxAt(marker._map.latLngToContainerPoint(marker.getLatLng()), pair(iconSize), pair(iconAnchor) ?? null);
     }
 
     removeMarker(id) {

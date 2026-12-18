@@ -166,7 +166,8 @@ class LiveController extends Controller
 
         return $this->rememberJson('drivers', $cacheParams, ['fleet-ops list driver'], function () use ($bounds, $limit) {
             $query = Driver::where(['company_uuid' => session('company')])
-                ->with(['user', 'vehicle.devices'])
+                ->with(['user', 'vehicle.devices', 'currentOrder'])
+                ->withMax('positions as last_position_at', 'created_at')
                 ->applyDirectivesForPermissions('fleet-ops list driver');
 
             $this->applyLiveLocationGuards($query);

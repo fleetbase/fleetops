@@ -32,7 +32,9 @@ import { centerPlacing, pointOf, visibleMapStretch } from '../utils/map-in-view'
 
 /** The live map behind the canvas's windows, and what is drawn over it. */
 const BACKDROP_MAP = '.fleetops-backdrop-live-map-inner';
-const MAP_OBSTACLES = '.fb-canvas .fb-window, .fb-canvas .fb-sheet, .fb-canvas .fb-split-pane, .fleetops-map-controls-column, .fleetops-active-orders-panel';
+// The Orders map page is a window too, but one the map shows through.
+const MAP_OBSTACLES =
+    '.fb-canvas .fb-window:not(:has(.next-map-container-layout-map)), .fb-canvas .fb-sheet, .fb-canvas .fb-split-pane, .fleetops-map-controls-column, .fleetops-active-orders-panel';
 const PULSE_MS = 2600;
 
 export default class MapManagerService extends Service {
@@ -459,6 +461,52 @@ export default class MapManagerService extends Service {
     }
 
     /**
+     * The part of the backdrop map the canvas leaves in view, between its bars, in viewport px.
+     * The whole map where there is no canvas; null with no such map on the page.
+     */
+    viewArea() {
+        const map = document.querySelector(BACKDROP_MAP);
+        if (!map) {
+            return null;
+        }
+
+        const bounds = map.getBoundingClientRect();
+        const canvas = document.querySelector('.fb-canvas');
+        if (!canvas) {
+            return { left: bounds.left, top: bounds.top, right: bounds.right, bottom: bounds.bottom };
+        }
+
+        // The stage's insets leave room for a pinned menu too; the canvas' own are the chrome's.
+        const insets = getComputedStyle(canvas.querySelector('.fb-canvas-stage') ?? canvas);
+        const inset = (name, fallback) => parseFloat(insets.getPropertyValue(name)) || fallback;
+        return {
+            left: bounds.left + inset('--fb-inset-left', 72),
+            right: bounds.right - inset('--fb-inset-right', 12),
+            top: bounds.top + inset('--fb-inset-top', 64),
+            bottom: bounds.bottom - inset('--fb-inset-bottom', 80),
+        };
+    }
+
+    /**
+     * The widest stretch of the view area no window covers, across its middle or across `row`
+     * (`{ top, bottom }`, viewport px). Null when none is wide enough.
+     */
+    visibleStretch(row = null, minWidth = undefined) {
+        const area = this.viewArea();
+        if (!area) {
+            return null;
+        }
+
+        const obstacles = [...document.querySelectorAll(MAP_OBSTACLES)].map((element) => element.getBoundingClientRect()).filter((rect) => rect.width > 0 && rect.height > 0);
+        return visibleMapStretch(row ? { ...area, ...row } : area, obstacles, minWidth);
+    }
+
+    /** The box of a marker's picture in px from the map's top left, or null while it is not drawn. */
+    markerBox(id) {
+        return this.adapter?.markerBox?.(id) ?? null;
+    }
+
+    /**
      * Shows a record on the map behind the windows, in the part of it they leave in view: the
      * map moves once so the record lands in the middle of the widest uncovered stretch, and a
      * ring marks it there. Nothing moves, and it answers false, when there is no such map
@@ -470,7 +518,7 @@ export default class MapManagerService extends Service {
      * @param {Number} [options.zoom=16] The least zoom to show it at; a closer view is kept
      * @returns {Boolean} Whether it was shown
      */
-    showInView(record, { zoom = 16 } = {}) {
+    showInView(record, { zoom = 16, openCard = false } = {}) {
         const point = pointOf(record);
         const canvas = document.querySelector('.fb-canvas');
         const map = canvas && document.querySelector(BACKDROP_MAP);
@@ -480,17 +528,7 @@ export default class MapManagerService extends Service {
         }
 
         const bounds = map.getBoundingClientRect();
-        // The stage's insets leave room for a pinned menu too; the canvas' own are the chrome's.
-        const insets = getComputedStyle(canvas.querySelector('.fb-canvas-stage') ?? canvas);
-        const inset = (name, fallback) => parseFloat(insets.getPropertyValue(name)) || fallback;
-        const area = {
-            left: bounds.left + inset('--fb-inset-left', 72),
-            right: bounds.right - inset('--fb-inset-right', 12),
-            top: bounds.top + inset('--fb-inset-top', 64),
-            bottom: bounds.bottom - inset('--fb-inset-bottom', 80),
-        };
-        const obstacles = [...document.querySelectorAll(MAP_OBSTACLES)].map((element) => element.getBoundingClientRect()).filter((rect) => rect.width > 0 && rect.height > 0);
-        const stretch = visibleMapStretch(area, obstacles);
+        const stretch = this.visibleStretch();
         if (!stretch) {
             return false;
         }
@@ -499,7 +537,19 @@ export default class MapManagerService extends Service {
         const center = centerPlacing(point, targetZoom, stretch.x - (bounds.left + bounds.width / 2), stretch.y - (bounds.top + bounds.height / 2));
         this.flyTo(center.lat, center.lng, targetZoom, { animate: true, duration: 0.8 });
         this.#pulseAt(stretch.x, stretch.y);
+        if (openCard) {
+            this.#openCard(record.id);
+        }
         return true;
+    }
+
+    /** Opens a record's marker card once the map has arrived and drawn its marker. */
+    #openCard(id, attempts = 12) {
+        setTimeout(() => {
+            if (!this._livemap?.markerCards?.show(id) && attempts > 1) {
+                this.#openCard(id, attempts - 1);
+            }
+        }, 400);
     }
 
     /** A ring that marks where a record landed, once the map has moved there. */

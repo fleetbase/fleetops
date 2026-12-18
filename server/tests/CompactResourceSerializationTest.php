@@ -201,6 +201,11 @@ class FleetOpsCompactOrderTrackerFixture
 
 class TestFleetOpsIndexVehicleResource extends IndexVehicleResource
 {
+    protected function currentOrder()
+    {
+        return (object) ['uuid' => 'order-uuid', 'tracking' => 'TRK-INDEX'];
+    }
+
     protected function assignedOrdersCount(): int
     {
         return 6;
@@ -584,6 +589,8 @@ test('index vehicle resource returns compact fleet state metadata', function () 
         'meta'                  => [
             '_index_resource'         => true,
             'current_order_reference' => 'TRK-INDEX',
+            'current_order_id'        => 'order-uuid',
+            'position_at'             => null,
             'location_coordinates'    => '0 0',
             'speed_label'             => '54 km/h',
             'heading_label'           => '270 deg',

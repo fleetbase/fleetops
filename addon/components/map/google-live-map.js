@@ -1,4 +1,3 @@
-/* global google */
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
@@ -6,7 +5,6 @@ import { action } from '@ember/object';
 import { isArray } from '@ember/array';
 import { debug } from '@ember/debug';
 import { guidFor } from '@ember/object/internals';
-import { buildDriverLiveMapContent, buildPlaceInfoWindowContent, buildPlaceTooltipContent, buildVehicleLiveMapContent } from '../../utils/live-map-card-content';
 import placeMarkerIcon from '../../utils/place-marker-icon';
 import { onConsoleThemeChange } from '@fleetbase/ember-ui/utils/map-theme';
 
@@ -15,13 +13,11 @@ export default class MapGoogleLiveMapComponent extends Component {
     @service mapSettings;
     id = guidFor(this);
     @tracked map = null;
-    _infoWindows = new Map();
 
     willDestroy() {
         super.willDestroy(...arguments);
         this.stopWatchingTheme?.();
-        this._closeAllInfoWindows();
-        this._infoWindows.clear();
+        this._closeCards();
         if (this.mapManager.providerName === 'google') {
             this.mapManager.destroyMap();
         }
@@ -41,7 +37,7 @@ export default class MapGoogleLiveMapComponent extends Component {
 
         this.map = map;
         this.mapManager.on('moveend', () => this.args.onViewportChanged?.());
-        this.mapManager.on('click', () => this._closeAllInfoWindows());
+        this.mapManager.on('click', () => this._closeCards());
         this.mapManager.on('rightclick', (event) => this._showMapContextMenu(event));
         this.args.onLoad?.({ target: map });
         this.syncResources();
@@ -58,8 +54,7 @@ export default class MapGoogleLiveMapComponent extends Component {
 
         const center = this.map.getCenter();
         const zoom = this.map.getZoom();
-        this._closeAllInfoWindows();
-        this._infoWindows.clear();
+        this._closeCards();
         this.mapElement.replaceChildren();
         await this.setupMap(this.mapElement, { lat: center.lat(), lng: center.lng(), zoom });
     }
@@ -84,11 +79,9 @@ export default class MapGoogleLiveMapComponent extends Component {
                 const createdMarker = await this.mapManager.addMarker(driver.id, coords.lat, coords.lng, {
                     iconUrl: driver.vehicle_avatar ?? '/engines-dist/images/map-marker.png',
                     iconSize: [20, 20],
-                    title: driver.name,
-                    tooltip: buildDriverLiveMapContent(driver),
-                    tooltipOptions: { html: true },
+                    alt: driver.name,
                     rotationAngle: driver.heading,
-                    onClick: () => this.#openInfoWindow(`driver:${driver.id}`, buildDriverLiveMapContent(driver, true), driver.id, () => this.args.onDriverClicked?.(driver)),
+                    ...this._cardHandlers(driver),
                     onRightClick: (event) => this._showDriverContextMenu(driver, event),
                 });
 
@@ -114,11 +107,9 @@ export default class MapGoogleLiveMapComponent extends Component {
                 const createdMarker = await this.mapManager.addMarker(vehicle.id, coords.lat, coords.lng, {
                     iconUrl: vehicle.avatar_url ?? '/engines-dist/images/map-marker.png',
                     iconSize: [20, 20],
-                    title: vehicle.displayName,
-                    tooltip: buildVehicleLiveMapContent(vehicle),
-                    tooltipOptions: { html: true },
+                    alt: vehicle.displayName,
                     rotationAngle: vehicle.heading,
-                    onClick: () => this.#openInfoWindow(`vehicle:${vehicle.id}`, buildVehicleLiveMapContent(vehicle, true), vehicle.id, () => this.args.onVehicleClicked?.(vehicle)),
+                    ...this._cardHandlers(vehicle),
                     onRightClick: (event) => this._showVehicleContextMenu(vehicle, event),
                 });
 
@@ -143,10 +134,8 @@ export default class MapGoogleLiveMapComponent extends Component {
             if (!marker) {
                 const createdMarker = await this.mapManager.addMarker(place.id, coords.lat, coords.lng, {
                     ...placeMarkerIcon(place),
-                    title: place.address,
-                    tooltip: buildPlaceTooltipContent(place),
-                    tooltipOptions: { html: true },
-                    onClick: () => this.#openInfoWindow(`place:${place.id}`, buildPlaceInfoWindowContent(place), place.id, () => this.args.onPlaceClicked?.(place)),
+                    alt: place.address,
+                    ...this._cardHandlers(place),
                 });
 
                 this.args.onPlaceAdded?.(place, { target: createdMarker });
@@ -241,12 +230,6 @@ export default class MapGoogleLiveMapComponent extends Component {
             }
 
             if (!activeIds.has(markerId)) {
-                this._infoWindows.get(`driver:${markerId}`)?.close();
-                this._infoWindows.delete(`driver:${markerId}`);
-                this._infoWindows.get(`vehicle:${markerId}`)?.close();
-                this._infoWindows.delete(`vehicle:${markerId}`);
-                this._infoWindows.get(`place:${markerId}`)?.close();
-                this._infoWindows.delete(`place:${markerId}`);
                 this.mapManager.removeMarker(markerId);
                 this.args.onMarkerRemoved?.(markerId);
             }
@@ -273,27 +256,11 @@ export default class MapGoogleLiveMapComponent extends Component {
         }
     }
 
-    #openInfoWindow(infoId, content, markerId, callback) {
-        this._closeAllInfoWindows();
+    /** Pointing at a marker and clicking it work its label and card (see utils/marker-cards). */
+    _cardHandlers({ id }) {
+        const cards = this.args.markerCards;
 
-        let infoWindow = this._infoWindows.get(infoId);
-        if (!infoWindow) {
-            infoWindow = new google.maps.InfoWindow({ content });
-            this._infoWindows.set(infoId, infoWindow);
-
-            infoWindow.addListener('domready', () => {
-                document.querySelector('[data-fleetops-google-popover-close]')?.addEventListener('click', () => infoWindow.close(), { once: true });
-            });
-        } else {
-            infoWindow.setContent(content);
-        }
-
-        const marker = this.mapManager.getMarker(markerId);
-        if (marker) {
-            infoWindow.open({ map: this.map, anchor: marker });
-        }
-
-        callback?.();
+        return cards ? { onClick: () => cards.click(id), onHover: (over) => (over ? cards.enter(id) : cards.leave()) } : {};
     }
 
     _showMapContextMenu(event) {
@@ -326,8 +293,8 @@ export default class MapGoogleLiveMapComponent extends Component {
         return `${type}:${resource?.public_id ?? resource?.id}`;
     }
 
-    _closeAllInfoWindows() {
-        this._infoWindows.forEach((iw) => iw.close());
+    _closeCards() {
+        this.args.markerCards?.close();
         this.mapManager.closeContextMenu();
     }
 

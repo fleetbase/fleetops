@@ -180,7 +180,7 @@ export default class DriverActionsService extends ResourceActionService {
 
     @action locate(driver, options = {}) {
         // On the canvas the driver is shown on the map behind the windows; the modal is for when that map is out of view.
-        if (!options.modal && this.mapManager.showInView(driver)) {
+        if (!options.modal && this.mapManager.showInView(driver, { openCard: options.openCard })) {
             return;
         }
 
@@ -418,7 +418,7 @@ export default class DriverActionsService extends ResourceActionService {
                 ? [{ text: this.intl.t('driver.actions.unassign-vehicle'), icon: 'link-slash', fn: () => this.unassignVehicle(driver), permission: 'fleet-ops assign-vehicle-for driver' }]
                 : []),
             { separator: true },
-            { text: this.intl.t('driver.actions.locate-driver'), icon: 'location-dot', fn: () => this.locate(driver), permission: 'fleet-ops view driver' },
+            { id: 'locate', text: this.intl.t('driver.actions.locate-driver'), icon: 'location-dot', fn: () => this.locate(driver), permission: 'fleet-ops view driver' },
             { text: this.intl.t('driver.actions.create-issue'), icon: 'triangle-exclamation', fn: () => this.createIssue(driver), permission: 'fleet-ops create issue' },
             ...this.accountMenuItems(driver),
         ];

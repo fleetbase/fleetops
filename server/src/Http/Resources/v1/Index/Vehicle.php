@@ -7,6 +7,7 @@ use Fleetbase\FleetOps\Support\TrailerSummary;
 use Fleetbase\FleetOps\Support\Utils;
 use Fleetbase\Http\Resources\FleetbaseResource;
 use Fleetbase\Support\Http;
+use Illuminate\Support\Carbon;
 
 /**
  * Lightweight Vehicle resource for index views.
@@ -14,6 +15,9 @@ use Fleetbase\Support\Http;
  */
 class Vehicle extends FleetbaseResource
 {
+    private bool $currentOrderResolved = false;
+    private $resolvedCurrentOrder;
+
     /**
      * Transform the resource into an array.
      *
@@ -55,6 +59,8 @@ class Vehicle extends FleetbaseResource
             'meta'            => [
                 '_index_resource'          => true,
                 'current_order_reference'  => $this->currentOrderReference(),
+                'current_order_id'         => data_get($this->currentOrder(), 'uuid'),
+                'position_at'              => $this->positionAt(),
                 'location_coordinates'     => $this->locationCoordinates(),
                 'speed_label'              => $this->speedLabel(),
                 'heading_label'            => $this->headingLabel(),
@@ -96,10 +102,34 @@ class Vehicle extends FleetbaseResource
 
     protected function currentOrderReference(): ?string
     {
-        $this->loadMissing('driver.currentOrder');
-        $order = data_get($this, 'driver.currentOrder') ?? $this->currentPositionOrder() ?? $this->currentVehicleOrder();
+        $order = $this->currentOrder();
 
         return data_get($order, 'tracking') ?? data_get($order, 'public_id');
+    }
+
+    /**
+     * The order under way: the driver's, else the one the last position was recorded
+     * for, else the vehicle's latest open one. Looked up once per row.
+     */
+    protected function currentOrder()
+    {
+        if (!$this->currentOrderResolved) {
+            $this->loadMissing('driver.currentOrder');
+            $this->resolvedCurrentOrder = data_get($this, 'driver.currentOrder') ?? $this->currentPositionOrder() ?? $this->currentVehicleOrder();
+            $this->currentOrderResolved = true;
+        }
+
+        return $this->resolvedCurrentOrder;
+    }
+
+    /**
+     * When the vehicle last reported a position, with its zone.
+     */
+    protected function positionAt(): ?string
+    {
+        $recordedAt = data_get($this->lastKnownPosition(), 'created_at');
+
+        return $recordedAt ? Carbon::parse($recordedAt)->toIso8601String() : null;
     }
 
     protected function locationCoordinates(): ?string

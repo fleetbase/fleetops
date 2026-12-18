@@ -35,14 +35,12 @@
             @onLoad={{this.didLoadGoogleMap}}
             @onViewportChanged={{perform this.reloadResourcesInViewport}}
             @onDriverAdded={{fn this.trigger "onDriverAdded"}}
-            @onDriverClicked={{fn this.trigger "onDriverClicked"}}
             @onVehicleAdded={{fn this.trigger "onVehicleAdded"}}
-            @onVehicleClicked={{fn this.trigger "onVehicleClicked"}}
             @onPlaceAdded={{fn this.trigger "onPlaceAdded"}}
-            @onPlaceClicked={{fn this.trigger "onPlaceClicked"}}
             @onServiceAreaLayerAdded={{fn this.trigger "onServiceAreaLayerAdded"}}
             @onZoneLayerAdd={{fn this.trigger "onZoneLayerAdd"}}
             @onMarkerRemoved={{this.onMarkerRemoved}}
+            @markerCards={{this.markerCards}}
             @mapClass={{@mapClass}}
             ...attributes
         />
@@ -86,17 +84,11 @@
                         @icon={{icon iconUrl=driver.vehicle_avatar iconSize=(array 24 24)}}
                         @onAdd={{fn this.trigger "onDriverAdded" driver}}
                         @onDestroy={{this.onTrackedMarkerDestroyed}}
-                        @onClick={{fn this.trigger "onDriverClicked" driver}}
+                        @onClick={{fn this.markerCards.click driver.id}}
+                        @onMouseover={{fn this.markerCards.enter driver.id}}
+                        @onMouseout={{this.markerCards.leave}}
                         @draggable={{false}}
-                        as |marker|
-                    >
-                        <marker.popup @maxWidth="500" @minWidth="225">
-                            <Map::MarkerCard::Driver @driver={{driver}} />
-                        </marker.popup>
-                        <marker.tooltip @permanent={{false}} @sticky={{true}}>
-                            <Map::MarkerCard::Driver @driver={{driver}} @variant="tooltip" />
-                        </marker.tooltip>
-                    </layers.tracking-marker>
+                    />
                 {{/each}}
 
                 {{#each this.shownVehicles as |vehicle|}}
@@ -108,17 +100,11 @@
                         @icon={{icon iconUrl=vehicle.avatar_url iconSize=(array 24 24)}}
                         @onAdd={{fn this.trigger "onVehicleAdded" vehicle}}
                         @onDestroy={{this.onTrackedMarkerDestroyed}}
-                        @onClick={{fn this.trigger "onVehicleClicked" vehicle}}
+                        @onClick={{fn this.markerCards.click vehicle.id}}
+                        @onMouseover={{fn this.markerCards.enter vehicle.id}}
+                        @onMouseout={{this.markerCards.leave}}
                         @draggable={{false}}
-                        as |marker|
-                    >
-                        <marker.popup @permanent={{false}} @sticky={{true}}>
-                            <Map::MarkerCard::Vehicle @vehicle={{vehicle}} />
-                        </marker.popup>
-                        <marker.tooltip @permanent={{false}} @sticky={{true}}>
-                            <Map::MarkerCard::Vehicle @vehicle={{vehicle}} @variant="tooltip" />
-                        </marker.tooltip>
-                    </layers.tracking-marker>
+                    />
                 {{/each}}
 
                 {{#each this.shownPlaces as |place|}}
@@ -128,19 +114,13 @@
                         @location={{point-to-coordinates place.location}}
                         @icon={{place-marker-icon place}}
                         @riseOnHover={{true}}
-                        @title={{place.address}}
                         @alt={{place.address}}
                         @onAdd={{fn this.trigger "onPlaceAdded" place}}
-                        @onClick={{fn this.trigger "onPlaceClicked" place}}
+                        @onClick={{fn this.markerCards.click place.id}}
+                        @onMouseover={{fn this.markerCards.enter place.id}}
+                        @onMouseout={{this.markerCards.leave}}
                         @draggable={{false}}
-                        as |marker|
-                    >
-                        <marker.popup>
-                            <div>{{place.address}}</div>
-                            <div>{{format-point place.location}}</div>
-                        </marker.popup>
-                        <marker.tooltip @permanent={{false}} @sticky={{true}} @direction="bottom">{{or place.name place.address}}</marker.tooltip>
-                    </layers.marker>
+                    />
                 {{/each}}
 
                 {{#each this.serviceAreaActions.serviceAreas as |serviceArea|}}
@@ -175,6 +155,8 @@
             {{yield layers}}
         </LeafletMap>
     {{/if}}
+
+    <Map::MarkerCards @cards={{this.markerCards}} @menuFor={{this.cardMenuFor}} @plain={{not this.isBackdrop}} />
 
     {{#unless this.ready}}
         <div class="flex w-full h-full items-center justify-center">

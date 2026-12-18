@@ -108,7 +108,7 @@ export default class PlaceActionsService extends ResourceActionService {
 
     @action locate(place, options = {}) {
         // On the canvas the place is shown on the map behind the windows; the modal is for when that map is out of view.
-        if (!options.modal && this.mapManager.showInView(place)) {
+        if (!options.modal && this.mapManager.showInView(place, { openCard: options.openCard })) {
             return;
         }
 
