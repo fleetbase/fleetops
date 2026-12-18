@@ -18,6 +18,7 @@ import MapAdapterInterface from '../map-adapter-interface';
 import { isArray } from '@ember/array';
 import { debug } from '@ember/debug';
 import { isNone } from '@ember/utils';
+import escapeHtml from '../../utils/escape-html';
 import { next } from '@ember/runloop';
 import { createGeoJsonFromLayer } from '../../utils/leaflet-to-geojson';
 import { waypointIconHtml } from '../../utils/route-colors';
@@ -29,6 +30,11 @@ const L = window.leaflet || window.L;
 function ensureLeafletConstructorNamespace() {
     ensureLeafletDrawEditNamespace(L);
     ensureLeafletDrawEditNamespace();
+}
+
+/** A tooltip for Leaflet, which reads a string as HTML: plain text unless `tooltipOptions.html` says it is markup. */
+function tooltipHtml({ tooltip, tooltipOptions }) {
+    return typeof tooltip === 'string' && !tooltipOptions?.html ? escapeHtml(tooltip) : tooltip;
 }
 
 export default class LeafletAdapter extends MapAdapterInterface {
@@ -237,7 +243,7 @@ export default class LeafletAdapter extends MapAdapterInterface {
         }
 
         if (options.tooltip) {
-            marker.bindTooltip(options.tooltip, options.tooltipOptions ?? {});
+            marker.bindTooltip(tooltipHtml(options), options.tooltipOptions ?? {});
         }
 
         if (typeof options.onClick === 'function') {
@@ -301,7 +307,7 @@ export default class LeafletAdapter extends MapAdapterInterface {
         }).addTo(this._map);
 
         if (options.tooltip) {
-            polygon.bindTooltip(options.tooltip, options.tooltipOptions ?? { permanent: true, sticky: true });
+            polygon.bindTooltip(tooltipHtml(options), options.tooltipOptions ?? { permanent: true, sticky: true });
         }
 
         this._overlays.set(id, polygon);
@@ -322,7 +328,7 @@ export default class LeafletAdapter extends MapAdapterInterface {
 
         // A hover card that follows the pointer along the line.
         if (options.tooltip) {
-            polyline.bindTooltip(options.tooltip, { sticky: true, direction: 'right', offset: [14, 0], ...(options.tooltipOptions?.leaflet ?? {}) });
+            polyline.bindTooltip(tooltipHtml(options), { sticky: true, direction: 'right', offset: [14, 0], ...(options.tooltipOptions?.leaflet ?? {}) });
         }
         if (typeof options.onClick === 'function') {
             polyline.on('click', options.onClick);
@@ -891,7 +897,7 @@ export default class LeafletAdapter extends MapAdapterInterface {
                         this._map.contextmenu.addItem({ separator: true });
                     } else {
                         this._map.contextmenu.addItem({
-                            text: item.label,
+                            text: escapeHtml(item.label),
                             callback: item.action,
                             icon: item.icon,
                         });
@@ -904,7 +910,7 @@ export default class LeafletAdapter extends MapAdapterInterface {
         } else {
             const marker = this._markers.get(target);
             if (marker && typeof marker.bindContextMenu === 'function') {
-                marker.bindContextMenu({ contextmenu: true, contextmenuItems: items.map((i) => ({ text: i.label, callback: i.action })) });
+                marker.bindContextMenu({ contextmenu: true, contextmenuItems: items.map((i) => ({ text: escapeHtml(i.label), callback: i.action })) });
             }
         }
     }

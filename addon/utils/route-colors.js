@@ -1,3 +1,5 @@
+import escapeHtml from './escape-html';
+
 /**
  * Route Colors Utility
  *
@@ -126,5 +128,5 @@ export function waypointIconHtml(label, bgColor) {
         color:#fff;font-weight:700;font-size:13px;
         box-shadow:0 2px 8px rgba(0,0,0,0.45);
         font-family:ui-sans-serif,system-ui,sans-serif;
-    ">${label}</div>`;
+    ">${escapeHtml(label)}</div>`;
 }

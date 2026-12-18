@@ -1,9 +1,10 @@
 import { isArray } from '@ember/array';
 import { dasherize } from '@ember/string';
 import titleize from 'ember-cli-string-helpers/utils/titleize';
+import escapeHtml from './escape-html';
 
 function resolveStatusClass(status) {
-    const statusKey = dasherize(status ?? 'default');
+    const statusKey = escapeHtml(dasherize(status ?? 'default'));
 
     return `status-badge ${statusKey}-status-badge status-badge-${statusKey}`;
 }
@@ -19,12 +20,8 @@ function titleizeStatus(status) {
 function buildStatusBadge(status, label = status) {
     return `
         <div class="${resolveStatusClass(status)} shadow-none ml-auto">
-            <span class="rounded-full text-[9px] px-1.5 py-0.5">${titleizeStatus(label)}</span>
+            <span class="rounded-full text-[9px] px-1.5 py-0.5">${escapeHtml(titleizeStatus(label))}</span>
         </div>`;
-}
-
-function escapeHtml(value) {
-    return `${value ?? ''}`.replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
 }
 
 function toPlainArray(value) {
@@ -165,18 +162,18 @@ export function buildDriverLiveMapContent(driver, framed = false) {
         `
             <div class="fleetops-google-hover-tooltip__title mb-1.5 flex items-center gap-1.5">
                 <span class="inline-block w-2 h-2 rounded-full ${onlineClass}"></span>
-                <span>${driver.name ?? '-'}</span>
+                <span>${escapeHtml(driver.name ?? '-')}</span>
                 ${buildStatusBadge(driver.status, status)}
             </div>
             <div class="grid grid-cols-2 gap-1">
-                ${buildMetaCell('ID', resolveDriverId(driver))}
-                ${buildMetaCell('Phone', driver.phone ?? '-')}
-                ${buildMetaCell('Vehicle', driver.vehicle_name ?? '-')}
-                ${buildMetaCell('Email', driver.email ?? '-', 'truncate')}
-                ${buildMetaCell('Order', driver.meta?.current_order_reference ?? '-')}
-                ${buildMetaCell('Speed', resolveDriverSpeed(driver))}
-                ${buildMetaCell('Heading', resolveDriverHeading(driver))}
-                ${buildMetaCell('Location', resolveDriverLocation(driver))}
+                ${buildMetaCell('ID', escapeHtml(resolveDriverId(driver)))}
+                ${buildMetaCell('Phone', escapeHtml(driver.phone ?? '-'))}
+                ${buildMetaCell('Vehicle', escapeHtml(driver.vehicle_name ?? '-'))}
+                ${buildMetaCell('Email', escapeHtml(driver.email ?? '-'), 'truncate')}
+                ${buildMetaCell('Order', escapeHtml(driver.meta?.current_order_reference ?? '-'))}
+                ${buildMetaCell('Speed', escapeHtml(resolveDriverSpeed(driver)))}
+                ${buildMetaCell('Heading', escapeHtml(resolveDriverHeading(driver)))}
+                ${buildMetaCell('Location', escapeHtml(resolveDriverLocation(driver)))}
             </div>
         `,
         framed
@@ -191,18 +188,18 @@ export function buildVehicleLiveMapContent(vehicle, framed = false) {
         `
             <div class="fleetops-google-hover-tooltip__title mb-1.5 flex items-center gap-1.5">
                 <span class="inline-block w-2 h-2 rounded-full ${onlineClass}"></span>
-                <span>${vehicle.displayName ?? '-'}</span>
+                <span>${escapeHtml(vehicle.displayName ?? '-')}</span>
                 ${buildStatusBadge(vehicle.status, status)}
             </div>
             <div class="grid grid-cols-2 gap-1">
-                ${buildMetaCell('Vehicle #', resolveVehicleNumber(vehicle))}
-                ${buildMetaCell('Driver', vehicle.driver_name ?? vehicle.driver?.name ?? '-')}
+                ${buildMetaCell('Vehicle #', escapeHtml(resolveVehicleNumber(vehicle)))}
+                ${buildMetaCell('Driver', escapeHtml(vehicle.driver_name ?? vehicle.driver?.name ?? '-'))}
                 ${buildMetaCell('Trailers', buildAttachmentList(resolveVehicleTrailers(vehicle), resolveTrailerName))}
                 ${buildMetaCell('Devices', buildAttachmentList(resolveVehicleDevices(vehicle), resolveDeviceName))}
-                ${buildMetaCell('Order', vehicle.meta?.current_order_reference ?? '-')}
-                ${buildMetaCell('Speed', resolveVehicleSpeed(vehicle))}
-                ${buildMetaCell('Heading', resolveVehicleHeading(vehicle))}
-                ${buildMetaCell('Location', resolveVehicleLocation(vehicle))}
+                ${buildMetaCell('Order', escapeHtml(vehicle.meta?.current_order_reference ?? '-'))}
+                ${buildMetaCell('Speed', escapeHtml(resolveVehicleSpeed(vehicle)))}
+                ${buildMetaCell('Heading', escapeHtml(resolveVehicleHeading(vehicle)))}
+                ${buildMetaCell('Location', escapeHtml(resolveVehicleLocation(vehicle)))}
             </div>
         `,
         framed
@@ -213,15 +210,15 @@ export function buildPlaceInfoWindowContent(place) {
     return `
         <div class="fleetops-google-popover fleetops-google-popover--compact">
             <div class="fleetops-google-popover__body">
-                <div class="fleetops-google-popover__title">${place.name ?? place.address ?? '-'}</div>
-                <div class="fleetops-google-popover__meta">${place.address ?? ''}</div>
+                <div class="fleetops-google-popover__title">${escapeHtml(place.name ?? place.address ?? '-')}</div>
+                <div class="fleetops-google-popover__meta">${escapeHtml(place.address)}</div>
             </div>
         </div>`;
 }
 
 export function buildPlaceTooltipContent(place) {
     return `
-        <div class="fleetops-google-hover-tooltip__title">${place.name ?? place.address ?? '-'}</div>
-        <div class="fleetops-google-hover-tooltip__meta">${place.address ?? ''}</div>
+        <div class="fleetops-google-hover-tooltip__title">${escapeHtml(place.name ?? place.address ?? '-')}</div>
+        <div class="fleetops-google-hover-tooltip__meta">${escapeHtml(place.address)}</div>
     `;
 }

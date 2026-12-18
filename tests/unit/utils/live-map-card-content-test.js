@@ -1,5 +1,12 @@
 import { module, test } from 'qunit';
-import { buildVehicleLiveMapContent, resolveVehicleTrailers, resolveVehicleDevices } from '@fleetbase/fleetops-engine/utils/live-map-card-content';
+import {
+    buildDriverLiveMapContent,
+    buildPlaceInfoWindowContent,
+    buildPlaceTooltipContent,
+    buildVehicleLiveMapContent,
+    resolveVehicleTrailers,
+    resolveVehicleDevices,
+} from '@fleetbase/fleetops-engine/utils/live-map-card-content';
 
 module('Unit | Utility | live-map-card-content', function () {
     test('vehicle popover lists the trailers and devices currently linked to the vehicle', function (assert) {
@@ -34,5 +41,20 @@ module('Unit | Utility | live-map-card-content', function () {
             'Ember Data many-arrays are unwrapped through toArray'
         );
         assert.deepEqual(resolveVehicleDevices({ devices: [{ name: 'Unit A' }] }).length, 1);
+    });
+
+    test('names and other text people type reach the cards as text, never as markup', function (assert) {
+        const markup = '<img src=x onerror=alert(1)>';
+        const cards = [
+            buildDriverLiveMapContent({ name: markup, phone: markup, email: markup, vehicle_name: markup, status: markup, meta: { current_order_reference: markup } }, true),
+            buildVehicleLiveMapContent({ displayName: markup, internal_id: markup, driver_name: markup, status: markup, meta: { status_label: markup } }, true),
+            buildPlaceInfoWindowContent({ name: markup, address: markup }),
+            buildPlaceTooltipContent({ name: markup, address: markup }),
+        ];
+
+        for (const card of cards) {
+            assert.notOk(/<img/i.test(card), 'no tag from a record is created');
+            assert.ok(/&lt;img/i.test(card), 'the text still shows');
+        }
     });
 });

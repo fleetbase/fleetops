@@ -13,6 +13,7 @@ import { boundsOf } from './map/control-column';
 import { CONTEXT_ONLY_LAYERS, ROUTES_BACKDROP_OWNER } from '../utils/canvas-shell';
 import RouteDriver from '../utils/route-driver';
 import { nextStop } from '../utils/route-timing';
+import escapeHtml from '../utils/escape-html';
 
 /** Coalesce a burst of `manifest.changed` (an optimise, a drag) into one reload. */
 const LIVE_DEBOUNCE_MS = 700;
@@ -477,7 +478,7 @@ export default class RoutesBoardComponent extends Component {
                     lineCap: 'round',
                     lineJoin: 'round',
                 }).addTo(group);
-                main.bindTooltip(row.driver?.name ?? row.id, { sticky: true });
+                main.bindTooltip(escapeHtml(row.driver?.name ?? row.id), { sticky: true });
                 main.on('click', () => this.select(row));
             }
 
@@ -493,7 +494,7 @@ export default class RoutesBoardComponent extends Component {
                     zIndexOffset: selected ? 1000 : faded ? 0 : 500,
                     title: `${waypoint.sequence}. ${(waypoint.name ?? '').trim()}`,
                 }).addTo(group);
-                marker.bindTooltip(`${row.driver?.name ?? row.id} · ${waypoint.sequence}. ${(waypoint.name ?? '').trim()}`);
+                marker.bindTooltip(escapeHtml(`${row.driver?.name ?? row.id} · ${waypoint.sequence}. ${(waypoint.name ?? '').trim()}`));
                 marker.on('click', () => this.select(row));
             }
 

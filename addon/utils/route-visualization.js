@@ -1,3 +1,4 @@
+import escapeHtml from './escape-html';
 import hasValidCoordinates from './has-valid-coordinates';
 
 export function waypointToPlace(waypoint) {
@@ -28,15 +29,15 @@ export function buildPlaceAddressTooltip(title, place) {
     const name = place.name && place.name !== place.street1 ? place.name : null;
     const cityStatePostalCode = [place.city, place.province, place.postal_code].filter(Boolean).join(', ');
     const lines = [
-        name ? `<div class="fleetops-google-hover-tooltip__meta">${name}</div>` : '',
-        place.street1 ? `<div class="fleetops-google-hover-tooltip__meta">${place.street1}</div>` : '',
-        place.street2 ? `<div class="fleetops-google-hover-tooltip__meta">${place.street2}</div>` : '',
-        cityStatePostalCode ? `<div class="fleetops-google-hover-tooltip__meta">${cityStatePostalCode}</div>` : '',
-        place.country_name ? `<div class="fleetops-google-hover-tooltip__meta">${place.country_name}</div>` : '',
+        name ? `<div class="fleetops-google-hover-tooltip__meta">${escapeHtml(name)}</div>` : '',
+        place.street1 ? `<div class="fleetops-google-hover-tooltip__meta">${escapeHtml(place.street1)}</div>` : '',
+        place.street2 ? `<div class="fleetops-google-hover-tooltip__meta">${escapeHtml(place.street2)}</div>` : '',
+        cityStatePostalCode ? `<div class="fleetops-google-hover-tooltip__meta">${escapeHtml(cityStatePostalCode)}</div>` : '',
+        place.country_name ? `<div class="fleetops-google-hover-tooltip__meta">${escapeHtml(place.country_name)}</div>` : '',
     ].filter(Boolean);
 
     return `
-        <div class="fleetops-google-hover-tooltip__title">${title}</div>
+        <div class="fleetops-google-hover-tooltip__title">${escapeHtml(title)}</div>
         ${lines.join('')}
     `;
 }

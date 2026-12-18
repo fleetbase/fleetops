@@ -9,6 +9,7 @@ import { startOfWeek, endOfWeek, format } from 'date-fns';
 import getModelName from '@fleetbase/ember-core/utils/get-model-name';
 import ensureLeafletDrawEditNamespace from '../../../utils/leaflet-draw-namespace-guard';
 import { buildTrackableOption } from '../../../utils/trackable-option';
+import escapeHtml from '../../../utils/escape-html';
 
 const L = window.leaflet || window.L;
 
@@ -438,10 +439,10 @@ export default class MapDrawerPositionListingComponent extends Component {
         // Popup content (mirrors your template)
         const html = `<div class="text-xs">
         <div><strong>Position ${index + 1}</strong></div>
-        <div>Time: ${pos.timestamp ?? ''}</div>
-        <div>Speed: ${pos.speedKmh ?? 'N/A'} km/h</div>
-        <div>Heading: ${pos.heading ?? 'N/A'}°</div>
-        <div>Altitude: ${pos.altitude ?? 'N/A'} m</div>
+        <div>Time: ${escapeHtml(pos.timestamp ?? '')}</div>
+        <div>Speed: ${escapeHtml(pos.speedKmh ?? 'N/A')} km/h</div>
+        <div>Heading: ${escapeHtml(pos.heading ?? 'N/A')}°</div>
+        <div>Altitude: ${escapeHtml(pos.altitude ?? 'N/A')} m</div>
         </div>`;
 
         marker.bindPopup(html);

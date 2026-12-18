@@ -27,6 +27,7 @@ import { getOwner } from '@ember/application';
 import { isArray } from '@ember/array';
 import { debug } from '@ember/debug';
 import { waypointIconHtml } from '../../utils/route-colors';
+import escapeHtml from '../../utils/escape-html';
 import GoogleMapsDrawTool from '../../utils/google-maps-draw-tool';
 import { Circle, Feature, Polygon } from '@fleetbase/fleetops-data/utils/geojson';
 import googleDarkMapStyles, { isThemedMapType } from '../../utils/google-map-theme-styles';
@@ -87,7 +88,7 @@ function buildWaypointMarkerSvg(label, color) {
     const svg = `
         <svg xmlns="http://www.w3.org/2000/svg" width="34" height="34" viewBox="0 0 34 34">
             <circle cx="17" cy="17" r="15" fill="${color}" stroke="white" stroke-width="2" />
-            <text x="17" y="21" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="white">${label}</text>
+            <text x="17" y="21" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="white">${escapeHtml(label)}</text>
         </svg>
     `;
 
@@ -2392,7 +2393,7 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
             tooltipEl = document.createElement('div');
             tooltipEl.className = options.className || 'fleetops-google-hover-tooltip';
 
-            tooltipEl.innerHTML = options.html ? tooltipContent : `<div class="fleetops-google-hover-tooltip__title">${tooltipContent}</div>`;
+            tooltipEl.innerHTML = options.html ? tooltipContent : `<div class="fleetops-google-hover-tooltip__title">${escapeHtml(tooltipContent)}</div>`;
 
             Object.assign(tooltipEl.style, {
                 position: 'fixed',
