@@ -9,11 +9,13 @@ import { colorForId, routeColorForStatus, routeStyleForStatus } from '../../../.
 import { buildRoutePointMarkerPresentation, buildRoutePointsFromPayload } from '../../../../utils/route-visualization';
 import { orderDetailsChips, orderDetailsCrumbs } from '../../../../utils/orders-canvas-context';
 import { exclusiveLayers } from '../../../../utils/canvas-shell';
+import { OrderDispatch } from '../../../../utils/order-dispatch';
+import { trackingPath } from '../../../../components/tracking-page';
 
-/** Backdrop owner of an open order's map: only its route, stops and driver show while it is requested. */
 /** The order window's width on the canvas (X3); the details template's `@sheetWidth`. */
 const ORDER_SHEET_WIDTH = 720;
 
+/** Backdrop owner of an open order's map: only its route, stops and driver show while it is requested. */
 export const ORDER_DETAILS_BACKDROP_OWNER = 'fleet-ops:order-details';
 const ORDER_DETAILS_ROUTE = 'console.fleet-ops.operations.orders.index.details';
 
@@ -30,6 +32,8 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
     @service orderPresentation;
     @service abilities;
     @service canvasShell;
+    @service fetch;
+    @service notifications;
     @service intl;
     @service workspace;
     @tracked routingControl;
@@ -145,6 +149,7 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
 
     get actionButtons() {
         const isHidden = (id) => this.orderPresentation.isHidden(this.model, 'actions', id);
+        const canvasItems = this.canvasMenuItems;
 
         return [
             // Quick dispatch: a created order that has not been dispatched yet, after a confirmation.
@@ -194,6 +199,8 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
                                       onFinish: this.handleActivityModalFinish,
                                   }),
                           },
+                    ...canvasItems.route,
+                    ...canvasItems.driver,
                     {
                         id: this.model.has_driver_assigned ? 'unassign-driver' : 'assign-driver',
                         text: this.model.has_driver_assigned ? 'Unassign driver' : 'Assign driver',
@@ -202,6 +209,7 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
                         disabled: this.model.has_driver_assigned ? !this.model.hasActiveStatus || !this.model.driver_assigned : !this.model.hasActiveStatus,
                         fn: () => (this.model.has_driver_assigned ? this.orderActions.unassignDriver(this.model) : this.orderActions.assignDriver(this.model)),
                     },
+                    ...canvasItems.ping,
                     this.orderActions.canOfferAgain(this.model)
                         ? {
                               id: 'offer-again',
@@ -211,6 +219,7 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
                               fn: () => this.orderActions.offerAgain(this.model),
                           }
                         : null,
+                    ...canvasItems.divider,
                     {
                         id: 'view-label',
                         text: 'View order label',
@@ -218,6 +227,7 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
                         permission: 'fleet-ops view order',
                         fn: () => this.orderActions.viewLabel(this.model),
                     },
+                    ...canvasItems.share,
                     {
                         separator: true,
                     },
@@ -268,6 +278,82 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
         ]
             .filter(Boolean)
             .map((actionButton) => (actionButton.items ? { ...actionButton, items: this.permittedMenuItems(actionButton.items) } : actionButton));
+    }
+
+    /**
+     * What the ⋯ menu adds on the canvas, by group: the route, the driver and sharing. The
+     * classic layout has these on its own panels. With no driver yet, the menu's own Assign
+     * driver opens the same modal, so Reassign shows only once there is one to replace.
+     */
+    get canvasMenuItems() {
+        if (!this.canvasShell.isCanvas) {
+            return { route: [], driver: [], ping: [], divider: [], share: [] };
+        }
+
+        const order = this.model;
+        const open = !this.isClosed;
+        const hasDriver = Boolean(order.has_driver_assigned || order.driver_assigned);
+        const when = (condition, item) => (condition ? [item] : []);
+
+        return {
+            route: [
+                ...when(open, {
+                    id: 'edit-route',
+                    text: 'Edit route',
+                    icon: 'route',
+                    permission: 'fleet-ops update order',
+                    fn: () => this.orderActions.editRoute(order),
+                }),
+                ...when(open && new OrderDispatch(order).stops.length > 2, {
+                    id: 'optimize-route',
+                    text: 'Optimize route',
+                    icon: 'wand-magic-sparkles',
+                    permission: 'fleet-ops optimize order',
+                    fn: () => this.orderActions.optimizeOrderRoutes([order]),
+                }),
+                { separator: true },
+            ],
+            driver: when(open && order.has_driver_assigned, {
+                id: 'reassign-driver',
+                text: 'Reassign driver',
+                icon: 'user-pen',
+                permission: 'fleet-ops assign-driver-for order',
+                fn: () => this.orderActions.assignDriver(order),
+            }),
+            ping: when(open && hasDriver, {
+                id: 'ping-driver',
+                text: 'Ping app',
+                icon: 'bell',
+                disabled: this.pingDriver.isRunning,
+                fn: () => this.pingDriver.perform(),
+            }),
+            divider: [{ separator: true }],
+            share: when(Boolean(order.tracking), {
+                id: 'tracking-link',
+                text: 'Copy tracking link',
+                icon: 'link',
+                fn: () => this.copyTrackingLink(),
+            }),
+        };
+    }
+
+    @task *pingDriver() {
+        try {
+            yield this.fetch.post(`orders/${this.model.id}/ping-driver`);
+            this.notifications.success('Driver app ping sent.');
+        } catch (error) {
+            this.notifications.error(error?.message ?? 'Unable to ping the driver app.');
+        }
+    }
+
+    async copyTrackingLink() {
+        const url = `${window.location.origin}${trackingPath(null, this.model.tracking)}`;
+        try {
+            await navigator.clipboard.writeText(url);
+            this.notifications.success('Tracking link copied.');
+        } catch {
+            this.notifications.info(url);
+        }
     }
 
     /**

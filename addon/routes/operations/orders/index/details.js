@@ -27,6 +27,9 @@ export default class OperationsOrdersIndexDetailsRoute extends Route {
     @service sidebar;
     @service canvasShell;
 
+    /** Counts `setupController` runs, so one that waited knows a newer one took over. */
+    #setups = 0;
+
     @action willTransition(transition) {
         const fromName = transition.from?.name;
         const toName = transition.to?.name;
@@ -112,10 +115,21 @@ export default class OperationsOrdersIndexDetailsRoute extends Route {
 
     async setupController(controller, model) {
         super.setupController(...arguments);
+        const setup = ++this.#setups;
 
         // Opened from another tab (the table, the board): the order opens on the home tab's map.
-        if (controller.index?.moveOrderHome?.(model)) {
-            return;
+        const moved = controller.index?.moveOrderHome?.(model);
+        if (moved) {
+            try {
+                await moved;
+            } catch {
+                // Superseded by a newer transition: the checks below say whether this one still counts.
+            }
+            // The home tab landing on this same order is no change of route, so nothing sets the
+            // order up again: carry on here unless a newer setup did, or the order was left.
+            if (setup !== this.#setups || !controller.isDetailsRouteCurrent) {
+                return;
+            }
         }
 
         // Change layout to map
@@ -127,6 +141,10 @@ export default class OperationsOrdersIndexDetailsRoute extends Route {
         // Load the activity and, for a lightweight list payload, the full order side by side:
         // the order's payload carries no tracking statuses, so neither overwrites the other.
         await Promise.all([model.loadTrackingActivity(), model.meta?._index_resource ? model.reload() : null]);
+
+        if (setup !== this.#setups) {
+            return;
+        }
 
         await controller.setupDetailsSession();
     }

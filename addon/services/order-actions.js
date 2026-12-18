@@ -377,12 +377,15 @@ export default class OrderActionsService extends ResourceActionService {
     }
 
     @action optimizeOrderRoutes(selected = []) {
-        selected = [...(isArray(selected) ? selected : []), ...this.tableContext.getSelectedRows()];
-        if (!selected) return;
+        // The orders given, else the orders table's selection (an order's own page has no table).
+        const given = isArray(selected) ? selected : [];
+        const orders = given.length ? given : this.tableContext.table ? this.tableContext.getSelectedRows() : [];
+        if (!orders.length) return;
 
         return this.hostRouter.transitionTo('console.fleet-ops.operations.routes.index.new', {
             queryParams: {
-                selectedOrders: selected,
+                // The routes page reads their public ids, comma separated.
+                selectedOrders: orders.map((order) => order.public_id).join(','),
             },
         });
     }

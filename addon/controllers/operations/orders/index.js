@@ -603,14 +603,13 @@ export default class OperationsOrdersIndexController extends Controller {
 
     /**
      * An order opening in a tab other than the home tab (by a link): it opens on the home tab's map
-     * instead. Whether it moved (the details route then stops setting up here).
+     * instead. The transition when it moved, else false.
      */
     moveOrderHome(order) {
         if (!order || !this.#focusHomeTab()) {
             return false;
         }
-        this.orderActions.transition.view(order);
-        return true;
+        return this.orderActions.transition.view(order) ?? true;
     }
 
     /** On the canvas, from a tab other than the home tab: focus the home tab. Whether it did. */
