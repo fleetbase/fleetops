@@ -10,11 +10,11 @@
     @bodyClass="no-scroll"
     @width="530px"
     @layout={{this.canvasShell.layout}}
-    @sheetWidth="xl"
-    class={{if this.canvasShell.isCanvas "fleetops-order-dock-sheet"}}
+    @sheetWidth="720px"
+    class={{if this.canvasShell.isCanvas "fleetops-order-story-sheet"}}
 >
     {{#if this.canvasShell.isCanvas}}
-        {{! X4: the order docks along the bottom of the map; its pages are the dock itself and any extension tabs. }}
+        {{! X3: the order beside the live map, its story and its facts; extension pages link from the top. }}
         {{outlet}}
     {{else}}
         <TabNavigation @tabs={{this.tabs}} @contentClass="scrollable" @tablistClass="pl-2">

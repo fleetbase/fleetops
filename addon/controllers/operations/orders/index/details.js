@@ -11,6 +11,9 @@ import { orderDetailsChips, orderDetailsCrumbs } from '../../../../utils/orders-
 import { exclusiveLayers } from '../../../../utils/canvas-shell';
 
 /** Backdrop owner of an open order's map: only its route, stops and driver show while it is requested. */
+/** The order window's width on the canvas (X3); the details template's `@sheetWidth`. */
+const ORDER_SHEET_WIDTH = 720;
+
 export const ORDER_DETAILS_BACKDROP_OWNER = 'fleet-ops:order-details';
 const ORDER_DETAILS_ROUTE = 'console.fleet-ops.operations.orders.index.details';
 
@@ -36,6 +39,8 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
 
     /** True while the window showing this order is minimized: the map is everyone's again until it comes back. */
     mapSuspended = false;
+    /** The tag of the route this controller last drew (or is drawing). */
+    #drawnRouteTag = null;
     #windowListeners = null;
 
     get routePoints() {
@@ -84,7 +89,19 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
             createMarker: this.routeMarkerFactory,
             onRouteFound: this.handleRoutingComplete,
             onRoutingError: this.handleRoutingComplete,
+            fitOptions: this.routeFitOptions,
         };
+    }
+
+    /** On the canvas the whole route fits in the part of the map the order's window leaves in view. */
+    get routeFitOptions() {
+        if (!this.canvasShell.usesBackdrop) {
+            return {};
+        }
+        // Keep at least 160px of map between the paddings, or the map cannot fit anything at all.
+        const left = 110;
+        const right = Math.max(40, Math.min(ORDER_SHEET_WIDTH + 150, window.innerWidth - left - 160));
+        return { paddingTopLeft: [left, 100], paddingBottomRight: [right, 120] };
     }
 
     get tabs() {
@@ -142,6 +159,18 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
                       onClick: () => this.orderActions.dispatch(this.model, { onFinish: () => this.refresh.perform() }),
                   }
                 : null,
+            // X3: on the canvas, Update activity is a button of its own beside the ⋯ menu.
+            this.canvasShell.isCanvas && !isHidden('update-activity')
+                ? {
+                      id: 'update-activity',
+                      size: 'sm',
+                      icon: 'signal',
+                      text: 'Update activity',
+                      disabled: this.isClosed,
+                      permission: 'fleet-ops update order',
+                      onClick: () => this.orderActions.updateActivity(this.model, { onFinish: this.handleActivityModalFinish }),
+                  }
+                : null,
             {
                 items: [
                     {
@@ -152,17 +181,19 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
                         permission: 'fleet-ops update order',
                         fn: () => this.orderActions.editOrderDetails(this.model),
                     },
-                    {
-                        id: 'update-activity',
-                        text: 'Update activity',
-                        icon: 'signal',
-                        disabled: this.isClosed,
-                        permission: 'fleet-ops update order',
-                        fn: () =>
-                            this.orderActions.updateActivity(this.model, {
-                                onFinish: this.handleActivityModalFinish,
-                            }),
-                    },
+                    this.canvasShell.isCanvas
+                        ? null
+                        : {
+                              id: 'update-activity',
+                              text: 'Update activity',
+                              icon: 'signal',
+                              disabled: this.isClosed,
+                              permission: 'fleet-ops update order',
+                              fn: () =>
+                                  this.orderActions.updateActivity(this.model, {
+                                      onFinish: this.handleActivityModalFinish,
+                                  }),
+                          },
                     {
                         id: this.model.has_driver_assigned ? 'unassign-driver' : 'assign-driver',
                         text: this.model.has_driver_assigned ? 'Unassign driver' : 'Assign driver',
@@ -320,7 +351,17 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
         this.routingCompleted = false;
         this.teardownRoutingControls();
 
-        this.routingControl = await this.mapManager.addRoutingControl(this.model.routeWaypoints, this.routingControlOptions);
+        const tag = this.routeControlTag;
+        this.#drawnRouteTag = tag;
+        const control = await this.mapManager.addRoutingControl(this.model.routeWaypoints, this.routingControlOptions);
+
+        // Closed, minimized or on to another order while the route was computed: it is not wanted any more.
+        if (control && this.#drawnRouteTag !== tag) {
+            this.mapManager.removeRoutingControl(control);
+            return;
+        }
+
+        this.routingControl = control;
 
         if (!this.routingControl) {
             this.routingCompleted = true;
@@ -397,6 +438,12 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
     }
 
     teardownRoutingControls() {
+        // Opening another order swaps the model first, so the route on the map may be the last order's.
+        if (this.#drawnRouteTag && this.#drawnRouteTag !== this.routeControlTag) {
+            this.mapManager.clearRoutingControlsByTag(this.#drawnRouteTag);
+        }
+        this.#drawnRouteTag = null;
+
         if (this.routeControlTag) {
             this.mapManager.clearRoutingControlsByTag(this.routeControlTag);
         } else if (this.routingControl) {

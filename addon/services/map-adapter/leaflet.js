@@ -466,6 +466,7 @@ export default class LeafletAdapter extends MapAdapterInterface {
 
         if (bounds || (isArray(waypoints) && waypoints.length > 1)) {
             this.fitBounds(bounds ?? waypoints, {
+                ...(options.paddingTopLeft ? { paddingTopLeft: options.paddingTopLeft } : {}),
                 paddingBottomRight,
                 maxZoom,
                 animate: true,

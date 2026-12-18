@@ -1,0 +1,115 @@
+<section class="fleetops-story" aria-label="Story" data-test-order-story ...attributes>
+    <div class="fleetops-story-head">
+        <strong>Story</strong>
+        <div class="fb-segmented fleetops-story-seg" role="radiogroup" aria-label="Show">
+            {{#each this.storyFilters as |filter|}}
+                <button
+                    type="button"
+                    role="radio"
+                    aria-checked={{if filter.isSelected "true" "false"}}
+                    data-test-activity-filter={{filter.id}}
+                    {{on "click" (fn this.setFilter filter.id)}}
+                >{{filter.label}}</button>
+            {{/each}}
+        </div>
+    </div>
+
+    <ol class="fleetops-story-list" role="feed" aria-busy={{if this.loadComments.isRunning "true" "false"}} data-test-activity-list>
+        {{#if this.loadFailed}}
+            <li class="fleetops-story-note" role="alert" data-test-activity-error>
+                Comments couldn’t load.
+                <button type="button" class="fleetops-story-link" data-test-activity-retry {{on "click" (perform this.loadComments)}}>Try again</button>
+            </li>
+        {{/if}}
+        {{#each this.storyItems as |item|}}
+            {{#if item.isLead}}
+                <li class="fleetops-story-item is-{{item.kind}}" data-test-story-lead={{item.kind}}>
+                    <span class="fleetops-story-dot is-{{if (eq item.kind 'now') 'teal' 'next'}}" aria-hidden="true">
+                        {{#if (eq item.kind "now")}}<FaIcon @icon="location-arrow" @size="xs" />{{/if}}
+                    </span>
+                    <div class="fleetops-story-body">
+                        <div class="fleetops-story-line">
+                            <strong>{{item.title}}</strong>
+                            <span class="fleetops-story-time">{{item.time}}</span>
+                        </div>
+                        {{#if item.detail}}<span class="fleetops-story-detail">{{item.detail}}</span>{{/if}}
+                    </div>
+                </li>
+            {{else if (eq item.kind "change")}}
+                <li class="fleetops-story-item" data-test-activity-change>
+                    <span class="fleetops-story-dot is-{{item.tone}}" aria-hidden="true"><FaIcon @icon={{item.icon}} @size="xs" /></span>
+                    <div class="fleetops-story-body">
+                        <div class="fleetops-story-line">
+                            <strong>{{item.change.title}}</strong>
+                            <time class="fleetops-story-time">{{item.time}}</time>
+                        </div>
+                        {{#if item.change.detail}}<span class="fleetops-story-detail">{{item.change.detail}}</span>{{/if}}
+                        {{#if item.change.proofs.length}}
+                            <div class="fleetops-story-proofs">
+                                {{#each item.change.proofs as |proof|}}
+                                    {{#if (eq proof.type "signature")}}
+                                        <a href={{proof.raw}} target="_blank" rel="noopener noreferrer" class="fleetops-story-proof is-signature" download>
+                                            <img src={{proof.raw}} alt="Signature {{proof.remarks}}" />
+                                        </a>
+                                    {{else if (eq proof.type "photo")}}
+                                        <a href={{proof.url}} target="_blank" rel="noopener noreferrer" class="fleetops-story-proof">
+                                            <img src={{proof.url}} alt={{or proof.remarks "Proof of delivery"}} />
+                                        </a>
+                                    {{else}}
+                                        <span class="fleetops-story-proof is-scan" title={{or proof.remarks "Scan"}}><FaIcon @icon="qrcode" /></span>
+                                    {{/if}}
+                                {{/each}}
+                            </div>
+                        {{/if}}
+                    </div>
+                </li>
+            {{else}}
+                <li class="fleetops-story-item is-comment">
+                    <ActivityFeed::Comment @comment={{item.comment}} @onReply={{if this.showsComposer this.reply}} @onDelete={{perform this.remove}} />
+                </li>
+            {{/if}}
+        {{else}}
+            {{#unless this.loadComments.isRunning}}
+                <li class="fleetops-story-note" data-test-activity-empty>{{this.emptyText}}</li>
+            {{/unless}}
+        {{/each}}
+    </ol>
+
+    {{#if this.showsComposer}}
+        <div class="fleetops-story-composer" data-test-activity-composer>
+            {{#if this.replyTo}}
+                <div class="fleetops-story-replying" data-test-activity-replying>
+                    <span>Replying to <strong>{{this.replyToName}}</strong></span>
+                    <button type="button" class="fleetops-story-link" aria-label="Cancel reply" data-test-activity-cancel-reply {{on "click" this.cancelReply}}>
+                        <FaIcon @icon="xmark" @size="xs" />
+                    </button>
+                </div>
+            {{/if}}
+            <div class="fleetops-story-compose-row">
+                <input
+                    type="text"
+                    class="fleetops-story-input"
+                    aria-label={{if this.replyTo "Reply" "Comment"}}
+                    placeholder={{if this.replyTo "Write a reply…" "Write a comment…"}}
+                    value={{this.input}}
+                    disabled={{this.send.isRunning}}
+                    data-test-activity-input
+                    {{did-insert this.registerInput}}
+                    {{on "input" this.updateInput}}
+                    {{on "keydown" this.onStoryKeydown}}
+                />
+                <button
+                    type="button"
+                    class="fleetops-story-send"
+                    aria-label="Post comment"
+                    title="Post comment ({{this.sendHint}})"
+                    disabled={{not this.canSend}}
+                    data-test-activity-send
+                    {{on "click" (perform this.send)}}
+                >
+                    <FaIcon @icon="paper-plane" @size="sm" />
+                </button>
+            </div>
+        </div>
+    {{/if}}
+</section>

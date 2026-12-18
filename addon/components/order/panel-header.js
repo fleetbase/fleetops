@@ -1,7 +1,6 @@
 import SheetPanelHeaderComponent from '../../utils/sheet-panel-header';
 import { humanizeStatus } from '../../utils/orders-canvas-context';
 import { pills, relationPill } from '../../utils/sheet-pills';
-import { OrderDispatch } from '../../utils/order-dispatch';
 
 /**
  * The order panel's header. On the canvas it follows the B2 detail sheet: the
@@ -39,9 +38,10 @@ export default class OrderPanelHeaderComponent extends SheetPanelHeaderComponent
         return String(code).startsWith('data:') ? code : `data:image/png;base64,${code}`;
     }
 
-    /** X4's header facts: next stop, delivered, distance, confidence, the stop to watch. */
-    get facts() {
-        return new OrderDispatch(this.args.resource).facts;
+    /** The order type's name (its order config), else the humanized type. */
+    get typeName() {
+        const order = this.args.resource;
+        return order?.order_config?.name ?? humanizeStatus(order?.type) ?? null;
     }
 
     get meta() {

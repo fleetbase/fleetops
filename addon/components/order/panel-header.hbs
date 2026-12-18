@@ -1,26 +1,18 @@
 {{#if this.isCanvas}}
-    {{! X4: the order's QR code leads its tracking number, then its status and how far it has come. }}
-    <SheetHead
-        @icon="box"
-        @title={{@resource.tracking}}
-        @header={{this.args}}
-        class="fleetops-order-dock-head"
-    >
+    {{! X3: the order's QR code leads its tracking number, then its status and order type on one line. }}
+    <SheetHead @icon="box" @title={{@resource.tracking}} @header={{this.args}} class="fleetops-order-story-head">
         <:lead>
             {{#if this.qrCode}}
-                <span class="fleetops-order-dock-qr" data-test-order-qr>
+                <span class="fleetops-order-story-qr" data-test-order-qr>
                     <img src={{this.qrCode}} alt="QR code for {{@resource.tracking}}" />
                 </span>
             {{/if}}
         </:lead>
         <:facts>
             <span class="fleetops-sheet-pill is-{{this.statusTone}}" data-test-sheet-pill="status">● {{this.statusLabel}}</span>
-            {{#each this.facts as |fact|}}
-                <span class="fleetops-order-dock-fact-inline" data-test-order-fact={{fact.key}}>
-                    <span>{{fact.label}}</span>
-                    <strong class="is-{{or fact.tone 'plain'}}">{{fact.value}}</strong>
-                </span>
-            {{/each}}
+            {{#if this.typeName}}
+                <span class="fleetops-order-story-type" data-test-order-type>{{this.typeName}}</span>
+            {{/if}}
             <RegistryYield @registry="fleet-ops:component:order:details:actions" as |RegistryComponent|>
                 <RegistryComponent @resource={{@resource}} @order={{@resource}} />
             </RegistryYield>

@@ -1,5 +1,8 @@
 {{#if this.parent.canvasShell.isCanvas}}
-    <Order::DispatchView @resource={{@model}} @controller={{this.parent}} @isClosed={{this.parent.isClosed}} @onActivityChanged={{this.parent.handleActivityModalFinish}} />
+    {{! Keyed by order: opening another one starts its story, comments and proofs afresh. }}
+    {{#each (array @model) key="id" as |order|}}
+        <Order::StoryView @resource={{order}} @controller={{this.parent}} @isClosed={{this.parent.isClosed}} @onActivityChanged={{this.parent.handleActivityModalFinish}} />
+    {{/each}}
 {{else}}
     <Order::Details @resource={{@model}} @onActivityChanged={{perform this.parent.refresh}} @proofReloadToken={{this.parent.proofReloadToken}} @isLoadingActivity={{this.parent.refresh.isRunning}} />
     <Spacer @height="300px" />

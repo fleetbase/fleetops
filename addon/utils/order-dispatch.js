@@ -143,25 +143,8 @@ export class OrderDispatch {
         return kilometres(this.tracker?.progress?.remaining_distance_m ?? this.tracker?.route?.distance_m);
     }
 
-    get doneKm() {
-        return kilometres(this.tracker?.progress?.completed_distance_m);
-    }
-
-    get totalKm() {
-        const done = Number(this.tracker?.progress?.completed_distance_m);
-        const remaining = Number(this.tracker?.progress?.remaining_distance_m);
-        if (Number.isFinite(done) && Number.isFinite(remaining)) {
-            return kilometres(done + remaining);
-        }
-        return null;
-    }
-
     get nextStop() {
         return this.stops.find((stop) => stop.isNext) ?? this.stops.find((stop) => !stop.completed) ?? null;
-    }
-
-    get watchStop() {
-        return this.stops.find((stop) => stop.tight || (stop.spare !== null && stop.spare < 0)) ?? null;
     }
 
     get confidencePercent() {
@@ -172,31 +155,16 @@ export class OrderDispatch {
         return { high: 92, medium: 68, low: 34 }[this.tracker?.confidence] ?? null;
     }
 
-    get confidenceTone() {
-        return { high: 'ok', medium: 'warn', low: 'critical' }[this.tracker?.confidence] ?? 'neutral';
-    }
-
-    /** The header's facts after the status: next stop, delivered, distance done, confidence, the stop to watch. */
-    get facts() {
-        const facts = [];
-        const next = this.nextStop;
-        if (next && this.order?.started) {
-            facts.push({ key: 'next', label: 'Next', value: [next.role === 'waypoint' ? `Stop ${next.label}` : next.name, next.time].filter(Boolean).join(' · '), tone: 'info' });
+    /** The tracker's confidence in a word: high, medium or low (from the score when there is no word). */
+    get confidenceWord() {
+        const word = this.tracker?.confidence;
+        if (['high', 'medium', 'low'].includes(word)) {
+            return word;
         }
-        if (this.totalStopCount) {
-            facts.push({ key: 'delivered', label: 'Delivered', value: `${this.completedStopCount} of ${this.totalStopCount}` });
+        const percent = this.confidencePercent;
+        if (percent === null) {
+            return null;
         }
-        if (this.doneKm !== null && this.totalKm !== null) {
-            facts.push({ key: 'done', label: 'Done', value: `${this.doneKm} of ${this.totalKm} km` });
-        } else if (this.remainingKm !== null) {
-            facts.push({ key: 'remaining', label: 'To go', value: `${this.remainingKm} km` });
-        }
-        if (this.confidencePercent !== null) {
-            facts.push({ key: 'confidence', label: 'Confidence', value: `${this.confidencePercent}%`, tone: this.confidenceTone });
-        }
-        if (this.watchStop) {
-            facts.push({ key: 'watch', label: 'Watch', value: this.watchStop.role === 'waypoint' ? `stop ${this.watchStop.label}` : this.watchStop.name, tone: 'warn' });
-        }
-        return facts;
+        return percent >= 80 ? 'high' : percent >= 50 ? 'medium' : 'low';
     }
 }

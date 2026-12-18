@@ -1,0 +1,120 @@
+{{! X3: how far the route has come, then the story beside the facts. }}
+<div class="fleetops-order-story" data-test-order-story-view {{did-update this.load this.order.status this.order.tracking_statuses.length}} ...attributes>
+    {{#if this.extensionTabs.length}}
+        <nav class="fleetops-order-story-tabs" aria-label="Order pages">
+            <LinkTo @route="operations.orders.index.details.index" @model={{this.order.public_id}} class="fleetops-order-story-tab">Overview</LinkTo>
+            {{#each this.extensionTabs as |tab|}}
+                <LinkTo @route={{tab.route}} @model={{this.order.public_id}} class="fleetops-order-story-tab">{{tab.label}}</LinkTo>
+            {{/each}}
+        </nav>
+    {{/if}}
+
+    {{#if this.progress.length}}
+        <section class="fleetops-order-progress" aria-label="Route progress" data-test-order-progress>
+            <ol class="fleetops-order-progress-track" style={{html-safe (concat "--stops:" this.progress.length)}}>
+                {{#each this.progress key="key" as |stop|}}
+                    <li class="fleetops-order-progress-stop {{if stop.doneBefore 'is-done-before'}} {{if stop.doneAfter 'is-done-after'}}" data-test-order-progress-stop={{stop.label}}>
+                        <span class="fleetops-order-progress-marker" style={{html-safe (concat "background:" stop.markerColor)}}>{{stop.label}}</span>
+                        <strong title={{stop.name}}>{{stop.name}}</strong>
+                        <span class="fleetops-order-progress-line is-{{stop.lineTone}}">{{stop.line}}</span>
+                    </li>
+                {{/each}}
+                {{#if this.driverMarkerStyle}}
+                    <li class="fleetops-order-progress-driver" style={{html-safe this.driverMarkerStyle}} title={{this.driverMarkerLabel}}>
+                        <FaIcon @icon="location-arrow" @size="xs" aria-hidden="true" />
+                        <span class="sr-only">{{this.driverMarkerLabel}}</span>
+                    </li>
+                {{/if}}
+            </ol>
+        </section>
+    {{/if}}
+
+    <div class="fleetops-order-story-panes">
+        <Order::Story
+            @subject={{this.order}}
+            @subjectType="fleet-ops:order"
+            @order={{this.order}}
+            @lead={{this.lead}}
+            @proofs={{this.proofs}}
+            class="fleetops-order-story-left"
+        />
+
+        <section class="fleetops-order-facts" aria-label="Facts" data-test-order-facts>
+            <div class="fleetops-facts-block">
+                <div class="fleetops-facts-head">
+                    <strong>Stops &amp; payload</strong>
+                    <span class="fleetops-facts-muted">{{this.payloadSummary}}</span>
+                </div>
+                <ol class="fleetops-facts-stops">
+                    {{#each this.stopRows key="key" as |stop|}}
+                        <li class="fleetops-facts-stop" data-test-order-stop={{stop.label}}>
+                            <span class="fleetops-order-progress-marker is-small" style={{html-safe (concat "background:" stop.markerColor)}}>{{stop.label}}</span>
+                            <div class="fleetops-facts-stop-main">
+                                <div class="fleetops-facts-stop-name">
+                                    <strong>{{stop.name}}</strong>
+                                    {{#if stop.area}}<span class="fleetops-facts-muted">{{stop.area}}</span>{{/if}}
+                                </div>
+                                {{#if stop.items}}<span class="fleetops-facts-stop-items">{{stop.items}}</span>{{/if}}
+                                {{#if stop.code}}<span class="fleetops-facts-stop-code">{{stop.code}}</span>{{/if}}
+                            </div>
+                            <span class="fleetops-facts-state is-{{stop.state.tone}}">{{stop.state.label}}</span>
+                        </li>
+                    {{/each}}
+                </ol>
+            </div>
+
+            <dl class="fleetops-facts-block fleetops-facts-grid">
+                {{#each this.people as |row|}}
+                    <div data-test-order-fact={{row.key}}>
+                        <dt>{{row.label}}</dt>
+                        <dd>{{or row.value "—"}}</dd>
+                    </div>
+                {{/each}}
+            </dl>
+
+            {{#if this.quote}}
+                <div class="fleetops-facts-block" data-test-order-service-rate>
+                    <div class="fleetops-facts-head">
+                        <strong>Service rate</strong>
+                        <span class="fleetops-facts-muted">{{this.quoteLine}}</span>
+                    </div>
+                    <dl class="fleetops-facts-money">
+                        {{#each this.quote.items as |item|}}
+                            <div><dt>{{item.details}}</dt><dd>{{format-currency item.amount this.quote.currency}}</dd></div>
+                        {{/each}}
+                        <div class="is-total"><dt>Total</dt><dd>{{format-currency this.quote.amount this.quote.currency}}</dd></div>
+                    </dl>
+                </div>
+            {{/if}}
+
+            {{#if this.order.order_config}}
+                <div class="fleetops-facts-block fleetops-facts-custom" data-test-order-custom-fields>
+                    <Order::Details::CustomFields @resource={{this.order}} />
+                </div>
+            {{/if}}
+
+            <RegistryYield @registry="fleet-ops:component:order:details:after-details" as |RegistryComponent|>
+                <div class="fleetops-facts-block fleetops-facts-slot">
+                    <RegistryComponent @resource={{this.order}} @controller={{@controller}} @permission={{get-write-permission this.order}} />
+                </div>
+            </RegistryYield>
+
+            {{#if this.order.notes}}
+                <div class="fleetops-facts-block">
+                    <div class="fleetops-facts-head"><strong>Notes</strong></div>
+                    <p class="fleetops-facts-notes">{{this.order.notes}}</p>
+                </div>
+            {{/if}}
+
+            <Order::Details::DeliveryAttempts @resource={{this.order}} @onChange={{@onActivityChanged}} />
+
+            <Order::StoryDocuments @resource={{this.order}} />
+
+            <RegistryYield @registry="fleet-ops:component:order:details:end" as |RegistryComponent|>
+                <div class="fleetops-facts-block fleetops-facts-slot">
+                    <RegistryComponent @resource={{this.order}} @controller={{@controller}} @permission={{get-write-permission this.order}} />
+                </div>
+            </RegistryYield>
+        </section>
+    </div>
+</div>

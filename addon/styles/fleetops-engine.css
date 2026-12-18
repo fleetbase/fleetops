@@ -28517,37 +28517,22 @@ body .fb-canvas .fleetops-scope-table .next-table-wrapper > table > tbody > tr >
 
 /*
  * ---------------------------------------------------------------------------
- * Order dock (X4): an order's details on the canvas, docked along the bottom of
- * the map, with what needs attention, its actions and its people top right.
- * The map above shows only this order while the dock is open.
+ * Order story (X3): an order's details on the canvas, a window beside the live
+ * map: the route's progress along the top, then the story (what happened, what
+ * is next, the comments) beside the facts. The map shows only this order.
  * ---------------------------------------------------------------------------
  */
-.fb-sheet.fleetops-order-dock-sheet {
-    --fleetops-dock-height: min(340px, 44vh);
-    top: auto;
-    left: var(--fb-inset-left);
-    right: calc(var(--fb-inset-right) + var(--fb-sheet-offset));
-    width: auto;
-    max-width: none;
-    height: var(--fleetops-dock-height);
-    border-radius: 16px;
-}
-
-.fb-sheet.fleetops-order-dock-sheet .fb-sheet-resize {
-    display: none;
-}
-
-.fb-sheet.fleetops-order-dock-sheet .fb-sheet-header {
+.fb-sheet.fleetops-order-story-sheet .fb-sheet-header {
     min-height: 44px;
     align-items: center;
     padding: 6px 10px 6px 14px;
 }
 
-.fb-sheet.fleetops-order-dock-sheet .fb-sheet-header .resource-panel-header-actions {
+.fb-sheet.fleetops-order-story-sheet .fb-sheet-header .resource-panel-header-actions {
     align-self: center;
 }
 
-.fb-sheet.fleetops-order-dock-sheet .fb-sheet-body {
+.fb-sheet.fleetops-order-story-sheet .fb-sheet-body {
     display: flex;
     min-height: 0;
     flex: 1;
@@ -28555,20 +28540,21 @@ body .fb-canvas .fleetops-scope-table .next-table-wrapper > table > tbody > tr >
     padding: 0;
 }
 
-.fb-sheet.fleetops-order-dock-sheet .resource-panel-sheet-body {
+.fb-sheet.fleetops-order-story-sheet .resource-panel-sheet-body {
     display: flex;
+    min-width: 0;
     min-height: 0;
     flex: 1;
     flex-direction: column;
 }
 
-/* Header: QR · tracking number · status · facts, on one line. */
-.fleetops-order-dock-head.fleetops-sheet-head {
+/* Header: QR · tracking number · status · order type, on one line. */
+.fleetops-order-story-head.fleetops-sheet-head {
     align-items: center;
     gap: 10px;
 }
 
-.fleetops-order-dock-head .fleetops-sheet-head-main {
+.fleetops-order-story-head .fleetops-sheet-head-main {
     display: flex;
     min-width: 0;
     flex-direction: row;
@@ -28577,14 +28563,38 @@ body .fb-canvas .fleetops-scope-table .next-table-wrapper > table > tbody > tr >
     gap: 10px;
 }
 
-.fleetops-order-dock-head .fleetops-sheet-head-title strong {
+.fleetops-order-story-head .resource-panel-header-actions {
+    flex: none;
+}
+
+.fleetops-order-story-head .fleetops-sheet-head-title {
+    flex: none;
+}
+
+.fleetops-order-story-head .fleetops-sheet-head-title strong {
     font-size: 14px;
     font-weight: 700;
     letter-spacing: -0.005em;
     white-space: nowrap;
 }
 
-.fleetops-order-dock-qr {
+.fleetops-order-story-head .fleetops-sheet-facts {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+}
+
+.fleetops-order-story-type {
+    overflow: hidden;
+    color: var(--fb-muted);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-order-story-qr {
     display: inline-flex;
     width: 32px;
     height: 32px;
@@ -28597,664 +28607,717 @@ body .fb-canvas .fleetops-scope-table .next-table-wrapper > table > tbody > tr >
     background-color: #fff;
 }
 
-.fleetops-order-dock-qr img {
+.fleetops-order-story-qr img {
     width: 28px;
     height: 28px;
     image-rendering: pixelated;
 }
 
-.fleetops-sheet-facts {
+/* Body */
+.fleetops-order-story {
     display: flex;
     min-width: 0;
-    flex: 1;
-    align-items: center;
-    gap: 14px;
-    overflow: hidden;
-    white-space: nowrap;
-}
-
-.fleetops-sheet-facts .fleetops-sheet-pill {
-    flex: none;
-}
-
-.fleetops-order-dock-fact-inline {
-    display: inline-flex;
-    flex: none;
-    align-items: baseline;
-    gap: 5px;
-    color: var(--fb-muted);
-    font-size: 12.5px;
-}
-
-.fleetops-order-dock-fact-inline strong {
-    color: var(--fb-text);
-    font-weight: 600;
-}
-
-.fleetops-order-dock-fact-inline strong.is-info {
-    color: var(--fb-info);
-}
-
-.fleetops-order-dock-fact-inline strong.is-ok {
-    color: var(--fb-ok);
-}
-
-.fleetops-order-dock-fact-inline strong.is-warn {
-    color: var(--fb-warn);
-}
-
-.fleetops-order-dock-fact-inline strong.is-critical {
-    color: var(--fb-critical);
-}
-
-/* Body: four columns, each scrolling on its own. */
-.fleetops-order-dock {
-    display: flex;
     min-height: 0;
     flex: 1;
     flex-direction: column;
 }
 
-.fleetops-order-dock-tabs {
+.fleetops-order-story-tabs {
     display: flex;
     flex: none;
     gap: 4px;
-    padding: 6px 12px;
+    padding: 6px 16px;
     border-bottom: 1px solid var(--fb-border);
 }
 
-.fleetops-order-dock-tab {
-    padding: 3px 10px;
-    border-radius: 7px;
+.fleetops-order-story-tab {
+    padding: 3px 9px;
+    border-radius: 6px;
     color: var(--fb-muted);
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 600;
 }
 
-.fleetops-order-dock-tab:hover,
-.fleetops-order-dock-tab.active {
+.fleetops-order-story-tab.active {
     background-color: var(--fb-subtle);
     color: var(--fb-text);
 }
 
-.fleetops-order-dock-grid {
-    display: grid;
-    min-height: 0;
-    flex: 1;
-    grid-template-columns: minmax(300px, 1.25fr) minmax(260px, 1fr) minmax(260px, 1fr) minmax(240px, 0.9fr);
+/* Route progress */
+.fleetops-order-progress {
+    flex: none;
+    padding: 12px 24px 10px;
+    border-bottom: 1px solid var(--fb-border);
+    background-color: var(--fb-subtle);
 }
 
-.fleetops-order-dock-col {
+.fleetops-order-progress-track {
     position: relative;
-    display: flex;
-    min-width: 0;
-    min-height: 0;
-    flex-direction: column;
-    border-left: 1px solid var(--fb-border);
-}
-
-.fleetops-order-dock-col:first-child {
-    border-left: 0;
-}
-
-.fleetops-order-dock-col-head {
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    min-height: 34px;
-    padding: 0 12px;
-    border-bottom: 1px solid var(--fb-border);
-}
-
-.fleetops-order-dock-col-head h3 {
-    margin: 0;
-    color: var(--fb-muted);
-    font-size: 11.5px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-}
-
-.fleetops-order-dock-col-head > span {
-    overflow: hidden;
-    color: var(--fb-muted);
-    font-size: 12px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.fleetops-order-dock-scroll {
-    min-height: 0;
-    flex: 1;
-    overflow: auto;
-}
-
-.fleetops-order-dock-table {
-    width: 100%;
-    border-collapse: collapse;
-    table-layout: fixed;
-    font-size: 12.5px;
-}
-
-.fleetops-order-dock-table th {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    height: 28px;
-    padding: 0 6px;
-    border-bottom: 1px solid var(--fb-border);
-    background-color: var(--fb-surface);
-    color: var(--fb-muted);
-    font-size: 11.5px;
-    font-weight: 600;
-    text-align: left;
-    white-space: nowrap;
-}
-
-.fleetops-order-dock-table td {
-    height: 35px;
-    padding: 0 6px;
-    overflow: hidden;
-    border-bottom: 1px solid var(--fb-border);
-    color: var(--fb-text);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.fleetops-order-dock-table th:first-child,
-.fleetops-order-dock-table td:first-child {
-    padding-left: 12px;
-}
-
-.fleetops-order-dock-table .is-marker {
-    width: 36px;
-}
-
-.fleetops-order-dock-table .is-num {
-    font-variant-numeric: tabular-nums;
-}
-
-.fleetops-order-dock-table td.is-empty {
-    color: var(--fb-muted);
-    text-align: center;
-}
-
-.fleetops-order-dock-table td.is-state {
-    color: var(--fb-muted);
-    font-size: 12px;
-}
-
-.fleetops-order-dock-table td.is-state.is-ok {
-    color: var(--fb-ok);
-}
-
-.fleetops-order-dock-table tr.is-next td {
-    background-color: var(--fb-info-subtle);
-}
-
-.fleetops-order-dock-table.is-stops-like col {
-    width: auto;
-}
-
-.is-stops .fleetops-order-dock-table th:nth-child(2) {
-    width: auto;
-}
-
-.is-stops .fleetops-order-dock-table th:nth-child(3) {
-    width: 92px;
-}
-
-.is-stops .fleetops-order-dock-table th:nth-child(4) {
-    width: 48px;
-}
-
-.is-stops .fleetops-order-dock-table th:nth-child(5) {
-    width: 92px;
-}
-
-.is-payload .fleetops-order-dock-table th:nth-child(2),
-.is-payload .fleetops-order-dock-table th:nth-child(3) {
-    width: 40px;
-}
-
-.is-payload .fleetops-order-dock-table th:nth-child(4) {
-    width: 46px;
-}
-
-.is-payload .fleetops-order-dock-table th:nth-child(5) {
-    width: 72px;
-}
-
-.fleetops-order-dock-marker {
-    display: inline-flex;
-    width: 20px;
-    height: 20px;
-    align-items: center;
-    justify-content: center;
-    border: 2px solid #fff;
-    border-radius: 50%;
-    background-color: var(--stop-color, var(--fb-accent));
-    box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.25);
-    color: #fff;
-    font-size: 10.5px;
-    font-weight: 700;
-}
-
-.fleetops-order-dock-state {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 2px 7px;
-    border-radius: 6px;
-    background-color: var(--fb-subtle);
-    color: var(--fb-muted);
-    font-size: 11.5px;
-    font-weight: 600;
-}
-
-.fleetops-order-dock-state::before {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background-color: currentColor;
-    content: '';
-}
-
-.fleetops-order-dock-state.is-ok {
-    background-color: var(--fb-ok-subtle);
-    color: var(--fb-ok);
-}
-
-.fleetops-order-dock-state.is-info {
-    background-color: var(--fb-info-subtle);
-    color: var(--fb-info);
-}
-
-.fleetops-order-dock-state.is-warn {
-    background-color: var(--fb-warn-subtle);
-    color: var(--fb-warn);
-}
-
-.fleetops-order-dock-state.is-critical {
-    background-color: var(--fb-critical-subtle);
-    color: var(--fb-critical);
-}
-
-.fleetops-order-dock-proof {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 12px;
-    border-top: 1px solid var(--fb-border);
-}
-
-.fleetops-order-dock-proof-thumb img {
-    width: 60px;
-    height: 34px;
-    border: 1px solid var(--fb-border);
-    border-radius: 6px;
-    background-color: #fff;
-    object-fit: cover;
-}
-
-.fleetops-order-dock-proof-text {
-    display: flex;
-    min-width: 0;
-    flex-direction: column;
-    font-size: 12.5px;
-}
-
-.fleetops-order-dock-proof-text span {
-    overflow: hidden;
-    color: var(--fb-muted);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-/* Activity: the shared feed, its All / Comments switch on the column's header line. */
-.fleetops-order-dock-col.is-activity::before {
-    position: absolute;
-    top: 0;
-    left: 12px;
-    display: flex;
-    height: 34px;
-    align-items: center;
-    color: var(--fb-muted);
-    content: 'Activity';
-    font-size: 11.5px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-}
-
-.fleetops-order-dock-feed.fb-activity-feed {
-    display: flex;
-    min-height: 0;
-    flex: 1;
-    flex-direction: column;
-}
-
-.fleetops-order-dock-feed .fb-activity-feed-toolbar {
-    display: flex;
-    min-height: 34px;
-    justify-content: flex-end;
-    padding: 3px 8px;
-    border-bottom: 1px solid var(--fb-border);
-}
-
-.fleetops-order-dock-feed .fb-activity-feed-list {
-    min-height: 0;
-    flex: 1;
-    overflow: auto;
-}
-
-/* Details: label and value on one line. */
-.fleetops-order-dock-facts {
-    margin: 0;
-    padding: 6px 12px;
-}
-
-.fleetops-order-dock-fact {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 3px 0;
-    font-size: 12.5px;
-}
-
-.fleetops-order-dock-fact dt {
-    flex: none;
-    color: var(--fb-muted);
-}
-
-.fleetops-order-dock-fact dd {
-    min-width: 0;
-    margin: 0;
-    overflow: hidden;
-    color: var(--fb-text);
-    font-weight: 600;
-    text-align: right;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.fleetops-order-dock-slot {
-    margin: 4px 12px;
-}
-
-.fleetops-order-dock-notes {
-    margin: 4px 12px;
-    color: var(--fb-muted);
-    font-size: 12.5px;
-}
-
-.fleetops-order-dock-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    padding: 6px 12px 10px;
-}
-
-.fleetops-order-dock-chip {
-    display: inline-flex;
-    max-width: 100%;
-    align-items: center;
-    gap: 6px;
-    padding: 3px 8px;
-    border: 1px solid var(--fb-border);
-    border-radius: 7px;
-    background-color: var(--fb-subtle);
-    color: var(--fb-text);
-    font-size: 12px;
-    font-weight: 600;
-}
-
-.fleetops-order-dock-chip span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.fleetops-order-dock-icon-btn {
-    display: inline-flex;
-    width: 26px;
-    height: 26px;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid var(--fb-border);
-    border-radius: 7px;
-    background: transparent;
-    color: var(--fb-muted);
-}
-
-.fleetops-order-dock-icon-btn:hover {
-    background-color: var(--fb-subtle);
-    color: var(--fb-text);
-}
-
-/* Top right of the map: attention, actions and people. Fixed to the content area, beside the map tools. */
-.fleetops-order-ops {
-    position: fixed;
-    top: var(--fb-inset-top);
-    right: var(--fb-inset-right);
-    display: flex;
-    width: 416px;
-    max-height: calc(100vh - var(--fb-inset-top) - var(--fb-inset-bottom) - var(--fleetops-dock-height, 340px) - 24px);
-    flex-direction: column;
-    gap: 12px;
-    overflow: auto;
-}
-
-.fb-sheet:not(.is-top) .fleetops-order-ops {
-    display: none;
-}
-
-.fleetops-order-ops-card {
-    padding: 12px;
-    border: 1px solid var(--fb-chrome-border, var(--fb-border));
-    border-radius: 14px;
-    background-color: var(--fb-surface);
-    box-shadow: var(--fb-shadow-sheet);
-}
-
-.fleetops-order-ops-alert {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 12px;
-    padding: 10px 12px;
-    border: 1px solid var(--fb-warn);
-    border-radius: 10px;
-    background-color: var(--fb-warn-subtle);
-    font-size: 12.5px;
-}
-
-.fleetops-order-ops-alert.is-critical {
-    border-color: var(--fb-critical);
-    background-color: var(--fb-critical-subtle);
-}
-
-.fleetops-order-ops-alert-icon {
-    margin-top: 2px;
-    color: var(--fb-warn);
-}
-
-.fleetops-order-ops-alert.is-critical .fleetops-order-ops-alert-icon {
-    color: var(--fb-critical);
-}
-
-.fleetops-order-ops-alert-main {
-    display: flex;
-    min-width: 0;
-    flex-direction: column;
-    gap: 1px;
-}
-
-.fleetops-order-ops-alert-main strong {
-    color: var(--fb-text);
-}
-
-.fleetops-order-ops-alert-main > span {
-    color: var(--fb-text);
-}
-
-.fleetops-order-ops-alert-actions {
-    display: flex;
-    gap: 6px;
-    margin-top: 8px;
-}
-
-.fleetops-order-ops-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
-}
-
-.fleetops-order-ops-btn {
-    display: inline-flex;
-    min-width: 0;
-    height: 30px;
-    align-items: center;
-    gap: 6px;
-    padding: 0 8px;
-    border: 1px solid var(--fb-border);
-    border-radius: 8px;
-    background-color: var(--fb-surface);
-    color: var(--fb-text);
-    font-size: 12.5px;
-    font-weight: 500;
-    white-space: nowrap;
-}
-
-.fleetops-order-ops-btn span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.fleetops-order-ops-btn:hover {
-    background-color: var(--fb-subtle);
-}
-
-.fleetops-order-ops-btn.is-accent {
-    border-color: var(--fb-accent);
-    color: var(--fb-accent);
-}
-
-.fleetops-order-ops-btn.is-danger {
-    color: var(--fb-critical);
-}
-
-.fleetops-order-ops-btn:disabled {
-    opacity: 0.6;
-}
-
-.fleetops-order-ops-head h3 {
-    margin: 0 0 8px;
-    color: var(--fb-text);
-    font-size: 13px;
-    font-weight: 700;
-}
-
-.fleetops-order-ops-people {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    grid-template-columns: repeat(var(--stops), minmax(0, 1fr));
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
-.fleetops-order-ops-person {
+.fleetops-order-progress-stop {
+    position: relative;
     display: flex;
+    min-width: 0;
+    flex-direction: column;
     align-items: center;
-    gap: 8px;
+    gap: 2px;
+    padding: 0 6px;
+    text-align: center;
 }
 
-.fleetops-order-ops-avatar {
+/* The line between stops: green once both ends are done, cyan ahead. */
+.fleetops-order-progress-stop::before,
+.fleetops-order-progress-stop::after {
+    position: absolute;
+    top: 11px;
+    width: 50%;
+    height: 2px;
+    background-color: rgb(8 145 178 / 45%);
+    content: '';
+}
+
+.fleetops-order-progress-stop::before {
+    left: 0;
+}
+
+.fleetops-order-progress-stop::after {
+    right: 0;
+}
+
+.fleetops-order-progress-stop:first-child::before,
+.fleetops-order-progress-stop:nth-last-child(1 of .fleetops-order-progress-stop)::after {
+    display: none;
+}
+
+.fleetops-order-progress-stop.is-done-before::before,
+.fleetops-order-progress-stop.is-done-after::after {
+    background-color: #22c55e;
+}
+
+.fleetops-order-progress-marker {
+    position: relative;
+    z-index: 1;
     display: inline-flex;
-    width: 28px;
-    height: 28px;
+    width: 24px;
+    height: 24px;
     flex: none;
     align-items: center;
     justify-content: center;
-    overflow: hidden;
-    border-radius: 50%;
-    background-color: #0e7490;
+    border: 2px solid var(--fb-surface);
+    border-radius: 999px;
     color: #fff;
-    font-size: 10.5px;
+    font-size: 11px;
+    font-weight: 700;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 20%);
+}
+
+.fleetops-order-progress-marker.is-small {
+    width: 22px;
+    height: 22px;
+    font-size: 10px;
+}
+
+.fleetops-order-progress-stop strong {
+    max-width: 100%;
+    margin-top: 2px;
+    overflow: hidden;
+    color: var(--fb-text);
+    font-size: 12px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-order-progress-line {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-order-progress-line.is-muted,
+.fleetops-order-progress-line.is-neutral {
+    color: var(--fb-muted);
+}
+
+.fleetops-order-progress-line.is-ok {
+    color: var(--fb-ok);
+}
+
+.fleetops-order-progress-line.is-info {
+    color: var(--fb-info);
+}
+
+.fleetops-order-progress-line.is-warn {
+    color: var(--fb-warn);
+}
+
+.fleetops-order-progress-line.is-critical {
+    color: var(--fb-critical);
+}
+
+/* The driver: a dark puck on the line, between the last stop done and the next. */
+.fleetops-order-progress-driver {
+    position: absolute;
+    top: 3px;
+    z-index: 2;
+    display: inline-flex;
+    width: 18px;
+    height: 18px;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #38bdf8;
+    border-radius: 999px;
+    background-color: #0f172a;
+    color: #38bdf8;
+    font-size: 8px;
+    transform: translateX(-50%);
+}
+
+/* The two panes */
+.fleetops-order-story-panes {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    flex: 1;
+}
+
+.fleetops-story {
+    display: flex;
+    width: 360px;
+    min-height: 0;
+    flex: none;
+    flex-direction: column;
+    border-right: 1px solid var(--fb-border);
+}
+
+.fleetops-story-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    font-size: 13px;
+}
+
+.fleetops-story-seg button {
+    height: 22px;
+    padding: 0 8px;
+    font-size: 11px;
+}
+
+.fleetops-story-list {
+    position: relative;
+    min-height: 0;
+    flex: 1;
+    margin: 0;
+    padding: 4px 16px 12px;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.fleetops-story-item {
+    position: relative;
+    display: flex;
+    gap: 10px;
+    padding: 0 0 14px;
+}
+
+/* The rail that joins the items */
+.fleetops-story-item::before {
+    position: absolute;
+    top: 22px;
+    bottom: 0;
+    left: 10px;
+    width: 1px;
+    background-color: var(--fb-border);
+    content: '';
+}
+
+.fleetops-story-item:last-child::before {
+    display: none;
+}
+
+.fleetops-story-item.is-next {
+    opacity: 0.7;
+}
+
+.fleetops-story-dot {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    width: 21px;
+    height: 21px;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background-color: var(--fb-neutral-subtle);
+    color: var(--fb-neutral);
+    font-size: 9px;
+}
+
+.fleetops-story-dot.is-next {
+    border: 1.5px dashed var(--fb-border);
+    background-color: var(--fb-surface);
+}
+
+.fleetops-story-dot.is-ok {
+    background-color: var(--fb-ok-subtle);
+    color: var(--fb-ok);
+}
+
+.fleetops-story-dot.is-critical {
+    background-color: var(--fb-critical-subtle);
+    color: var(--fb-critical);
+}
+
+.fleetops-story-dot.is-teal {
+    background-color: var(--fb-hue-cyan-subtle);
+    color: var(--fb-hue-cyan);
+}
+
+.fleetops-story-dot.is-violet {
+    background-color: var(--fb-hue-violet-subtle);
+    color: var(--fb-hue-violet);
+}
+
+.fleetops-story-dot.is-indigo {
+    background-color: var(--fb-hue-indigo-subtle);
+    color: var(--fb-hue-indigo);
+}
+
+.fleetops-story-body {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    padding-top: 2px;
+}
+
+.fleetops-story-line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12.5px;
+}
+
+.fleetops-story-line strong {
+    overflow: hidden;
+    color: var(--fb-text);
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-story-time {
+    flex: none;
+    color: var(--fb-muted);
+    font-size: 11px;
+}
+
+.fleetops-story-item.is-now .fleetops-story-time {
+    color: var(--fb-hue-cyan);
     font-weight: 700;
 }
 
-.fleetops-order-ops-avatar.is-violet {
-    background-color: #7c3aed;
+.fleetops-story-detail {
+    color: var(--fb-muted);
+    font-size: 12px;
 }
 
-.fleetops-order-ops-avatar.is-amber {
-    background-color: #c2410c;
+.fleetops-story-proofs {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
 }
 
-.fleetops-order-ops-avatar img {
+.fleetops-story-proof {
+    display: inline-flex;
+    width: 64px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border: 1px solid var(--fb-border);
+    border-radius: 8px;
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+}
+
+.fleetops-story-proof.is-signature {
+    background-color: #fff;
+}
+
+.fleetops-story-proof img {
     width: 100%;
     height: 100%;
     object-fit: cover;
 }
 
-.fleetops-order-ops-person-main {
+.fleetops-story-proof.is-signature img {
+    object-fit: contain;
+}
+
+/* A comment sits on the rail with its avatar as the dot. */
+.fleetops-story-item.is-comment .fb-activity-comment {
+    flex: 1;
+    min-width: 0;
+}
+
+.fleetops-story-item.is-comment .fb-activity-avatar {
+    position: relative;
+    z-index: 1;
+    width: 21px;
+    height: 21px;
+    font-size: 9px;
+}
+
+.fleetops-story-note {
+    padding: 12px 0;
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.fleetops-story-link {
+    border: 0;
+    background: none;
+    color: var(--fb-accent);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.fleetops-story-composer {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 16px;
+    border-top: 1px solid var(--fb-border);
+}
+
+.fleetops-story-replying {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--fb-muted);
+    font-size: 11px;
+}
+
+.fleetops-story-compose-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+body[data-theme] .fleetops-story-input {
+    height: 32px;
+    min-width: 0;
+    flex: 1;
+    padding: 0 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: 8px;
+    background-color: var(--fb-surface);
+    color: var(--fb-text);
+    font-size: 12.5px;
+}
+
+body[data-theme] .fleetops-story-input:focus {
+    border-color: var(--fb-focus);
+    outline: none;
+}
+
+.fleetops-story-send {
+    display: inline-flex;
+    width: 32px;
+    height: 32px;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 8px;
+    background-color: var(--fb-primary);
+    color: var(--fb-primary-fg);
+    cursor: pointer;
+}
+
+.fleetops-story-send:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+/* Facts */
+.fleetops-order-facts {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    flex: 1;
+    padding: 4px 20px 32px;
+    overflow-y: auto;
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+}
+
+.fleetops-facts-block {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.fleetops-facts-block:last-child {
+    border-bottom: 0;
+}
+
+.fleetops-facts-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 13px;
+}
+
+.fleetops-facts-head strong {
+    color: var(--fb-text);
+    font-weight: 700;
+}
+
+.fleetops-facts-muted {
+    color: var(--fb-muted);
+    font-size: 11.5px;
+}
+
+.fleetops-facts-stops {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fleetops-facts-stop {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.fleetops-facts-stop-main {
     display: flex;
     min-width: 0;
     flex: 1;
     flex-direction: column;
-    font-size: 12.5px;
-    line-height: 1.3;
+    gap: 1px;
 }
 
-.fleetops-order-ops-person-main strong {
+.fleetops-facts-stop-name {
+    display: flex;
+    min-width: 0;
+    align-items: baseline;
+    gap: 6px;
+    font-size: 12.5px;
+}
+
+.fleetops-facts-stop-name strong {
     overflow: hidden;
     color: var(--fb-text);
+    font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.fleetops-order-ops-person-main strong span {
-    font-weight: 600;
-}
-
-.fleetops-order-ops-person-line {
+.fleetops-facts-stop-items {
     overflow: hidden;
-    color: var(--fb-muted);
+    color: var(--fb-text);
     font-size: 12px;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.fleetops-order-dock-feed .fb-activity-composer {
-    display: flex;
+.fleetops-facts-stop-code {
+    color: var(--fb-muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+}
+
+.fleetops-facts-state {
     flex: none;
-    flex-direction: row;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 12px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background-color: var(--fb-neutral-subtle);
+    color: var(--fb-neutral);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.fleetops-facts-state.is-ok {
+    background-color: var(--fb-ok-subtle);
+    color: var(--fb-ok);
+}
+
+.fleetops-facts-state.is-info {
+    background-color: var(--fb-info-subtle);
+    color: var(--fb-info);
+}
+
+.fleetops-facts-state.is-warn {
+    background-color: var(--fb-warn-subtle);
+    color: var(--fb-warn);
+}
+
+.fleetops-facts-state.is-critical {
+    background-color: var(--fb-critical-subtle);
+    color: var(--fb-critical);
+}
+
+.fleetops-facts-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 16px;
+    margin: 0;
+}
+
+.fleetops-facts-grid dt,
+.fleetops-facts-money dt {
+    color: var(--fb-muted);
+    font-size: 11px;
+}
+
+.fleetops-facts-grid dd {
+    margin: 0;
+    overflow: hidden;
+    color: var(--fb-text);
+    font-size: 12.5px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-facts-money {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+}
+
+.fleetops-facts-money > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 12px;
+}
+
+.fleetops-facts-money dt {
+    font-size: 12px;
+}
+
+.fleetops-facts-money dd {
+    margin: 0;
+    color: var(--fb-text);
+    font-variant-numeric: tabular-nums;
+}
+
+.fleetops-facts-money > .is-total {
+    margin-top: 4px;
+    padding-top: 6px;
     border-top: 1px solid var(--fb-border);
 }
 
-.fleetops-order-dock-feed .fb-activity-composer .fb-activity-input {
-    min-width: 0;
-    height: 32px;
-    min-height: 32px;
-    flex: 1;
-    padding: 6px 10px;
-    resize: none;
+.fleetops-facts-money > .is-total dt,
+.fleetops-facts-money > .is-total dd {
+    color: var(--fb-text);
+    font-weight: 700;
 }
 
-.fleetops-order-dock-feed .fb-activity-composer-actions {
-    display: contents;
+.fleetops-facts-notes {
+    margin: 0;
+    color: var(--fb-text);
+    font-size: 12.5px;
+    white-space: pre-line;
 }
 
-.fleetops-order-dock-feed .fb-activity-composer-actions > .fb-activity-muted {
+/* The custom fields' own panels, drawn like the rest of the facts. None on the order's type: no block. */
+.fleetops-facts-custom:not(:has(.next-content-panel-wrapper)) {
     display: none;
+}
+
+.fleetops-order-story-sheet .fleetops-facts-custom .next-content-panel-wrapper .next-content-panel-header.next-content-panel-toggle {
+    min-height: 0;
+    padding: 0;
+}
+
+.fleetops-order-story-sheet .fleetops-facts-custom .next-content-panel-wrapper .next-content-panel-header-left,
+.fleetops-order-story-sheet .fleetops-facts-custom .next-content-panel-wrapper .next-content-panel-header-right {
+    padding: 0;
+}
+
+.fb-canvas .fleetops-order-story-sheet .fleetops-facts-custom .next-content-panel-wrapper .next-content-panel-container .next-content-panel .next-content-panel-header .next-content-panel-title-container .panel-title {
+    color: var(--fb-text);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.fleetops-order-story-sheet .fleetops-facts-custom .next-content-panel-wrapper .next-content-panel-container .next-content-panel .next-content-panel-body .next-content-panel-body-inner {
+    padding: 8px 0 0;
+}
+
+.fleetops-order-story-sheet .fleetops-facts-custom .next-content-panel-wrapper .field-name {
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.fleetops-order-story-sheet .fleetops-facts-custom .next-content-panel-wrapper .field-value {
+    margin-top: 0;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.fleetops-facts-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.fleetops-facts-chip {
+    display: inline-flex;
+    max-width: 100%;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border: 1px solid var(--fb-border);
+    border-radius: 8px;
+    color: var(--fb-text);
+    font-size: 12px;
+}
+
+.fleetops-facts-chip a {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-facts-chip-x {
+    border: 0;
+    background: none;
+    color: var(--fb-muted);
+    cursor: pointer;
+}
+
+.fleetops-story-docs.is-active,
+.fleetops-story-docs[class~='dropzone-active'] {
+    outline: 1.5px dashed var(--fb-accent);
+    outline-offset: 2px;
 }
 
 /*

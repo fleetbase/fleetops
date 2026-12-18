@@ -1,0 +1,45 @@
+{{#let (file-queue name="order-story-files" onFileAdded=(perform this.queueFile) accept=(join "," this.acceptedFileTypes)) as |queue|}}
+    <FileDropzone @queue={{queue}} class="fleetops-facts-block fleetops-story-docs" @disabled={{cannot-write @resource}} data-test-order-documents as |dropzone|>
+        <div class="fleetops-facts-head">
+            <strong>Documents</strong>
+            <span class="fleetops-facts-muted">
+                {{#if dropzone.active}}
+                    {{if dropzone.valid "Drop to upload" "This file type can’t be uploaded"}}
+                {{else if this.queueFile.isRunning}}
+                    Uploading…
+                {{else}}
+                    drop files to upload, or
+                    <FileUpload
+                        @name="order-story-files"
+                        @for="order-story-files"
+                        @accept={{join "," this.acceptedFileTypes}}
+                        @multiple={{true}}
+                        @onFileAdded={{perform this.queueFile}}
+                        @disabled={{cannot-write @resource}}
+                    >
+                        <a tabindex={{0}} class="fleetops-story-link">choose</a>
+                    </FileUpload>
+                {{/if}}
+            </span>
+        </div>
+        <div class="fleetops-facts-chips">
+            {{#each @resource.files as |file|}}
+                <span class="fleetops-facts-chip">
+                    <FaIcon @icon={{this.iconFor file}} @size="xs" />
+                    <a href={{file.url}} target="_blank" rel="noopener noreferrer">{{truncate-filename file.original_filename 28}}</a>
+                    {{#unless (cannot-write @resource)}}
+                        <button type="button" class="fleetops-facts-chip-x" aria-label="Delete {{file.original_filename}}" {{on "click" (perform this.removeFile file)}}>
+                            <FaIcon @icon="xmark" @size="xs" />
+                        </button>
+                    {{/unless}}
+                </span>
+            {{/each}}
+            {{#each this.uploadQueue as |file|}}
+                <span class="fleetops-facts-chip"><Spinner class="inline-flex" /> {{truncate-filename file.name 24}} · {{round file.progress}}%</span>
+            {{/each}}
+            {{#unless (or @resource.files.length this.uploadQueue.length)}}
+                <span class="fleetops-facts-muted">No documents yet.</span>
+            {{/unless}}
+        </div>
+    </FileDropzone>
+{{/let}}
