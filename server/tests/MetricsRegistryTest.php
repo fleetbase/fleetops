@@ -318,6 +318,7 @@ test('registry exposes every known metric slug', function () {
     expect($slugs)->toContain('orders_scheduled');
     expect($slugs)->toContain('active_live_orders');
     expect($slugs)->toContain('drivers_online');
+    expect($slugs)->toContain('drivers_signed_on');
     expect($slugs)->toContain('total_drivers');
     expect($slugs)->toContain('total_customers');
     expect($slugs)->toContain('open_issues');

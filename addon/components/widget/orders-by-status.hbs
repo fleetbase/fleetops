@@ -1,26 +1,27 @@
-<div class="fleet-ops-widget fleet-ops-orders-by-status flex flex-col h-full {{@class}}" ...attributes>
-    <div class="flex items-center justify-between px-3 py-1.5 border border-border bg-subtle rounded-t-md shadow-sm">
-        <span class="text-xs font-bold text-text">{{t "widget.orders-by-status.title"}}</span>
-        <div class="flex gap-0.5">
-            {{#each this.periods as |p|}}
-                <button type="button"
-                        class="text-[10px] px-1.5 py-0.5 rounded {{if (eq this.period p) 'bg-info text-white' 'text-muted hover:text-text'}}"
-                        {{on "click" (fn this.setPeriod p)}}>
-                    {{p}}
-                </button>
-            {{/each}}
-        </div>
-    </div>
-
-    <div class="flex-1 p-2.5 border border-t-0 border-border rounded-b-md bg-surface min-h-0">
-        {{#if this.load.isRunning}}
-            <div class="flex items-center justify-center h-full"><Spinner /></div>
-        {{else if this.error}}
-            <div class="flex items-center justify-center h-full text-xs text-critical">{{this.error}}</div>
-        {{else if this.data}}
-            <div class="h-full">
-                <Chart @type="bar" @labels={{this.data.labels}} @datasets={{this.data.datasets}} @options={{this.chartOptions}} />
+<section class="fleetops-dash-card" aria-label={{t "widget.orders-by-status.title"}} data-test-order-volume {{did-update this.reload @metricPeriod}} ...attributes>
+    <header class="fleetops-dash-card-title">
+        <strong>{{t "widget.orders-by-status.title"}}</strong>
+        {{#if @metricPeriod}}
+            <span data-test-order-volume-total>{{t "widget.orders-by-status.total" count=this.total days=this.days}}</span>
+        {{else}}
+            <div class="fleetops-dash-card-switch">
+                {{#each this.periods as |period|}}
+                    <button type="button" class={{if (eq this.period period) "is-selected"}} aria-pressed={{if (eq this.period period) "true" "false"}} {{on "click" (fn this.setPeriod period)}}>{{period}}</button>
+                {{/each}}
             </div>
         {{/if}}
-    </div>
-</div>
+    </header>
+    {{#if this.error}}
+        <p class="fleetops-dash-card-note" role="alert">{{this.error}}</p>
+    {{else if this.load.isRunning}}
+        <div class="fleetops-dash-card-loading"><Spinner /></div>
+    {{else if this.total}}
+        <div class="fleetops-dash-card-chart">
+            <Chart @type="bar" @labels={{this.data.labels}} @datasets={{this.datasets}} @options={{this.chartOptions}} />
+        </div>
+    {{else}}
+        <div class="fleetops-dash-card-chart">
+            <ChartPlaceholder @message={{t "widget.orders-by-status.empty" days=this.days}} data-test-order-volume-empty />
+        </div>
+    {{/if}}
+</section>

@@ -13,6 +13,16 @@ export function dotColor(code) {
     return '#60A5FA';
 }
 
+/** The time for today's changes, the date and the time for older ones. */
+export function when(iso) {
+    const date = new Date(iso ?? NaN);
+    const at = time(iso ?? NaN);
+    if (!at || date.toDateString() === new Date().toDateString()) {
+        return at;
+    }
+    return `${date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}, ${at}`;
+}
+
 /**
  * <Widget::ActivityFeed />
  *
@@ -27,7 +37,7 @@ export default class WidgetActivityFeedComponent extends DashboardCardComponent 
     get items() {
         return (this.data?.items ?? []).map((item) => ({
             text: [item.tracking, item.details || item.status].filter(Boolean).join(' · '),
-            time: time(item.created_at),
+            time: when(item.created_at),
             style: `background-color: ${dotColor(item.code)}`,
         }));
     }

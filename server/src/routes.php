@@ -1094,6 +1094,7 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                     ['prefix' => 'metrics'],
                                     function ($router) {
                                         $router->get('/', 'MetricsController@all');
+                                        $router->get('batch', 'MetricsController@batch');
                                         $router->get('{slug}', 'MetricsController@show');
                                     }
                                 );

@@ -3,7 +3,7 @@
     @title={{t "widget.kpi-active-orders.title"}}
     @icon="bolt"
     @format="count"
-    @period="30d"
+    @period={{or @metricPeriod "30d"}}
     @showDelta={{false}}
     @showSparkline={{false}}
     ...attributes

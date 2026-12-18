@@ -94,6 +94,20 @@ module('Unit | FleetOps extension', function () {
             defaultRegistrations['fleet-ops'].some((widget) => widget.id === 'fleet-ops-live-fleet-widget' && widget.widgetId === 'fleet-ops-live-fleet-widget'),
             'default analytics widgets are available'
         );
+        assert.deepEqual(
+            [...defaultRegistrations['fleet-ops']].sort((a, b) => a.order - b.order).map((widget) => [widget.id, widget.grid_options.w]),
+            [
+                ['fleet-ops-kpi-strip-widget', 12],
+                ['fleet-ops-live-fleet-widget', 8],
+                ['fleet-ops-needs-attention-widget', 4],
+                ['fleet-ops-orders-by-status-widget', 8],
+                ['fleet-ops-status-bars-widget', 4],
+                ['fleet-ops-todays-schedule-widget', 4],
+                ['fleet-ops-top-drivers-widget', 4],
+                ['fleet-ops-activity-feed-widget', 4],
+            ],
+            'its own layout: every row adds up to twelve columns'
+        );
     });
 
     test('it lays out the default dashboard: KPI row, full-width map, then three panels', function (assert) {

@@ -221,3 +221,14 @@ test('activity lists the company\'s latest tracking statuses, newest first', fun
         ->and($items[2]['tracking'])->toBeNull()
         ->and($items[0]['created_at'])->toBe(Carbon::parse('2026-07-20 11:00:00')->toIso8601String());
 });
+
+test('an order goes by its tracking number, or its id without one', function () {
+    $order = new Fleetbase\FleetOps\Models\Order();
+    $order->setRawAttributes(['public_id' => 'order_a'], true);
+    $order->setRelation('trackingNumber', null);
+    expect(DashboardAttention::orderLabel(null))->toBeNull()
+        ->and(DashboardAttention::orderLabel($order))->toBe('order_a');
+
+    $order->setRelation('trackingNumber', (object) ['tracking_number' => 'FLE5203318874SG']);
+    expect(DashboardAttention::orderLabel($order))->toBe('FLE5203318874SG');
+});

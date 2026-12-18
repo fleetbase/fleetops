@@ -46,6 +46,12 @@ class DashboardAttention extends AbstractAnalytics
         return ['count' => count($items), 'items' => $items];
     }
 
+    /** How people know an order: its tracking number, or its id without one. */
+    public static function orderLabel(?Order $order): ?string
+    {
+        return $order?->trackingNumber?->tracking_number ?? $order?->public_id;
+    }
+
     protected function staleAfterSeconds(): int
     {
         return TrackingOptions::fromArray([], $this->company->uuid)->staleLocationThresholdSeconds;
@@ -56,7 +62,7 @@ class DashboardAttention extends AbstractAnalytics
     {
         $now = Carbon::now();
 
-        return Driver::with(['user', 'currentOrder'])
+        return Driver::with(['user', 'currentOrder.trackingNumber'])
             ->where('company_uuid', $this->company->uuid)
             ->where('online', true)
             ->where('updated_at', '<', $now->copy()->subSeconds($this->staleAfterSeconds()))
@@ -67,7 +73,7 @@ class DashboardAttention extends AbstractAnalytics
                 'name'      => $driver->name,
                 'public_id' => $driver->public_id,
                 'phone'     => $driver->phone,
-                'order'     => $driver->currentOrder?->public_id,
+                'order'     => self::orderLabel($driver->currentOrder),
                 'minutes'   => (int) floor(Carbon::parse($driver->updated_at)->diffInSeconds($now, true) / 60),
             ])
             ->all();
@@ -76,13 +82,14 @@ class DashboardAttention extends AbstractAnalytics
     /** @return array{count: int, orders: array<int, string>} */
     protected function unassignedOrders(): array
     {
-        $query = Order::where('company_uuid', $this->company->uuid)
+        $query = Order::with('trackingNumber')
+            ->where('company_uuid', $this->company->uuid)
             ->whereNull('driver_assigned_uuid')
             ->whereNotIn('status', array_merge(['completed'], Bars::FINISHED_ELSEWHERE));
 
         return [
             'count'  => (clone $query)->count(),
-            'orders' => $query->orderBy('created_at')->limit(2)->pluck('public_id')->all(),
+            'orders' => $query->orderBy('created_at')->limit(2)->get()->map(fn (Order $order) => self::orderLabel($order))->all(),
         ];
     }
 

@@ -6,7 +6,8 @@ import { setupIntl } from 'ember-intl/test-support';
 import Service from '@ember/service';
 import EmberRouter from '@ember/routing/router';
 import { time } from '@fleetbase/fleetops-engine/components/widget/todays-schedule';
-import { dotColor } from '@fleetbase/fleetops-engine/components/widget/activity-feed';
+import { dotColor, when } from '@fleetbase/fleetops-engine/components/widget/activity-feed';
+import { age } from '@fleetbase/fleetops-engine/components/widget/needs-attention';
 
 class DashboardCardsTestRouter extends EmberRouter {
     location = 'none';
@@ -75,7 +76,7 @@ module('Integration | Component | widget/dashboard cards (S2)', function (hooks)
             assert.dom(rows[0]).includesText('FLE4241838421SG');
             assert.dom(rows[0]).includesText('Mira Rahman · no GPS for 10 min');
             assert.dom(rows[0].querySelector('[data-test-attention-action]')).hasAttribute('href', 'tel:+6590000000');
-            assert.dom(rows[1]).includesText('Shiv Thakker', 'no order: the driver is the title');
+            assert.dom(rows[1]).includesText('Shiv Thakker', 'no order: the driver is the title').includesText('No GPS for 6 min', 'and is not named twice');
             assert.dom(rows[1].querySelector('[data-test-attention-action]')).doesNotExist('no phone, no Call');
             assert.dom(rows[2]).includesText('2 orders without a driver');
             assert.dom(rows[2]).includesText('FLE4869018718SG, FLE4709470213SG');
@@ -83,6 +84,13 @@ module('Integration | Component | widget/dashboard cards (S2)', function (hooks)
             assert.dom(rows[3]).includesText('3 unscheduled orders');
             assert.dom(rows[3].querySelector('[data-test-attention-action]')).hasText('Schedule');
             assert.deepEqual(this.fetch.calls, [['fleet-ops/analytics/dashboard-attention', {}]], 'live: no period');
+        });
+
+        test('a long silence is told in hours, then days', function (assert) {
+            assert.deepEqual(age(59), { unit: 'minutes', count: 59 });
+            assert.deepEqual(age(60), { unit: 'hours', count: 1 });
+            assert.deepEqual(age(47 * 60 + 59), { unit: 'hours', count: 47 });
+            assert.deepEqual(age(24677), { unit: 'days', count: 17 });
         });
 
         test('with nothing to do it says so; a failure says why', async function (assert) {
@@ -146,7 +154,7 @@ module('Integration | Component | widget/dashboard cards (S2)', function (hooks)
             this.fetch.responses['fleet-ops/analytics/dashboard-schedule'] = {
                 unscheduled: 3,
                 items: [
-                    { id: 'FLE6909140245SG', scheduled_at: at, driver: 'Shiv Thakker', route: 'Mandai → MT Gym' },
+                    { id: 'FLE6909140245SG', label: 'FLE-LABEL', scheduled_at: at, driver: 'Shiv Thakker', route: 'Mandai → MT Gym' },
                     { id: 'FLE4941759867SG', scheduled_at: at, driver: null, route: null },
                 ],
             };
@@ -155,7 +163,7 @@ module('Integration | Component | widget/dashboard cards (S2)', function (hooks)
             assert.dom('[data-test-schedule-unscheduled]').hasText('3 unscheduled');
             assert.dom('[data-test-schedule-row="FLE6909140245SG"]').includesText('22:30');
             assert.dom('[data-test-schedule-row="FLE6909140245SG"]').includesText('Shiv Thakker');
-            assert.dom('[data-test-schedule-row="FLE6909140245SG"]').includesText('FLE6909140245SG · Mandai → MT Gym');
+            assert.dom('[data-test-schedule-row="FLE6909140245SG"]').includesText('FLE-LABEL · Mandai → MT Gym');
             assert.dom('[data-test-schedule-row="FLE4941759867SG"]').includesText('No driver yet');
         });
 
@@ -194,6 +202,15 @@ module('Integration | Component | widget/dashboard cards (S2)', function (hooks)
             assert.dom(rows[0]).includesText('17:31');
             assert.dom(rows[0].querySelector('.fleetops-activity-dot')).hasAttribute('style', 'background-color: #22C55E');
             assert.dom(rows[1]).includesText('Order created', 'the status stands in for missing details');
+        });
+
+        test("today's changes show the time, older ones the date too", function (assert) {
+            const now = new Date();
+            assert.strictEqual(when(now.toISOString()), time(now.toISOString()));
+
+            const older = when(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 40, 17, 31).toISOString());
+            assert.ok(/^.+, 17:31$/.test(older), older);
+            assert.strictEqual(when(null), '');
         });
 
         test('with no activity it says so', async function (assert) {

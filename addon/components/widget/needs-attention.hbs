@@ -15,7 +15,10 @@
                     <div class="fleetops-attention-text">
                         {{#if (eq row.type "stale_gps")}}
                             <span class="fleetops-attention-title">{{or row.order row.driver}}</span>
-                            <span class="fleetops-attention-detail">{{t "widget.needs-attention.stale-gps" driver=row.driver minutes=row.minutes}}</span>
+                            {{#let (t (concat "widget.needs-attention.age." row.age.unit) count=row.age.count) as |age|}}
+                                {{! Without an order the driver is the title already. }}
+                                <span class="fleetops-attention-detail">{{if row.order (t "widget.needs-attention.stale-gps" driver=row.driver age=age) (t "widget.needs-attention.stale-gps-driver" age=age)}}</span>
+                            {{/let}}
                         {{else if (eq row.type "unassigned")}}
                             <span class="fleetops-attention-title">{{t "widget.needs-attention.unassigned" count=row.count}}</span>
                             <span class="fleetops-attention-detail">{{join ", " row.orders}}</span>
@@ -35,7 +38,7 @@
                     {{/if}}
                 </li>
             {{else}}
-                <li class="fleetops-dash-card-note" data-test-attention-empty>{{t "widget.needs-attention.empty"}}</li>
+                <li class="fleetops-dash-card-empty" data-test-attention-empty><FaIcon @icon="circle-check" aria-hidden="true" />{{t "widget.needs-attention.empty"}}</li>
             {{/each}}
         </ul>
     {{else}}

@@ -6,6 +6,7 @@
     {{#if this.error}}
         <p class="fleetops-dash-card-note" role="alert">{{this.error}}</p>
     {{else if this.data}}
+        <div class="fleetops-status-bars">
         {{#each this.bars as |bar|}}
             <div class="fleetops-status-bar" data-test-status-bar={{bar.key}}>
                 <span class="fleetops-status-bar-label">{{t (concat "widget.status-bars." bar.key)}}</span>
@@ -13,6 +14,7 @@
                 <strong>{{bar.count}}</strong>
             </div>
         {{/each}}
+        </div>
     {{else}}
         <div class="fleetops-dash-card-loading"><Spinner /></div>
     {{/if}}

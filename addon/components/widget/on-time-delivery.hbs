@@ -1,4 +1,4 @@
-<div class="fleet-ops-widget fleet-ops-on-time-delivery flex flex-col h-full rounded-md border border-border bg-surface shadow-sm {{@class}}" ...attributes>
+<div class="fleet-ops-widget fleet-ops-on-time-delivery flex flex-col h-full rounded-md border border-border bg-surface shadow-sm {{@class}}" {{did-update this.reload @metricPeriod}} ...attributes>
     <div class="flex items-center justify-between px-2.5 pt-2">
         <span class="text-[10px] uppercase tracking-wide text-muted font-semibold">
             {{t "widget.on-time-delivery.title"}}

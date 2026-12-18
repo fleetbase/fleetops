@@ -148,7 +148,7 @@ export default class WidgetKpiTileComponent extends Component {
         this.load.perform();
     }
 
-    @task *load() {
+    @task({ restartable: true }) *load() {
         try {
             this.data = yield this.fetch.get(`fleet-ops/metrics/${this.args.slug}`, {
                 period: this.period,

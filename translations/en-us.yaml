@@ -3587,7 +3587,12 @@ widget:
     needs-attention:
         name: Needs attention
         title: Needs attention
-        stale-gps: '{driver} · no GPS for {minutes} min'
+        stale-gps: '{driver} · no GPS for {age}'
+        stale-gps-driver: 'No GPS for {age}'
+        age:
+            minutes: '{count} min'
+            hours: '{count, plural, one {# hour} other {# hours}}'
+            days: '{count, plural, one {# day} other {# days}}'
         unassigned: '{count, plural, one {# order} other {# orders}} without a driver'
         unscheduled: '{count, plural, one {# unscheduled order} other {# unscheduled orders}}'
         unscheduled-detail: waiting for a slot
@@ -3619,6 +3624,7 @@ widget:
         empty: No activity yet.
     kpi-strip:
         name: Fleet-Ops KPIs
+        delta: Change on the period before
         orders:
             today: Orders today
             week: Orders this week
@@ -3647,11 +3653,20 @@ widget:
         title: Revenue Trend
         empty: Shows once the first order is paid in this period.
     orders-by-status:
-        title: Order Volume by Status
+        title: Order volume
+        total: '{count, plural, one {# order} other {# orders}} in {days} days'
+        empty: 'No orders in the last {days} days.'
     on-time-delivery:
         title: On-Time Delivery
     top-drivers:
         title: Top Drivers
+        sort:
+            orders_completed: Orders
+            on_time: On time
+            distance: Distance
+        orders: '{count, plural, one {# order} other {# orders}}'
+        on-time: Delivered on time
+        empty: No completed orders in this period.
     fuel-efficiency:
         title: Fuel Cost & Efficiency
     issues-insights:

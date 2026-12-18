@@ -75,13 +75,57 @@ class MetricsController extends Controller
     }
 
     /**
+     * Several metrics in one answer, for widgets that show a row of them.
+     *
+     * Accepts:
+     *   ?slugs=a,b,c    the metrics
+     *   ?compare=a      those that also report their change on the period before (default: none)
+     *   ?period=        or ?start=&end=, as for a single metric
+     *
+     * Returns: { metrics: { slug: { slug, value, format, delta_pct?, ... } } }
+     */
+    public function batch(Request $request)
+    {
+        $classes = [];
+        foreach ($this->slugList($request, 'slugs') as $slug) {
+            $class = $this->resolveMetricClass($slug);
+            if ($class === null) {
+                return response()->json(['error' => "Unknown metric: {$slug}"], 404);
+            }
+            $classes[$slug] = $class;
+        }
+
+        $compare = $this->slugList($request, 'compare');
+        $company = $request->user()->company;
+
+        return response()->json($this->remember($request, $company, '*batch', function () use ($request, $classes, $compare, $company) {
+            [$start, $end] = $this->resolvePeriod($request);
+            $metrics       = [];
+
+            foreach ($classes as $slug => $class) {
+                $metrics[$slug] = $this->computeMetric($request, $class, $company, $start, $end, in_array($slug, $compare, true));
+            }
+
+            return ['metrics' => $metrics];
+        }));
+    }
+
+    /** @return array<int, string> the comma separated slugs of a query parameter, each once */
+    protected function slugList(Request $request, string $key): array
+    {
+        $value = $request->input($key);
+
+        return is_string($value) ? array_values(array_unique(array_filter(array_map('trim', explode(',', $value))))) : [];
+    }
+
+    /**
      * Compute one metric for the period, with its comparison and sparkline when asked.
      */
-    protected function computeMetric(Request $request, string $class, $company, $start, $end)
+    protected function computeMetric(Request $request, string $class, $company, $start, $end, ?bool $compare = null)
     {
         $metric = $this->metricForCompany($class, $company)->between($start, $end);
 
-        if ($request->boolean('compare', true)) {
+        if ($compare ?? $request->boolean('compare', true)) {
             $duration     = $end->getTimestamp() - $start->getTimestamp();
             $compareEnd   = (clone $start);
             $compareStart = (clone $start)->modify("-{$duration} seconds");

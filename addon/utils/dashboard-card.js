@@ -25,6 +25,11 @@ export default class DashboardCardComponent extends Component {
         return null;
     }
 
+    /** The full path to load from; a card that is not backed by analytics overrides it. */
+    get url() {
+        return `fleet-ops/analytics/${this.endpoint}`;
+    }
+
     /** Whether the card's figures follow the dashboard's period. */
     get followsPeriod() {
         return false;
@@ -45,7 +50,7 @@ export default class DashboardCardComponent extends Component {
 
     @task({ restartable: true }) *load() {
         try {
-            this.data = yield this.fetch.get(`fleet-ops/analytics/${this.endpoint}`, this.params);
+            this.data = yield this.fetch.get(this.url, this.params);
             this.error = null;
         } catch (error) {
             this.error = error?.message ?? 'Failed to load';

@@ -21,6 +21,7 @@ class Registry
         'orders_scheduled'        => OrdersScheduledMetric::class,
         'active_live_orders'      => ActiveLiveOrdersMetric::class,
         'drivers_online'          => DriversOnlineMetric::class,
+        'drivers_signed_on'       => DriversSignedOnMetric::class,
         'total_drivers'           => TotalDriversMetric::class,
         'total_customers'         => TotalCustomersMetric::class,
         'open_issues'             => OpenIssuesMetric::class,

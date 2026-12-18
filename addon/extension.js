@@ -606,8 +606,8 @@ export default {
             // fixed slug pointing at GET /fleet-ops/metrics/{slug}.
             new Widget({
                 id: 'fleet-ops-kpi-earnings-widget',
-                name: 'Earnings (30d)',
-                description: 'Total earnings over the last 30 days with trend.',
+                name: 'Earnings',
+                description: 'Total earnings in the period with trend.',
                 icon: 'sack-dollar',
                 component: new ExtensionComponent('@fleetbase/fleetops-engine', 'widget/kpi-earnings'),
                 grid_options: { w: 3, h: 4, minW: 3, minH: 4 },
@@ -616,7 +616,7 @@ export default {
             }),
             new Widget({
                 id: 'fleet-ops-kpi-aov-widget',
-                name: 'Avg Order Value (30d)',
+                name: 'Avg Order Value',
                 description: 'Average revenue per completed order with trend.',
                 icon: 'receipt',
                 component: new ExtensionComponent('@fleetbase/fleetops-engine', 'widget/kpi-aov'),
@@ -626,8 +626,8 @@ export default {
             }),
             new Widget({
                 id: 'fleet-ops-kpi-distance-widget',
-                name: 'Distance Travelled (30d)',
-                description: 'Total kilometres delivered over the last 30 days.',
+                name: 'Distance Travelled',
+                description: 'Total distance delivered in the period.',
                 icon: 'route',
                 component: new ExtensionComponent('@fleetbase/fleetops-engine', 'widget/kpi-distance'),
                 grid_options: { w: 3, h: 4, minW: 3, minH: 4 },
@@ -751,8 +751,8 @@ export default {
             }),
             new Widget({
                 id: 'fleet-ops-orders-by-status-widget',
-                name: 'Order Volume by Status',
-                description: 'Daily stacked bars of order counts by status.',
+                name: 'Order volume',
+                description: 'Orders created each day, stacked by status.',
                 icon: 'chart-column',
                 component: new ExtensionComponent('@fleetbase/fleetops-engine', 'widget/orders-by-status'),
                 grid_options: { w: 6, h: 6, minW: 5, minH: 5 },
@@ -845,16 +845,34 @@ export default {
             }),
         ];
 
-        const defaultWidgets = widgets
-            .filter((widget) => (typeof widget.isDefault === 'function' ? widget.isDefault() : widget.default === true))
-            .map((widget) => {
-                const definition = typeof widget.toObject === 'function' ? widget.toObject() : widget;
+        // Fleet-Ops' own dashboard has room the console's does not, where every extension adds
+        // to one page: the live view first, then the period's volume, then today's work.
+        //   KPI strip, full width
+        //   Live Fleet Map, two thirds | Needs attention, a third
+        //   Order volume, two thirds | Orders by status, a third
+        //   Today's schedule, Top Drivers, Activity, a third each
+        const fleetOpsLayout = [
+            ['fleet-ops-kpi-strip-widget', { w: 12, h: 4 }],
+            ['fleet-ops-live-fleet-widget', { w: 8, h: 12 }],
+            ['fleet-ops-needs-attention-widget', { w: 4, h: 12 }],
+            ['fleet-ops-orders-by-status-widget', { w: 8, h: 9 }],
+            ['fleet-ops-status-bars-widget', { w: 4, h: 9 }],
+            ['fleet-ops-todays-schedule-widget', { w: 4, h: 8 }],
+            ['fleet-ops-top-drivers-widget', { w: 4, h: 8 }],
+            ['fleet-ops-activity-feed-widget', { w: 4, h: 8 }],
+        ];
+        const definitions = new Map(widgets.map((widget) => (typeof widget.toObject === 'function' ? widget.toObject() : widget)).map((definition) => [definition.id, definition]));
+        const defaultWidgets = fleetOpsLayout.map(([id, size], index) => {
+            const definition = definitions.get(id);
 
-                return {
-                    ...definition,
-                    widgetId: definition.widgetId ?? definition.id,
-                };
-            });
+            return {
+                ...definition,
+                widgetId: definition.widgetId ?? id,
+                grid_options: { ...definition.grid_options, ...size },
+                order: (index + 1) * 10,
+                default: true,
+            };
+        });
 
         widgetService.registerWidgets('dashboard', widgets);
 

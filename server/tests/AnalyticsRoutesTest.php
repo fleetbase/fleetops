@@ -169,6 +169,8 @@ test('per-slug metrics endpoint is registered', function () {
     $routes = file_get_contents(dirname(__DIR__) . '/src/routes.php');
 
     expect($routes)->toContain("\$router->get('{slug}', 'MetricsController@show');");
+    // Before the slug route, which would take `batch` for a metric.
+    expect(strpos($routes, "'MetricsController@batch'"))->toBeLessThan(strpos($routes, "'MetricsController@show'"));
 });
 
 test('legacy metrics endpoint is preserved for backward compat', function () {

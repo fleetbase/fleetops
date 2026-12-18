@@ -5,6 +5,7 @@ import { inject as service } from '@ember/service';
 import { task } from 'ember-concurrency';
 import getCurrency from '@fleetbase/ember-ui/utils/get-currency';
 import formatMoney from '@fleetbase/ember-accounting/utils/format-money';
+import { trendPeriod } from '../../utils/widget-period';
 
 const PERIODS = ['7d', '30d', '90d'];
 
@@ -13,7 +14,7 @@ export default class WidgetRevenueTrendComponent extends Component {
 
     @service fetch;
 
-    @tracked period = '30d';
+    @tracked ownPeriod = '30d';
     @tracked data = null;
     @tracked error = null;
 
@@ -22,6 +23,11 @@ export default class WidgetRevenueTrendComponent extends Component {
     constructor() {
         super(...arguments);
         this.load.perform();
+    }
+
+    /** The dashboard's period (the last 7 days on Today), or the widget's own switch without one. */
+    get period() {
+        return trendPeriod(this.args.metricPeriod, this.ownPeriod);
     }
 
     /** Loaded, with no revenue in the period: a ghost chart instead of a flat line (K10). */
@@ -131,7 +137,7 @@ export default class WidgetRevenueTrendComponent extends Component {
         return `${pct > 0 ? '+' : ''}${pct}%`;
     }
 
-    @task *load() {
+    @task({ restartable: true }) *load() {
         try {
             this.data = yield this.fetch.get('fleet-ops/analytics/revenue-trend', { period: this.period });
             this.error = null;
@@ -142,7 +148,12 @@ export default class WidgetRevenueTrendComponent extends Component {
 
     @action
     setPeriod(period) {
-        this.period = period;
+        this.ownPeriod = period;
+        this.load.perform();
+    }
+
+    @action
+    reload() {
         this.load.perform();
     }
 }

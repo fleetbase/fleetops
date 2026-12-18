@@ -14358,6 +14358,7 @@ body[data-theme='dark'] .driver-panel-paper--none {
 }
 
 .fleetops-kpi-card {
+    position: relative;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -14376,11 +14377,50 @@ body[data-theme='dark'] .fleetops-kpi-card {
 }
 
 .fleetops-kpi-card-label {
-    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
     color: var(--fb-muted, #64748b);
     font-size: 12px;
-    text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.fleetops-kpi-card-label > :last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fleetops-kpi-card-icon {
+    flex: none;
+    font-size: 12px;
+}
+
+/* The label is the link; its hit area is the whole card. */
+.fleetops-kpi-card-link,
+.fleetops-kpi-card-link:hover {
+    color: inherit;
+    text-decoration: none;
+}
+
+.fleetops-kpi-card-link::after {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    content: '';
+}
+
+.fleetops-kpi-card-link:focus-visible {
+    outline: none;
+}
+
+.fleetops-kpi-card:has(.fleetops-kpi-card-link:focus-visible) {
+    outline: 2px solid var(--fb-accent);
+    outline-offset: 2px;
+}
+
+.fleetops-kpi-card:has(.fleetops-kpi-card-link):hover {
+    border-color: color-mix(in srgb, var(--fb-accent) 45%, var(--fb-border, #e2e8f0));
 }
 
 .fleetops-kpi-card-figure {
@@ -14395,6 +14435,27 @@ body[data-theme='dark'] .fleetops-kpi-card {
     font-weight: 700;
     line-height: 1.1;
     white-space: nowrap;
+}
+
+.fleetops-kpi-card-total {
+    color: var(--fb-muted, #64748b);
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.fleetops-kpi-card-delta {
+    flex: none;
+    color: var(--fb-muted, #64748b);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.fleetops-kpi-card-delta.is-up {
+    color: var(--fb-success, #16a34a);
+}
+
+.fleetops-kpi-card-delta.is-down {
+    color: var(--fb-critical, #dc2626);
 }
 
 .fleetops-kpi-card-caption {
@@ -14534,9 +14595,82 @@ body[data-theme='dark'] .fleetops-kpi-card {
     color: var(--fb-text, #0f172a);
 }
 
+/* A card's rows: they take the room there is and scroll past it. */
+.fleetops-dash-card-list {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.fleetops-dash-card-chart {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+}
+
+/* Out of the flow, so the chart takes the room rather than sets it. */
+.fleetops-dash-card-chart > * {
+    position: absolute;
+    inset: 0;
+}
+
+/* Nothing to list: said in the middle of the card, not as a first row. */
+.fleetops-dash-card-empty {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 0;
+    padding: 12px;
+    color: var(--fb-muted, #64748b);
+    font-size: 12.5px;
+    text-align: center;
+}
+
+.fleetops-dash-card-empty > svg {
+    font-size: 18px;
+    opacity: 0.6;
+}
+
+/* A card's own choice of what it shows: plain words, the chosen one filled. */
+.fleetops-dash-card-switch {
+    display: flex;
+    gap: 2px;
+}
+
+.fleetops-dash-card-switch > button {
+    padding: 2px 8px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--fb-muted, #64748b);
+    font-size: 11.5px;
+    cursor: pointer;
+}
+
+.fleetops-dash-card-switch > button:hover {
+    color: var(--fb-text, #0f172a);
+}
+
+.fleetops-dash-card-switch > button.is-selected {
+    background-color: var(--fb-subtle, #f1f5f9);
+    color: var(--fb-text, #0f172a);
+    font-weight: 600;
+}
+
 /* Needs attention */
 .fleetops-attention-list {
+    display: flex;
     flex: 1;
+    flex-direction: column;
     min-height: 0;
     margin: 0;
     padding: 0;
@@ -14602,6 +14736,15 @@ body[data-theme='dark'] .fleetops-kpi-card {
     gap: 12px;
 }
 
+/* The bars share the card's height rather than sit at its top. */
+.fleetops-status-bars {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: space-evenly;
+    min-height: 0;
+}
+
 .fleetops-status-bar {
     display: grid;
     grid-template-columns: 90px minmax(0, 1fr) 28px;
@@ -14663,6 +14806,55 @@ body[data-theme='dark'] .fleetops-kpi-card {
     font-size: 12px;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+/* Top drivers */
+.fleetops-driver-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 2px 0;
+}
+
+.fleetops-driver-rank {
+    flex: none;
+    width: 14px;
+    color: var(--fb-muted, #64748b);
+    font-size: 12px;
+    text-align: right;
+}
+
+.fleetops-driver-avatar {
+    display: flex;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background-color: var(--fb-subtle, #f1f5f9);
+    color: var(--fb-muted, #64748b);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.fleetops-driver-on-time {
+    flex: none;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.fleetops-driver-on-time.is-good {
+    color: var(--fb-success, #16a34a);
+}
+
+.fleetops-driver-on-time.is-fair {
+    color: var(--fb-warn, #d97706);
+}
+
+.fleetops-driver-on-time.is-poor {
+    color: var(--fb-critical, #dc2626);
 }
 
 /* Activity */

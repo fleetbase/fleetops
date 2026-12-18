@@ -279,3 +279,34 @@ test('a metrics answer is kept for a minute per database, company, metric and qu
         ->and($controller->metricCalls)->toHaveCount(4)
         ->and($controller->bulkCalls)->toHaveCount(1);
 });
+
+test('several metrics come in one answer, compared only where asked', function () {
+    Illuminate\Support\Facades\Cache::flush();
+    $controller = new FleetOpsInternalMetricsControllerProbe();
+    $response   = $controller->batch(new FleetOpsInternalMetricsRequestFake([
+        'slugs'   => 'orders_created, stale_gps,orders_created',
+        'compare' => 'orders_created',
+        'start'   => '2026-07-13 00:00:00',
+        'end'     => '2026-07-20 00:00:00',
+    ], fleetopsInternalMetricsUser()));
+
+    expect($response->getStatusCode())->toBe(200)
+        ->and(array_keys($response->getData(true)['metrics']))->toBe(['orders_created', 'stale_gps'])
+        ->and($controller->metricCalls)->toHaveCount(2)
+        ->and($controller->metric->betweenCalls)->toBe(array_fill(0, 2, ['2026-07-13 00:00:00', '2026-07-20 00:00:00']))
+        ->and($controller->metric->compareCalls)->toBe([['2026-07-06 00:00:00', '2026-07-13 00:00:00']]);
+});
+
+test('a batch with an unknown metric is refused, and one of none is empty', function () {
+    Illuminate\Support\Facades\Cache::flush();
+    $controller = new FleetOpsInternalMetricsControllerProbe();
+
+    expect($controller->batch(new FleetOpsInternalMetricsRequestFake([], fleetopsInternalMetricsUser()))->getData(true))->toBe(['metrics' => []]);
+
+    $controller->metricClass = null;
+    $response                = $controller->batch(new FleetOpsInternalMetricsRequestFake(['slugs' => 'nope'], fleetopsInternalMetricsUser()));
+
+    expect($response->getStatusCode())->toBe(404)
+        ->and($response->getData(true))->toBe(['error' => 'Unknown metric: nope'])
+        ->and($controller->metricCalls)->toBe([]);
+});

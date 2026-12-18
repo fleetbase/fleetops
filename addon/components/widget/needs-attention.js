@@ -7,6 +7,17 @@ const KINDS = {
     unscheduled: { badge: '◷', tone: 'plan' },
 };
 
+/** How long a position has been quiet, in the unit people would say it in: minutes, hours from 1 and days from 2. */
+export function age(minutes) {
+    if (minutes < 60) {
+        return { unit: 'minutes', count: minutes };
+    }
+    if (minutes < 48 * 60) {
+        return { unit: 'hours', count: Math.floor(minutes / 60) };
+    }
+    return { unit: 'days', count: Math.floor(minutes / (24 * 60)) };
+}
+
 /**
  * <Widget::NeedsAttention />
  *
@@ -30,7 +41,7 @@ export default class WidgetNeedsAttentionComponent extends DashboardCardComponen
     /** Where the row's button goes: a phone call, or a page. */
     target(item) {
         if (item.type === 'stale_gps') {
-            return { href: item.phone ? `tel:${item.phone}` : null };
+            return { href: item.phone ? `tel:${item.phone}` : null, age: age(Number(item.minutes) || 0) };
         }
         if (item.type === 'unassigned') {
             return { route: this.engineRoute('operations.orders.index') };

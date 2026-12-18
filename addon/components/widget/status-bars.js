@@ -1,4 +1,5 @@
 import DashboardCardComponent from '../../utils/dashboard-card';
+import { periodKey } from '../../utils/widget-period';
 
 export const BAR_COLORS = { created: '#60A5FA', dispatched: '#818CF8', en_route: '#2DD4BF', completed: '#4ADE80' };
 
@@ -26,6 +27,6 @@ export default class WidgetStatusBarsComponent extends DashboardCardComponent {
     }
 
     get periodKey() {
-        return { '7d': 'week', '30d': 'month' }[this.args.metricPeriod] ?? 'today';
+        return periodKey(this.args.metricPeriod);
     }
 }

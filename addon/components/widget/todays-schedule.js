@@ -13,7 +13,7 @@ export default class WidgetTodaysScheduleComponent extends DashboardCardComponen
     }
 
     get items() {
-        return (this.data?.items ?? []).map((item) => ({ ...item, time: time(item.scheduled_at), detail: [item.id, item.route].filter(Boolean).join(' · ') }));
+        return (this.data?.items ?? []).map((item) => ({ ...item, time: time(item.scheduled_at), detail: [item.label ?? item.id, item.route].filter(Boolean).join(' · ') }));
     }
 
     get unscheduled() {

@@ -34,7 +34,7 @@ class DashboardSchedule extends AbstractAnalytics
     {
         [$from, $to] = $this->window();
 
-        return Order::with(['driverAssigned', 'payload.pickup', 'payload.dropoff', 'payload.waypoints'])
+        return Order::with(['trackingNumber', 'driverAssigned', 'payload.pickup', 'payload.dropoff', 'payload.waypoints'])
             ->where('company_uuid', $this->company->uuid)
             ->whereBetween('scheduled_at', [$from, $to])
             ->whereNotIn('status', array_merge(['completed'], DashboardStatusBars::FINISHED_ELSEWHERE))
@@ -48,6 +48,7 @@ class DashboardSchedule extends AbstractAnalytics
     {
         return [
             'id'           => $order->public_id,
+            'label'        => DashboardAttention::orderLabel($order),
             'scheduled_at' => Carbon::parse($order->scheduled_at)->toIso8601String(),
             'driver'       => $order->driverAssigned?->name,
             'route'        => self::route($order->payload),

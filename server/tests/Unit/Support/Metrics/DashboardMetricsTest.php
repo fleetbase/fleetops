@@ -1,5 +1,6 @@
 <?php
 
+use Fleetbase\FleetOps\Support\Metrics\DriversSignedOnMetric;
 use Fleetbase\FleetOps\Support\Metrics\OrdersCreatedMetric;
 use Fleetbase\FleetOps\Support\Metrics\OrdersUnscheduledMetric;
 use Fleetbase\FleetOps\Support\Metrics\StaleGpsMetric;
@@ -48,6 +49,14 @@ class FleetOpsStaleGpsMetricThresholdProbe extends StaleGpsMetric
     public function threshold(): int
     {
         return $this->staleAfterSeconds();
+    }
+}
+
+class FleetOpsDriversSignedOnMetricProbe extends DriversSignedOnMetric
+{
+    public function count(): int
+    {
+        return $this->aggregate($this->query(null, null));
     }
 }
 
@@ -160,4 +169,17 @@ test('stale gps takes its threshold from the company\'s tracking options', funct
     $metric = FleetOpsStaleGpsMetricThresholdProbe::forCompany(fleetopsDashboardMetricsCompany());
 
     expect($metric->threshold())->toBe(300);
+});
+
+test('drivers signed on counts the company\'s online drivers, on a job or not', function () {
+    $connection = fleetopsDashboardMetricsConnection();
+    $connection->table('users')->insert([['uuid' => 'user-1', 'deleted_at' => null]]);
+    $driver = fn (string $uuid, bool $online, string $company = 'company-dash') => ['uuid' => $uuid, 'user_uuid' => 'user-1', 'company_uuid' => $company, 'online' => $online, 'updated_at' => '2026-07-20 11:50:00', 'deleted_at' => null];
+    $connection->table('drivers')->insert([$driver('a', true), $driver('b', true), $driver('offline', false), $driver('other', true, 'other')]);
+
+    $metric = FleetOpsDriversSignedOnMetricProbe::forCompany(fleetopsDashboardMetricsCompany());
+
+    expect(DriversSignedOnMetric::slug())->toBe('drivers_signed_on')
+        ->and($metric->format())->toBe('count')
+        ->and($metric->count())->toBe(2);
 });

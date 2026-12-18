@@ -8,6 +8,7 @@
     {{#if this.error}}
         <p class="fleetops-dash-card-note" role="alert">{{this.error}}</p>
     {{else if this.data}}
+        <div class="fleetops-dash-card-list">
         {{#each this.items as |item|}}
             <div class="fleetops-schedule-row" data-test-schedule-row={{item.id}}>
                 <strong class="fleetops-schedule-time">{{item.time}}</strong>
@@ -17,8 +18,9 @@
                 </div>
             </div>
         {{else}}
-            <p class="fleetops-dash-card-note" data-test-schedule-empty>{{t "widget.todays-schedule.empty"}}</p>
+            <p class="fleetops-dash-card-empty" data-test-schedule-empty><FaIcon @icon="calendar-check" aria-hidden="true" />{{t "widget.todays-schedule.empty"}}</p>
         {{/each}}
+        </div>
     {{else}}
         <div class="fleetops-dash-card-loading"><Spinner /></div>
     {{/if}}
