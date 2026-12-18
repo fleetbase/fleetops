@@ -4,13 +4,18 @@ import { PANEL_DEFAULTS, registeredPanelTabs } from '../utils/context-panel';
 export default class CustomerActionsService extends ContactActionsService {
     constructor() {
         super(...arguments);
-        this.initialize('contact', { defaultAttributes: { type: 'customer', status: 'active' }, registryResource: 'customer' });
+        this.initialize('contact', {
+            defaultAttributes: { type: 'customer', status: 'active' },
+            registryResource: 'customer',
+            exportOptions: { exportEndpoint: 'contacts/export?type=customer', title: this.intl.t('customer.export-title') },
+            importOptions: { importEndpoint: 'contacts/import?type=customer', title: this.intl.t('customer.import-title') },
+        });
     }
 
     transition = {
-        view: (customer) => this.transitionTo('management.contacts.customers.details', customer),
-        edit: (customer) => this.transitionTo('management.contacts.customers.edit', customer),
-        create: () => this.transitionTo('management.contacts.customers.new'),
+        view: (customer) => this.transitionTo('management.customers.index.details', customer),
+        edit: (customer) => this.transitionTo('management.customers.index.edit', customer),
+        create: () => this.transitionTo('management.customers.index.new'),
     };
 
     panel = {

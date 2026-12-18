@@ -283,7 +283,7 @@ class Contact extends Model
     /**
      * Creates a new contact from an import row.
      */
-    public static function createFromImport(array $row, bool $saveInstance = false): Contact
+    public static function createFromImport(array $row, bool $saveInstance = false, string $type = 'contact'): Contact
     {
         // Filter array for null key values
         $row = array_filter($row);
@@ -299,7 +299,7 @@ class Contact extends Model
             'name'         => $name,
             'phone'        => Utils::fixPhone($phone),
             'email'        => $email,
-            'type'         => 'contact',
+            'type'         => $type,
         ]);
 
         if ($saveInstance === true) {

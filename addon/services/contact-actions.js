@@ -14,7 +14,12 @@ export default class ContactActionsService extends ResourceActionService {
 
     constructor() {
         super(...arguments);
-        this.initialize('contact', { defaultAttributes: { type: 'contact', status: 'active' } });
+        this.initialize('contact', {
+            defaultAttributes: { type: 'contact', status: 'active' },
+            // Contacts and customers share a table: each page exports and imports its own.
+            exportOptions: { exportEndpoint: 'contacts/export?type=contact' },
+            importOptions: { importEndpoint: 'contacts/import?type=contact' },
+        });
     }
 
     transition = {

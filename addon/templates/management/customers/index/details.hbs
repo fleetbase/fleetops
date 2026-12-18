@@ -1,0 +1,17 @@
+<Layout::Resource::Panel
+    @registry="fleet-ops:customer:details"
+    @sheetWidth="xl"
+    @resource={{@model}}
+    @controller={{this}}
+    @headerComponent={{component "contact/panel-header" resource=@model actionButtons=this.actionButtons}}
+    @headerTitle={{or @model.name}}
+    @actionButtons={{this.actionButtons}}
+    @onPressCancel={{transition-to "management.customers.index"}}
+    @onOverlayReady={{fn (mut this.overlay)}}
+    @headerClass="no-bottom-border"
+    @bodyClass="no-scroll"
+>
+    <TabNavigation @tabs={{this.tabs}} @contentClass="scrollable" @tablistClass="pl-2">
+        {{outlet}}
+    </TabNavigation>
+</Layout::Resource::Panel>

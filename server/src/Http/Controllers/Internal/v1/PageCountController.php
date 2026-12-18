@@ -30,7 +30,7 @@ class PageCountController extends Controller
         $allowed = Cache::remember(
             'fleetops:page-counts:allowed:' . ($user?->uuid ?? 'guest'),
             static::ALLOWED_TTL,
-            fn () => array_values(array_filter(array_keys(PageCounts::MODELS), fn (string $model) => Authorization::canAny('list ' . $model)))
+            fn () => array_values(array_filter(array_keys(PageCounts::MODELS), fn (string $model) => Authorization::canAny(PageCounts::permissionFor($model))))
         );
 
         $counts = PageCounts::allowed(PageCounts::forCompany($company), fn (string $model) => in_array($model, $allowed, true));

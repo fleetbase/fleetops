@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
  * Every count is taken in one UNION ALL query and cached per company, so the
  * menu costs one cheap request however many pages it shows or how often it
  * opens. Counts follow what the pages list: a company's records, without
- * soft-deleted ones (the models' own scopes), contacts of type `contact`,
+ * soft-deleted ones (the models' own scopes), contacts and customers apart by type,
  * orders with a routed payload and tracking (OrderFilter::listable).
  */
 class PageCounts
@@ -35,6 +35,7 @@ class PageCounts
         'fleet'                     => [Models\Fleet::class],
         'vendor'                    => [Models\Vendor::class],
         'contact'                   => [Models\Contact::class, ['type' => 'contact']],
+        'customer'                  => [Models\Contact::class, ['type' => 'customer']],
         'place'                     => [Models\Place::class],
         'fuel-report'               => [Models\FuelReport::class],
         'fuel-provider-transaction' => [Models\FuelProviderTransaction::class],
@@ -52,6 +53,15 @@ class PageCounts
         'sensor'                    => [Models\Sensor::class],
         'device-event'              => [Models\DeviceEvent::class],
     ];
+
+    /** Pages guarded by another resource's permission than their own name: customers are read from the contacts API. */
+    public const PERMISSION_RESOURCES = ['customer' => 'contact'];
+
+    /** The permission that lets a user see a page, e.g. `list contact` for customers. */
+    public static function permissionFor(string $model): string
+    {
+        return 'list ' . (static::PERMISSION_RESOURCES[$model] ?? $model);
+    }
 
     public static function cacheKey(string $companyUuid): string
     {

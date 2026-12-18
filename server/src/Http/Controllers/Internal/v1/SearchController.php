@@ -273,11 +273,11 @@ class SearchController extends Controller
         return $this->searchGeneric(Contact::class, ['name', 'email', 'phone', 'public_id', 'uuid'], $query, $limit, fn (Contact $contact) => [
             'label'       => $contact->name ?: $contact->public_id,
             'description' => $this->description($contact->email, $contact->phone, $contact->type),
-            'icon'        => 'address-book',
-            'type'        => 'Contact',
-            'route'       => 'console.fleet-ops.management.contacts.index.details',
+            'icon'        => $contact->isCustomer() ? 'user-tie' : 'address-book',
+            'type'        => $contact->isCustomer() ? 'Customer' : 'Contact',
+            'route'       => $contact->isCustomer() ? 'console.fleet-ops.management.customers.index.details' : 'console.fleet-ops.management.contacts.index.details',
             'models'      => [$this->routeModel($contact)],
-            'breadcrumb'  => 'Fleet-Ops > Resources > Contacts',
+            'breadcrumb'  => $contact->isCustomer() ? 'Fleet-Ops > Resources > Customers' : 'Fleet-Ops > Resources > Contacts',
         ]);
     }
 

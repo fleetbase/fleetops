@@ -144,7 +144,18 @@ export default buildRoutes(function () {
                 });
                 this.route('edit', { path: '/edit/:public_id' });
             });
+            // Customers were a tab of Contacts: the old addresses redirect to `management.customers`.
             this.route('customers', function () {
+                this.route('new');
+                this.route('details', { path: '/:public_id' }, function () {
+                    this.route('index', { path: '/' });
+                    this.route('virtual', { path: '/:slug' });
+                });
+                this.route('edit', { path: '/edit/:public_id' });
+            });
+        });
+        this.route('customers', function () {
+            this.route('index', { path: '/' }, function () {
                 this.route('new');
                 this.route('details', { path: '/:public_id' }, function () {
                     this.route('index', { path: '/' });

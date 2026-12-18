@@ -24,10 +24,6 @@ export default class ManagementContactsIndexDetailsRoute extends Route {
         }
     }
 
-    queryParams = {
-        view: { refreshModel: false },
-    };
-
     model({ public_id }) {
         return cachedRecord(this.store, 'contact', public_id, () => this.store.findRecord('contact', public_id));
     }

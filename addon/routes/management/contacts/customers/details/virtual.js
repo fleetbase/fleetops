@@ -1,23 +1,15 @@
 import Route from '@ember/routing/route';
 import { inject as service } from '@ember/service';
+import redirectToCustomers, { customerId } from '../../../../../utils/customers-redirect';
 
 export default class ManagementContactsCustomersDetailsVirtualRoute extends Route {
-    @service universe;
-    @service('universe/menu-service') menuService;
+    @service hostRouter;
 
-    queryParams = {
-        view: {
-            refreshModel: true,
-        },
-    };
-
-    model({ section = null, slug }, transition) {
-        const view = this.universe.getViewFromTransition(transition);
-        return this.menuService.lookupMenuItem('fleet-ops:component:customer:details', slug, view, section);
+    model({ slug }) {
+        return { slug };
     }
 
-    setupController(controller) {
-        super.setupController(...arguments);
-        controller.resource = this.modelFor('management.contacts.customers.details');
+    redirect({ slug }, transition) {
+        return redirectToCustomers(this.hostRouter, transition, 'details.virtual', customerId(this.modelFor('management.contacts.customers.details')), slug);
     }
 }

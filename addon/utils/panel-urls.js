@@ -4,7 +4,7 @@
  */
 export const DETAILS_ROUTES = {
     contact: 'management.contacts.index.details',
-    customer: 'management.contacts.customers.details',
+    customer: 'management.customers.index.details',
     device: 'connectivity.devices.index.details',
     'device-event': 'connectivity.events.index.details',
     driver: 'management.drivers.index.details',

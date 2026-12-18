@@ -22,6 +22,7 @@ const WINDOW_DOCS = {
     'management.trailers': 'fleet-ops/resources/trailers/overview',
     'management.places': 'fleet-ops/resources/places/overview',
     'management.contacts': 'fleet-ops/resources/contacts/overview',
+    'management.customers': 'fleet-ops/resources/contacts/overview',
     'management.fuel-reports': 'fleet-ops/resources/fuel-reports/overview',
     'management.issues': 'fleet-ops/resources/issues/overview',
     'connectivity.telematics': 'fleet-ops/connectivity/telematics/overview',
@@ -85,6 +86,7 @@ export const FLEET_OPS_PAGE_SECTIONS = [
             ['menu.trailers', 'trailer', 'management.trailers', 'fleet-ops list trailer'],
             ['menu.fleets', 'user-group', 'management.fleets', 'fleet-ops list fleet'],
             ['menu.vendors', 'warehouse', 'management.vendors', 'fleet-ops list vendor'],
+            ['resource.customers', 'user-tie', 'management.customers', 'fleet-ops list contact'],
             ['menu.contacts', 'address-book', 'management.contacts', 'fleet-ops list contact'],
             ['menu.places', 'location-dot', 'management.places', 'fleet-ops list place'],
             ['menu.fuel-reports', 'gas-pump', 'management.fuel-reports', 'fleet-ops list fuel-report'],
@@ -200,6 +202,7 @@ export const FLEET_OPS_PAGE_COUNTS = {
     'management.fleets': 'fleet',
     'management.vendors': 'vendor',
     'management.contacts': 'contact',
+    'management.customers': 'customer',
     'management.places': 'place',
     'management.fuel-reports': 'fuel-report',
     'management.fuel-transactions': 'fuel-provider-transaction',
@@ -569,8 +572,7 @@ export default {
         // every extension; the grid fills rows first-fit, lowest order first (widgets without
         // one follow). The default layout follows C2_Dashboard (S2):
         //   5        KPI strip: orders, active, drivers online, unscheduled, stale GPS, full width
-        //   20       (ledger Revenue, on the console's own dashboard)
-        //   41-44    Ledger KPI row: Expenses, Net Income, Outstanding AR, Overdue AR
+        //   41-44    Ledger KPI row: Revenue, Net Income, Outstanding AR, Overdue AR
         //   50-55    Live Fleet Map, two thirds | Needs attention, a third
         //   60-80    Orders by status, Today's schedule, Activity, a third of the width each
         //   150-170  Ledger Recent Financial Activity + Cash Flow Summary | console Blog + GitHub

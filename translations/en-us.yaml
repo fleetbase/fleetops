@@ -865,13 +865,20 @@ contact:
         upload-new-photo: Upload New Photo
 
 customer:
+    export-title: Export customers
+    import-title: Import customers from a spreadsheet
+    login: Login
+    login-statuses:
+        active: Active
+        pending: Pending
+        inactive: Deactivated
     fields:
         addresses: Addresses
         no-addresses: This customer has no saved addresses.
         primary-address: Primary
         customer-details: Customer Details
         select-address: Select Address
-        new-address: New Adddress
+        new-address: New Address
         select-user: Select User
         send-welcome-email: Send customer portal welcome email
         send-welcome-email-help-text: Generate a temporary password and email this customer a link to sign in to the customer portal.

@@ -189,6 +189,17 @@ class ContactController extends FleetOpsController
     }
 
     /**
+     * The list a spreadsheet belongs to: Customers and Contacts are separate
+     * pages over one table, so each exports and imports only its own type.
+     */
+    protected static function spreadsheetType(Request $request): ?string
+    {
+        $type = $request->input('type');
+
+        return in_array($type, ['contact', 'customer'], true) ? $type : null;
+    }
+
+    /**
      * Export the contacts to excel or csv.
      *
      * @return \Illuminate\Http\Response
@@ -197,9 +208,10 @@ class ContactController extends FleetOpsController
     {
         $format       = $request->input('format', 'xlsx');
         $selections   = $request->inputArray('selections');
-        $fileName     = trim(Str::slug('contacts-' . date('Y-m-d-H:i')) . '.' . $format);
+        $type         = static::spreadsheetType($request);
+        $fileName     = trim(Str::slug(($type === 'customer' ? 'customers-' : 'contacts-') . date('Y-m-d-H:i')) . '.' . $format);
 
-        return Excel::download(new ContactExport($selections), $fileName);
+        return Excel::download(new ContactExport($selections, $type), $fileName);
     }
 
     /**
@@ -215,7 +227,7 @@ class ContactController extends FleetOpsController
 
         foreach ($files as $file) {
             try {
-                $import = new ContactImport();
+                $import = new ContactImport(static::spreadsheetType($request) ?? 'contact');
                 Excel::import($import, $file->path, $disk);
                 $importedCount += $import->imported;
             } catch (\Throwable $e) {
