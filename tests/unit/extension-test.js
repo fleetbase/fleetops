@@ -133,7 +133,7 @@ module('Unit | FleetOps extension', function () {
                 ['fleet-ops-todays-schedule-widget', 70],
                 ['fleet-ops-activity-feed-widget', 80],
             ],
-            'the C2_Dashboard layout, leaving 20 for the ledger Revenue tile'
+            'the C2_Dashboard layout, leaving 41-44 for the ledger KPI row'
         );
         assert.strictEqual(byId['fleet-ops-kpi-strip-widget'].grid_options.w, 12, 'the KPI strip spans the full width');
         assert.deepEqual(
