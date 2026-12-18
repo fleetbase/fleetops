@@ -154,9 +154,7 @@
         </Settings::Section>
 
         <RegistryYield @registry="fleet-ops:component:admin:routing-settings" as |RegistryComponent|>
-            <div>
-                <RegistryComponent />
-            </div>
+            <RegistryComponent @inSection={{true}} />
         </RegistryYield>
     </div>
 {{else}}
