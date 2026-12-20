@@ -13,7 +13,8 @@ import { boundsOf } from './map/control-column';
 import { CONTEXT_ONLY_LAYERS, ROUTES_BACKDROP_OWNER } from '../utils/canvas-shell';
 import RouteDriver from '../utils/route-driver';
 import { nextStop } from '../utils/route-timing';
-import escapeHtml from '../utils/escape-html';
+import PlainMapCards from '../utils/plain-map-cards';
+import { routeLineCard, routeStopCard } from '../utils/marker-card-content';
 
 /** Coalesce a burst of `manifest.changed` (an optimise, a drag) into one reload. */
 const LIVE_DEBOUNCE_MS = 700;
@@ -37,16 +38,6 @@ function timeOf(value, shiftMs = 0) {
     if (!value) return null;
     const date = new Date(new Date(value).getTime() + shiftMs);
     return Number.isNaN(date.getTime()) ? null : format(date, 'HH:mm');
-}
-
-/** A hover card for a route or a stop on the map: a bold title over muted lines. */
-function tipHtml(title, lines = []) {
-    const escape = (value) => String(value ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-    const body = lines
-        .filter(Boolean)
-        .map((line) => `<div style="opacity:.75">${escape(line)}</div>`)
-        .join('');
-    return `<div style="font-weight:600">${escape(title)}</div>${body}`;
 }
 
 /** A numbered stop on the shared map, in its timing's colours (`.fleetops-stop-num`). */
@@ -99,6 +90,9 @@ export default class RoutesBoardComponent extends Component {
     /** The rail shown (false) or tucked away (true) by hand; null: tucked while a route is open. */
     @tracked railOverride = null;
 
+    /** The labels and cards of the classic page's own map. */
+    mapCards = new PlainMapCards();
+
     layerGroup = null;
     /** What the canvas page drew on the shared map, to take off again. */
     #drawn = [];
@@ -122,6 +116,7 @@ export default class RoutesBoardComponent extends Component {
         super.willDestroy(...arguments);
         this.unsubscribe();
         this.clearLayers();
+        this.mapCards.dispose();
         if (this.isCanvas) {
             this.drawShared.cancelAll();
             this.clearShared();
@@ -414,6 +409,34 @@ export default class RoutesBoardComponent extends Component {
         this.layerGroup = null;
     }
 
+    /** A route's line says whose it is and how far along; one that is not open opens on a click. */
+    lineCard(row) {
+        const stops = row.stops ?? [];
+        return routeLineCard(this.intl, {
+            name: row.driver?.name ?? row.id,
+            color: row.color,
+            total: stops.length,
+            done: stops.filter(({ status }) => status === 'completed').length,
+            onClick: this.openerOf(row),
+        });
+    }
+
+    /** A stop: the open route's says everything, the others' open their route on a click. */
+    stopCard(row, stop) {
+        return () =>
+            routeStopCard(this.intl, stop, {
+                number: stop.sequence,
+                route: row,
+                details: this.plan?.manifest?.id === row.id ? (this.plan.stops ?? []).find(({ id }) => id === stop.id) : null,
+                onClick: this.openerOf(row),
+                openOrder: ({ id }) => this.hostRouter.transitionTo('console.fleet-ops.operations.orders.index.details', id),
+            });
+    }
+
+    openerOf(row) {
+        return row.id === this.args.manifestId ? null : () => this.select(row);
+    }
+
     /** The route's line: the road route the server worked out, else straight lines through its waypoints. */
     lineOf(row, waypoints) {
         const road = row.route?.polyline ? decodePolyline(row.route.polyline).filter(([lat, lng]) => Math.abs(lat) <= 90 && Math.abs(lng) <= 180) : [];
@@ -449,6 +472,7 @@ export default class RoutesBoardComponent extends Component {
         const ordered = hasSelected ? [...rows.filter((row) => row.id !== selectedId), ...rows.filter((row) => row.id === selectedId)] : rows;
         const allPoints = [];
         const selectedPoints = [];
+        const bound = [];
 
         for (const row of ordered) {
             const selected = hasSelected && row.id === selectedId;
@@ -478,8 +502,7 @@ export default class RoutesBoardComponent extends Component {
                     lineCap: 'round',
                     lineJoin: 'round',
                 }).addTo(group);
-                main.bindTooltip(escapeHtml(row.driver?.name ?? row.id), { sticky: true });
-                main.on('click', () => this.select(row));
+                bound.push([main, { id: `${row.id}:line`, card: this.lineCard(row) }]);
             }
 
             for (const waypoint of waypoints) {
@@ -492,10 +515,8 @@ export default class RoutesBoardComponent extends Component {
                 const marker = L.marker([waypoint.location.latitude, waypoint.location.longitude], {
                     icon: L.divIcon({ html, className: 'routes-board-stop-marker', iconSize: [size, size], iconAnchor: [size / 2, size / 2] }),
                     zIndexOffset: selected ? 1000 : faded ? 0 : 500,
-                    title: `${waypoint.sequence}. ${(waypoint.name ?? '').trim()}`,
                 }).addTo(group);
-                marker.bindTooltip(escapeHtml(`${row.driver?.name ?? row.id} · ${waypoint.sequence}. ${(waypoint.name ?? '').trim()}`));
-                marker.on('click', () => this.select(row));
+                bound.push([marker, { id: waypoint.id, card: this.stopCard(row, waypoint) }]);
             }
 
             allPoints.push(...points);
@@ -503,6 +524,7 @@ export default class RoutesBoardComponent extends Component {
         }
 
         group.addTo(map);
+        bound.forEach(([layer, entry]) => this.mapCards.bind(layer, entry));
         this.layerGroup = group;
 
         // Fit once per map, day and chosen route (to the chosen route when there is one), not on every live reload.
@@ -581,7 +603,7 @@ export default class RoutesBoardComponent extends Component {
             this.#driver?.clear();
             return;
         }
-        this.#driver ??= new RouteDriver({ mapManager: this.mapManager, socket: this.socket, prefix: ROUTES_OVERLAY });
+        this.#driver ??= new RouteDriver({ mapManager: this.mapManager, socket: this.socket, prefix: ROUTES_OVERLAY, intl: this.intl });
         this.#driver.show({ driver: row.driver, color: row.color, next: nextStop(row) });
     }
 
@@ -607,17 +629,7 @@ export default class RoutesBoardComponent extends Component {
             const color = row.color;
             const waypoints = (row.stops ?? []).filter((stop) => stop.location && Number.isFinite(stop.location.latitude) && Number.isFinite(stop.location.longitude));
             const { line, road } = this.lineOf(row, waypoints);
-            // A route's line or stop opens it; the open one's stay open.
-            const select = () => row.id !== this.args.manifestId && this.select(row);
-
-            const driverName = row.driver?.name ?? row.id;
-            const routeTip = tipHtml(driverName, [
-                [row.vehicle?.plate_number ?? row.vehicle?.name, `${waypoints.length} stops`].filter(Boolean).join(' · '),
-                waypoints
-                    .slice(0, 4)
-                    .map((waypoint) => `${waypoint.sequence}. ${(waypoint.name ?? '').trim()}`)
-                    .join(', ') + (waypoints.length > 4 ? ' …' : ''),
-            ]);
+            const card = this.lineCard(row);
             if (line.length > 1) {
                 // A white casing under a bold line, as the Orchestrator draws a plan, so it reads over satellite and traffic.
                 if (!faded) {
@@ -626,35 +638,23 @@ export default class RoutesBoardComponent extends Component {
                         weight: selected ? 11 : 8,
                         opacity: 0.9,
                         zIndex: selected ? 410 : 300,
-                        tooltip: routeTip,
-                        tooltipOptions: { html: true },
+                        card,
                         leafletOptions: { ...roundJoins },
                     });
                 }
-                const main = this.addOverlay(`${row.id}:line`, line, {
+                this.addOverlay(`${row.id}:line`, line, {
                     color,
                     weight: selected ? 6 : faded ? 3 : 4.5,
                     opacity: faded ? 0.35 : 1,
                     zIndex: selected ? 411 : faded ? 200 : 301,
-                    tooltip: routeTip,
-                    tooltipOptions: { html: true },
+                    card,
                     leafletOptions: { ...roundJoins, dashArray: road ? null : '8 8' },
                 });
-                main?.on?.('click', select);
-                main?.addListener?.('click', select);
             }
 
             for (const [index, waypoint] of waypoints.entries()) {
                 const id = `${ROUTES_OVERLAY}:${row.id}:stop:${index}`;
                 const { latitude, longitude } = waypoint.location;
-                const title = `${row.driver?.name ?? row.id} · ${waypoint.sequence}. ${(waypoint.name ?? '').trim()}`;
-                const eta = timeOf(waypoint.eta);
-                const windowText = waypoint.window_end ? `${timeOf(waypoint.window_start) ?? ''} – ${timeOf(waypoint.window_end)}` : '';
-                const tooltip = tipHtml(`${waypoint.sequence}. ${(waypoint.name ?? '').trim()}`, [
-                    [waypoint.role ? waypoint.role.charAt(0).toUpperCase() + waypoint.role.slice(1) : '', waypoint.order?.tracking_number].filter(Boolean).join(' · '),
-                    [eta ? `ETA ${eta}` : '', windowText].filter(Boolean).join(' · '),
-                    driverName,
-                ]);
                 // Numbered while no route is open, and on the open one; the others fade to dots.
                 const numbered = !faded;
                 const size = selected ? 30 : faded ? 10 : 24;
@@ -665,9 +665,7 @@ export default class RoutesBoardComponent extends Component {
                 content.innerHTML = html;
                 this.#drawn.push({ kind: 'marker', id });
                 yield map.addMarker?.(id, latitude, longitude, {
-                    title: faded ? title : '',
-                    tooltip: faded ? undefined : tooltip,
-                    tooltipOptions: faded ? undefined : { html: true },
+                    card: this.stopCard(row, waypoint),
                     zIndexOffset: selected ? 1000 + index : faded ? 0 : 500,
                     content: content.firstElementChild,
                     // Google without a map id draws images: the open route's numbered stops, the others' dots.
@@ -680,7 +678,6 @@ export default class RoutesBoardComponent extends Component {
                               iconSize: [size, size],
                           }),
                     icon: L?.divIcon ? L.divIcon({ html, className: 'fleetops-routes-marker', iconSize: [size, size], iconAnchor: [size / 2, size / 2] }) : undefined,
-                    onClick: select,
                 });
             }
         }

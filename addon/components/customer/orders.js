@@ -13,6 +13,7 @@ import registerComponent from '@fleetbase/ember-core/utils/register-component';
 import OrderProgressCardComponent from '../order-progress-card';
 import DisplayPlaceComponent from '../display-place';
 import CustomerCreateOrderFormComponent from './create-order-form';
+import MapPlainCardsComponent from '../map/plain-cards';
 
 const MAP_TARGET_FOCUS_PADDING_BOTTOM_RIGHT = [200, 0];
 const MAP_TARGET_FOCUS_REFOCUS_PANBY = [150, 0];
@@ -25,6 +26,7 @@ export default class CustomerOrdersComponent extends Component {
     @service urlSearchParams;
     @service customerSession;
     @service hostRouter;
+    @service intl;
     @service leafletRoutingControl;
     @engineService('@fleetbase/fleetops-engine') movementTracker;
     @engineService('@fleetbase/fleetops-engine') location;
@@ -53,6 +55,7 @@ export default class CustomerOrdersComponent extends Component {
         registerComponent(owner, OrderProgressCardComponent, { as: 'order-progress-card' });
         registerComponent(owner, DisplayPlaceComponent, { as: 'display-place' });
         registerComponent(owner, CustomerCreateOrderFormComponent, { as: 'customer/create-order-form' });
+        registerComponent(owner, MapPlainCardsComponent, { as: 'map/plain-cards' });
         // hack - just stick currentUser serivce on the location work
         if (this.location && typeof this.location === 'object') {
             this.location.currentUser = this.currentUser;
@@ -310,6 +313,23 @@ export default class CustomerOrdersComponent extends Component {
     @action resetOrderRoute() {
         this.removeRouteControl();
         this.displayOrderRoute();
+    }
+
+    /** The customer sees who brings their order and where they are, and opens nothing from it. */
+    @action driverAdded(onLayer, driver, event) {
+        onLayer(
+            {
+                id: driver.id,
+                card: () => ({
+                    name: driver.name,
+                    line: [this.intl.t(driver.online ? 'live-map.card.online' : 'live-map.card.offline'), driver.positionString].filter(Boolean).join(' · '),
+                    tone: driver.online ? 'on' : 'off',
+                    labelOnly: true,
+                }),
+            },
+            event
+        );
+        this.startTrackingDriverPosition(event);
     }
 
     @action startTrackingDriverPosition(event) {

@@ -96,6 +96,8 @@ const ALIASES = {
 const FIRST_CLASS = 34;
 const SUB_RECORDS = 16;
 const BASES = 3;
+/** What a map's marker that is no record says; see utils/marker-cards. */
+const MARKERS = 1;
 
 module('Unit | Utility | resource-descriptors', function (hooks) {
     setupTest(hooks);
@@ -107,8 +109,8 @@ module('Unit | Utility | resource-descriptors', function (hooks) {
 
     test('there is one descriptor per first-class resource, sub-record and polymorphic base', function (assert) {
         assert.strictEqual(MODEL_NAMES.length, 67, 'the fleetops-data model count');
-        assert.strictEqual(this.descriptors.length, FIRST_CLASS + SUB_RECORDS + BASES);
-        assert.strictEqual(getResourceDescriptors(this.owner).length, FIRST_CLASS + SUB_RECORDS + BASES);
+        assert.strictEqual(this.descriptors.length, FIRST_CLASS + SUB_RECORDS + BASES + MARKERS);
+        assert.strictEqual(getResourceDescriptors(this.owner).length, FIRST_CLASS + SUB_RECORDS + BASES + MARKERS);
         assert.deepEqual(
             this.descriptors.filter((d) => !d.key).map((d) => d),
             [],

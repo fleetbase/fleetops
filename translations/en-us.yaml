@@ -478,6 +478,7 @@ trailer:
         other: Other
 
 resource:
+    map-marker: Map marker
     asset: Asset
     assets: Assets
     trailer: Trailer
@@ -3908,6 +3909,42 @@ live-map:
         delete-vehicle: Delete vehicle
         edit-place: Edit place
         delete-place: Delete place
+        edit-zone: Edit zone
+        delete-zone: Delete zone
+        edit-boundaries: Edit boundaries
+        create-zone: Create a zone here
+        edit-service: Edit service area
+        delete-service: Delete service area
+        hide-service: Hide service area
+        stop: 'Stop {number}'
+        pickup: Pickup
+        dropoff: Drop-off
+        return: Return
+        next-stop: Next stop
+        picked-up: Picked up
+        delivered: Delivered
+        late: Late
+        tight: Tight
+        arrives: Arrives
+        arrives-at: 'Arrives {time}'
+        arrived: Arrived
+        arrived-at: 'Arrived {time}'
+        planned: Planned
+        planned-at: 'Planned {time}'
+        away: Away
+        customer: Customer
+        address: Address
+        window: Window
+        orders: Orders
+        route: Route
+        open-order: Open order
+        position: 'Position {number}'
+        of: 'of {total}'
+        altitude: Altitude
+        location: Location
+        route-of: 'Route of {count, plural, one {# stop} other {# stops}}'
+        route-done: '{count} done'
+        next: 'Next: {name}'
 
 order-config:
     create-new-title: Create a new order configuration

@@ -3607,158 +3607,6 @@ body[data-theme='dark'] #fleet-ops-scheduler-timeline .ec-drop-cursor {
     border: none !important;
 }
 
-/**
- * Tooltip shown on hover over a waypoint marker.
- * Minimal padding, small font, semi-transparent dark background.
- */
-.fleetops-waypoint-tooltip {
-    background: rgba(15, 23, 42, 0.88) !important;
-    border: none !important;
-    border-radius: 4px !important;
-    color: #f8fafc !important;
-    font-size: 11px !important;
-    font-weight: 600 !important;
-    padding: 3px 7px !important;
-    white-space: nowrap;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35) !important;
-}
-
-.fleetops-waypoint-tooltip::before {
-    border-top-color: rgba(15, 23, 42, 0.88) !important;
-}
-
-/* ============================================================
-   Route Visualization – Waypoint Popup
-   ============================================================ */
-
-/**
- * Override Leaflet's default popup wrapper to use our design system.
- */
-.fleetops-waypoint-popup-wrapper .leaflet-popup-content-wrapper {
-    border-radius: 6px !important;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2) !important;
-    padding: 0 !important;
-    overflow: hidden;
-}
-
-.fleetops-waypoint-popup-wrapper .leaflet-popup-content {
-    margin: 0 !important;
-    width: auto !important;
-    min-width: 180px;
-}
-
-.fleetops-waypoint-popup-wrapper .leaflet-popup-tip-container {
-    margin-top: -1px;
-}
-
-/**
- * Inner popup layout.
- */
-.fleetops-waypoint-popup {
-    font-family:
-        ui-sans-serif,
-        system-ui,
-        -apple-system,
-        sans-serif;
-    font-size: 12px;
-    line-height: 1.5;
-    color: var(--fb-text);
-    padding: 10px 12px;
-}
-
-.fleetops-waypoint-popup__header {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    margin-bottom: 6px;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--fb-text);
-}
-
-.fleetops-waypoint-popup__badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    color: #fff;
-    font-size: 11px;
-    font-weight: 700;
-    flex-shrink: 0;
-}
-
-.fleetops-waypoint-popup__name {
-    font-weight: 600;
-    color: var(--fb-text);
-    margin-bottom: 2px;
-}
-
-.fleetops-waypoint-popup__address {
-    color: var(--fb-muted);
-    font-size: 11px;
-    margin-bottom: 4px;
-}
-
-.fleetops-waypoint-popup__meta {
-    color: var(--fb-muted);
-    font-size: 11px;
-    margin-top: 2px;
-}
-
-.fleetops-waypoint-popup__meta strong {
-    color: var(--fb-text);
-}
-
-/* ============================================================
-   Route Visualization – Live Map Route Tooltips
-   ============================================================ */
-
-/**
- * Tooltip shown when hovering over a live-map route polyline.
- */
-.fleetops-route-tooltip-wrapper {
-    pointer-events: none;
-}
-
-.fleetops-route-tooltip-wrapper .leaflet-tooltip {
-    background: rgba(15, 23, 42, 0.92) !important;
-    border: none !important;
-    border-radius: 5px !important;
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3) !important;
-    padding: 6px 10px !important;
-    color: #f1f5f9 !important;
-    font-size: 11px !important;
-    white-space: nowrap;
-}
-
-.fleetops-route-tooltip-wrapper .leaflet-tooltip::before {
-    border-top-color: rgba(15, 23, 42, 0.92) !important;
-}
-
-.fleetops-route-tooltip {
-    font-family:
-        ui-sans-serif,
-        system-ui,
-        -apple-system,
-        sans-serif;
-    line-height: 1.6;
-}
-
-.fleetops-route-tooltip__id {
-    font-weight: 700;
-    font-size: 12px;
-    color: #f8fafc;
-    margin-bottom: 1px;
-}
-
-.fleetops-route-tooltip__driver,
-.fleetops-route-tooltip__status {
-    font-size: 11px;
-    color: var(--fb-muted);
-}
-
 /* ============================================================
    Route Visualization – In-Progress Pulse Animation
    Applies a subtle animated glow to active (in_progress) routes.
@@ -4630,51 +4478,6 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
     background-size: 300px 30px;
 }
 
-.fleetops-google-polygon-label {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    max-width: 180px;
-    padding: 2px 8px;
-    border-radius: 9999px;
-    background: rgba(17, 24, 39, 0.88);
-    color: #f9fafb;
-    font-size: 11px;
-    font-weight: 600;
-    line-height: 1.25;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    overflow: hidden;
-    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.22);
-}
-
-.fleetops-google-hover-tooltip {
-    position: absolute;
-    z-index: 99999;
-    display: none;
-    max-width: none;
-    padding: 0.45rem 0.65rem;
-    border-radius: 0.625rem;
-    background: rgba(17, 24, 39, 0.94);
-    color: #f9fafb;
-    font-size: 0.75rem;
-    line-height: 1.25;
-    pointer-events: none;
-    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.22);
-    transform: translateY(-50%);
-}
-
-.fleetops-google-hover-tooltip__title {
-    font-weight: 700;
-    white-space: nowrap;
-}
-
-.fleetops-google-hover-tooltip__meta {
-    margin-top: 0.125rem;
-    font-size: 0.7rem;
-    color: #d1d5db;
-}
-
 .fleetops-position-history-dot {
     width: 8px;
     height: 8px;
@@ -4717,13 +4520,14 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 
 .fleetops-marker-ring {
     --ring: calc(var(--marker-size, 20px) + 14px);
+    --ring-height: calc(var(--marker-height, 20px) + 14px);
 
     box-sizing: border-box;
     width: var(--ring);
-    height: var(--ring);
-    margin: calc(var(--ring) / -2) 0 0 calc(var(--ring) / -2);
+    height: var(--ring-height);
+    margin: calc(var(--ring-height) / -2) 0 0 calc(var(--ring) / -2);
     border: 4px solid color-mix(in srgb, var(--fb-accent) 45%, transparent);
-    border-radius: 50%;
+    border-radius: 999px;
 }
 
 .fleetops-marker-card-arrow {
@@ -4818,6 +4622,54 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
     color: var(--fb-muted);
     font-size: 11.5px;
     line-height: 16px;
+}
+
+/* A stop's number where other cards have a picture. */
+.fleetops-marker-card-number {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: var(--fb-info-subtle);
+    color: var(--fb-info);
+    font-size: 15px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.fleetops-marker-card .is-badge-ok .resource-summary-status > span {
+    background: var(--fb-ok-subtle);
+    color: var(--fb-ok);
+}
+
+.fleetops-marker-card .is-badge-warn .resource-summary-status > span {
+    background: var(--fb-warn-subtle);
+    color: var(--fb-warn);
+}
+
+.fleetops-marker-card .is-badge-bad .resource-summary-status > span {
+    background: var(--fb-critical-subtle);
+    color: var(--fb-critical);
+}
+
+.fleetops-marker-card .is-badge-info .resource-summary-status > span {
+    background: var(--fb-info-subtle);
+    color: var(--fb-info);
+}
+
+/* Map::PlainCards: the same labels and cards around a map of a tab, a widget or a dialog. */
+.fleetops-plain-map {
+    position: relative;
+    isolation: isolate;
+}
+
+.fleetops-plain-map.is-over {
+    position: absolute;
+    z-index: 1001;
+    inset: 0;
+    pointer-events: none;
 }
 
 /* Several markers on one spot: a list of them. */

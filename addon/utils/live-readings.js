@@ -70,7 +70,7 @@ export function recordReading(recordOrId, { speed, heading, at } = {}) {
     }
 
     const wasMoving = reading.speed !== null && !reading.isStopped;
-    reading.speed = numberOf(speed);
+    reading.speed = speedOf(speed);
     reading.heading = headingOf(heading) ?? reading.heading;
     reading.at = time;
     if (!reading.isStopped) {
@@ -90,7 +90,7 @@ export function seedReading(recordOrId, { speed, heading, at, order } = {}) {
     const reading = readingOf(recordOrId);
     const time = timeOf(at);
     if (reading.at === null || (time !== null && time > reading.at)) {
-        reading.speed = numberOf(speed);
+        reading.speed = speedOf(speed);
         reading.heading = headingOf(heading);
         reading.at = time;
         reading.stoppedAt = null;
@@ -98,6 +98,40 @@ export function seedReading(recordOrId, { speed, heading, at, order } = {}) {
     reading.order = order?.reference ? order : null;
 
     return reading;
+}
+
+/**
+ * What the server knew of each driver or vehicle when it answered, for their cards.
+ *
+ * @param {String} name `drivers` or `vehicles`
+ * @param {Object[]} records Their index resources, as plain data
+ */
+export function seedReadings(name, records) {
+    if (!Array.isArray(records)) return;
+
+    for (const record of records) {
+        // The server answers 0 for what was never reported; both at 0 means no reading, not a stop.
+        const motion = record.speed || record.heading ? { speed: record.speed, heading: record.heading } : {};
+        if (name === 'drivers') {
+            seedReading(record.uuid ?? record.id, {
+                ...motion,
+                at: record.last_position_at,
+                order: { id: record.current_job_uuid, reference: record.current_order_reference },
+            });
+        } else if (name === 'vehicles' && record.meta?._index_resource) {
+            seedReading(record.uuid ?? record.id, {
+                ...motion,
+                at: record.meta.position_at,
+                order: { id: record.meta.current_order_id, reference: record.meta.current_order_reference },
+            });
+        }
+    }
+}
+
+/** A phone that does not know its speed sends -1. */
+function speedOf(value) {
+    const speed = numberOf(value);
+    return speed === null || speed < 0 ? null : speed;
 }
 
 function headingOf(value) {

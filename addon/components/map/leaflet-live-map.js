@@ -15,7 +15,7 @@ import ensureLeafletPluginsReady, { hasLeafletPluginsReady } from '../../utils/l
 import { FIT_VEHICLES_MAX_ZOOM, isZoom, positionedBounds } from '../../utils/map-default-view';
 import { FLEET_LAYERS } from '../../services/map-layers';
 import { filterLayerRecords } from '../../utils/canvas-shell';
-import { seedReading } from '../../utils/live-readings';
+import { seedReadings } from '../../utils/live-readings';
 import MarkerCards from '../../utils/marker-cards';
 
 export default class MapLeafletLiveMapComponent extends Component {
@@ -46,6 +46,7 @@ export default class MapLeafletLiveMapComponent extends Component {
     @service geofenceEventBus;
     @service currentUser;
     @service sandbox;
+    @service resourceRegistry;
 
     /** properties */
     id = guidFor(this);
@@ -94,11 +95,16 @@ export default class MapLeafletLiveMapComponent extends Component {
         return filterLayerRecords(this.places, this.args.layerFilter, 'places');
     }
 
-    /** The label and card of this map's drivers, vehicles and places. Their Open is what opens the record. */
+    /** The label and card of everything on this map. A record's Open is what opens it. */
     markerCards = new MarkerCards({
         boxOf: (id) => this.mapManager.markerBox(id),
-        isShown: ({ type, record }) => this.mapLayers.shows(pluralize(type), record),
-        onOpen: ({ type, record }) => this.trigger(`on${capitalize(type)}Clicked`, record),
+        boxAt: (at) => this.mapManager.pointBox(at),
+        isShown: ({ type, record }) => !record || this.mapLayers.shows(pluralize(type), record),
+        onOpen: ({ type, record }) => this.trigger(`on${capitalize(camelize(type))}Clicked`, record),
+        onCenter: ({ record, card }) => {
+            const target = record ?? { latitude: card.point.lat, longitude: card.point.lng };
+            return this.mapManager.showInView(target) || this.mapManager.focusResource(target);
+        },
     });
 
     constructor() {
@@ -143,7 +149,7 @@ export default class MapLeafletLiveMapComponent extends Component {
 
     willDestroy() {
         super.willDestroy();
-        this.markerCards.destroy();
+        this.markerCards.dispose();
 
         // Clean up event listener using stored reference
         if (this._locationUpdateHandler) {
@@ -184,7 +190,7 @@ export default class MapLeafletLiveMapComponent extends Component {
         this.#setMap(map);
         this.#createMapContextMenu(map);
         this.trigger('onLoad', ...arguments);
-        map.on('click', this.markerCards.close);
+        map.on('click', this.markerCards.mapClicked);
         this.load.perform();
         // Listen for map move/zoom events to trigger viewport-based resource reload
         this._viewportReloadHandler = () => this.reloadResourcesInViewport.perform();
@@ -309,13 +315,25 @@ export default class MapLeafletLiveMapComponent extends Component {
     @action onServiceAreaLayerAdded(serviceArea, { target: layer }) {
         this.#setResourceLayer(serviceArea, layer, { hidden: true });
         this.#createServiceAreaContextMenu(serviceArea, layer);
+        this.markerCards.add('service-area', serviceArea);
+        this.mapManager.bindShapeCard(serviceArea.id, layer);
         this.geofence.layerAdded(serviceArea, { hidden: true });
     }
 
     @action onZoneLayerAdd(zone, { target: layer }) {
         this.#setResourceLayer(zone, layer, { hidden: true });
         this.#createZoneContextMenu(zone, layer);
+        this.markerCards.add('zone', zone);
+        this.mapManager.bindShapeCard(zone.id, layer);
         this.geofence.layerAdded(zone, { hidden: true });
+    }
+
+    @action onServiceAreaClicked(serviceArea) {
+        this.resourceRegistry.open(serviceArea, { resourceType: 'service-area' });
+    }
+
+    @action onZoneClicked(zone) {
+        this.resourceRegistry.open(zone, { resourceType: 'zone' });
     }
 
     @action rebuildMapContextMenu() {
@@ -481,7 +499,7 @@ export default class MapLeafletLiveMapComponent extends Component {
         try {
             // Read before it becomes records: a driver's speed and last position time are not on the model.
             const answer = yield this.fetch.get(url, params);
-            this.#seedReadings(name, answer);
+            seedReadings(name, answer);
             const data = this.fetch.normalizeModel?.(answer, singularize(dasherize(name))) ?? answer;
 
             this.trigger(callback, data);
@@ -838,29 +856,6 @@ export default class MapLeafletLiveMapComponent extends Component {
         ];
     }
 
-    /** What the server knew of each driver and vehicle when it answered, for their cards. */
-    #seedReadings(name, records) {
-        if (!isArray(records)) return;
-
-        for (const record of records) {
-            // The server answers 0 for what was never reported; both at 0 means no reading, not a stop.
-            const motion = record.speed || record.heading ? { speed: record.speed, heading: record.heading } : {};
-            if (name === 'drivers') {
-                seedReading(record.uuid ?? record.id, {
-                    ...motion,
-                    at: record.last_position_at,
-                    order: { id: record.current_job_uuid, reference: record.current_order_reference },
-                });
-            } else if (name === 'vehicles' && record.meta?._index_resource) {
-                seedReading(record.uuid ?? record.id, {
-                    ...motion,
-                    at: record.meta.position_at,
-                    order: { id: record.meta.current_order_id, reference: record.meta.current_order_reference },
-                });
-            }
-        }
-    }
-
     #liveViewportRequestParams(bounds) {
         return bounds ? { bounds, limit: this.liveViewportResourceLimit } : { limit: this.liveViewportResourceLimit };
     }
@@ -945,14 +940,21 @@ export default class MapLeafletLiveMapComponent extends Component {
             },
             {
                 text: this.intl.t('live-map.edit-zone', { zoneName }),
+                cardText: this.intl.t('live-map.card.edit-zone'),
+                glyph: 'pencil',
                 callback: () => this.geofence.editZoneDetails(zone),
             },
             {
                 text: this.intl.t('live-map.edit-boundaries', { resource: zoneName }),
+                cardText: this.intl.t('live-map.card.edit-boundaries'),
+                glyph: 'draw-polygon',
                 callback: () => this.geofence.editZone(zone),
             },
             {
                 text: this.intl.t('live-map.delete-zone', { zoneName }),
+                cardText: this.intl.t('live-map.card.delete-zone'),
+                glyph: 'trash',
+                danger: true,
                 callback: () => this.geofence.deleteZone(zone),
             },
         ];
@@ -972,22 +974,33 @@ export default class MapLeafletLiveMapComponent extends Component {
             },
             {
                 text: this.intl.t('live-map.blur-service', { serviceName }),
+                cardText: this.intl.t('live-map.card.hide-service'),
+                glyph: 'eye-slash',
                 callback: () => this.geofence.blurServiceArea(serviceArea),
             },
             {
                 text: this.intl.t('live-map.create-zone', { serviceName }),
+                cardText: this.intl.t('live-map.card.create-zone'),
+                glyph: 'plus',
                 callback: () => this.geofence.createZone(serviceArea),
             },
             {
                 text: this.intl.t('live-map.edit-service', { serviceName }),
+                cardText: this.intl.t('live-map.card.edit-service'),
+                glyph: 'pencil',
                 callback: () => this.geofence.editServiceAreaDetails(serviceArea),
             },
             {
                 text: this.intl.t('live-map.edit-boundaries', { resource: serviceName }),
+                cardText: this.intl.t('live-map.card.edit-boundaries'),
+                glyph: 'draw-polygon',
                 callback: () => this.geofence.editServiceArea(serviceArea),
             },
             {
                 text: this.intl.t('live-map.delete-service', { serviceName }),
+                cardText: this.intl.t('live-map.card.delete-service'),
+                glyph: 'trash',
+                danger: true,
                 callback: () => this.geofence.deleteServiceArea(serviceArea),
             },
         ];
@@ -1027,6 +1040,7 @@ export default class MapLeafletLiveMapComponent extends Component {
             return;
         }
 
+        this.markerCards.remove(resource.id);
         this.mapManager.removeOverlay?.(resource.id);
 
         const layer = resource?.leafletLayer;

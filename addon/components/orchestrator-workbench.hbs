@@ -397,130 +397,79 @@
             {{! ── CENTRE: Map ── }}
             <div class="map-panel flex-1 relative overflow-hidden">
                 <div class="orchestrator-map-container fleetbase-leaflet-map-container next-map-container w-full h-full">
-                    <LeafletMap @lat={{this.mapCenter.lat}} @lng={{this.mapCenter.lng}} @zoom={{this.mapZoom}} @onLoad={{this.onMapLoad}} class="w-full h-full" as |layers|>
-                        <layers.themed-tile @source={{(map-tile-source)}} />
+                    <Map::PlainCards class="w-full h-full" @onOpen={{this.openMarkerRecord}} as |onLayer|>
+                        <LeafletMap @lat={{this.mapCenter.lat}} @lng={{this.mapCenter.lng}} @zoom={{this.mapZoom}} @onLoad={{this.onMapLoad}} class="w-full h-full" as |layers|>
+                            <layers.themed-tile @source={{(map-tile-source)}} />
 
-                        {{! ── Unassigned order markers ──
-                         Handles both standard pickup/dropoff orders and multi-drop
-                         orders (payload.waypoints). Uses getOrderStops() to normalise
-                         both shapes into a flat [{lat,lng,address,label}] array.
-                         Hidden once a plan is proposed (replaced by numbered stop markers). }}
-                        {{#unless this.hasProposedPlan}}
-                            {{#each this.unassignedOrders as |order|}}
-                                {{#each (this.getOrderStops order) as |stop|}}
-                                    <layers.marker
-                                        @lat={{stop.lat}}
-                                        @lng={{stop.lng}}
-                                        @icon={{div-icon
-                                            html=(this.waypointIconHtml stop.label (if (eq stop.label "P") "#22C55E" "#EF4444"))
-                                            className="fleetops-waypoint-marker"
-                                            iconSize=(array 32 32)
-                                            iconAnchor=(array 16 16)
-                                            popupAnchor=(array 0 -20)
-                                        }}
-                                        @riseOnHover={{true}}
-                                        as |marker|
-                                    >
-                                        <marker.popup>
-                                            <div class="text-xs min-w-32">
-                                                <div class="font-semibold mb-0.5">{{or order.tracking order.public_id}}</div>
-                                                <div class="text-muted">{{stop.address}}</div>
-                                                {{#if order.scheduled_at}}
-                                                    <div class="text-accent mt-0.5">{{format-date order.scheduled_at "MMM d, HH:mm"}}</div>
-                                                {{/if}}
-                                            </div>
-                                        </marker.popup>
-                                        <marker.tooltip @permanent={{false}} @sticky={{true}} @direction="top">
-                                            {{or order.tracking order.public_id}}
-                                            —
-                                            {{stop.address}}
-                                        </marker.tooltip>
-                                    </layers.marker>
-                                {{/each}}
-                            {{/each}}
-                        {{/unless}}
-
-                        {{! ── Driver location markers ──
-                         Green dot = online, red dot = offline. }}
-                        {{#each this.availableDrivers as |driver|}}
-                            {{#if driver.location}}
-                                <layers.marker
-                                    @location={{point-to-coordinates driver.location}}
-                                    @icon={{icon iconUrl=driver.vehicle_avatar iconSize=(array 24 24)}}
-                                    @riseOnHover={{true}}
-                                    as |marker|
-                                >
-                                    <marker.popup>
-                                        <div class="flex flex-row p-1">
-                                            <div class="w-12 mr-2">
-                                                <img src={{driver.photoUrl}} alt={{driver.name}} class="rounded-md w-10 h-10 shadow-sm object-cover" />
-                                            </div>
-                                            <div class="flex-1 text-xs">
-                                                <div class="font-semibold">{{driver.name}}</div>
-                                                {{#if driver.vehicle_name}}
-                                                    <div class="text-muted">{{driver.vehicle_name}}</div>
-                                                {{/if}}
-                                                <div class="mt-0.5 {{if driver.online 'text-ok' 'text-critical'}}">
-                                                    {{if driver.online (t "common.online") (t "common.offline")}}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </marker.popup>
-                                    <marker.tooltip @permanent={{false}} @sticky={{true}} @direction="top">
-                                        <div class="flex items-center space-x-1">
-                                            <span class="font-semibold">{{driver.name}}</span>
-                                            <span>•</span>
-                                            <span class="{{if driver.online 'text-ok' 'text-critical'}}">
-                                                {{if driver.online (t "common.online") (t "common.offline")}}
-                                            </span>
-                                        </div>
-                                    </marker.tooltip>
-                                </layers.marker>
-                            {{/if}}
-                        {{/each}}
-
-                        {{! ── Planned route numbered stop markers (post-run) ──
-                         Route polylines are drawn by the OSRM routing control
-                         (added imperatively via leafletMapManager.addRoutingControl)
-                         so no <layers.polyline> is needed here.
-                         Each stop gets a numbered marker with a tooltip showing
-                         the tracking number, dropoff address, and estimated arrival. }}
-                        {{#if this.hasProposedPlan}}
-                            {{#each this.planByVehicle as |group|}}
-                                {{! Numbered stop markers — one per stop per order.
-                                 Uses _labelledStops (pre-computed in planByVehicle getter)
-                                 which carries sequential letter labels (A, B, C…) that
-                                 match the route list card labels exactly. }}
-                                {{#each group.orders as |item|}}
-                                    {{#each item._labelledStops as |stop|}}
+                            {{! ── Unassigned order markers ──
+                             Handles both standard pickup/dropoff orders and multi-drop
+                             orders (payload.waypoints). Uses getOrderStops() to normalise
+                             both shapes into a flat [{lat,lng,address,label}] array.
+                             Hidden once a plan is proposed (replaced by numbered stop markers). }}
+                            {{#unless this.hasProposedPlan}}
+                                {{#each this.unassignedOrders as |order|}}
+                                    {{#each (this.getOrderStops order) as |stop|}}
                                         <layers.marker
                                             @lat={{stop.lat}}
                                             @lng={{stop.lng}}
                                             @icon={{div-icon
-                                                html=(this.waypointIconHtml stop.label group.routeColor)
+                                                html=(this.waypointIconHtml stop.label (if (eq stop.label "P") "#22C55E" "#EF4444"))
                                                 className="fleetops-waypoint-marker"
                                                 iconSize=(array 32 32)
-                                                iconAnchor=(array 16 32)
-                                                popupAnchor=(array 0 -32)
+                                                iconAnchor=(array 16 16)
                                             }}
                                             @riseOnHover={{true}}
-                                            as |marker|
-                                        >
-                                            <marker.tooltip @permanent={{false}} @sticky={{true}} @direction="top">
-                                                <div class="text-xs">
-                                                    <div class="font-semibold">{{or item.order.tracking item.order.public_id}}</div>
-                                                    <div class="text-muted">{{stop.address}}</div>
-                                                    {{#if item.arrival}}
-                                                        <div class="text-accent">{{this.formatUnixTime item.arrival}}</div>
-                                                    {{/if}}
-                                                </div>
-                                            </marker.tooltip>
-                                        </layers.marker>
+                                            @onAdd={{fn onLayer (hash id=(concat order.public_id ":" stop.label) card=(this.orderStopCard order stop))}}
+                                        />
                                     {{/each}}
                                 {{/each}}
+                            {{/unless}}
+
+                            {{! ── Driver location markers ──
+                             Green dot = online, red dot = offline. }}
+                            {{#each this.availableDrivers as |driver|}}
+                                {{#if driver.location}}
+                                    <layers.marker
+                                        @location={{point-to-coordinates driver.location}}
+                                        @icon={{icon iconUrl=driver.vehicle_avatar iconSize=(array 24 24)}}
+                                        @riseOnHover={{true}}
+                                        @onAdd={{fn onLayer (hash id=driver.id type="driver" record=driver)}}
+                                    />
+                                {{/if}}
                             {{/each}}
-                        {{/if}}
-                    </LeafletMap>
+
+                            {{! ── Planned route numbered stop markers (post-run) ──
+                             Route polylines are drawn by the OSRM routing control
+                             (added imperatively via leafletMapManager.addRoutingControl)
+                             so no <layers.polyline> is needed here.
+                             Each stop gets a numbered marker whose card shows
+                             the tracking number, dropoff address, and estimated arrival. }}
+                            {{#if this.hasProposedPlan}}
+                                {{#each this.planByVehicle as |group|}}
+                                    {{! Numbered stop markers — one per stop per order.
+                                     Uses _labelledStops (pre-computed in planByVehicle getter)
+                                     which carries sequential letter labels (A, B, C…) that
+                                     match the route list card labels exactly. }}
+                                    {{#each group.orders as |item|}}
+                                        {{#each item._labelledStops as |stop|}}
+                                            <layers.marker
+                                                @lat={{stop.lat}}
+                                                @lng={{stop.lng}}
+                                                @icon={{div-icon
+                                                    html=(this.waypointIconHtml stop.label group.routeColor)
+                                                    className="fleetops-waypoint-marker"
+                                                    iconSize=(array 32 32)
+                                                    iconAnchor=(array 16 32)
+                                                }}
+                                                @riseOnHover={{true}}
+                                                @onAdd={{fn onLayer (hash id=(concat item.order.public_id ":" stop.label) card=(this.orderStopCard item.order stop item))}}
+                                            />
+                                        {{/each}}
+                                    {{/each}}
+                                {{/each}}
+                            {{/if}}
+                        </LeafletMap>
+                    </Map::PlainCards>
                 </div>
 
                 {{! Map overlay: engine running indicator }}

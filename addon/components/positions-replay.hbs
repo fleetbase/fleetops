@@ -8,73 +8,32 @@
             </div>
         {{/if}}
         <div class="next-map-container">
-            <LeafletMap @lat={{this.latitude}} @lng={{this.longitude}} @zoom={{this.zoom}} @onLoad={{this.didLoadMap}} class="next-leaflet-container-map positions-replay-map" as |layers|>
-                <layers.themed-tile @source={{(map-tile-source)}} />
-                {{#if this.resource}}
-                    <layers.tracking-marker
-                        @id={{this.resource.id}}
-                        @publicId={{this.resource.public_id}}
-                        @location={{point-to-coordinates this.resource.location}}
-                        @rotationAngle={{or this.resource.heading 0}}
-                        @icon={{icon iconUrl=(or this.resource.avatar_url this.resource.photo_url (config "defaultValues.vehicleAvatar")) iconSize=(array 28 28)}}
-                        @onAdd={{fn this.onTrackingMarkerAdded this.resource}}
-                        @draggable={{false}}
-                        as |marker|
-                    >
-                        <marker.popup @permanent={{false}} @sticky={{true}}>
-                            <div class="flex flex-row">
-                                <div class="w-14 mr-2">
-                                    <img src={{or this.resource.photo_url this.resource.avatar_url}} alt={{this.resourceName}} class="rounded-md w-14 h-12 shadow-sm" />
-                                </div>
-                                <div class="flex-1">
-                                    <div class="text-xs font-semibold">{{this.resourceName}}</div>
-                                    <div class="text-xs">ID: {{n-a this.resource.public_id}}</div>
-                                    {{#if (eq this.resourceType "vehicle")}}
-                                        <div class="text-xs">Serial No: {{n-a this.resource.serial_number this.resource.vin this.resource.internal_id this.resource.id}}</div>
-                                        <div class="text-xs">Driver: {{n-a this.resource.driver_name}}</div>
-                                    {{/if}}
-                                    <div class="text-xs">Status:
-                                        <span class="{{if this.resource.online 'text-ok' 'text-critical'}}">{{if this.resource.online "Online" "Offline"}}</span></div>
-                                    <div class="text-xs truncate">Pos: {{point-coordinates this.resource.location}}</div>
-                                </div>
-                            </div>
-                        </marker.popup>
-                        <marker.tooltip @permanent={{false}} @sticky={{true}}>
-                            <div class="flex items-center space-x-1">
-                                <div class="text-xs font-semibold">{{this.resource.displayName}}</div>
-                                <div>•</div>
-                                <div class="text-xs {{if this.resource.online 'text-ok' 'text-critical'}}">{{if this.resource.online "Online" "Offline"}}</div>
-                            </div>
-                            <div class="text-xs">ID: {{n-a this.resource.public_id}}</div>
-                            {{#if (eq this.resourceType "vehicle")}}
-                                <div class="text-xs">Serial No: {{or this.resource.serial_number this.resource.vin this.resource.internal_id this.resource.id "-"}}</div>
-                            {{/if}}
-                            <div class="text-xs truncate"><FaIcon @icon="location-dot" @size="xs" class="mr-0.5" />{{point-coordinates this.resource.location}}</div>
-                        </marker.tooltip>
-                    </layers.tracking-marker>
-                {{/if}}
-                {{#each this.positions as |position index|}}
-                    <layers.circle-marker
-                        @location={{array position.latitude position.longitude}}
-                        @radius={{3}}
-                        @color="#3b82f6"
-                        @fillColor="#3b82f6"
-                        @fillOpacity={{0.6}}
-                        @onClick={{fn this.onPositionClicked position}}
-                        as |marker|
-                    >
-                        <marker.popup>
-                            <div class="text-xs">
-                                <div><strong>Position {{add index 1}}</strong></div>
-                                <div>Time: {{position.timestamp}}</div>
-                                <div>Speed: {{position.speedKmh}} km/h</div>
-                                <div>Heading: {{or position.heading "N/A"}}°</div>
-                                <div>Altitude: {{or position.altitude "N/A"}} m</div>
-                            </div>
-                        </marker.popup>
-                    </layers.circle-marker>
-                {{/each}}
-            </LeafletMap>
+            <Map::PlainCards class="h-full w-full" as |onLayer|>
+                <LeafletMap @lat={{this.latitude}} @lng={{this.longitude}} @zoom={{this.zoom}} @onLoad={{this.didLoadMap}} class="next-leaflet-container-map positions-replay-map" as |layers|>
+                    <layers.themed-tile @source={{(map-tile-source)}} />
+                    {{#if this.resource}}
+                        <layers.tracking-marker
+                            @id={{this.resource.id}}
+                            @publicId={{this.resource.public_id}}
+                            @location={{point-to-coordinates this.resource.location}}
+                            @rotationAngle={{or this.resource.heading 0}}
+                            @icon={{icon iconUrl=(or this.resource.avatar_url this.resource.photo_url (config "defaultValues.vehicleAvatar")) iconSize=(array 28 28)}}
+                            @onAdd={{fn this.onTrackingMarkerAdded onLayer this.resource}}
+                            @draggable={{false}}
+                        />
+                    {{/if}}
+                    {{#each this.positions as |position index|}}
+                        <layers.circle-marker
+                            @location={{array position.latitude position.longitude}}
+                            @radius={{3}}
+                            @color="#3b82f6"
+                            @fillColor="#3b82f6"
+                            @fillOpacity={{0.6}}
+                            @onAdd={{fn this.positionAdded onLayer position index}}
+                        />
+                    {{/each}}
+                </LeafletMap>
+            </Map::PlainCards>
         </div>
     </div>
 

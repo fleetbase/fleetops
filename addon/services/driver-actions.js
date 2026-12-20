@@ -192,7 +192,6 @@ export default class DriverActionsService extends ResourceActionService {
             hideDeclineButton: true,
             resource: driver,
             popupText: `${driver.name} (${driver.public_id})`,
-            tooltip: driver.positionString,
             icon: leafletIcon({
                 iconUrl: driver.vehicle_avatar ?? config?.defaultValues?.vehicleAvatar,
                 iconSize: [40, 40],

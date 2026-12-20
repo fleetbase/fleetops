@@ -44,52 +44,34 @@
                 {{#if (or this.selectedOrder this.newOrder)}}
                     {{#if this.mapReady}}
                         <div class="customer-live-map-wrapper">
-                            <LeafletMap
-                                class={{@mapClass}}
-                                @lat={{this.latitude}}
-                                @lng={{this.longitude}}
-                                @zoom={{this.zoom}}
-                                @zoomControl={{@zoomControl}}
-                                @onLoad={{this.setupMap}}
-                                ...attributes
-                                as |layers|
-                            >
-                                <layers.themed-tile @source={{(map-tile-source)}} />
-                                {{#if this.selectedOrder}}
-                                    {{#let this.selectedOrder.driver_assigned as |driver|}}
-                                        {{#if driver}}
-                                            <layers.tracking-marker
-                                                @id={{driver.id}}
-                                                @publicId={{driver.public_id}}
-                                                @location={{driver.coordinates}}
-                                                @rotationAngle={{driver.heading}}
-                                                @icon={{icon iconUrl=(or driver.vehicle_avatar (config "defaultValues.vehicleAvatar")) iconSize=(array 24 24)}}
-                                                @onAdd={{this.startTrackingDriverPosition}}
-                                                as |marker|
-                                            >
-                                                <marker.popup @maxWidth="500" @minWidth="225">
-                                                    <div class="flex flex-row">
-                                                        <div class="flex-1">
-                                                            <div class="text-xs font-semibold">{{driver.name}}</div>
-                                                            <div class="text-xs">Status:
-                                                                <span class="{{if driver.online 'text-ok' 'text-critical'}}">{{if driver.online "Online" "Offline"}}</span></div>
-                                                            <div class="text-xs truncate">Pos: {{driver.positionString}}</div>
-                                                        </div>
-                                                    </div>
-                                                </marker.popup>
-                                                <marker.tooltip @permanent={{false}} @sticky={{true}}>
-                                                    <div class="flex items-center space-x-1">
-                                                        <div class="text-xs font-semibold">{{driver.name}}</div>
-                                                        <div>•</div>
-                                                        <div class="text-xs {{if driver.online 'text-ok' 'text-critical'}}">{{if driver.online "Online" "Offline"}}</div>
-                                                    </div>
-                                                    <div class="text-xs truncate"><FaIcon @icon="location-dot" @size="xs" class="mr-0.5" />{{driver.positionString}}</div>
-                                                </marker.tooltip>
-                                            </layers.tracking-marker>
-                                        {{/if}}
-                                    {{/let}}
-                                {{/if}}
-                            </LeafletMap>
+                            <Map::PlainCards class="h-full w-full" as |onLayer|>
+                                <LeafletMap
+                                    class={{@mapClass}}
+                                    @lat={{this.latitude}}
+                                    @lng={{this.longitude}}
+                                    @zoom={{this.zoom}}
+                                    @zoomControl={{@zoomControl}}
+                                    @onLoad={{this.setupMap}}
+                                    ...attributes
+                                    as |layers|
+                                >
+                                    <layers.themed-tile @source={{(map-tile-source)}} />
+                                    {{#if this.selectedOrder}}
+                                        {{#let this.selectedOrder.driver_assigned as |driver|}}
+                                            {{#if driver}}
+                                                <layers.tracking-marker
+                                                    @id={{driver.id}}
+                                                    @publicId={{driver.public_id}}
+                                                    @location={{driver.coordinates}}
+                                                    @rotationAngle={{driver.heading}}
+                                                    @icon={{icon iconUrl=(or driver.vehicle_avatar (config "defaultValues.vehicleAvatar")) iconSize=(array 24 24)}}
+                                                    @onAdd={{fn this.driverAdded onLayer driver}}
+                                                />
+                                            {{/if}}
+                                        {{/let}}
+                                    {{/if}}
+                                </LeafletMap>
+                            </Map::PlainCards>
 
                             {{#if isCreatingOrder}}
                                 <Customer::CreateOrderForm

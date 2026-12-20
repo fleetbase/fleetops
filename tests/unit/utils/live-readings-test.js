@@ -37,6 +37,7 @@ module('Unit | Utility | live-readings', function () {
         assert.strictEqual(speedLabel(null), null);
         assert.strictEqual(speedLabel('41.6'), '42 km/h');
         assert.strictEqual(compassPoint(-1), null);
+        assert.strictEqual(recordReading('v-unknown', { speed: -1, heading: -1, at: T }).speed, null, 'a phone sends -1 for a speed it does not know');
         assert.deepEqual([0, 47, 180, 350].map(compassPoint), ['N', 'NE', 'S', 'N']);
         assert.false(readingOf('v-nothing').isStopped);
     });

@@ -131,10 +131,7 @@
                         @fillColor={{or serviceArea.color "#3388ff"}}
                         @color={{or serviceArea.stroke_color serviceArea.color "#3388ff"}}
                         @onAdd={{fn this.trigger "onServiceAreaLayerAdded" serviceArea}}
-                        as |polygon|
-                    >
-                        <polygon.tooltip @permanent={{true}} @sticky={{true}}>{{serviceArea.name}} {{t "resource.service-area"}}</polygon.tooltip>
-                    </layers.polygon>
+                    />
 
                     {{#each serviceArea.zones as |zone|}}
                         <layers.polygon
@@ -144,10 +141,7 @@
                             @fillColor={{or zone.color "#3388ff"}}
                             @color={{or zone.stroke_color zone.color "#3388ff"}}
                             @onAdd={{fn this.trigger "onZoneLayerAdd" zone}}
-                            as |polygon|
-                        >
-                            <polygon.tooltip @permanent={{true}} @sticky={{true}}>{{zone.name}} {{t "resource.zone"}}</polygon.tooltip>
-                        </layers.polygon>
+                        />
                     {{/each}}
                 {{/each}}
             {{/if}}

@@ -33,11 +33,6 @@ function ensureLeafletConstructorNamespace() {
     ensureLeafletDrawEditNamespace();
 }
 
-/** A tooltip for Leaflet, which reads a string as HTML: plain text unless `tooltipOptions.html` says it is markup. */
-function tooltipHtml({ tooltip, tooltipOptions }) {
-    return typeof tooltip === 'string' && !tooltipOptions?.html ? escapeHtml(tooltip) : tooltip;
-}
-
 export default class LeafletAdapter extends MapAdapterInterface {
     // ─── Internal State ────────────────────────────────────────────────────────
 
@@ -49,9 +44,6 @@ export default class LeafletAdapter extends MapAdapterInterface {
 
     /** @type {Map<string, L.Layer>} */
     _overlays = new Map();
-
-    /** @type {Map<string, L.Popup>} */
-    _popups = new Map();
 
     /** @type {Map<string, L.GeoJSON>} */
     _geojsonLayers = new Map();
@@ -115,7 +107,6 @@ export default class LeafletAdapter extends MapAdapterInterface {
         this._map = null;
         this._markers.clear();
         this._overlays.clear();
-        this._popups.clear();
         this._geojsonLayers.clear();
         this._routingControls.clear();
         this._drawControl = null;
@@ -226,8 +217,9 @@ export default class LeafletAdapter extends MapAdapterInterface {
             : (options.icon ?? undefined);
 
         const markerOptions = {
-            title: options.title,
-            alt: options.alt,
+            // Its label says it; the browser's own tooltip would cover that.
+            title: options.card ? undefined : options.title,
+            alt: options.alt ?? options.title,
             draggable: options.draggable ?? false,
             rotationAngle: options.rotationAngle ?? 0,
             zIndexOffset: options.zIndexOffset ?? 0,
@@ -239,16 +231,13 @@ export default class LeafletAdapter extends MapAdapterInterface {
 
         const marker = L.marker([lat, lng], markerOptions).addTo(this._map);
 
-        if (options.popup) {
-            marker.bindPopup(options.popup);
+        const { onClick, onHover } = this.markerHandlers(id, options);
+        if (typeof onClick === 'function') {
+            marker.on('click', onClick);
         }
-
-        if (options.tooltip) {
-            marker.bindTooltip(tooltipHtml(options), options.tooltipOptions ?? {});
-        }
-
-        if (typeof options.onClick === 'function') {
-            marker.on('click', options.onClick);
+        if (typeof onHover === 'function') {
+            marker.on('mouseover', () => onHover(true));
+            marker.on('mouseout', () => onHover(false));
         }
 
         this._markers.set(id, marker);
@@ -292,7 +281,18 @@ export default class LeafletAdapter extends MapAdapterInterface {
         return markerBoxAt(marker._map.latLngToContainerPoint(marker.getLatLng()), pair(iconSize), pair(iconAnchor) ?? null);
     }
 
+    pointBox(at) {
+        return this._map ? markerBoxAt(this._map.latLngToContainerPoint(at), [0, 0]) : null;
+    }
+
+    onPointer(layer, { move, out, click }) {
+        layer.on('mouseover mousemove', ({ latlng }) => move(latlng));
+        layer.on('mouseout', out);
+        layer.on('click', ({ latlng, originalEvent }) => click(latlng, originalEvent));
+    }
+
     removeMarker(id) {
+        this.markerCards?.remove(id);
         const marker = this._markers.get(id);
         if (marker) {
             try {
@@ -317,8 +317,8 @@ export default class LeafletAdapter extends MapAdapterInterface {
             ...options.leafletOptions,
         }).addTo(this._map);
 
-        if (options.tooltip) {
-            polygon.bindTooltip(tooltipHtml(options), options.tooltipOptions ?? { permanent: true, sticky: true });
+        if (options.card) {
+            this.bindShapeCard(id, polygon, options.card);
         }
 
         this._overlays.set(id, polygon);
@@ -334,14 +334,12 @@ export default class LeafletAdapter extends MapAdapterInterface {
             opacity: options.opacity ?? 1,
             ...(options.dashed ? { dashArray: `${(options.weight ?? 3) * 2} ${(options.weight ?? 3) * 2}` } : {}),
             ...options.leafletOptions,
-            ...(options.tooltip ? { interactive: true } : {}),
+            ...(options.card || options.onClick ? { interactive: true } : {}),
         }).addTo(this._map);
 
-        // A hover card that follows the pointer along the line.
-        if (options.tooltip) {
-            polyline.bindTooltip(tooltipHtml(options), { sticky: true, direction: 'right', offset: [14, 0], ...(options.tooltipOptions?.leaflet ?? {}) });
-        }
-        if (typeof options.onClick === 'function') {
+        if (options.card) {
+            this.bindShapeCard(id, polyline, options.card);
+        } else if (typeof options.onClick === 'function') {
             polyline.on('click', options.onClick);
         }
 
@@ -371,6 +369,7 @@ export default class LeafletAdapter extends MapAdapterInterface {
     }
 
     removeOverlay(id) {
+        this.markerCards?.remove(id);
         const overlay = this._overlays.get(id);
         if (overlay) {
             try {
@@ -876,23 +875,6 @@ export default class LeafletAdapter extends MapAdapterInterface {
             draggable: false,
             ...options.markerOptions,
         };
-    }
-
-    // ─── Popups ────────────────────────────────────────────────────────────────
-
-    openPopup(id, lat, lng, htmlContent) {
-        if (!this._map) return null;
-        const popup = L.popup().setLatLng([lat, lng]).setContent(htmlContent).openOn(this._map);
-        this._popups.set(id, popup);
-        return popup;
-    }
-
-    closePopup(id) {
-        const popup = this._popups.get(id);
-        if (popup) {
-            this._map?.closePopup(popup);
-            this._popups.delete(id);
-        }
     }
 
     // ─── Context Menus ─────────────────────────────────────────────────────────

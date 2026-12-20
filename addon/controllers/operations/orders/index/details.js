@@ -6,7 +6,8 @@ import { inject as service } from '@ember/service';
 import { isArray } from '@ember/array';
 import { task } from 'ember-concurrency';
 import { colorForId, routeColorForStatus, routeStyleForStatus } from '../../../../utils/route-colors';
-import { buildRoutePointMarkerPresentation, buildRoutePointsFromPayload } from '../../../../utils/route-visualization';
+import { buildRoutePointMarkerPresentation, buildRoutePointsFromPayload, describeRoutePoint } from '../../../../utils/route-visualization';
+import { orderStopCard } from '../../../../utils/marker-card-content';
 import { orderDetailsChips, orderDetailsCrumbs } from '../../../../utils/orders-canvas-context';
 import { exclusiveLayers } from '../../../../utils/canvas-shell';
 import { OrderDispatch } from '../../../../utils/order-dispatch';
@@ -55,7 +56,10 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
         const routeColor = colorForId(this.model.public_id ?? this.model.id ?? 'order-route');
 
         return (_waypoint, index) => {
-            return buildRoutePointMarkerPresentation(this.routePoints[index], routeColor);
+            const routePoint = this.routePoints[index];
+            const { label } = describeRoutePoint(routePoint, routeColor);
+            // Read again whenever it is shown: the stop's times come in after the route is drawn.
+            return buildRoutePointMarkerPresentation(routePoint, routeColor, { card: () => orderStopCard(this.intl, routePoint, label, this.model) });
         };
     }
 

@@ -432,7 +432,6 @@ export default class VehicleActionsService extends ResourceActionService {
             hideDeclineButton: true,
             resource: vehicle,
             popupText: `${vehicle.displayName} (${vehicle.public_id})`,
-            tooltip: vehicle.positionString,
             icon: leafletIcon({
                 iconUrl: vehicle.avatar ?? config?.defaultValues?.vehicleAvatar,
                 iconSize: [40, 40],

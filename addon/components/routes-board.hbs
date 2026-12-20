@@ -201,6 +201,7 @@
         {{did-update this.didLoadMap @map}}
         ...attributes
     >
+        <Map::MarkerCards @cards={{this.mapCards}} @plain={{true}} />
         {{! ── The day's routes (s229, left) ─────────────────────────────────── }}
         <section
             class="routes-board-list absolute left-3 top-3 bottom-3 z-[500] w-[330px] max-w-[calc(100%-1.5rem)] flex flex-col min-h-0 overflow-hidden rounded-md border border-border bg-surface shadow-xl"

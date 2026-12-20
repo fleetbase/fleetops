@@ -10,7 +10,6 @@
  *   - Geofence drawing via GoogleMapsDrawTool (Google removed the DrawingManager in 3.65)
  *   - Editable polygons and circles
  *   - Custom right-click context menus
- *   - InfoWindow popups with custom HTML
  *   - GeoJSON rendering via the Data layer
  *   - Custom tile overlays via ImageMapType
  *   - Normalized event system matching the Leaflet adapter's event names
@@ -132,9 +131,6 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
     /** @type {Map<string, google.maps.Polygon|google.maps.Polyline|google.maps.Circle>} */
     _overlays = new Map();
 
-    /** @type {Map<string, google.maps.InfoWindow>} */
-    _popups = new Map();
-
     /** @type {Map<string, google.maps.Data>} */
     _geojsonLayers = new Map();
 
@@ -205,7 +201,7 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
     _contextMenuCleanup = null;
 
     /** @type {google.maps.OverlayView|null} */
-    _tooltipOverlayView = null;
+    _projectionOverlay = null;
 
     // ─── Lifecycle ─────────────────────────────────────────────────────────────
 
@@ -270,10 +266,6 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         this._routingControls.clear();
 
         // Close all popups
-        for (const popup of this._popups.values()) {
-            popup.close();
-        }
-        this._popups.clear();
 
         // Remove context menus
         for (const el of this._contextMenuEls.values()) {
@@ -295,8 +287,8 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         this._pendingDeletedDrafts.clear();
         this._contextMenuCleanup?.();
         this._contextMenuCleanup = null;
-        this._tooltipOverlayView?.setMap?.(null);
-        this._tooltipOverlayView = null;
+        this._projectionOverlay?.setMap?.(null);
+        this._projectionOverlay = null;
         this._supportsAdvancedMarkers = false;
         this._trafficLayer?.setMap(null);
         this._trafficLayer = null;
@@ -475,6 +467,12 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
     async addMarker(id, lat, lng, options = {}) {
         if (!this._map) return null;
 
+        options = { ...options, ...this.markerHandlers(id, options) };
+        if (options.card) {
+            // Its label says it; the browser's own tooltip would cover that.
+            options = { ...options, alt: options.alt ?? options.title, title: '' };
+        }
+
         if (!this._supportsAdvancedMarkers) {
             const classicMarker = this.#createClassicMarker(lat, lng, options);
             if (!classicMarker) return null;
@@ -537,10 +535,6 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         if (typeof options.onHover === 'function' && content) {
             content.addEventListener('mouseenter', () => options.onHover(true));
             content.addEventListener('mouseleave', () => options.onHover(false));
-        }
-
-        if (options.tooltip && content) {
-            marker.__tooltipCleanup = this.#attachMarkerTooltip(content, options.tooltip, options.tooltipOptions ?? {});
         }
 
         this._markers.set(id, marker);
@@ -620,7 +614,7 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
     markerBox(id) {
         const marker = this._markers.get(id);
         const position = marker ? this.#extractMarkerPosition(marker) : null;
-        const projection = position ? this.#ensureTooltipOverlayView()?.getProjection?.() : null;
+        const projection = position ? this.#ensureProjectionOverlay()?.getProjection?.() : null;
         const point = projection?.fromLatLngToContainerPixel?.(new google.maps.LatLng(position.lat, position.lng));
         if (!point) return null;
 
@@ -635,6 +629,20 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         return markerBoxAt(point, size ? [size.width, size.height] : undefined, icon?.anchor ? [icon.anchor.x, icon.anchor.y] : null);
     }
 
+    pointBox(at) {
+        const point = this.#ensureProjectionOverlay()?.getProjection?.()?.fromLatLngToContainerPixel?.(new google.maps.LatLng(at.lat, at.lng));
+        return point ? markerBoxAt(point, [0, 0]) : null;
+    }
+
+    onPointer(layer, { move, out, click }) {
+        const at = ({ latLng }) => ({ lat: latLng.lat(), lng: latLng.lng() });
+        layer.addListener('mouseover', (event) => move(at(event)));
+        layer.addListener('mousemove', (event) => move(at(event)));
+        layer.addListener('mouseout', () => out());
+        // The map hears nothing of a click on an area or a line.
+        layer.addListener('click', (event) => click(at(event), null));
+    }
+
     /** Show or hide a marker without taking it off the map. */
     setMarkerVisible(id, visible) {
         const marker = this._markers.get(id);
@@ -647,6 +655,7 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
     }
 
     removeMarker(id) {
+        this.markerCards?.remove(id);
         const marker = this._markers.get(id);
         if (marker) {
             // Cancel animation
@@ -655,7 +664,6 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
                 cancel();
                 this._animations.delete(id);
             }
-            marker.__tooltipCleanup?.();
             if (typeof marker.setMap === 'function') {
                 marker.setMap(null);
             } else {
@@ -696,11 +704,8 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
             this._selectedOverlay = polygon;
         });
 
-        if (options.tooltip) {
-            polygon.__labelText = options.tooltip;
-            polygon.__labelPaths = paths;
-            polygon.__labelMarker = this.#createOverlayLabel(paths, options.tooltip);
-            polygon.__tooltipCleanup = this.#attachOverlayLabelHover(polygon, polygon.__labelMarker);
+        if (options.card) {
+            this.bindShapeCard(id, polygon, options.card);
         }
 
         this._overlays.set(id, polygon);
@@ -730,13 +735,12 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
             strokeOpacity: dash ? 0 : (options.opacity ?? 1),
             ...(dash ? { icons: dash } : {}),
             zIndex: options.zIndex ?? undefined,
-            clickable: Boolean(options.tooltip || options.onClick),
+            clickable: Boolean(options.card || options.onClick),
         });
 
-        if (options.tooltip) {
-            polyline.__tooltipCleanup = this.#attachLineTooltip(polyline, options.tooltip, options.tooltipOptions ?? {});
-        }
-        if (typeof options.onClick === 'function') {
+        if (options.card) {
+            this.bindShapeCard(id, polyline, options.card);
+        } else if (typeof options.onClick === 'function') {
             polyline.addListener('click', options.onClick);
         }
 
@@ -771,13 +775,10 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
     }
 
     removeOverlay(id) {
+        this.markerCards?.remove(id);
         const overlay = this._overlays.get(id);
         if (overlay) {
-            overlay.__tooltipCleanup?.();
             overlay.setMap(null);
-            if (overlay.__labelMarker) {
-                this.#setOverlayLabelMap(overlay.__labelMarker, null);
-            }
             this._overlays.delete(id);
         }
     }
@@ -901,8 +902,6 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
     removeLayer(layer) {
         if (!layer) return;
 
-        layer.__tooltipCleanup?.();
-
         if (typeof layer.setMap === 'function') {
             layer.setMap(null);
         } else if ('map' in layer) {
@@ -926,9 +925,6 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
             layer.map = this._map;
         }
         this.#syncOverlayPresentation(layer);
-        if (layer.__labelMarker) {
-            this.#setOverlayLabelMap(layer.__labelMarker, this._map);
-        }
         layer.__hidden = false;
     }
 
@@ -939,10 +935,6 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         } else {
             layer.map = null;
         }
-        if (layer.__labelMarker) {
-            this.#setOverlayLabelMap(layer.__labelMarker, null);
-        }
-        layer.__tooltipCleanup?.hide?.();
         layer.__hidden = true;
     }
 
@@ -997,27 +989,6 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         this._drawActionEl = null;
         this.#restorePendingDeletedDrafts();
         this.disableDrawingMode();
-    }
-
-    // ─── Popups / Info Windows ─────────────────────────────────────────────────
-
-    openPopup(id, lat, lng, htmlContent) {
-        if (!this._map) return null;
-        const infoWindow = new google.maps.InfoWindow({
-            content: typeof htmlContent === 'string' ? htmlContent : htmlContent,
-            position: { lat, lng },
-        });
-        infoWindow.open({ map: this._map });
-        this._popups.set(id, infoWindow);
-        return infoWindow;
-    }
-
-    closePopup(id) {
-        const popup = this._popups.get(id);
-        if (popup) {
-            popup.close();
-            this._popups.delete(id);
-        }
     }
 
     // ─── Context Menus ─────────────────────────────────────────────────────────
@@ -1657,187 +1628,6 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         this._pendingDeletedDrafts.clear();
     }
 
-    #attachMarkerTooltip(contentEl, tooltipContent, options = {}) {
-        if (!contentEl || !tooltipContent) return null;
-
-        let tooltipEl = null;
-
-        const ensureTooltip = () => {
-            if (tooltipEl) return tooltipEl;
-            tooltipEl = document.createElement('div');
-            tooltipEl.className = 'fleetops-google-hover-tooltip';
-
-            if (options.html) {
-                tooltipEl.innerHTML = tooltipContent;
-            } else {
-                tooltipEl.textContent = tooltipContent;
-            }
-
-            document.body.appendChild(tooltipEl);
-            return tooltipEl;
-        };
-
-        const updatePosition = (event) => {
-            const el = ensureTooltip();
-            el.style.left = `${(event?.clientX ?? 0) + 12}px`;
-            el.style.top = `${(event?.clientY ?? 0) - 12}px`;
-        };
-
-        const show = (event) => {
-            const el = ensureTooltip();
-            el.style.display = 'block';
-            updatePosition(event);
-        };
-
-        const hide = () => {
-            if (tooltipEl) {
-                tooltipEl.style.display = 'none';
-            }
-        };
-
-        contentEl.addEventListener('mouseenter', show);
-        contentEl.addEventListener('mousemove', updatePosition);
-        contentEl.addEventListener('mouseleave', hide);
-
-        return () => {
-            contentEl.removeEventListener('mouseenter', show);
-            contentEl.removeEventListener('mousemove', updatePosition);
-            contentEl.removeEventListener('mouseleave', hide);
-            tooltipEl?.remove();
-            tooltipEl = null;
-        };
-    }
-
-    #createOverlayLabel(paths, text) {
-        if (!this._map || !text) return null;
-
-        const centroid = this.#getPolygonLabelPosition(paths);
-        if (!centroid) return null;
-
-        const content = document.createElement('div');
-        content.className = 'fleetops-google-polygon-label';
-        content.textContent = text;
-
-        return this.#createOverlayLabelDomOverlay(centroid, content, text);
-    }
-
-    #attachOverlayLabelHover(overlay, labelOverlay) {
-        if (!overlay || !labelOverlay) return null;
-
-        const updateCursorPosition = (event) => {
-            const domEvent = event?.domEvent;
-            if (!domEvent) return;
-
-            const mapDiv = this._map?.getDiv?.();
-            const mapRect = mapDiv?.getBoundingClientRect?.();
-            if (!mapRect) return;
-
-            const cursorOffset = 5;
-            const pointerXWithinMap = domEvent.clientX - mapRect.left;
-            const pointerYWithinMap = domEvent.clientY - mapRect.top;
-            const paneCenterX = mapRect.width / 2;
-            const paneCenterY = mapRect.height / 2;
-
-            labelOverlay.__followCursor = true;
-            labelOverlay.__cursorPoint = {
-                x: pointerXWithinMap - paneCenterX + cursorOffset,
-                y: pointerYWithinMap - paneCenterY + cursorOffset,
-            };
-            labelOverlay.draw?.();
-        };
-
-        const show = (event) => {
-            updateCursorPosition(event);
-        };
-
-        const move = (event) => {
-            updateCursorPosition(event);
-        };
-
-        const hide = () => {
-            labelOverlay.__followCursor = false;
-            labelOverlay.__cursorPoint = null;
-            labelOverlay.draw?.();
-        };
-
-        const mouseOverListener = overlay.addListener('mouseover', show);
-        const mouseMoveListener = overlay.addListener('mousemove', move);
-        const mouseOutListener = overlay.addListener('mouseout', hide);
-
-        const cleanup = () => {
-            google.maps.event.removeListener(mouseOverListener);
-            google.maps.event.removeListener(mouseMoveListener);
-            google.maps.event.removeListener(mouseOutListener);
-        };
-
-        cleanup.hide = hide;
-
-        return cleanup;
-    }
-
-    #createOverlayLabelDomOverlay(position, content, title) {
-        const overlay = new google.maps.OverlayView();
-
-        overlay.position = position;
-        overlay.content = content;
-        overlay.title = title;
-        overlay.__container = null;
-        overlay.__followCursor = false;
-        overlay.__cursorPoint = null;
-
-        overlay.onAdd = () => {
-            const container = document.createElement('div');
-            container.style.position = 'absolute';
-            container.style.transform = 'translate(-50%, -50%)';
-            container.style.pointerEvents = 'none';
-            container.appendChild(overlay.content);
-            overlay.__container = container;
-            overlay.getPanes()?.overlayMouseTarget?.appendChild(container);
-        };
-
-        overlay.draw = () => {
-            const container = overlay.__container;
-            if (!container) return;
-
-            if (overlay.__followCursor && overlay.__cursorPoint) {
-                container.style.position = 'absolute';
-                container.style.transform = 'translate(0, 0)';
-                container.style.left = `${overlay.__cursorPoint.x}px`;
-                container.style.top = `${overlay.__cursorPoint.y}px`;
-                return;
-            }
-
-            const projection = overlay.getProjection?.();
-            if (!projection || !overlay.position) return;
-
-            const point = projection.fromLatLngToDivPixel(new google.maps.LatLng(overlay.position.lat, overlay.position.lng));
-            if (!point) return;
-
-            container.style.position = 'absolute';
-            container.style.transform = 'translate(-50%, -50%)';
-            container.style.left = `${point.x}px`;
-            container.style.top = `${point.y}px`;
-        };
-
-        overlay.onRemove = () => {
-            overlay.__container?.remove();
-            overlay.__container = null;
-        };
-
-        return overlay;
-    }
-
-    #setOverlayLabelMap(label, map) {
-        if (!label) return;
-
-        if (typeof label.setMap === 'function') {
-            label.setMap(map);
-            return;
-        }
-
-        label.map = map;
-    }
-
     #syncOverlayPresentation(layer) {
         if (!layer) return;
 
@@ -1848,65 +1638,6 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
                 visible: true,
             });
         }
-
-        if (layer.__labelText && !layer.__labelMarker) {
-            const currentPaths = this.#extractPolygonPaths(layer) ?? layer.__labelPaths;
-            layer.__labelPaths = currentPaths;
-            layer.__labelMarker = this.#createOverlayLabel(currentPaths, layer.__labelText);
-        }
-
-        if (layer.__labelMarker) {
-            const labelPaths = this.#extractPolygonPaths(layer) ?? layer.__labelPaths;
-            if (labelPaths) {
-                layer.__labelPaths = labelPaths;
-                const centroid = this.#getPolygonLabelPosition(labelPaths);
-                if (centroid) {
-                    layer.__labelMarker.position = centroid;
-                    layer.__labelMarker.draw?.();
-                }
-            }
-
-            if (layer.__labelMarker.content) {
-                layer.__labelMarker.content.textContent = layer.__labelText ?? layer.__labelMarker.title ?? '';
-            }
-
-            layer.__labelMarker.title = layer.__labelText ?? layer.__labelMarker.title ?? '';
-        }
-    }
-
-    #extractPolygonPaths(layer) {
-        if (!layer || typeof layer.getPath !== 'function') return null;
-
-        const path = layer.getPath()?.getArray?.() ?? [];
-        const points = path
-            .map((point) => ({
-                lat: typeof point.lat === 'function' ? point.lat() : point.lat,
-                lng: typeof point.lng === 'function' ? point.lng() : point.lng,
-            }))
-            .filter((point) => Number.isFinite(point.lat) && Number.isFinite(point.lng));
-
-        return points.length >= 3 ? points : null;
-    }
-
-    #getPolygonLabelPosition(paths) {
-        const firstRing = isArray(paths?.[0]) ? paths[0] : paths;
-        if (!isArray(firstRing) || firstRing.length === 0) return null;
-
-        const totals = firstRing.reduce(
-            (acc, point) => {
-                acc.lat += point.lat;
-                acc.lng += point.lng;
-                acc.count += 1;
-                return acc;
-            },
-            { lat: 0, lng: 0, count: 0 }
-        );
-
-        if (totals.count === 0) return null;
-        return {
-            lat: totals.lat / totals.count,
-            lng: totals.lng / totals.count,
-        };
     }
 
     #normalizeBounds(bounds) {
@@ -2332,7 +2063,7 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         const markerOptions = {
             map: this._map,
             position,
-            title: options.title ?? options.tooltip ?? '',
+            title: options.title ?? '',
             zIndex: options.zIndexOffset ?? (options.waypointLabel ? 100000 : 0),
         };
 
@@ -2373,120 +2104,12 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
             marker.addListener('mouseout', () => options.onHover(false));
         }
 
-        if (options.tooltip) {
-            marker.__tooltipCleanup = this.#attachClassicMarkerTooltip(marker, options.tooltip, options.tooltipOptions ?? {});
-        }
-
         return marker;
     }
 
-    /** A hover card that follows the pointer along a line. */
-    #attachLineTooltip(line, tooltipContent, options = {}) {
-        let tooltipEl = null;
-        const show = (event) => {
-            const dom = event?.domEvent;
-            if (!dom) return;
-            if (!tooltipEl) {
-                tooltipEl = document.createElement('div');
-                tooltipEl.className = 'fleetops-google-hover-tooltip';
-                if (options.html) {
-                    tooltipEl.innerHTML = tooltipContent;
-                } else {
-                    tooltipEl.textContent = tooltipContent;
-                }
-                document.body.appendChild(tooltipEl);
-            }
-            tooltipEl.style.display = 'block';
-            tooltipEl.style.left = `${dom.clientX + window.scrollX + 14}px`;
-            tooltipEl.style.top = `${dom.clientY + window.scrollY}px`;
-        };
-        const hide = () => {
-            if (tooltipEl) tooltipEl.style.display = 'none';
-        };
-        const listeners = [line.addListener('mouseover', show), line.addListener('mousemove', show), line.addListener('mouseout', hide)];
-
-        return () => {
-            listeners.forEach((listener) => listener?.remove?.());
-            tooltipEl?.remove();
-            tooltipEl = null;
-        };
-    }
-
-    #attachClassicMarkerTooltip(marker, tooltipContent, options = {}) {
-        if (!marker || !tooltipContent || !this._map) return null;
-
-        let tooltipEl = null;
-
-        const ensureTooltip = () => {
-            if (tooltipEl) return tooltipEl;
-
-            tooltipEl = document.createElement('div');
-            tooltipEl.className = options.className || 'fleetops-google-hover-tooltip';
-
-            tooltipEl.innerHTML = options.html ? tooltipContent : `<div class="fleetops-google-hover-tooltip__title">${escapeHtml(tooltipContent)}</div>`;
-
-            Object.assign(tooltipEl.style, {
-                position: 'fixed',
-                display: 'none',
-                zIndex: options.zIndex || 9999,
-                pointerEvents: 'none',
-            });
-
-            document.body.appendChild(tooltipEl);
-
-            return tooltipEl;
-        };
-
-        const positionTooltip = (event) => {
-            const domEvent = event?.domEvent;
-
-            if (!domEvent) return false;
-
-            const el = ensureTooltip();
-
-            const offsetX = options.offsetX ?? 12;
-            const offsetY = options.offsetY ?? 12;
-
-            el.style.left = `${domEvent.clientX + offsetX}px`;
-            el.style.top = `${domEvent.clientY + offsetY}px`;
-
-            return true;
-        };
-
-        const show = (event) => {
-            const el = ensureTooltip();
-            el.style.display = positionTooltip(event) ? 'block' : 'none';
-        };
-
-        const move = (event) => {
-            if (!tooltipEl) return;
-
-            tooltipEl.style.display = positionTooltip(event) ? 'block' : 'none';
-        };
-
-        const hide = () => {
-            if (tooltipEl) {
-                tooltipEl.style.display = 'none';
-            }
-        };
-
-        const mouseOverListener = marker.addListener('mouseover', show);
-        const mouseMoveListener = marker.addListener('mousemove', move);
-        const mouseOutListener = marker.addListener('mouseout', hide);
-
-        return () => {
-            google.maps.event.removeListener(mouseOverListener);
-            google.maps.event.removeListener(mouseMoveListener);
-            google.maps.event.removeListener(mouseOutListener);
-
-            tooltipEl?.remove();
-            tooltipEl = null;
-        };
-    }
-
-    #ensureTooltipOverlayView() {
-        if (this._tooltipOverlayView || !this._map) {
-            return this._tooltipOverlayView;
+    #ensureProjectionOverlay() {
+        if (this._projectionOverlay || !this._map) {
+            return this._projectionOverlay;
         }
 
         const overlayView = new google.maps.OverlayView();
@@ -2497,7 +2120,7 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
 
         overlayView.setMap(this._map);
 
-        this._tooltipOverlayView = overlayView;
+        this._projectionOverlay = overlayView;
 
         return overlayView;
     }

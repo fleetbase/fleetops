@@ -5,6 +5,7 @@ import buildMaintenanceDescriptors from './maintenance';
 import buildOperationsDescriptors from './operations';
 import buildFuelDescriptors from './fuel';
 import buildSubRecordDescriptors from './sub-records';
+import buildMapMarkerDescriptors from './map-marker';
 import buildPolymorphicDescriptors from './polymorphic';
 
 /**
@@ -22,6 +23,7 @@ export function buildFleetOpsResourceDescriptors(owner) {
         ...buildOperationsDescriptors(owner),
         ...buildFuelDescriptors(owner),
         ...buildSubRecordDescriptors(owner),
+        ...buildMapMarkerDescriptors(),
         ...buildPolymorphicDescriptors(owner),
     ].map((descriptor) => ({
         ...descriptor,

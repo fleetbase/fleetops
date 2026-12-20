@@ -170,15 +170,12 @@ export default class MapGoogleLiveMapComponent extends Component {
                     color: serviceArea.stroke_color ?? serviceArea.color ?? '#3388ff',
                     fillColor: serviceArea.color ?? '#3388ff',
                     fillOpacity: 0.2,
-                    tooltip: serviceArea.name,
                     onRightClick: (event) => this._showServiceAreaContextMenu(serviceArea, event),
                 });
                 this.mapManager.hideLayer(createdPolygon);
                 this.args.onServiceAreaLayerAdded?.(serviceArea, { target: createdPolygon });
             } else {
                 polygon.setPaths(paths);
-                polygon.__labelText = serviceArea.name;
-                polygon.__labelPaths = paths;
                 this.#syncPolygonColors(polygon, serviceArea);
             }
 
@@ -194,15 +191,12 @@ export default class MapGoogleLiveMapComponent extends Component {
                         color: zone.stroke_color ?? zone.color ?? '#3388ff',
                         fillColor: zone.color ?? '#3388ff',
                         fillOpacity: 0.2,
-                        tooltip: zone.name,
                         onRightClick: (event) => this._showZoneContextMenu(zone, event),
                     });
                     this.mapManager.hideLayer(createdZonePolygon);
                     this.args.onZoneLayerAdd?.(zone, { target: createdZonePolygon });
                 } else {
                     zonePolygon.setPaths(zonePaths);
-                    zonePolygon.__labelText = zone.name;
-                    zonePolygon.__labelPaths = zonePaths;
                     this.#syncPolygonColors(zonePolygon, zone);
                 }
             }

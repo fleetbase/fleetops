@@ -506,6 +506,16 @@ export default class MapManagerService extends Service {
         return this.adapter?.markerBox?.(id) ?? null;
     }
 
+    /** The same for a point on the map, `{ lat, lng }`. */
+    pointBox(at) {
+        return this.adapter?.pointBox?.(at) ?? null;
+    }
+
+    /** See `MapAdapterInterface.bindShapeCard`. */
+    bindShapeCard(id, layer, card) {
+        return this.adapter?.bindShapeCard?.(id, layer, card);
+    }
+
     /**
      * Shows a record on the map behind the windows, in the part of it they leave in view: the
      * map moves once so the record lands in the middle of the widest uncovered stretch, and a
@@ -588,16 +598,6 @@ export default class MapManagerService extends Service {
 
     hideDrawControl() {
         return this.adapter?.hideDrawControl();
-    }
-
-    // ─── Popups ────────────────────────────────────────────────────────────────
-
-    openPopup(id, lat, lng, htmlContent) {
-        return this.adapter?.openPopup(id, lat, lng, htmlContent);
-    }
-
-    closePopup(id) {
-        return this.adapter?.closePopup(id);
     }
 
     // ─── Context Menus ─────────────────────────────────────────────────────────

@@ -67,24 +67,19 @@
     <CustomField::Yield @subject={{@resource}} @viewMode={{true}} @wrapperClass="bordered-top" />
 
     <ContentPanel @title="Map" @open={{true}} @wrapperClass="bordered-top">
-        <LeafletMap class="w-full h-48 rounded-md shadow-md border border-border" @lat={{@resource.latitude}} @lng={{@resource.longitude}} @zoom={{17}} @zoomControl={{false}} as |layers|>
-            <layers.themed-tile @source={{(map-tile-source)}} />
-            <layers.marker
-                @id={{@resource.id}}
-                @icon={{place-marker-icon @resource size=40 scale=1.5}}
-                @location={{point-to-coordinates @resource.location}}
-                @riseOnHover={{true}}
-                @title={{@resource.address}}
-                @alt={{@resource.address}}
-                as |marker|
-            >
-                <marker.popup>
-                    <div>{{@resource.address}}</div>
-                    <div>{{format-point @resource.location}}</div>
-                </marker.popup>
-                <marker.tooltip @permanent={{false}} @sticky={{true}} @direction="bottom">{{@resource.name}}</marker.tooltip>
-            </layers.marker>
-        </LeafletMap>
+        <Map::PlainCards as |onLayer|>
+            <LeafletMap class="w-full h-48 rounded-md shadow-md border border-border" @lat={{@resource.latitude}} @lng={{@resource.longitude}} @zoom={{17}} @zoomControl={{false}} as |layers|>
+                <layers.themed-tile @source={{(map-tile-source)}} />
+                <layers.marker
+                    @id={{@resource.id}}
+                    @icon={{place-marker-icon @resource size=40 scale=1.5}}
+                    @location={{point-to-coordinates @resource.location}}
+                    @riseOnHover={{true}}
+                    @alt={{@resource.address}}
+                    @onAdd={{fn onLayer (hash id=@resource.id card=this.label)}}
+                />
+            </LeafletMap>
+        </Map::PlainCards>
     </ContentPanel>
 
     <ContentPanel @title={{t "avatar-picker.avatar"}} @open={{true}} @wrapperClass="bordered-top">

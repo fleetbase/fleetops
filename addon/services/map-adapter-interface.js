@@ -15,9 +15,11 @@
  * @module services/map-adapter-interface
  */
 /* eslint-disable no-unused-vars */
-import Service from '@ember/service';
+import Service, { inject as service } from '@ember/service';
 
 export default class MapAdapterInterface extends Service {
+    @service mapManager;
+
     // ─── Internal State ────────────────────────────────────────────────────────
 
     /**
@@ -380,28 +382,73 @@ export default class MapAdapterInterface extends Service {
         throw new Error(`${this.constructor.name} must implement hideDrawControl()`);
     }
 
-    // ─── Popups / Info Windows ─────────────────────────────────────────────────
+    // ─── Labels and cards ──────────────────────────────────────────────────────
 
-    /**
-     * Open a popup at the given coordinates with HTML content.
-     *
-     * @param {string} id - Unique identifier for this popup
-     * @param {number} lat
-     * @param {number} lng
-     * @param {string|HTMLElement} htmlContent
-     * @returns {*} The native popup/info-window object
-     */
-    openPopup(id, lat, lng, htmlContent) {
-        throw new Error(`${this.constructor.name} must implement openPopup(id, lat, lng, htmlContent)`);
+    /** The label and card of the live map, which is where the adapter draws. Null while there is none. */
+    get markerCards() {
+        return this.mapManager?.livemap?.markerCards ?? null;
+    }
+
+    /** They are added late when the live map was not there yet as the marker was drawn. */
+    #cardsWith(id, card) {
+        const cards = this.markerCards;
+        if (cards && card && !cards.entries.has(id)) {
+            cards.addCard(id, card);
+        }
+
+        return cards;
     }
 
     /**
-     * Close and remove a popup by id.
-     *
-     * @param {string} id
+     * What pointing at a marker and clicking it do: with a `card` (see utils/marker-cards), its label
+     * and card; else the options' own `onClick` and `onHover`.
      */
-    closePopup(id) {
-        throw new Error(`${this.constructor.name} must implement closePopup(id)`);
+    markerHandlers(id, { card, onClick, onHover } = {}) {
+        if (!card) {
+            return { onClick, onHover };
+        }
+
+        this.markerCards?.addCard(id, card);
+        return {
+            onClick: () => this.#cardsWith(id, card)?.click(id),
+            onHover: (over) => {
+                const cards = this.#cardsWith(id, card);
+                return over ? cards?.enter(id) : cards?.leave(id);
+            },
+        };
+    }
+
+    /**
+     * An area's or a line's label, which follows the pointer, and the card a click opens there.
+     * Without a `card`, the entry of that id is the caller's own (a zone, a service area).
+     */
+    bindShapeCard(id, layer, card = null) {
+        if (!layer || layer.__hasCard) {
+            return;
+        }
+
+        layer.__hasCard = true;
+        if (card) {
+            this.markerCards?.addCard(id, card);
+        }
+        this.onPointer(layer, {
+            move: (at) => this.#cardsWith(id, card)?.moveTo(id, at),
+            out: () => this.markerCards?.leave(id),
+            click: (at, domEvent) => this.#cardsWith(id, card)?.click(id, at, domEvent),
+        });
+    }
+
+    /**
+     * The pointer over an area or a line: `{ move(at), out(), click(at, domEvent) }`, `at` being
+     * `{ lat, lng }` and `domEvent` the click the map's own click carries too, if it hears it.
+     */
+    onPointer(layer, handlers) {
+        throw new Error(`${this.constructor.name} must implement onPointer(layer, handlers)`);
+    }
+
+    /** The box of a point on the map, as `markerBox` gives a marker's. */
+    pointBox(at) {
+        return null;
     }
 
     // ─── Context Menus ─────────────────────────────────────────────────────────

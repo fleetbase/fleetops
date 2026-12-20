@@ -27,7 +27,11 @@
                 </div>
             {{else}}
                 {{#let @cards.open.entry as |entry|}}
-                    <Map::MarkerCard::Live @entry={{entry}} @cards={{@cards}} @menuFor={{@menuFor}} />
+                    {{#if entry.card}}
+                        <Map::MarkerCard::Custom @entry={{entry}} @cards={{@cards}} />
+                    {{else}}
+                        <Map::MarkerCard::Live @entry={{entry}} @cards={{@cards}} @menuFor={{@menuFor}} />
+                    {{/if}}
                 {{/let}}
             {{/if}}
             <span class="fleetops-marker-card-arrow" aria-hidden="true"></span>

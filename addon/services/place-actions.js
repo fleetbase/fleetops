@@ -121,7 +121,6 @@ export default class PlaceActionsService extends ResourceActionService {
             resource: place,
             icon: leafletIcon(placeMarkerIcon(place, { size: 40, scale: 1.5 })),
             popupText: place.address,
-            tooltip: place.address,
             latitude,
             longitude,
             location,

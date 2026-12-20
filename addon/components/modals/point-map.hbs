@@ -1,19 +1,16 @@
 <Modal::Default @modalIsOpened={{@modalIsOpened}} @options={{@options}} @confirm={{@onConfirm}} @decline={{@onDecline}}>
     <div class="fleetbase-leaflet-map-container">
-        <LeafletMap class="map-height-base" @lat={{@options.latitude}} @lng={{@options.longitude}} @zoom={{12}} as |layers|>
-            <layers.themed-tile @source={{(map-tile-source)}} />
+        <Map::PlainCards as |onLayer|>
+            <LeafletMap class="map-height-base" @lat={{@options.latitude}} @lng={{@options.longitude}} @zoom={{12}} as |layers|>
+                <layers.themed-tile @source={{(map-tile-source)}} />
 
-            <layers.marker @icon={{@options.icon}} @location={{point-to-coordinates @options.location}} @riseOnHover={{true}} as |marker|>
-                <marker.popup @maxWidth="500" @minWidth="180">
-                    {{#if @options.popupText}}
-                        <div>{{@options.popupText}}</div>
-                    {{/if}}
-                    <div>{{format-point @options.location}}</div>
-                </marker.popup>
-                {{#if @options.tooltip}}
-                    <marker.tooltip @permanent={{false}} @sticky={{true}} @direction="top">{{@options.tooltip}}</marker.tooltip>
-                {{/if}}
-            </layers.marker>
-        </LeafletMap>
+                <layers.marker
+                    @icon={{@options.icon}}
+                    @location={{point-to-coordinates @options.location}}
+                    @riseOnHover={{true}}
+                    @onAdd={{fn onLayer (hash id="point" card=(hash name=@options.popupText line=(format-point @options.location) icon="location-dot" labelOnly=true))}}
+                />
+            </LeafletMap>
+        </Map::PlainCards>
     </div>
 </Modal::Default>

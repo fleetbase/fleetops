@@ -14,7 +14,7 @@ module('Unit | Utility | marker-cards', function (hooks) {
     });
 
     hooks.afterEach(function () {
-        this.cards.destroy();
+        this.cards.dispose();
     });
 
     test('pointing shows the label, resting a second shows the card, leaving closes it', async function (assert) {
@@ -82,5 +82,86 @@ module('Unit | Utility | marker-cards', function (hooks) {
         this.cards.remove('v1');
         assert.strictEqual(this.cards.open, null);
         assert.false(this.cards.show('v1'));
+    });
+
+    test('a marker may say itself what it shows, read again each time', function (assert) {
+        const { cards } = this;
+        let name = 'Stop 1';
+        this.at.s1 = 700;
+        cards.addCard('s1', () => ({ name }));
+        name = 'Stop 2';
+        cards.click('s1');
+
+        assert.strictEqual(cards.open.entry.card.name, 'Stop 2');
+        assert.true(cards.isPinned);
+    });
+
+    test('a marker with a click of its own runs it, and shows its card by resting on it', async function (assert) {
+        const { cards } = this;
+        let clicks = 0;
+        this.at.s1 = 700;
+        cards.addCard('s1', { name: 'Stop 1', onClick: () => clicks++ });
+        cards.click('s1');
+        assert.strictEqual(clicks, 1);
+        assert.strictEqual(cards.open, null);
+
+        cards.enter('s1');
+        await wait(CARD_HOVER_MS + 50);
+        assert.strictEqual(cards.open.entry.id, 's1');
+    });
+
+    test('a marker standing in for a driver shows that driver', function (assert) {
+        const { cards } = this;
+        this.at['route:driver'] = 700;
+        cards.addCard('route:driver', { record: { id: 'd9' }, type: 'driver' });
+        cards.click('route:driver');
+
+        assert.strictEqual(cards.open.entry.type, 'driver');
+        assert.strictEqual(cards.open.entry.record.id, 'd9');
+    });
+
+    test('a label-only marker never opens a card, nor is it listed in a stack', async function (assert) {
+        const { cards } = this;
+        this.at.l1 = 400;
+        cards.addCard('l1', { name: 'Route', labelOnly: true });
+        cards.enter('l1');
+        await wait(CARD_HOVER_MS + 50);
+        cards.click('l1');
+        assert.strictEqual(cards.open, null);
+
+        cards.leave();
+        cards.enter('v2');
+        assert.deepEqual(
+            cards.hovered.stack.map(({ id }) => id),
+            ['v2', 'v3']
+        );
+    });
+
+    test('an area labels where the pointer is and opens only on a click, which the map hears too', async function (assert) {
+        const { cards } = this;
+        cards.add('zone', { id: 'z1' });
+        cards.moveTo('z1', { lat: 1, lng: 1 });
+        const target = cards.hovered;
+        cards.moveTo('z1', { lat: 2, lng: 2 });
+        assert.strictEqual(cards.hovered, target, 'the label follows without being drawn again');
+        assert.deepEqual(target.at, { lat: 2, lng: 2 });
+        await wait(CARD_HOVER_MS + 50);
+        assert.strictEqual(cards.open, null);
+
+        const originalEvent = {};
+        cards.click('z1', { lat: 2, lng: 2 }, originalEvent);
+        cards.mapClicked({ originalEvent });
+        assert.strictEqual(cards.open.entry.id, 'z1');
+
+        cards.mapClicked({ originalEvent: {} });
+        assert.strictEqual(cards.open, null);
+    });
+
+    test('a marker taken off takes its card with it', function (assert) {
+        const { cards } = this;
+        cards.click('v2');
+        cards.remove('v2');
+        assert.strictEqual(cards.open, null);
+        assert.false(cards.show('v2'));
     });
 });

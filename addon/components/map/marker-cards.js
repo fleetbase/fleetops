@@ -29,8 +29,8 @@ export default class MapMarkerCardsComponent extends Component {
     #needsRoom = false;
 
     get openTitle() {
-        const record = this.args.cards.open?.entry.record;
-        return record?.displayName ?? record?.name ?? record?.address;
+        const { record, card } = this.args.cards.open?.entry ?? {};
+        return card?.name ?? record?.displayName ?? record?.name ?? record?.address;
     }
 
     willDestroy() {
@@ -79,10 +79,10 @@ export default class MapMarkerCardsComponent extends Component {
         }
 
         if (cards.open) {
-            this.#placeCard(cards.open.entry.id);
+            this.#placeCard(cards.open);
         }
         if (cards.hovered) {
-            this.#place(this.parts.label, cards.boxOf(cards.hovered.entry.id));
+            this.#place(this.parts.label, cards.boxOfTarget(cards.hovered));
         }
         this.#frame = requestAnimationFrame(this.follow);
     }
@@ -103,16 +103,21 @@ export default class MapMarkerCardsComponent extends Component {
         return this.#area;
     }
 
-    #placeCard(id) {
+    #placeCard(target) {
         const { card, ring } = this.parts;
-        const box = this.args.cards.boxOf(id);
+        const box = this.args.cards.boxOfTarget(target);
         const placed = this.#place(card, box);
 
         if (ring?.isConnected) {
-            ring.style.visibility = placed ? 'visible' : 'hidden';
+            // An area or a line has no picture to ring.
+            ring.style.visibility = placed && !target.at ? 'visible' : 'hidden';
             if (placed) {
                 ring.style.transform = `translate(${box.x}px, ${box.y}px)`;
-                ring.style.setProperty('--marker-size', `${Math.max(box.right - box.left, box.bottom - box.top)}px`);
+                const [width, height] = [box.right - box.left, box.bottom - box.top];
+                const size = Math.max(width, height);
+                // Round, but along a marker that is a chip with a name.
+                ring.style.setProperty('--marker-size', `${size}px`);
+                ring.style.setProperty('--marker-height', `${width > height * 1.5 ? height : size}px`);
             }
         }
         if (placed && this.#needsRoom) {

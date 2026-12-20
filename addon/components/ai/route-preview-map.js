@@ -7,9 +7,13 @@ import { debug } from '@ember/debug';
 import { colorForId, routeColorForStatus, routeStyleForStatus, waypointIconHtml } from '../../utils/route-colors';
 import { buildRoutePointMarkerPresentation, buildRoutePointsFromPayload } from '../../utils/route-visualization';
 import ensureLeafletPluginsReady, { hasLeafletPluginsReady } from '../../utils/leaflet-plugin-loader';
+import MarkerCards from '../../utils/marker-cards';
+import { markerBoxAt } from '../../utils/marker-card-placement';
+import { placeLabel } from '../../utils/marker-card-content';
 import { buildGoogleMapStyles } from '../../services/map-adapter/google';
 import { onConsoleThemeChange } from '@fleetbase/ember-ui/utils/map-theme';
 
+const GOOGLE_STOP_SIZE = 32;
 const PREVIEW_MAX_ZOOM_TWO_POINTS = 13;
 const PREVIEW_MAX_ZOOM_MULTI_POINTS = 12;
 
@@ -25,6 +29,8 @@ export default class AiRoutePreviewMapComponent extends Component {
 
     leafletMap = null;
     googleMarkers = [];
+    googleProjection = null;
+    googleCards = new MarkerCards({ boxOf: (id) => this.googleMarkerBox(id) });
     googlePolylines = [];
     googleTrafficLayer = null;
     googleTransitLayer = null;
@@ -41,6 +47,7 @@ export default class AiRoutePreviewMapComponent extends Component {
     willDestroy() {
         super.willDestroy(...arguments);
         this.stopWatchingTheme();
+        this.googleCards.dispose();
         this.clearGoogleListeners();
         this.clearGoogleRoute();
         this.googleTrafficLayer?.setMap(null);
@@ -135,8 +142,8 @@ export default class AiRoutePreviewMapComponent extends Component {
                     ...presentation,
                     index,
                     location,
-                    title: presentation.title,
-                    address: this.addressLabel(routePoint.place),
+                    id: `stop-${index}`,
+                    card: placeLabel(routePoint.place, { name: presentation.title, line: this.addressLabel(routePoint.place) }),
                 };
             })
             .filter((stop) => stop.location.every((coordinate) => Number.isFinite(coordinate)));
@@ -253,6 +260,7 @@ export default class AiRoutePreviewMapComponent extends Component {
         this.googleMapElement = element;
         this.googleMapTheme = theme;
         this.googleMap = new Map(element, mapOptions);
+        this.projectGoogleMap();
         this.applyGoogleViewSettings();
     }
 
@@ -389,7 +397,6 @@ export default class AiRoutePreviewMapComponent extends Component {
                 marker = new AdvancedMarkerElement({
                     map: this.googleMap,
                     position,
-                    title: stop.title,
                     content,
                     zIndex: stop.zIndexOffset,
                 });
@@ -397,16 +404,45 @@ export default class AiRoutePreviewMapComponent extends Component {
                 marker = new googleMaps.maps.Marker({
                     map: this.googleMap,
                     position,
-                    title: stop.title,
                     zIndex: stop.zIndexOffset,
                     icon: this.googleWaypointIcon(stop.waypointLabel, stop.waypointColor),
                 });
             }
 
             this.googleMarkers.push(marker);
+            this.labelGoogleMarker(marker, stop);
         });
 
         this.fitGoogleMap();
+    }
+
+    /** Its label, as on every other map; see utils/marker-cards. */
+    labelGoogleMarker(marker, { id, card }) {
+        this.googleCards.addCard(id, card);
+        const enter = () => this.googleCards.enter(id);
+        const leave = () => this.googleCards.leave(id);
+        if (marker.content) {
+            marker.content.addEventListener('mouseenter', enter);
+            marker.content.addEventListener('mouseleave', leave);
+        } else {
+            marker.addListener('mouseover', enter);
+            marker.addListener('mouseout', leave);
+        }
+    }
+
+    /** Where a stop is drawn; null until Google has drawn the map once. */
+    googleMarkerBox(id) {
+        const location = this.markerStops.find((stop) => stop.id === id)?.location;
+        const point = location && this.googleProjection?.getProjection?.()?.fromLatLngToContainerPixel?.(new window.google.maps.LatLng(...location));
+        return point ? markerBoxAt(point, [GOOGLE_STOP_SIZE, GOOGLE_STOP_SIZE]) : null;
+    }
+
+    /** Only there to tell where a point of the map is on the screen. */
+    projectGoogleMap() {
+        const overlay = new window.google.maps.OverlayView();
+        overlay.onAdd = overlay.draw = overlay.onRemove = () => {};
+        overlay.setMap(this.googleMap);
+        this.googleProjection = overlay;
     }
 
     fitGoogleMap() {

@@ -30,12 +30,15 @@ export function latLngOf(value) {
 export default class RouteDriver {
     #map;
     #socket;
+    #intl;
     #prefix;
     #state = null;
     #consumer = null;
     #hiddenId = null;
 
-    constructor({ mapManager, socket, prefix }) {
+    /** @param {Object} options `intl` for what the driver's label says */
+    constructor({ mapManager, socket, prefix, intl }) {
+        this.#intl = intl;
         this.#map = mapManager;
         this.#socket = socket;
         this.#prefix = prefix;
@@ -98,11 +101,16 @@ export default class RouteDriver {
         }
     }
 
-    #tip() {
-        const { label, next } = this.#state;
-        const escape = (value) => String(value ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-        return `<div style="font-weight:600">${escape(label)}</div>${next?.name ? `<div style="opacity:.75">Next: ${escape(next.name)}</div>` : ''}`;
+    /** The live map's own card of the driver, which this marker stands in for; without it, their name and next stop. */
+    #card() {
+        const record = this.#map.livemap?.markerCards?.entries.get(this.#hiddenId)?.record;
+        return record ? { record, type: 'driver' } : this.#label;
     }
+
+    #label = () => {
+        const { label, next, color } = this.#state ?? {};
+        return { name: label, line: next?.name ? this.#intl?.t('live-map.card.next', { name: next.name }) : null, color, labelOnly: true };
+    };
 
     /** Draw (fresh) or move what is drawn to the current state. */
     #draw(fresh) {
@@ -123,8 +131,7 @@ export default class RouteDriver {
                     opacity: 0.95,
                     dashed: true,
                     zIndex: 420,
-                    tooltip: this.#tip(),
-                    tooltipOptions: { html: true },
+                    card: this.#label,
                     leafletOptions: { lineCap: 'round' },
                 });
             }
@@ -151,8 +158,7 @@ export default class RouteDriver {
             icon: L?.divIcon ? L.divIcon({ html: svg, className: 'fleetops-route-driver-marker', iconSize: [SIZE, SIZE], iconAnchor: [SIZE / 2, SIZE / 2] }) : undefined,
             rotationAngle: Number.isFinite(heading) && heading !== -1 ? heading : 0,
             rotationOrigin: 'center center',
-            tooltip: this.#tip(),
-            tooltipOptions: { html: true },
+            card: this.#card(),
         });
         // Advanced and Leaflet markers turn their content; the classic one was drawn turned already.
         if (Number.isFinite(heading) && heading !== -1 && !map.adapter?._markers?.get?.(this.markerId)?.__iconSvg) {

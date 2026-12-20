@@ -11,6 +11,7 @@ import { boundsOf } from '../control-column';
 import { decodePolyline } from '../../../utils/tracking-live-source';
 import { colorForId } from '../../../utils/route-colors';
 import RouteDriver from '../../../utils/route-driver';
+import { routeLineCard, routeStopCard } from '../../../utils/marker-card-content';
 import { ROUTE_FILTERS, STOP_TIMINGS, matchesFilter, matchesQuery, filterCounts, nextStop, lateMinutes, stopGlyph } from '../../../utils/route-timing';
 
 /** How often the tab refreshes the day's routes while it is open, in ms. */
@@ -146,15 +147,6 @@ export function laneAxis(routes = [], now = Date.now(), day = null) {
 
 function stopMarkerHtml(number, color, size = 24) {
     return `<div style="width:${size}px;height:${size}px;border-radius:50%;background:${color};border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);color:#fff;font:700 ${size > 26 ? 13 : 11}px/${size - 4}px ui-sans-serif,system-ui,sans-serif;text-align:center">${number}</div>`;
-}
-
-/** A hover card for a route or a stop on the map: a bold title over muted lines. */
-function tipHtml(title, lines = []) {
-    const escape = (value) => String(value ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-    return `<div style="font-weight:600">${escape(title)}</div>${lines
-        .filter(Boolean)
-        .map((line) => `<div style="opacity:.75">${escape(line)}</div>`)
-        .join('')}`;
 }
 
 function timeOf(value) {
@@ -1080,7 +1072,7 @@ export default class MapDrawerRouteListingComponent extends Component {
             const name = route.driver?.name ?? route.id;
             const pick = () => this.selectedId !== route.id && this.selectRoute({ id: route.id, route });
             const { line, road } = routeLine(this.#geometry.get(`${route.id}:${route.revision}`), route.stops);
-            const tip = tipHtml(name, [[route.vehicle?.plate_number ?? route.vehicle?.name, `${route.done ?? 0} / ${route.total ?? 0} stops`].filter(Boolean).join(' · ')]);
+            const card = routeLineCard(this.intl, { name, color, total: route.total, done: route.done, onClick: selected ? null : pick });
 
             if (line.length > 1) {
                 if (!faded) {
@@ -1090,9 +1082,7 @@ export default class MapDrawerRouteListingComponent extends Component {
                             weight: selected ? 11 : 8,
                             opacity: 0.9,
                             zIndex: selected ? 410 : 300,
-                            tooltip: tip,
-                            tooltipOptions: { html: true },
-                            onClick: pick,
+                            card,
                             leafletOptions: roundJoins,
                         })
                     );
@@ -1104,9 +1094,7 @@ export default class MapDrawerRouteListingComponent extends Component {
                         opacity: faded ? 0.35 : 1,
                         zIndex: selected ? 411 : faded ? 200 : 301,
                         dashed: !road,
-                        tooltip: tip,
-                        tooltipOptions: { html: true },
-                        onClick: pick,
+                        card,
                         leafletOptions: { ...roundJoins, dashArray: road ? null : '8 8' },
                     })
                 );
@@ -1120,12 +1108,6 @@ export default class MapDrawerRouteListingComponent extends Component {
                 const html = faded ? `<span class="fleetops-routes-dot is-faded" style="--route:${color};width:${size}px;height:${size}px"></span>` : stopMarkerHtml(index + 1, fill, size);
                 const content = document.createElement('div');
                 content.innerHTML = html;
-                const eta = timeOf(stop.estimated_arrival);
-                const stopTip = tipHtml(`${index + 1}. ${stop.name ?? ''}`, [
-                    eta ? `ETA ${eta}` : '',
-                    this.intl.t(`live-map-drawer.route-listing.timing.${stop.timing ?? 'upcoming'}`),
-                    name,
-                ]);
                 yield this.#add('marker', `${route.id}:stop:${index}`, (id) =>
                     map.addMarker?.(id, latitude, longitude, {
                         zIndexOffset: selected ? 1000 + index : faded ? 0 : 500,
@@ -1136,11 +1118,15 @@ export default class MapDrawerRouteListingComponent extends Component {
                                       `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${size / 2 - 1.5}" fill="${color}" stroke="#fff" stroke-width="2" opacity="0.5"/></svg>`
                                   )}`,
                                   iconSize: [size, size],
-                                  title: `${name} · ${index + 1}. ${stop.name ?? ''}`,
                               }
-                            : { waypointLabel: String(index + 1), waypointColor: fill, tooltip: stopTip, tooltipOptions: { html: true } }),
+                            : { waypointLabel: String(index + 1), waypointColor: fill }),
                         icon: L?.divIcon ? L.divIcon({ html, className: 'fleetops-scope-stop-marker', iconSize: [size, size], iconAnchor: [size / 2, size / 2] }) : undefined,
-                        onClick: pick,
+                        card: routeStopCard(this.intl, stop, {
+                            number: index + 1,
+                            route,
+                            onClick: selected ? null : pick,
+                            openOrder: ({ id }) => this.hostRouter.transitionTo('console.fleet-ops.operations.orders.index.details', id),
+                        }),
                     })
                 );
             }
@@ -1148,7 +1134,7 @@ export default class MapDrawerRouteListingComponent extends Component {
 
         // The chosen route's driver, live.
         if (chosen?.driver) {
-            this.#driver ??= new RouteDriver({ mapManager: map, socket: this.socket, prefix: ROUTE_OVERLAY });
+            this.#driver ??= new RouteDriver({ mapManager: map, socket: this.socket, prefix: ROUTE_OVERLAY, intl: this.intl });
             this.#driver.show({ driver: chosen.driver, color: colorForId(chosen.driver.id ?? chosen.id), next: nextStop(chosen) });
         } else {
             this.#driver?.clear();

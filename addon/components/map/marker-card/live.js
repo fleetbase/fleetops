@@ -4,8 +4,12 @@ import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
 import { compassPoint, elapsed, readingOf, speedLabel } from '../../../utils/live-readings';
 
+/** What reports where it is. */
+const MOVERS = ['driver', 'vehicle', 'trailer'];
+
 /**
- * `Map::MarkerCard::Live`: the full card of a driver's, vehicle's or place's marker. What it is
+ * `Map::MarkerCard::Live`: the full card of a driver's, vehicle's, place's, zone's or service area's
+ * marker. What it is
  * doing right now, who and what belongs to it, then Open, Call, Center and the same items as a
  * right-click on the marker. Everything it shows comes from what the map already loaded, and
  * its numbers change as positions come in.
@@ -19,7 +23,6 @@ export default class MapMarkerCardLiveComponent extends Component {
     @service store;
     @service socket;
     @service abilities;
-    @service mapManager;
     @service notifications;
     @service resourceRegistry;
 
@@ -54,6 +57,10 @@ export default class MapMarkerCardLiveComponent extends Component {
         return this.args.entry.type === 'place';
     }
 
+    get isMover() {
+        return MOVERS.includes(this.args.entry.type);
+    }
+
     get isDriver() {
         return this.args.entry.type === 'driver';
     }
@@ -68,7 +75,7 @@ export default class MapMarkerCardLiveComponent extends Component {
     }
 
     get notice() {
-        return !this.isPlace && this.record.online && this.connected === false ? this.intl.t('live-map.card.reconnecting') : null;
+        return this.isMover && this.record.online && this.connected === false ? this.intl.t('live-map.card.reconnecting') : null;
     }
 
     #ago(time) {
@@ -79,7 +86,7 @@ export default class MapMarkerCardLiveComponent extends Component {
     /** Speed, heading (or for how long it has stood still) and age. Nothing while offline: the numbers would be old. */
     get live() {
         const { reading } = this;
-        if (this.isPlace || !this.record.online || (reading.speed === null && reading.at === null)) {
+        if (!this.isMover || !this.record.online || (reading.speed === null && reading.at === null)) {
             return null;
         }
 
@@ -97,7 +104,7 @@ export default class MapMarkerCardLiveComponent extends Component {
 
     get facts() {
         const { record } = this;
-        if (this.isPlace) {
+        if (!this.isMover) {
             return null;
         }
 
@@ -142,15 +149,16 @@ export default class MapMarkerCardLiveComponent extends Component {
     }
 
     get canView() {
-        return this.abilities.can(`fleet-ops view ${this.args.entry.type}`);
+        return Boolean(this.args.cards.onOpen) && this.abilities.can(`fleet-ops view ${this.args.entry.type}`);
     }
 
     get quickActions() {
         const { record } = this;
+        const { entry, cards } = this.args;
 
         return [
             this.isDriver && record.phone ? { key: 'call', label: this.intl.t('live-map.card.call'), icon: 'phone', href: `tel:${record.phone.replace(/[^+\d]/g, '')}` } : null,
-            { key: 'center', label: this.intl.t('live-map.card.center'), icon: 'crosshairs', fn: () => this.mapManager.showInView(record), keepOpen: true },
+            cards.onCenter ? { key: 'center', label: this.intl.t('live-map.card.center'), icon: 'crosshairs', fn: () => cards.onCenter(entry), keepOpen: true } : null,
         ];
     }
 

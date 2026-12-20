@@ -1,4 +1,3 @@
-import escapeHtml from './escape-html';
 import hasValidCoordinates from './has-valid-coordinates';
 
 export function waypointToPlace(waypoint) {
@@ -19,27 +18,6 @@ export function endpointTrackingNumberUuid(payload, role) {
 
 export function waypointTrackingNumberUuid(waypoint) {
     return waypoint?.tracking_number_uuid ?? waypoint?.tracking_number?.uuid ?? waypoint?.trackingNumber?.uuid ?? null;
-}
-
-export function buildPlaceAddressTooltip(title, place) {
-    if (!place) {
-        return title;
-    }
-
-    const name = place.name && place.name !== place.street1 ? place.name : null;
-    const cityStatePostalCode = [place.city, place.province, place.postal_code].filter(Boolean).join(', ');
-    const lines = [
-        name ? `<div class="fleetops-google-hover-tooltip__meta">${escapeHtml(name)}</div>` : '',
-        place.street1 ? `<div class="fleetops-google-hover-tooltip__meta">${escapeHtml(place.street1)}</div>` : '',
-        place.street2 ? `<div class="fleetops-google-hover-tooltip__meta">${escapeHtml(place.street2)}</div>` : '',
-        cityStatePostalCode ? `<div class="fleetops-google-hover-tooltip__meta">${escapeHtml(cityStatePostalCode)}</div>` : '',
-        place.country_name ? `<div class="fleetops-google-hover-tooltip__meta">${escapeHtml(place.country_name)}</div>` : '',
-    ].filter(Boolean);
-
-    return `
-        <div class="fleetops-google-hover-tooltip__title">${escapeHtml(title)}</div>
-        ${lines.join('')}
-    `;
 }
 
 export function buildRoutePointsFromPayload(payload) {
@@ -118,9 +96,9 @@ export function describeRoutePoint(routePoint, routeColor) {
     };
 }
 
+/** A route point's marker, numbered and coloured. `options.card`: its label and card; see utils/marker-cards. */
 export function buildRoutePointMarkerPresentation(routePoint, routeColor, options = {}) {
     const role = routePoint?.role;
-    const place = routePoint?.place;
     const { label, markerColor, title } = describeRoutePoint(routePoint, routeColor);
     const zIndexOffset = role === 'pickup' ? 2200 : role === 'dropoff' ? 2100 : role === 'return' ? 2000 : 1800;
 
@@ -129,13 +107,6 @@ export function buildRoutePointMarkerPresentation(routePoint, routeColor, option
         waypointColor: markerColor,
         title,
         zIndexOffset: options.zIndexOffset ?? zIndexOffset,
-        tooltip: buildPlaceAddressTooltip(title, place),
-        tooltipOptions: {
-            direction: 'top',
-            offset: [0, -20],
-            className: 'fleetops-waypoint-tooltip',
-            html: true,
-            ...(options.tooltipOptions ?? {}),
-        },
+        ...(options.card ? { card: options.card } : {}),
     };
 }
