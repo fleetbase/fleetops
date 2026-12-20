@@ -15,6 +15,8 @@ use Fleetbase\FleetOps\Models\Order;
 use Fleetbase\FleetOps\Models\Place;
 use Fleetbase\FleetOps\Models\Route;
 use Fleetbase\FleetOps\Models\Vehicle;
+use Fleetbase\FleetOps\Support\CompactRequest;
+use Fleetbase\FleetOps\Support\ListPreload;
 use Fleetbase\FleetOps\Support\LiveCacheService;
 use Fleetbase\FleetOps\Support\LiveOrderQuery;
 use Fleetbase\FleetOps\Support\Utils;
@@ -148,6 +150,7 @@ class LiveController extends Controller
             $query->latest();
 
             $orders = $query->get();
+            ListPreload::orders($orders);
 
             return OrderIndexResource::collection($orders);
         });
@@ -162,7 +165,7 @@ class LiveController extends Controller
     {
         $bounds      = $this->normalizeLiveBounds($request);
         $limit       = $this->normalizeLiveLimit($request);
-        $cacheParams = ['bounds' => $bounds, 'limit' => $limit];
+        $cacheParams = ['bounds' => $bounds, 'limit' => $limit, 'compact' => CompactRequest::wants($request)];
 
         return $this->rememberJson('drivers', $cacheParams, ['fleet-ops list driver'], function () use ($bounds, $limit) {
             $query = Driver::where(['company_uuid' => session('company')])
@@ -176,6 +179,7 @@ class LiveController extends Controller
             $query->orderByDesc('updated_at')->orderByDesc('id')->limit($limit);
 
             $drivers = $query->get();
+            ListPreload::drivers($drivers);
 
             return DriverResource::collection($drivers);
         });
@@ -204,6 +208,7 @@ class LiveController extends Controller
             $query->orderByDesc('updated_at')->orderByDesc('id')->limit($limit);
 
             $vehicles = $query->get();
+            ListPreload::indexVehicles($vehicles);
 
             return VehicleIndexResource::collection($vehicles);
         });

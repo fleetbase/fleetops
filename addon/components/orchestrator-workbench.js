@@ -372,7 +372,7 @@ export default class OrchestratorWorkbenchComponent extends Component {
 
     @task *loadAvailableDrivers() {
         try {
-            const drivers = yield this.store.query('driver', { limit: 300 });
+            const drivers = yield this.store.query('driver', { limit: 300, compact: 1 });
             this.availableDrivers = drivers.toArray();
         } catch (error) {
             this.notifications.serverError(error);

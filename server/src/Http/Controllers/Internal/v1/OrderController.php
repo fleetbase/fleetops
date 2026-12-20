@@ -38,6 +38,7 @@ use Fleetbase\FleetOps\Models\Waypoint;
 use Fleetbase\FleetOps\Notifications\OrderPing;
 use Fleetbase\FleetOps\Support\AdhocDispatch\AdhocDispatch;
 use Fleetbase\FleetOps\Support\Dispatch\RouteReassignment;
+use Fleetbase\FleetOps\Support\ListPreload;
 use Fleetbase\FleetOps\Support\OrderEdit;
 use Fleetbase\FleetOps\Support\ResolvesOrderServiceStops;
 use Fleetbase\FleetOps\Support\Utils;
@@ -51,6 +52,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
@@ -94,6 +96,11 @@ class OrderController extends FleetOpsController
      * @var string
      */
     public $indexResource = OrderIndexResource::class;
+
+    protected function preloadList(Collection $records): void
+    {
+        ListPreload::orders($records);
+    }
 
     /**
      * Handle order waypoint changes if any.

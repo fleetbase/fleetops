@@ -1,5 +1,5 @@
 {{! X3: how far the route has come, then the story beside the facts. }}
-<div class="fleetops-order-story" data-test-order-story-view {{did-update this.load this.order.status this.order.tracking_statuses.length}} ...attributes>
+<div class="fleetops-order-story" data-test-order-story-view {{did-update this.loadChanges this.order.status this.order.tracking_statuses.length}} ...attributes>
     {{#if this.extensionTabs.length}}
         <nav class="fleetops-order-story-tabs" aria-label="Order pages">
             <LinkTo @route="operations.orders.index.details.index" @model={{this.order.public_id}} class="fleetops-order-story-tab">Overview</LinkTo>

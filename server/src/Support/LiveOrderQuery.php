@@ -53,6 +53,7 @@ class LiveOrderQuery
 
         if ($withRelations) {
             $query->with([
+                'payload' => static fn ($query) => $query->withCount('waypoints'),
                 'payload.entities',
                 'payload.dropoff',
                 'payload.pickup',

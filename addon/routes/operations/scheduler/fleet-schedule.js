@@ -16,7 +16,7 @@ export default class OperationsSchedulerFleetScheduleRoute extends Route {
     }
 
     async model() {
-        return this.store.query('driver', { limit: 200 });
+        return this.store.query('driver', { limit: 200, compact: 1 });
     }
 
     setupController(controller, model) {

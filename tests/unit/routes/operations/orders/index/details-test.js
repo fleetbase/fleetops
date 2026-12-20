@@ -169,4 +169,85 @@ module('Unit | Route | operations/orders/index/details', function (hooks) {
 
         assert.deepEqual(started, ['activity']);
     });
+
+    test('a list order opened by link is loaded once, and the map waits for its route', async function (assert) {
+        const calls = [];
+        const listed = { id: 'uuid-1', public_id: 'order_abc123', meta: { _index_resource: true }, loadTrackingActivity: async () => {}, reload: async () => calls.push('reload') };
+        this.owner.register(
+            'service:store',
+            class extends Service {
+                peekAll() {
+                    return [listed];
+                }
+                async queryRecord() {
+                    calls.push('load');
+                    listed.meta = {};
+                    return listed;
+                }
+            }
+        );
+        const route = this.owner.lookup('route:operations/orders/index/details');
+        route.mapManager = {
+            expectMove: () => {
+                calls.push('expect a move');
+                return () => calls.push('moved');
+            },
+        };
+
+        const model = await route.model({ public_id: 'order_abc123' });
+        await route.setupController({ syncCanvasContext() {}, setupDetailsSession: () => calls.push('route drawn') }, model);
+
+        assert.deepEqual(calls, ['expect a move', 'load', 'route drawn', 'moved']);
+    });
+
+    test('a list order set up again while it loads is still loaded once, and the last setup releases the map', async function (assert) {
+        const calls = [];
+        let answer;
+        const listed = { id: 'uuid-1', public_id: 'order_abc123', meta: { _index_resource: true }, loadTrackingActivity: async () => {}, reload: async () => calls.push('reload') };
+        this.owner.register(
+            'service:store',
+            class extends Service {
+                peekAll() {
+                    return [listed];
+                }
+                queryRecord() {
+                    calls.push('load');
+                    return new Promise((resolve) => (answer = resolve));
+                }
+            }
+        );
+        const route = this.owner.lookup('route:operations/orders/index/details');
+        route.mapManager = { expectMove: () => () => calls.push('moved') };
+        const controller = { syncCanvasContext() {}, setupDetailsSession: () => calls.push('route drawn') };
+
+        const model = await route.model({ public_id: 'order_abc123' });
+        const setups = [route.setupController(controller, model), route.setupController(controller, model)];
+        answer(listed);
+        await Promise.all(setups);
+
+        assert.deepEqual(calls, ['load', 'route drawn', 'moved']);
+    });
+
+    test('a list order whose load failed is reloaded', async function (assert) {
+        const calls = [];
+        const listed = { id: 'uuid-1', public_id: 'order_abc123', meta: { _index_resource: true }, loadTrackingActivity: async () => {}, reload: async () => calls.push('reload') };
+        this.owner.register(
+            'service:store',
+            class extends Service {
+                peekAll() {
+                    return [listed];
+                }
+                async queryRecord() {
+                    throw new Error('offline');
+                }
+            }
+        );
+        const route = this.owner.lookup('route:operations/orders/index/details');
+        route.mapManager = {};
+
+        const model = await route.model({ public_id: 'order_abc123' });
+        await route.setupController({ syncCanvasContext() {}, setupDetailsSession() {} }, model);
+
+        assert.deepEqual(calls, ['reload']);
+    });
 });

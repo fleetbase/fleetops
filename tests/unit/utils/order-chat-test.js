@@ -139,4 +139,21 @@ module('Unit | Utility | order-chat', function () {
         chat.write('   ');
         assert.false(await chat.send(), 'nothing to send');
     });
+
+    test('opening the chat by itself asks for the summary once', async function (assert) {
+        const { chat, asked } = chatWith({ 'GET orders/order_1/chat': { unread: {}, unread_total: 0, channels: {} } });
+        chat.show();
+        await tick();
+        assert.strictEqual(asked.filter((call) => call === 'GET orders/order_1/chat').length, 1);
+
+        // Held already, by the Messages button: what it knows may be old.
+        chat.hide();
+        chat.hold();
+        await tick();
+        chat.show();
+        await tick();
+        assert.strictEqual(asked.filter((call) => call === 'GET orders/order_1/chat').length, 3);
+        chat.hide();
+        chat.letGo();
+    });
 });

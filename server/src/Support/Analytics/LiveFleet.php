@@ -7,6 +7,7 @@ use Fleetbase\FleetOps\Http\Resources\v1\Index\Vehicle as VehicleIndexResource;
 use Fleetbase\FleetOps\Models\Driver;
 use Fleetbase\FleetOps\Models\Order;
 use Fleetbase\FleetOps\Models\Vehicle;
+use Fleetbase\FleetOps\Support\ListPreload;
 use Fleetbase\FleetOps\Support\Metrics\OrdersInProgressMetric;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -41,6 +42,9 @@ class LiveFleet extends AbstractAnalytics
             ->where('company_uuid', $companyUuid)
             ->whereNotNull('location')
             ->get();
+
+        ListPreload::indexDrivers($drivers);
+        ListPreload::indexVehicles($vehicles);
 
         $activeOrderUuids = $drivers->pluck('current_job_uuid')->filter()->unique()->values();
 

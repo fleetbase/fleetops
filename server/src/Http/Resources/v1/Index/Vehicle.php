@@ -3,6 +3,7 @@
 namespace Fleetbase\FleetOps\Http\Resources\v1\Index;
 
 use Fleetbase\FleetOps\Models\Order;
+use Fleetbase\FleetOps\Support\DeviceSummary;
 use Fleetbase\FleetOps\Support\TrailerSummary;
 use Fleetbase\FleetOps\Support\Utils;
 use Fleetbase\Http\Resources\FleetbaseResource;
@@ -71,25 +72,17 @@ class Vehicle extends FleetbaseResource
 
     protected function assignedOrdersCount(): int
     {
+        // Lists count them for the whole page (Support\ListPreload)
+        if (isset($this->resource->orders_count)) {
+            return (int) $this->resource->orders_count;
+        }
+
         return Order::where('vehicle_assigned_uuid', $this->uuid)->count();
     }
 
     protected function compactDevices(): array
     {
-        return $this->devices->map(
-            fn ($device) => [
-                'id'            => $device->uuid,
-                'uuid'          => $device->uuid,
-                'public_id'     => $device->public_id,
-                'name'          => $device->name,
-                'display_name'  => $device->display_name,
-                'device_id'     => $device->device_id,
-                'serial_number' => $device->serial_number,
-                'imei'          => $device->imei,
-                'provider'      => $device->provider,
-                'status'        => $device->status,
-            ]
-        )->values()->all();
+        return DeviceSummary::collection($this->devices);
     }
 
     /**
@@ -161,12 +154,19 @@ class Vehicle extends FleetbaseResource
     protected function currentPositionOrder(): ?Order
     {
         $orderUuid = data_get($this->lastKnownPosition(), 'order_uuid');
+        if ($orderUuid && $this->resource->relationLoaded('last_position_order')) {
+            return $this->resource->getRelation('last_position_order');
+        }
 
         return $orderUuid ? Order::where('uuid', $orderUuid)->first() : null;
     }
 
     protected function currentVehicleOrder(): ?Order
     {
+        if ($this->resource->relationLoaded('latest_open_order')) {
+            return $this->resource->getRelation('latest_open_order');
+        }
+
         return Order::where('vehicle_assigned_uuid', $this->uuid)
             ->whereNotIn('status', ['completed', 'canceled', 'cancelled'])
             ->latest()

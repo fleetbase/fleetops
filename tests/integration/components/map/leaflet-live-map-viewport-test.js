@@ -229,7 +229,7 @@ module('Integration | Component | map/leaflet-live-map (viewport loads and track
             [
                 ['routes', {}],
                 ['vehicles', params],
-                ['drivers', params],
+                ['drivers', { ...params, compact: 1 }],
                 ['places', params],
             ],
             'one load, bounded by the sized map; the held-back move did not load again'
@@ -258,7 +258,7 @@ module('Integration | Component | map/leaflet-live-map (viewport loads and track
         const params = { bounds: [0, 0, 5, 5], limit: LIMIT };
         assert.deepEqual(this.live(loaded), [
             ['vehicles', params],
-            ['drivers', params],
+            ['drivers', { ...params, compact: 1 }],
             ['places', params],
         ]);
 
@@ -269,6 +269,39 @@ module('Integration | Component | map/leaflet-live-map (viewport loads and track
         this.google.onViewportChanged();
         await settled();
         assert.strictEqual(this.live(loaded).length, 3, 'inside the wider area loaded since');
+    });
+
+    test('a map an order is about to move loads once, where the order puts it', async function (assert) {
+        let moved;
+        const mapManager = this.owner.lookup('service:map-manager');
+        this.owner.lookup('service:map-settings').fitMapToVehicles = true;
+        mapManager.isMoveExpected = true;
+        mapManager.whenMoved = () => new Promise((resolve) => (moved = resolve));
+        this.bounds = [
+            [1, 2],
+            [3, 4],
+        ];
+        await render(hbs`<Map::LeafletLiveMap />`);
+        this.google.onLoad({ target: leafletMap(this, { width: 400, height: 300 }) });
+        this.livemap.liveViewportReloadDebounceMs = 0;
+        await waitUntil(() => moved);
+        assert.deepEqual(this.requests, [], 'neither the fit to the vehicles nor the area it starts on');
+
+        this.bounds = [
+            [5, 6],
+            [7, 8],
+        ];
+        this.google.onViewportChanged();
+        moved();
+        await settled();
+        assert.deepEqual(
+            this.live().map(([path, { bounds }]) => [path, bounds]),
+            [
+                ['vehicles', [5, 6, 7, 8]],
+                ['drivers', [5, 6, 7, 8]],
+                ['places', [5, 6, 7, 8]],
+            ]
+        );
     });
 
     test('a load cut off at the limit, or another test-mode revision, loads again', async function (assert) {
@@ -330,7 +363,7 @@ module('Integration | Component | map/leaflet-live-map (viewport loads and track
         await settled();
         assert.deepEqual(this.live(), [
             ['vehicles', { bounds: [1, 2, 3, 4], limit: LIMIT }],
-            ['drivers', { bounds: [1, 2, 3, 4], limit: LIMIT }],
+            ['drivers', { bounds: [1, 2, 3, 4], limit: LIMIT, compact: 1 }],
             ['places', { bounds: [1, 2, 3, 4], limit: LIMIT }],
         ]);
         assert.strictEqual(removed, 1, 'the idle listener is removed');
@@ -351,7 +384,7 @@ module('Integration | Component | map/leaflet-live-map (viewport loads and track
         await settled();
         assert.deepEqual(this.live(), [
             ['vehicles', { limit: LIMIT }],
-            ['drivers', { limit: LIMIT }],
+            ['drivers', { limit: LIMIT, compact: 1 }],
             ['places', { limit: LIMIT }],
         ]);
     });

@@ -62,6 +62,7 @@ class OrderFilter extends Filter
 
         // eager load main relationships to reduce N+1 overhead
         $this->builder->with([
+            'payload' => static fn ($query) => $query->withCount('waypoints'),
             'payload.entities',
             'payload.pickup',
             'payload.dropoff',

@@ -30,6 +30,12 @@ export default class OperationsOrdersIndexDetailsRoute extends Route {
     /** Counts `setupController` runs, so one that waited knows a newer one took over. */
     #setups = 0;
 
+    /** Tells the map that the order opening is about to move it; see `mapManager.expectMove`. */
+    #mapMoved = null;
+
+    /** The full order while the model hook loads it, and whose: `{ public_id, loaded }`. */
+    #fullOrder = null;
+
     @action willTransition(transition) {
         const fromName = transition.from?.name;
         const toName = transition.to?.name;
@@ -88,7 +94,40 @@ export default class OperationsOrdersIndexDetailsRoute extends Route {
             return this.hostRouter.transitionTo('console.fleet-ops.operations.orders.index');
         }
 
-        return cachedRecord(this.store, 'order', public_id, () => this.loadOrder(public_id));
+        this.#mapMoved?.();
+        this.#mapMoved = this.mapManager.expectMove?.();
+
+        // Started here rather than by `cachedRecord`, so it is known before the order is set up.
+        const loaded = this.loadOrder(public_id);
+        const fullOrder = (this.#fullOrder = { public_id, loaded });
+        // Once it is here, an order that says it is a list's again is one a list refreshed since.
+        const settled = () => {
+            if (this.#fullOrder === fullOrder) {
+                this.#fullOrder = null;
+            }
+        };
+        loaded.then(settled, settled);
+
+        return cachedRecord(this.store, 'order', public_id, () => loaded);
+    }
+
+    /** A list's order has only what its row shows: the rest comes with the model hook's load, else with a reload. */
+    async completeOrder(model) {
+        if (!model.meta?._index_resource) {
+            return;
+        }
+
+        const { public_id, loaded } = this.#fullOrder ?? {};
+        if (loaded && (public_id === model.public_id || public_id === model.id)) {
+            try {
+                await loaded;
+                return;
+            } catch {
+                // Not loaded: the reload says why.
+            }
+        }
+
+        await model.reload();
     }
 
     loadOrder(public_id) {
@@ -116,7 +155,18 @@ export default class OperationsOrdersIndexDetailsRoute extends Route {
     async setupController(controller, model) {
         super.setupController(...arguments);
         const setup = ++this.#setups;
+        try {
+            await this.setupOrder(controller, model, setup);
+        } finally {
+            // Moved to the home tab, the order is set up again: that one moves the map.
+            if (setup === this.#setups) {
+                this.#mapMoved?.();
+                this.#mapMoved = null;
+            }
+        }
+    }
 
+    async setupOrder(controller, model, setup) {
         // Opened from another tab (the table, the board): the order opens on the home tab's map.
         const moved = controller.index?.moveOrderHome?.(model);
         if (moved) {
@@ -140,7 +190,7 @@ export default class OperationsOrdersIndexDetailsRoute extends Route {
 
         // Load the activity and, for a lightweight list payload, the full order side by side:
         // the order's payload carries no tracking statuses, so neither overwrites the other.
-        await Promise.all([model.loadTrackingActivity(), model.meta?._index_resource ? model.reload() : null]);
+        await Promise.all([model.loadTrackingActivity(), this.completeOrder(model)]);
 
         if (setup !== this.#setups) {
             return;

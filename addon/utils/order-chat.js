@@ -108,13 +108,14 @@ export default class OrderChat {
         return this.#shown > 0;
     }
 
+    /** @returns {Promise|null} the summary being loaded, for whoever is the first to hold it */
     hold() {
         if (++this.#holders > 1) {
-            return;
+            return null;
         }
         window.addEventListener('focus', this.#looked);
         this.#listen(`company.${this.#companyId}`, this.#companyEvent);
-        this.refresh();
+        return this.refresh();
     }
 
     letGo() {
@@ -131,10 +132,10 @@ export default class OrderChat {
 
     async show() {
         this.#shown++;
-        this.hold();
+        const summary = this.hold();
         if (!this.#picked) {
             // Where to start is in the summary; without it, the customer.
-            await this.refresh();
+            await (summary ?? this.refresh());
             if (!this.#picked) {
                 this.kind = firstThread(this.summary, { hasDriver: Boolean(this.#order.driver_assigned_uuid), hasCustomer: Boolean(this.#order.customer_uuid) });
             }

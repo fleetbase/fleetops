@@ -21,6 +21,17 @@ const itemName = (entity) => {
 };
 
 /**
+ * Whether the order moved on since its window last loaded. It opens before its history is there,
+ * and the history arriving is no news: it is what the server already answered from.
+ *
+ * @param {{ id: String, status: String, history: Number }} seen
+ * @param {{ id: String, status: String, history: Number }} now
+ */
+export function isNewActivity(seen, now) {
+    return seen.id !== now.id || seen.status !== now.status || (seen.history !== now.history && seen.history > 0);
+}
+
+/**
  * `Order::StoryView` — an order on the canvas (X3): how far the route has come
  * along the top, then two panes, the story (what happened and what is next,
  * with the comments) and the facts (stops and payload, people, the service
@@ -36,13 +47,30 @@ export default class OrderStoryViewComponent extends Component {
     @tracked proofs = [];
     @tracked nextActivity = null;
 
+    /** What was on screen when it last loaded. */
+    #loadedFor = {};
+
     constructor() {
         super(...arguments);
         this.load();
     }
 
     /** Again when the order's status or history changes (an activity update): neither is set by these loads. */
+    @action loadChanges() {
+        const now = this.#now();
+        if (isNewActivity(this.#loadedFor, now)) {
+            this.load();
+        } else {
+            this.#loadedFor = now;
+        }
+    }
+
+    #now() {
+        return { id: this.order?.id, status: this.order?.status, history: this.order?.tracking_statuses?.length ?? 0 };
+    }
+
     @action load() {
+        this.#loadedFor = this.#now();
         this.loadTracker.perform();
         this.loadProofs.perform();
         this.loadNextActivity.perform();

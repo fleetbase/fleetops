@@ -74,6 +74,7 @@ export default class MapManagerService extends Service {
      */
     #mapReadyPromise = null;
     #resolveMapReady = null;
+    #expectedMoves = new Set();
 
     constructor() {
         super(...arguments);
@@ -251,6 +252,44 @@ export default class MapManagerService extends Service {
     }
 
     // ─── Viewport ──────────────────────────────────────────────────────────────
+
+    /**
+     * Says the map is about to be moved (an order opening puts its route on it), so the live map
+     * loads the area it ends up on, not the one it starts on as well.
+     *
+     * @param {number} [withinMs] given up on after this, whether or not it was said to be done
+     * @returns {Function} call it once the map was moved, or will not be
+     */
+    expectMove(withinMs = 4000) {
+        let done;
+        const move = new Promise((resolve) => (done = resolve));
+        this.#expectedMoves.add(move);
+        const timer = setTimeout(done, withinMs);
+        move.then(() => {
+            clearTimeout(timer);
+            this.#expectedMoves.delete(move);
+        });
+
+        return done;
+    }
+
+    get isMoveExpected() {
+        return this.#expectedMoves.size > 0;
+    }
+
+    /** Resolves when the moves expected now were made and the map stands still; at once when there are none. */
+    async whenMoved(settleMs = 500) {
+        if (!this.isMoveExpected) {
+            return;
+        }
+
+        await Promise.all(this.#expectedMoves);
+        await new Promise((resolve) => {
+            // A move made without animation is over already, and has no end to wait for.
+            setTimeout(resolve, settleMs);
+            this.once('moveend', resolve);
+        });
+    }
 
     setCenter(lat, lng, zoom) {
         return this.adapter?.setCenter(lat, lng, zoom);

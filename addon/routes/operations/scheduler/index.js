@@ -37,6 +37,7 @@ export default class OperationsSchedulerIndexRoute extends Route {
             this.store.query('driver', {
                 with: ['currentShift'],
                 limit: 200,
+                compact: 1,
             }),
         ]);
 

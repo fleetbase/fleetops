@@ -16,6 +16,7 @@ use Fleetbase\FleetOps\Models\Driver;
 use Fleetbase\FleetOps\Models\Order;
 use Fleetbase\FleetOps\Models\Vehicle;
 use Fleetbase\FleetOps\Support\DriverDocuments;
+use Fleetbase\FleetOps\Support\ListPreload;
 use Fleetbase\FleetOps\Support\ProfileAccountManager;
 use Fleetbase\FleetOps\Support\Utils;
 use Fleetbase\Http\Requests\ExportRequest;
@@ -27,6 +28,7 @@ use Fleetbase\Support\Auth;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -63,6 +65,11 @@ class DriverController extends FleetOpsController
      * @var string
      */
     public $resource = 'driver';
+
+    protected function preloadList(Collection $records): void
+    {
+        ListPreload::drivers($records);
+    }
 
     /**
      * Creates a record with request payload.

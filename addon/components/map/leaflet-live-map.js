@@ -414,11 +414,15 @@ export default class MapLeafletLiveMapComponent extends Component {
     @task *load() {
         this.#loading = true;
         try {
-            yield this.fitToPositionedVehicles.perform();
+            // An order opening with the map puts its route in view: that decides where the map is.
+            if (!this.mapManager.isMoveExpected) {
+                yield this.fitToPositionedVehicles.perform();
+            }
 
             // A map without a size has no area yet (its bounds are a point): wait for it, so
             // the first load asks for what the map shows instead of loading twice.
             yield this.#whenMapSized();
+            yield this.mapManager.whenMoved?.();
 
             // Get initial map bounds for spatial filtering (provider-agnostic)
             const bounds = this.#currentRequestBounds();
@@ -493,7 +497,8 @@ export default class MapLeafletLiveMapComponent extends Component {
 
         const name = camelize(path);
         const callback = `on${capitalize(name)}Loaded`;
-        const params = options.params ?? {};
+        // A compact driver leaves out what the map does not show: the user's permissions and the vehicle's details.
+        const params = path === 'drivers' ? { ...options.params, compact: 1 } : (options.params ?? {});
         const url = `fleet-ops/live/${path}`;
 
         try {

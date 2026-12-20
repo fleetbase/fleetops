@@ -648,6 +648,11 @@ class Driver extends Model
             return $this->vendor?->name;
         }
 
+        // Read for a whole list at once, apart from `vendor`, which would send the vendor too (Support\ListPreload)
+        if ($this->relationLoaded('vendor_name_record')) {
+            return $this->getRelation('vendor_name_record')?->name;
+        }
+
         return $this->vendor()->select(['uuid', 'public_id', 'name'])->value('name');
     }
 

@@ -274,4 +274,31 @@ module('Unit | Service | map-manager', function (hooks) {
             assert.strictEqual(flights[0][1].toFixed(9), expected.lng.toFixed(9));
         });
     });
+
+    test('whenMoved waits for the moves expected and for the map to stand still', async function (assert) {
+        const service = this.owner.lookup('service:map-manager');
+        let standsStill;
+        service.once = (event, callback) => (standsStill = callback);
+
+        await service.whenMoved();
+        assert.notOk(standsStill, 'nothing expected: no wait');
+
+        const moved = service.expectMove();
+        assert.true(service.isMoveExpected);
+        let done = false;
+        const wait = service.whenMoved().then(() => (done = true));
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        assert.false(done);
+
+        moved();
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        assert.false(service.isMoveExpected);
+        assert.false(done, 'moved, still moving');
+        standsStill();
+        await wait;
+
+        service.expectMove(5);
+        await service.whenMoved(5);
+        assert.false(service.isMoveExpected, 'a move that never came is given up on');
+    });
 });
