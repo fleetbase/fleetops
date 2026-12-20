@@ -706,6 +706,11 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                 $router->get('{id}/eta', 'OrderController@waypointEtas');
                                 $router->post('{id}/ping-driver', $controller('pingDriver'));
                                 $router->post('{id}/offer-again', $controller('offerAgain'));
+                                // The order's chats with its customer, its driver and both (Storefront's orders answer the same).
+                                $router->get('{id}/chat', 'OrderChatController@summary');
+                                $router->get('{id}/chat/{kind}', 'OrderChatController@show');
+                                $router->post('{id}/chat/{kind}/messages', 'OrderChatController@send');
+                                $router->post('{id}/chat/{kind}/read', 'OrderChatController@read');
                                 $router->post('{id}/capture-photo/{subjectId?}', $controller('capturePhoto'));
                                 $router->post('process-imports', $controller('importFromFiles'));
                                 $router->patch('route/{id}', $controller('editOrderRoute'));

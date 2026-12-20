@@ -32,6 +32,7 @@ const itemName = (entity) => {
 export default class OrderStoryViewComponent extends Component {
     @service fetch;
     @service('universe/menu-service') menuService;
+    @service orderChats;
     @tracked proofs = [];
     @tracked nextActivity = null;
 
@@ -49,6 +50,11 @@ export default class OrderStoryViewComponent extends Component {
 
     get order() {
         return this.args.resource;
+    }
+
+    /** Its messages, beside the story while they are open; the header's Messages button opens them. */
+    get chat() {
+        return this.orderChats.of(this.order);
     }
 
     get isClosed() {

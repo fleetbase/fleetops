@@ -1,0 +1,6 @@
+<button type="button" class="fleetops-order-chat-button {{if this.chat.isOpen 'is-on'}}" aria-pressed={{if this.chat.isOpen "true" "false"}} aria-label={{this.label}} title={{this.label}} data-test-order-chat-button {{on "click" this.toggle}} ...attributes>
+    <FaIcon @icon="comments" />
+    {{#if this.chat.unread}}
+        <span class="fleetops-order-chat-count" aria-hidden="true" data-test-order-chat-unread>{{this.count}}</span>
+    {{/if}}
+</button>

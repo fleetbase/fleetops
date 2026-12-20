@@ -1,0 +1,106 @@
+{{! An order's messages: who with, what was said, and a box to answer in. }}
+<section
+    class="fleetops-order-chat"
+    aria-label={{t "order.chat.messages"}}
+    data-test-order-chat
+    {{did-update this.reload @order.status @order.driver_assigned_uuid @order.customer_uuid}}
+    ...attributes
+>
+    <div class="fleetops-order-chat-head">
+        <div class="fleetops-order-chat-tabs" role="group" aria-label={{t "order.chat.messages"}}>
+            {{#each this.tabs key="kind" as |tab|}}
+                <button type="button" class="fleetops-order-chat-tab {{if tab.isOn 'is-on'}}" aria-pressed={{if tab.isOn "true" "false"}} data-test-order-chat-tab={{tab.kind}} {{on "click" (fn this.chat.pick tab.kind)}}>
+                    <FaIcon @icon={{tab.icon}} @size="xs" aria-hidden="true" />
+                    {{tab.label}}
+                    {{#if tab.unread}}<span class="fleetops-order-chat-count">{{tab.unread}}</span>{{/if}}
+                </button>
+            {{/each}}
+        </div>
+        {{#if @onClose}}
+            <button type="button" class="fleetops-order-chat-close" aria-label={{t "order.chat.close"}} title={{t "order.chat.close"}} data-test-order-chat-close {{on "click" @onClose}}>
+                <FaIcon @icon="xmark" />
+            </button>
+        {{/if}}
+    </div>
+    <div class="fleetops-order-chat-audience" title={{this.audience}}>{{this.audience}}</div>
+
+    <div
+        class="fleetops-order-chat-messages"
+        role="log"
+        aria-live="polite"
+        tabindex="0"
+        aria-label={{this.audience}}
+        data-test-order-chat-messages
+        {{did-insert this.toEnd}}
+        {{did-update this.toEnd this.items.length this.chat.kind}}
+    >
+        {{#if this.cannotLoad}}
+            <div class="fleetops-order-chat-empty" role="alert" data-test-order-chat-error>
+                <strong>{{t "order.chat.load-failed"}}</strong>
+                <Button @size="sm" @text={{t "order.chat.try-again"}} @onClick={{this.reload}} />
+            </div>
+        {{else if this.empty}}
+            <div class="fleetops-order-chat-empty" data-test-order-chat-empty>
+                <strong>{{this.empty.title}}</strong>
+                {{#if this.empty.hint}}<span>{{this.empty.hint}}</span>{{/if}}
+                {{#if this.empty.canAssign}}
+                    <Button @size="sm" @icon="user-plus" @text={{t "order.actions.assign-driver"}} @onClick={{this.assignDriver}} />
+                {{/if}}
+            </div>
+        {{else if this.chat.thread}}
+            {{#each this.items key="key" as |item|}}
+                {{#if (eq item.type "day")}}
+                    <div class="fleetops-order-chat-day" data-test-order-chat-day><span>{{item.label}}</span></div>
+                {{else}}
+                    <div class="fleetops-order-chat-message {{if item.message.is_mine 'is-mine'}} {{if item.message.system 'is-system'}}" data-test-order-chat-message={{item.message.id}}>
+                        {{#if item.showsSender}}
+                            <span class="fleetops-order-chat-sender">{{or item.message.sender.name (this.roleOf item.message)}} · {{this.roleOf item.message}}</span>
+                        {{/if}}
+                        {{#if item.message.content}}<div class="fleetops-order-chat-text">{{item.message.content}}</div>{{/if}}
+                        {{#each item.message.attachments as |attachment|}}
+                            {{#if attachment.url}}
+                                <a href={{attachment.url}} target="_blank" rel="noopener noreferrer" class="fleetops-order-chat-attachment {{if (this.isPicture attachment) 'is-picture'}}">
+                                    {{#if (this.isPicture attachment)}}
+                                        <img src={{attachment.url}} alt={{or attachment.name (t "order.chat.picture")}} />
+                                    {{else}}
+                                        <FaIcon @icon="paperclip" @size="xs" aria-hidden="true" />
+                                        {{or attachment.name (t "order.chat.file")}}
+                                    {{/if}}
+                                </a>
+                            {{/if}}
+                        {{/each}}
+                        <span class="fleetops-order-chat-time">{{item.time}}{{#if (and item.message.is_mine item.message.read)}} · {{t "order.chat.read"}}{{/if}}</span>
+                    </div>
+                {{/if}}
+            {{/each}}
+        {{else}}
+            <div class="fleetops-order-chat-empty"><Spinner @size="sm" /></div>
+        {{/if}}
+    </div>
+
+    {{#if this.canWrite}}
+        <form class="fleetops-order-chat-compose" {{on "submit" this.send}}>
+            {{#if (eq this.problem "send")}}
+                <div class="fleetops-order-chat-failed" role="alert" data-test-order-chat-failed>{{t "order.chat.send-failed"}}</div>
+            {{/if}}
+            <div class="fleetops-order-chat-compose-row">
+                <textarea
+                    class="fleetops-order-chat-input"
+                    rows="1"
+                    maxlength={{this.maxLength}}
+                    placeholder={{this.placeholder}}
+                    aria-label={{this.placeholder}}
+                    value={{this.chat.draft}}
+                    data-test-order-chat-input
+                    {{on "input" this.write}}
+                    {{on "keydown" this.onKeydown}}
+                ></textarea>
+                <button type="submit" class="fleetops-story-send" aria-label={{t "order.chat.send"}} title={{t "order.chat.send-hint"}} disabled={{this.cannotSend}} data-test-order-chat-send>
+                    {{#if this.isSending}}<Spinner @size="sm" />{{else}}<FaIcon @icon="paper-plane" @size="sm" />{{/if}}
+                </button>
+            </div>
+        </form>
+    {{else if this.refusal}}
+        <div class="fleetops-order-chat-refusal" data-test-order-chat-refusal>{{this.refusal}}</div>
+    {{/if}}
+</section>

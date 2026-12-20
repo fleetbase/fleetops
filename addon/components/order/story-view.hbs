@@ -116,5 +116,9 @@
                 </div>
             </RegistryYield>
         </section>
+
+        {{#if this.chat.isOpen}}
+            <Order::Chat @order={{this.order}} @onClose={{this.chat.close}} class="fleetops-order-story-chat" />
+        {{/if}}
     </div>
 </div>

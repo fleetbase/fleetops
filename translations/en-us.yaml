@@ -1227,6 +1227,45 @@ issue:
         type: Issue Type
 
 order:
+    chat:
+        messages: Messages
+        messages-unread: "Messages, {count} unread"
+        close: Close messages
+        customer: Customer
+        dispatch: Driver
+        group: Everyone
+        the-customer: the customer
+        the-driver: the driver
+        customer-audience: "{customer} and your team"
+        dispatch-audience: "{driver} and your team"
+        group-audience: "{customer}, {driver} and your team"
+        customer-placeholder: "Message {customer}…"
+        dispatch-placeholder: "Message {driver}…"
+        group-placeholder: Message everyone…
+        role-customer: Customer
+        role-driver: Driver
+        role-store: Your team
+        today: Today
+        yesterday: Yesterday
+        read: Read
+        picture: Picture
+        file: File
+        send: Send
+        send-hint: Send (Enter). Shift + Enter starts a new line.
+        send-failed: Not sent. Your message is still here, so you can try again.
+        load-failed: The messages could not be loaded.
+        try-again: Try again
+        empty: No messages yet
+        empty-hint: Your first message starts the chat.
+        no-driver: No driver assigned
+        no-driver-hint: Assign a driver to message them.
+        no-customer: No customer on this order
+        no-customer-hint: Add a customer to the order to message them.
+        no-account: This customer cannot get messages
+        no-account-hint: They have no account, so there is nowhere to send one.
+        closed-empty: This order is finished, and nobody wrote here.
+        closed: This chat closed when the order finished.
+        no-permission: You can read these messages but not write.
     delivery-attempts:
         title: Failed delivery
         attempt: Attempt {number} failed

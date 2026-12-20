@@ -1,3 +1,5 @@
+import { inject as service } from '@ember/service';
+import { action } from '@ember/object';
 import SheetPanelHeaderComponent from '../../utils/sheet-panel-header';
 import { humanizeStatus } from '../../utils/orders-canvas-context';
 import { pills, relationPill } from '../../utils/sheet-pills';
@@ -9,6 +11,16 @@ import { pills, relationPill } from '../../utils/sheet-pills';
  * The classic layout keeps the QR code header.
  */
 export default class OrderPanelHeaderComponent extends SheetPanelHeaderComponent {
+    @service hostRouter;
+
+    /** The messages are beside the order's story: go there from one of its extension pages. */
+    @action showOverview() {
+        const overview = 'console.fleet-ops.operations.orders.index.details.index';
+        if (!this.hostRouter.isActive(overview)) {
+            this.hostRouter.transitionTo(overview, this.args.resource.public_id);
+        }
+    }
+
     get driverName() {
         const order = this.args.resource;
         return order?.driver_assigned?.name || order?.driver_name || null;
