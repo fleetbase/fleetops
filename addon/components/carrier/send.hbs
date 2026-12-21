@@ -1,4 +1,4 @@
-<Sheet @title={{this.title}} @width="xl" @onClose={{this.close}} class="fleetops-carrier-sheet" data-test-carrier-send>
+<Sheet @title={{this.title}} @width={{480}} @onClose={{this.close}} class="fleetops-carrier-sheet" data-test-carrier-send>
     <:body>
         <div class="fleetops-carrier-form">
             {{#if this.leftOutLine}}<p class="fleetops-carriers-foot" data-test-carrier-send-left-out>{{this.leftOutLine}}</p>{{/if}}
@@ -23,7 +23,15 @@
                     </dl>
                 </div>
                 {{#each (array this.order) key="id" as |order|}}
-                    <Carrier::Quotes @order={{order}} @chosenKey={{this.selectedKey}} @disabled={{this.isBusy}} @onSelect={{this.select}} @onLoaded={{this.loaded}} as |quotes|>
+                    <Carrier::Quotes
+                        @cards={{true}}
+                        @order={{order}}
+                        @chosenKey={{this.selectedKey}}
+                        @disabled={{this.isBusy}}
+                        @onSelect={{this.select}}
+                        @onLoaded={{this.loaded}}
+                        as |quotes|
+                    >
                         <div class="fleetops-nof-line">
                             <Button @size="sm" @icon="arrows-rotate" @text="Ask again" @isLoading={{quotes.isLoading}} @onClick={{quotes.reload}} />
                         </div>

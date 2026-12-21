@@ -1,50 +1,47 @@
 <div class="fleetops-od-carrier-root" {{did-insert (perform this.load)}} {{did-update (perform this.load) this.key}} ...attributes>
     {{#if this.isShown}}
-        <section class="fleetops-od-section fleetops-od-carrier" data-test-order-carrier>
-            <h3>Carrier
-                {{#if this.canSend}}<button type="button" class="fleetops-od-edit" data-test-order-send-to-carrier {{on "click" this.compare}}>{{if
-                            this.booking
-                            "Send to another carrier"
-                            "Send to a carrier"
-                        }}</button>{{/if}}
-            </h3>
-
-            {{#if this.failure}}
-                <div class="fleetops-od-carrier-ask is-failed" role="alert" data-test-order-carrier-failure {{did-insert this.reveal}}>
-                    <p><b>{{this.failure.carrierName}} did not take this order.</b> {{this.failure.reason}}</p>
-                    <p>The order is created and nobody has it. Correct what the carrier names on the order, then choose a carrier again.</p>
-                    <div class="fleetops-od-carrier-actions">
-                        {{#if this.canSend}}<Button
-                                @size="sm"
-                                @type="primary"
-                                @icon="truck-fast"
-                                @text="Choose a carrier again"
-                                @onClick={{this.compare}}
-                                data-test-order-carrier-retry
-                            />{{/if}}
-                        <Button @size="sm" @text="Dismiss" @onClick={{this.dismissFailure}} />
-                    </div>
-                </div>
-            {{/if}}
-
-            {{#if this.proposal}}
-                <div class="fleetops-od-carrier-ask" data-test-order-carrier-proposal>
-                    <p><b>A rule wants to send this order to a carrier.</b> {{this.proposalLine}}</p>
-                    <div class="fleetops-od-carrier-actions">
-                        <Button @size="sm" @type="primary" @text="Book" @disabled={{not this.canBook}} @isLoading={{this.isBusy}} @onClick={{this.approve}} />
-                        <Button @size="sm" @text="Skip" @disabled={{or (not this.canBook) this.isBusy}} @onClick={{this.skip}} />
-                    </div>
-                </div>
-            {{/if}}
-
+        {{! one more row of "Assigned to": a carrier has the order instead of a driver }}
+        <div class="fleetops-od-person" data-test-order-carrier>
+            <span class="fleetops-od-tile" aria-hidden="true">{{#if this.booking.logo}}<img class="fleetops-od-carrier-logo" src={{this.booking.logo}} alt="" />{{else}}<FaIcon
+                        @icon="truck-fast"
+                    />{{/if}}</span>
+            <span class="fleetops-od-person-main">
+                <strong>{{if this.booking this.booking.carrier_name "No carrier"}}</strong>
+                <span title={{this.line}}>{{this.line}}</span>
+            </span>
             {{#if this.booking}}
-                <div class="fleetops-od-carrier-head">
-                    {{#if this.booking.logo}}<img src={{this.booking.logo}} alt="" />{{else}}<FaIcon @icon="truck-fast" aria-hidden="true" />{{/if}}
-                    <b>{{this.booking.carrier_name}}</b>
-                    <span class="fleetops-sheet-pill is-{{this.booking.tone}}">● {{this.booking.statusLabel}}</span>
-                    <span class="fleetops-carriers-grow"></span>
-                    {{#if this.booking.tracking_url}}<a class="fleetops-od-edit" href={{this.booking.tracking_url}} target="_blank" rel="noopener noreferrer">Carrier's tracking page</a>{{/if}}
+                <span class="fleetops-sheet-pill is-{{this.booking.tone}}">● {{this.booking.statusLabel}}</span>
+                <Button @size="sm" @text={{if this.showsDetails "Hide" "Details"}} @onClick={{this.toggleDetails}} data-test-order-carrier-details />
+            {{/if}}
+            {{#if this.canSend}}
+                <Button @size="sm" @text={{if this.booking "Send again" "Send"}} @onClick={{this.compare}} data-test-order-send-to-carrier />
+            {{/if}}
+        </div>
+
+        {{#if this.failure}}
+            <div class="fleetops-od-carrier-ask is-failed" role="alert" data-test-order-carrier-failure {{did-insert this.reveal}}>
+                <p><b>{{this.failure.carrierName}} did not take this order.</b> {{this.failure.reason}}</p>
+                <p>The order is created and nobody has it. Correct what the carrier names on the order, then choose a carrier again.</p>
+                <div class="fleetops-od-carrier-actions">
+                    {{#if this.canSend}}<Button @size="sm" @type="primary" @icon="truck-fast" @text="Choose a carrier again" @onClick={{this.compare}} data-test-order-carrier-retry />{{/if}}
+                    <Button @size="sm" @text="Dismiss" @onClick={{this.dismissFailure}} />
                 </div>
+            </div>
+        {{/if}}
+
+        {{#if this.proposal}}
+            <div class="fleetops-od-carrier-ask" data-test-order-carrier-proposal>
+                <p><b>A rule wants to send this order to a carrier.</b> {{this.proposalLine}}</p>
+                <div class="fleetops-od-carrier-actions">
+                    <Button @size="sm" @type="primary" @text="Book" @disabled={{not this.canBook}} @isLoading={{this.isBusy}} @onClick={{this.approve}} />
+                    <Button @size="sm" @text="Skip" @disabled={{or (not this.canBook) this.isBusy}} @onClick={{this.skip}} />
+                </div>
+            </div>
+        {{/if}}
+
+        {{#if (and this.booking this.showsDetails)}}
+            <div class="fleetops-od-carrier" data-test-order-carrier-booking>
+                {{#if this.booking.tracking_url}}<a class="fleetops-od-edit" href={{this.booking.tracking_url}} target="_blank" rel="noopener noreferrer">Carrier's tracking page</a>{{/if}}
                 {{#if this.booking.status_note}}<p class="fleetops-od-none">{{this.booking.status_note}}</p>{{/if}}
                 <dl class="fleetops-od-facts">
                     {{#each this.booking.facts key="label" as |fact|}}
@@ -79,10 +76,8 @@
                             />{{/if}}
                     </div>
                 {{/if}}
-            {{else if (not (or this.proposal this.failure))}}
-                <p class="fleetops-od-none">Nobody has this order yet. A carrier can take it.</p>
-            {{/if}}
-        </section>
+            </div>
+        {{/if}}
     {{/if}}
 
     {{#if this.isComparing}}

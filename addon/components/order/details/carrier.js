@@ -23,6 +23,7 @@ export default class OrderDetailsCarrierComponent extends Component {
     @tracked bookings = null;
     @tracked isComparing = false;
     @tracked isShowingAll = false;
+    @tracked detailsToggled = null;
     @tracked isBusy = false;
 
     constructor() {
@@ -160,6 +161,24 @@ export default class OrderDetailsCarrierComponent extends Component {
 
     @action closeCompare() {
         this.isComparing = false;
+    }
+
+    /** What the row says under the carrier's name. */
+    get line() {
+        const { booking } = this;
+        if (!booking) {
+            return this.failure ? 'Carrier · the one chosen did not take it' : 'Carrier · one can take this order';
+        }
+        return ['Carrier', booking.service_name ?? booking.service, booking.reference].filter(Boolean).join(' · ');
+    }
+
+    /** A booking that is still moving shows what the carrier said; one that is over is a row until asked. */
+    get showsDetails() {
+        return this.detailsToggled ?? Boolean(this.open);
+    }
+
+    @action toggleDetails() {
+        this.detailsToggled = !this.showsDetails;
     }
 
     @action toggleEvents() {

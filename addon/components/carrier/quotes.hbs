@@ -6,7 +6,32 @@
     {{else if this.isEmpty}}
         <p class="fleetops-nof-note">No carrier account is switched on for Fleet-Ops.</p>
     {{else}}
-        {{#if this.rows.length}}
+        {{#if (and @cards this.rows.length)}}
+            {{! N5: one card a price, in the window that sends an order that exists }}
+            <div class="fleetops-carrier-cards" role="radiogroup" aria-label="Carriers' prices">
+                {{#each this.rows key="key" as |row|}}
+                    <label class="fleetops-carrier-card {{if row.isChosen 'is-on'}}" data-test-carrier-quote={{row.key}}>
+                        <input
+                            type="radio"
+                            class="fleetops-carrier-quotes-radio"
+                            name={{this.radioName}}
+                            checked={{row.isChosen}}
+                            disabled={{@disabled}}
+                            {{on "change" (fn this.select row)}}
+                            data-test-carrier-select
+                        />
+                        {{#if row.offer.logo}}<img class="fleetops-nof-carrier-logo" src={{row.offer.logo}} alt="" />{{/if}}
+                        <span class="fleetops-carrier-card-main">
+                            <b title="{{row.offer.carrier_name}} · {{row.rate.service_name}}">{{row.offer.carrier_name}} · {{row.rate.service_name}}</b>
+                            <span>{{if row.arrives (concat "Delivers " row.arrives) row.offer.name}}</span>
+                        </span>
+                        {{#if row.isCheapest}}<span class="fb-settings-tag is-success">Cheapest</span>{{/if}}
+                        {{#if row.isSoonest}}<span class="fb-settings-tag is-info">Soonest</span>{{/if}}
+                        <span class="fleetops-carrier-card-price">{{row.cost}}</span>
+                    </label>
+                {{/each}}
+            </div>
+        {{else if this.rows.length}}
             <table class="fleetops-carrier-quotes-table">
                 <thead>
                     <tr>
@@ -60,7 +85,13 @@
         {{/if}}
         {{#if this.showsRefusals}}
             {{#each this.refusals key="account" as |offer|}}
-                <p class="fleetops-nof-note"><b>{{offer.name}}</b> cannot take it: {{offer.cannot}}</p>
+                {{#if @cards}}
+                    <div class="fb-settings-notice is-warning" role="status" data-test-carrier-refusal><FaIcon @icon="circle-exclamation" /><span class="fb-settings-notice-text"><b
+                            >{{offer.name}} cannot take it.</b>
+                            {{offer.cannot}}</span></div>
+                {{else}}
+                    <p class="fleetops-nof-note"><b>{{offer.name}}</b> cannot take it: {{offer.cannot}}</p>
+                {{/if}}
             {{/each}}
         {{/if}}
     {{/if}}

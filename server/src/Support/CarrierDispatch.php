@@ -548,7 +548,9 @@ class CarrierDispatch
         ])->save();
         self::close($booking);
 
-        $order->forceFill(['dispatched' => true, 'dispatched_at' => now(), 'status' => 'dispatched'])->saveQuietly();
+        // who has it goes on the order itself, so that a list of orders can say so without asking per order
+        $with = ['key' => $booking->carrier, 'name' => $booking->carrier_name, 'booking' => $booking->public_id];
+        $order->forceFill(['dispatched' => true, 'dispatched_at' => now(), 'status' => 'dispatched', 'meta' => array_merge((array) $order->meta, ['carrier' => $with])])->saveQuietly();
         self::note($order, 'carrier_booked', "Sent to {$booking->carrier_name}", trim(($booking->service_name ?: '') . ' · ' . $booking->reference, ' ·'));
         try {
             self::price($order, $booking);
@@ -749,7 +751,7 @@ class CarrierDispatch
         if (!$order || in_array($order->status, ['completed', 'canceled'], true)) {
             return;
         }
-        $order->forceFill(['dispatched' => false, 'dispatched_at' => null, 'started' => false, 'started_at' => null, 'status' => 'created'])->saveQuietly();
+        $order->forceFill(['dispatched' => false, 'dispatched_at' => null, 'started' => false, 'started_at' => null, 'status' => 'created', 'meta' => array_diff_key((array) $order->meta, ['carrier' => true])])->saveQuietly();
         self::note($order, 'carrier_released', "{$booking->carrier_name} no longer has this order", $booking->status_note ?: 'It needs a driver or another carrier.');
     }
 

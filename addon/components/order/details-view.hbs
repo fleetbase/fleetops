@@ -248,10 +248,8 @@
                         <Button @size="sm" @text={{if this.facilitator "Change" "Assign"}} @permission="fleet-ops update order" @onClick={{fn this.open "assign:facilitator"}} />
                     {{/unless}}
                 </div>
+                <Order::Details::Carrier @order={{this.order}} />
             </section>
-
-            {{! straight under who has the order: a carrier is another answer to that, and where a booking that failed is tried again }}
-            <Order::Details::Carrier @order={{this.order}} />
 
             <section class="fleetops-od-section" data-test-order-customers>
                 <h3>

@@ -9,6 +9,7 @@ import { ORDERS_BACKDROP_OWNER, ORDERS_INDEX_ROUTE, ORDERS_MAP_LAYERS, ordersChi
 
 export default class OperationsOrdersIndexController extends Controller {
     @service orderActions;
+    @service carrierDispatch;
     @service orderPresentation;
     @service driverActions;
     @service vehicleActions;
@@ -82,6 +83,12 @@ export default class OperationsOrdersIndexController extends Controller {
     @tracked bulkSearchValue = '';
     /** The orders the "Send to a carrier" window is open for. */
     @tracked carrierOrders = null;
+
+    constructor() {
+        super(...arguments);
+        // whether a carrier can be booked decides what the rows' menus offer
+        this.carrierDispatch.loadUsable();
+    }
     @tracked bulk_query = '';
     @tracked _layout = 'map';
 
@@ -204,6 +211,15 @@ export default class OperationsOrdersIndexController extends Controller {
                 isVisible: (order) => order.has_driver_assigned,
             },
             {
+                id: 'send-to-carrier',
+                label: 'Send to a carrier',
+                icon: 'truck-fast',
+                fn: this.sendOneToCarrier,
+                permission: 'fleet-ops book-with carrier',
+                isVisible: (order) =>
+                    Boolean(this.carrierDispatch.usable) && !order.has_driver_assigned && !order.meta?.carrier && !['completed', 'canceled', 'cancelled'].includes(order.status),
+            },
+            {
                 id: 'cancel',
                 label: this.intl.t('common.cancel-resource', { resource: this.intl.t('resource.order') }),
                 icon: 'ban',
@@ -221,6 +237,11 @@ export default class OperationsOrdersIndexController extends Controller {
                 permission: 'fleet-ops delete order',
             },
         ]);
+    }
+
+    /** From a row's menu: that order alone, whatever else is ticked. */
+    @action sendOneToCarrier(order) {
+        this.carrierOrders = [order];
     }
 
     @action sendToCarrier(selected = []) {
@@ -371,6 +392,13 @@ export default class OperationsOrdersIndexController extends Controller {
                 filterComponentPlaceholder: 'Select driver for order',
                 filterParam: 'driver',
                 model: 'driver',
+            },
+            {
+                id: 'carrier',
+                label: 'Carrier',
+                valuePath: 'meta.carrier.name',
+                permission: 'fleet-ops list carrier',
+                resizable: true,
             },
             {
                 id: 'pickup-name',

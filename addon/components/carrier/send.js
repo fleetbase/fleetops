@@ -6,7 +6,8 @@ import { carrierMoney, carrierTime } from '../../utils/carrier-format';
 
 const DONE = ['completed', 'canceled', 'cancelled'];
 
-const placeLine = (place) => [place?.name, place?.street1 ?? place?.address].filter(Boolean).join(', ') || '—';
+// a place named after its street says it once
+const placeLine = (place) => [...new Set([place?.name, place?.street1 ?? place?.address].filter(Boolean))].join(', ') || '—';
 
 /**
  * N5 · Sends orders that exist to a carrier: the order on top, what each carrier would charge under it, and
@@ -47,7 +48,7 @@ export default class CarrierSendComponent extends Component {
         if (!order) {
             return 'Send to a carrier';
         }
-        return this.isSeveral ? `Send to a carrier · ${this.index + 1} of ${this.orders.length}` : `Send ${order.public_id ?? 'the order'} to a carrier`;
+        return this.isSeveral ? `Send to a carrier · ${this.index + 1} of ${this.orders.length}` : `Send ${order.tracking ?? order.public_id ?? 'the order'} to a carrier`;
     }
 
     get leftOutLine() {
@@ -66,7 +67,7 @@ export default class CarrierSendComponent extends Component {
         const last = payload?.dropoff ?? stops[stops.length - 1]?.place ?? stops[stops.length - 1];
         const items = [...(payload?.entities ?? [])].length;
         return {
-            number: order?.public_id ?? order?.tracking ?? 'Order',
+            number: order?.tracking ?? order?.public_id ?? 'Order',
             status: order?.status ? String(order.status).replace(/_/g, ' ') : null,
             customer: order?.customer?.name ?? order?.customer_name ?? '',
             facts: [

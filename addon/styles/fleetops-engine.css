@@ -34194,3 +34194,81 @@ label.fleetops-carriers-name:has(.fleetops-carrier-quotes-radio) {
     font-size: 13px;
     font-weight: 600;
 }
+
+/* N5: the carriers' prices as cards, in the window that sends an order that exists. */
+.fleetops-carrier-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.fleetops-carrier-card {
+    display: flex;
+    min-width: 0;
+    min-height: 50px;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: 10px;
+    background: var(--fb-surface);
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.fleetops-carrier-card.is-on {
+    border-color: var(--fb-accent);
+    box-shadow: 0 0 0 1px var(--fb-accent);
+}
+
+.fleetops-carrier-card > .fb-settings-tag {
+    flex: none;
+}
+
+.fleetops-carrier-card-main {
+    min-width: 0;
+    flex: 1;
+}
+
+.fleetops-carrier-card-main > b,
+.fleetops-carrier-card-main > span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fleetops-carrier-card-main > b {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.fleetops-carrier-card-main > span {
+    color: var(--fb-muted);
+    font-size: 11.5px;
+}
+
+.fleetops-carrier-card-price {
+    flex: none;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The carrier as a row of "Assigned to": its logo in the tile, what it said under the row. */
+.fleetops-od-carrier-logo {
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    object-fit: contain;
+}
+
+.fleetops-od-carrier-root > .fleetops-od-carrier,
+.fleetops-od-carrier-root > .fleetops-od-carrier-ask {
+    margin: 6px 0 4px;
+}
+
+/* Under an input of the order form: opens what was chosen there, to correct it. */
+.fleetops-nof-edit {
+    align-self: flex-start;
+    margin-top: 3px;
+    font-size: 12px;
+}
