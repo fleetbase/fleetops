@@ -2,7 +2,6 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
-import { majorUnits, minorUnits } from '../../utils/carrier-format';
 
 /**
  * An overflow rule in a sheet: which orders, after how long without a driver of one's own, to which carrier
@@ -38,8 +37,8 @@ export default class CarrierRuleFormComponent extends Component {
             accounts: [...(rule?.accounts ?? [])],
             pick: rule?.pick ?? 'cheapest',
             asks: rule ? rule.approval_limit === null : false,
-            approval_limit: rule && rule.approval_limit !== null ? majorUnits(rule.approval_limit) : '',
-            daily_budget: rule && rule.daily_budget !== null ? majorUnits(rule.daily_budget) : '',
+            approval_limit: Number(rule?.approval_limit) || 0,
+            daily_budget: Number(rule?.daily_budget) || 0,
             currency: rule?.currency ?? '',
         };
     }
@@ -77,12 +76,16 @@ export default class CarrierRuleFormComponent extends Component {
         ].map((pick) => ({ ...pick, isOn: pick.id === this.draft.pick }));
     }
 
+    get pickSub() {
+        return this.picks.find((pick) => pick.isOn)?.sub;
+    }
+
     /** The rule in one sentence, as it will behave. */
     get sentence() {
         const { draft } = this;
-        const limit = minorUnits(draft.approval_limit);
+        const limit = Number(draft.approval_limit) || 0;
         const spend =
-            draft.asks || limit === null
+            draft.asks || !limit
                 ? 'asks a dispatcher before every booking'
                 : `books by itself up to ${draft.currency ? `${draft.currency.toUpperCase()} ` : ''}${(limit / 100).toFixed(2)} an order and asks above it`;
         return `An order nobody of your own took within ${draft.wait_minutes || 0} minutes goes to ${draft.pick === 'first' ? 'the first carrier that can take it' : `the ${draft.pick} carrier`}. The rule ${spend}.`;
@@ -97,8 +100,9 @@ export default class CarrierRuleFormComponent extends Component {
         this.set(key, event.target.value);
     }
 
-    @action check(key, event) {
-        this.set(key, event.target.checked);
+    /** A switch or a money input: they hand over the value itself. */
+    @action setKey(key, value) {
+        this.set(key, value);
     }
 
     @action pick(id) {
@@ -117,18 +121,14 @@ export default class CarrierRuleFormComponent extends Component {
     @action async save(event) {
         event?.preventDefault();
         const { draft } = this;
-        const limit = minorUnits(draft.approval_limit);
-        const budget = minorUnits(draft.daily_budget);
+        const limit = Number(draft.approval_limit) || 0;
+        const budget = Number(draft.daily_budget) || null;
         if (!draft.name.trim()) {
             this.error = 'Give the rule a name.';
             return;
         }
-        if (!draft.asks && limit === null) {
+        if (!draft.asks && !limit) {
             this.error = 'Say how much the rule may spend on an order without asking, or let it ask every time.';
-            return;
-        }
-        if (draft.daily_budget !== '' && budget === null) {
-            this.error = 'The day’s budget is an amount of 0 or more, or empty.';
             return;
         }
         const data = {

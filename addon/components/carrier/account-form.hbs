@@ -26,12 +26,23 @@
                 </Settings::Row>
                 {{#if @carrier.shared.length}}
                     <Settings::Row @label="Keys" @sub="Use keys this organization already keeps, or type them in">
-                        <div class="fleetops-carrier-radios" role="radiogroup" aria-label="Keys">
+                        <div class="fb-window-segment" role="radiogroup" aria-label="Keys">
                             {{#each @carrier.shared key="id" as |shared|}}
-                                <label><input type="radio" name="carrier-key-source" checked={{eq this.draft.source shared.id}} {{on "change" (fn this.setSource shared.id)}} />
-                                    {{shared.label}}</label>
+                                <button
+                                    type="button"
+                                    role="radio"
+                                    class="fb-window-segment-option"
+                                    aria-checked={{if (eq this.draft.source shared.id) "true" "false"}}
+                                    {{on "click" (fn this.setSource shared.id)}}
+                                >{{shared.label}}</button>
                             {{/each}}
-                            <label><input type="radio" name="carrier-key-source" checked={{not this.draft.source}} {{on "change" (fn this.setSource "")}} /> Type them in</label>
+                            <button
+                                type="button"
+                                role="radio"
+                                class="fb-window-segment-option"
+                                aria-checked={{if this.draft.source "false" "true"}}
+                                {{on "click" (fn this.setSource "")}}
+                            >Type them in</button>
                         </div>
                     </Settings::Row>
                 {{/if}}
@@ -39,7 +50,7 @@
                     {{#each this.fields key="key" as |field|}}
                         <Settings::Row @label={{field.label}} @sub={{field.help}} @for={{field.id}}>
                             {{#if field.isToggle}}
-                                <input id={{field.id}} type="checkbox" checked={{field.value}} {{on "change" (fn this.typeField field)}} />
+                                <Toggle @isToggled={{field.value}} @onToggle={{fn this.setField field}} aria-label={{field.label}} />
                             {{else if field.isSelect}}
                                 <select id={{field.id}} class="form-select form-input" {{on "change" (fn this.typeField field)}}>
                                     {{#unless field.required}}<option value="" selected={{not field.value}}>—</option>{{/unless}}
@@ -61,7 +72,7 @@
                     {{/each}}
                     {{#if @carrier.has_sandbox}}
                         <Settings::Row @label="Test mode" @sub="Use the carrier's test environment: nothing is really sent or charged" @for="carrier-account-sandbox">
-                            <input id="carrier-account-sandbox" type="checkbox" checked={{this.draft.is_sandbox}} {{on "change" (fn this.check "is_sandbox")}} />
+                            <Toggle @isToggled={{this.draft.is_sandbox}} @onToggle={{fn this.setKey "is_sandbox"}} aria-label="Test mode" data-test-carrier-sandbox />
                         </Settings::Row>
                     {{/if}}
                 {{/unless}}
@@ -69,7 +80,7 @@
 
             <Settings::Section @title="In Fleet-Ops">
                 <Settings::Row @label="Send orders to it" @sub="Dispatchers see its prices when they assign an order, and overflow rules may use it" @for="carrier-account-on">
-                    <input id="carrier-account-on" type="checkbox" checked={{this.draft.is_on}} {{on "change" (fn this.check "is_on")}} />
+                    <Toggle @isToggled={{this.draft.is_on}} @onToggle={{fn this.setKey "is_on"}} aria-label="Send orders to it" data-test-carrier-on />
                 </Settings::Row>
                 <Settings::Row @label="Add to the carrier's price" @sub="A percentage on top of what the carrier charges, for the order's Service Quote" @for="carrier-account-markup">
                     <span class="fleetops-carrier-unit"><input
@@ -85,15 +96,13 @@
                         /><span>%</span></span>
                 </Settings::Row>
                 <Settings::Row @label="Add at least" @sub="When the percentage comes to less than this amount" @for="carrier-account-least">
-                    <input
+                    <MoneyInput
                         id="carrier-account-least"
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        class="form-input"
-                        placeholder="0.00"
-                        value={{this.draft.markup_min}}
-                        {{on "input" (fn this.type "markup_min")}}
+                        class="w-full"
+                        @value={{this.draft.markup_min}}
+                        @onChange={{fn this.setKey "markup_min"}}
+                        aria-label="Add at least"
+                        data-test-carrier-least
                     />
                 </Settings::Row>
             </Settings::Section>

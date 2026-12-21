@@ -33888,7 +33888,8 @@ body[data-theme] .fleetops-nof-field.is-locked .ember-power-select-trigger {
     white-space: nowrap;
 }
 
-.fleetops-carriers-link {
+a.fleetops-carriers-link,
+button.fleetops-carriers-link {
     padding: 0;
     border: 0;
     background: none;
@@ -33898,7 +33899,8 @@ body[data-theme] .fleetops-nof-field.is-locked .ember-power-select-trigger {
     cursor: pointer;
 }
 
-.fleetops-carriers-link:hover {
+a.fleetops-carriers-link:hover,
+button.fleetops-carriers-link:hover {
     text-decoration: underline;
 }
 

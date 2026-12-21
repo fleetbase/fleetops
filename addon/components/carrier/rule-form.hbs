@@ -17,13 +17,14 @@
                         {{on "input" (fn this.type "name")}}
                     />
                 </Settings::Row>
-                <Settings::Row @label="Wait for your own drivers" @sub="How long an order stays without a driver before the rule looks at it" @for="carrier-rule-wait">
+                <Settings::Row @label="Wait for your own drivers" @sub="Before the rule looks at an order with no driver" @for="carrier-rule-wait">
                     <span class="fleetops-carrier-unit"><input
                             id="carrier-rule-wait"
                             type="number"
                             min="0"
                             max="1440"
                             class="form-input"
+                            placeholder="15"
                             value={{this.draft.wait_minutes}}
                             {{on "input" (fn this.type "wait_minutes")}}
                         /><span>min</span></span>
@@ -32,23 +33,24 @@
                     <Settings::Row @label="Order types" @sub="None ticked: every type" @stacked={{true}}>
                         <div class="fleetops-carrier-checks">
                             {{#each this.types key="key" as |type|}}
-                                <label><input type="checkbox" checked={{type.isOn}} {{on "change" (fn this.toggle "order_types" type.key)}} /> {{type.name}}</label>
+                                <Checkbox @value={{type.isOn}} @label={{type.name}} @alignItems="center" @onToggle={{fn this.toggle "order_types" type.key}} />
                             {{/each}}
                         </div>
                     </Settings::Row>
                 {{/if}}
-                <Settings::Row @label="Up to a weight" @sub="Heavier orders stay with your own fleet. Empty: any weight" @for="carrier-rule-weight">
+                <Settings::Row @label="Up to a weight" @sub="Heavier orders stay with your fleet" @for="carrier-rule-weight">
                     <span class="fleetops-carrier-unit"><input
                             id="carrier-rule-weight"
                             type="number"
                             min="0"
                             step="0.1"
                             class="form-input"
+                            placeholder="Any weight"
                             value={{this.draft.max_weight}}
                             {{on "input" (fn this.type "max_weight")}}
                         /><span>kg</span></span>
                 </Settings::Row>
-                <Settings::Row @label="Between" @sub="The hours of the day the rule works, in your organization's time zone. Empty: all day">
+                <Settings::Row @label="Between" @sub="In your organization's time zone. Empty: all day">
                     <span class="fleetops-carrier-unit">
                         <input type="time" class="form-input" aria-label="From" value={{this.draft.from}} {{on "input" (fn this.type "from")}} />
                         <span>and</span>
@@ -61,56 +63,58 @@
                 <Settings::Row @label="Carrier accounts" @sub="None ticked: every account that is on for Fleet-Ops" @stacked={{true}}>
                     <div class="fleetops-carrier-checks">
                         {{#each this.accounts key="id" as |account|}}
-                            <label><input type="checkbox" checked={{account.isOn}} {{on "change" (fn this.toggle "accounts" account.id)}} />
-                                {{account.name}}{{#if account.isOff}} <span class="fb-settings-tag">Off</span>{{/if}}</label>
+                            <Checkbox @value={{account.isOn}} @alignItems="center" @onToggle={{fn this.toggle "accounts" account.id}}>{{account.name}}{{#if account.isOff}}
+                                    <span class="fb-settings-tag">Off</span>{{/if}}</Checkbox>
                         {{else}}
                             <span class="fb-settings-muted">No account that can take a booking is connected yet.</span>
                         {{/each}}
                     </div>
                 </Settings::Row>
                 <Settings::Row @label="Picks" @stacked={{true}}>
-                    <div class="fleetops-carrier-radios" role="radiogroup" aria-label="Picks">
+                    <div class="fb-window-segment" role="radiogroup" aria-label="Picks" data-test-carrier-rule-pick>
                         {{#each this.picks key="id" as |pick|}}
-                            <label><input type="radio" name="carrier-rule-pick" checked={{pick.isOn}} {{on "change" (fn this.pick pick.id)}} />
-                                <b>{{pick.label}}</b>
-                                <span class="fb-settings-muted">{{pick.sub}}</span></label>
+                            <button
+                                type="button"
+                                role="radio"
+                                class="fb-window-segment-option"
+                                aria-checked={{if pick.isOn "true" "false"}}
+                                {{on "click" (fn this.pick pick.id)}}
+                            >{{pick.label}}</button>
                         {{/each}}
                     </div>
+                    <span class="fb-settings-muted">{{this.pickSub}}</span>
                 </Settings::Row>
             </Settings::Section>
 
             <Settings::Section @title="What it may spend">
                 <Settings::Row @label="Ask before every booking" @sub="A dispatcher says yes or no to each one" @for="carrier-rule-asks">
-                    <input id="carrier-rule-asks" type="checkbox" checked={{this.draft.asks}} {{on "change" (fn this.check "asks")}} />
+                    <Toggle @isToggled={{this.draft.asks}} @onToggle={{fn this.setKey "asks"}} aria-label="Ask before every booking" data-test-carrier-rule-asks />
                 </Settings::Row>
                 {{#unless this.draft.asks}}
-                    <Settings::Row @label="Books by itself up to" @sub="The carrier's price for one order. Above it, a dispatcher is asked" @for="carrier-rule-limit">
-                        <input
+                    <Settings::Row @label="Books by itself up to" @sub="For one order. Above it, a dispatcher is asked" @for="carrier-rule-limit">
+                        <MoneyInput
                             id="carrier-rule-limit"
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            class="form-input"
-                            placeholder="0.00"
-                            value={{this.draft.approval_limit}}
-                            {{on "input" (fn this.type "approval_limit")}}
+                            class="w-full"
+                            @value={{this.draft.approval_limit}}
+                            @currency={{this.draft.currency}}
+                            @canSelectCurrency={{true}}
+                            @onChange={{fn this.setKey "approval_limit"}}
+                            @onCurrencyChange={{fn this.setKey "currency"}}
+                            aria-label="Books by itself up to"
                         />
                     </Settings::Row>
                 {{/unless}}
-                <Settings::Row @label="A day's budget" @sub="Once the rule spent this much in a day it asks for the rest. Empty: no ceiling" @for="carrier-rule-budget">
-                    <input
+                <Settings::Row @label="A day's budget" @sub="Spent in a day; above it, it asks. Zero: no ceiling" @for="carrier-rule-budget">
+                    <MoneyInput
                         id="carrier-rule-budget"
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        class="form-input"
-                        placeholder="No ceiling"
-                        value={{this.draft.daily_budget}}
-                        {{on "input" (fn this.type "daily_budget")}}
+                        class="w-full"
+                        @value={{this.draft.daily_budget}}
+                        @currency={{this.draft.currency}}
+                        @canSelectCurrency={{true}}
+                        @onChange={{fn this.setKey "daily_budget"}}
+                        @onCurrencyChange={{fn this.setKey "currency"}}
+                        aria-label="A day's budget"
                     />
-                </Settings::Row>
-                <Settings::Row @label="Currency" @sub="Of the two amounts above, as the carriers charge" @for="carrier-rule-currency">
-                    <input id="carrier-rule-currency" type="text" class="form-input" maxlength="3" placeholder="SGD" value={{this.draft.currency}} {{on "input" (fn this.type "currency")}} />
                 </Settings::Row>
             </Settings::Section>
             <p class="fleetops-carriers-foot">{{this.sentence}}</p>

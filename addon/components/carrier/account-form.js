@@ -2,7 +2,6 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
-import { majorUnits, minorUnits } from '../../utils/carrier-format';
 
 /**
  * Connects an account with a carrier, or changes one, in a sheet. The fields are the ones the carrier's
@@ -33,7 +32,7 @@ export default class CarrierAccountFormComponent extends Component {
             is_sandbox: account?.is_sandbox ?? false,
             is_on: account ? Boolean(account.is_enabled && account.fleetops?.is_on) : true,
             markup_percent: account?.fleetops?.markup_percent ? String(account.fleetops.markup_percent) : '',
-            markup_min: account?.fleetops?.markup_min ? majorUnits(account.fleetops.markup_min) : '',
+            markup_min: Number(account?.fleetops?.markup_min) || 0,
         };
     }
 
@@ -60,7 +59,7 @@ export default class CarrierAccountFormComponent extends Component {
                 inputType: field.type === 'secret' ? 'password' : field.type === 'number' ? 'number' : 'text',
                 isToggle: field.type === 'toggle',
                 isSelect: field.type === 'select',
-                hint: isKept ? 'Saved. Type a new one to replace it.' : (field.placeholder ?? ''),
+                hint: isKept ? 'Saved. Type a new one to replace it.' : field.placeholder || field.label,
                 isNeeded: Boolean(field.required) && !isKept,
                 choices: (field.options ?? []).map((option) => {
                     const value = option?.value ?? option?.id ?? option;
@@ -86,7 +85,7 @@ export default class CarrierAccountFormComponent extends Component {
     /** What a carrier's price of 20.00 becomes with this markup, as an example under the fields. */
     get example() {
         const percent = Number(this.draft.markup_percent) || 0;
-        const least = minorUnits(this.draft.markup_min) ?? 0;
+        const least = Number(this.draft.markup_min) || 0;
         if (!percent && !least) {
             return 'The customer is quoted the carrier’s price.';
         }
@@ -103,14 +102,18 @@ export default class CarrierAccountFormComponent extends Component {
         this.set(key, event.target.value);
     }
 
-    @action check(key, event) {
-        this.set(key, event.target.checked);
+    /** A switch or the money input: they hand over the value itself. */
+    @action setKey(key, value) {
+        this.set(key, value);
+    }
+
+    @action setField(field, value) {
+        this.draft = { ...this.draft, values: { ...this.draft.values, [field.key]: value } };
+        this.error = null;
     }
 
     @action typeField(field, event) {
-        const value = field.isToggle ? event.target.checked : event.target.value;
-        this.draft = { ...this.draft, values: { ...this.draft.values, [field.key]: value } };
-        this.error = null;
+        this.setField(field, event.target.value);
     }
 
     @action setSource(id) {
@@ -133,17 +136,13 @@ export default class CarrierAccountFormComponent extends Component {
             return;
         }
         const { draft, account } = this;
-        const least = minorUnits(draft.markup_min);
-        if (draft.markup_min !== '' && least === null) {
-            this.error = 'The least to add is an amount of 0 or more.';
-            return;
-        }
+        const least = Math.max(0, Number(draft.markup_min) || 0);
         const data = {
             name: draft.name.trim() || null,
             credentials_source: draft.source || null,
             values: draft.values,
             is_sandbox: draft.is_sandbox,
-            fleetops: { is_on: draft.is_on, markup_percent: draft.markup_percent === '' ? 0 : draft.markup_percent, markup_min: least ?? 0 },
+            fleetops: { is_on: draft.is_on, markup_percent: draft.markup_percent === '' ? 0 : draft.markup_percent, markup_min: least },
         };
         this.isSaving = true;
         try {
