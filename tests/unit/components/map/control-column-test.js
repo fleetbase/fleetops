@@ -75,6 +75,13 @@ module('Unit | Component | map/control-column · sheet inset', function (hooks) 
         assert.strictEqual(sheetInset(this.container), 512, 'the widest sheet counts');
     });
 
+    test('a sheet opened from inside a sheet counts', function (assert) {
+        const outer = sheet(this.container, 400);
+        sheet(outer, 600);
+
+        assert.strictEqual(sheetInset(this.container), 624, 'the wider one inside pushes the panels further in');
+    });
+
     test('a hidden sheet, or one nested deeper, does not count', function (assert) {
         sheet(this.container, 500, 'is-hidden');
         const inner = document.createElement('div');

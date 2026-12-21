@@ -72,6 +72,9 @@ export function boundsOf(records = []) {
         : null;
 }
 
+/** A host's own right-hand sheets, and the sheets those opened inside themselves. */
+const SHEETS = ':scope > .fb-sheet.is-right, :scope > .fb-sheet .fb-sheet.is-right';
+
 /**
  * How far in from the right edge of `container` its open right-hand sheets reach: the
  * distance from its right edge to the leftmost sheet's left edge, or 0 with none open.
@@ -79,7 +82,8 @@ export function boundsOf(records = []) {
  * beside the sheet instead of over it.
  *
  * Sheets opened from the map itself (a new service area or zone) open in the window body,
- * beside the container: pass it as a host as well.
+ * beside the container: pass it as a host as well. A sheet opened from inside one of those
+ * (an account form over the new order) counts too; one nested in anything else does not.
  *
  * @param {HTMLElement} container The view section container the sheets open in
  * @param {HTMLElement[]} [hosts] Every element whose sheets count (default: the container)
@@ -93,7 +97,7 @@ export function sheetInset(container, hosts = [container]) {
     const right = container.getBoundingClientRect().right;
     let inset = 0;
     for (const host of hosts) {
-        for (const sheet of host?.querySelectorAll?.(':scope > .fb-sheet.is-right') ?? []) {
+        for (const sheet of host?.querySelectorAll?.(SHEETS) ?? []) {
             if (sheet.classList.contains('is-hidden') || !sheet.offsetWidth) {
                 continue;
             }
@@ -191,7 +195,7 @@ export default class MapControlColumnComponent extends Component {
 
     /**
      * Watch the sheets that open over this map: one observer for sheets coming and going
-     * (the container's children only), and per sheet its class and size. A frame later the
+     * (at any depth: a sheet opens another inside itself), and per sheet its class and size. A frame later the
      * inset is measured once, however many changes came in between.
      */
     @action watchSheets(element) {
@@ -208,9 +212,11 @@ export default class MapControlColumnComponent extends Component {
 
         this.#sheetObserver = new MutationObserver(this.scheduleInset);
         this.#resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(this.scheduleInset);
-        this.#childObserver = new MutationObserver(this.observeSheets);
-        this.#childObserver.observe(this.#container, { childList: true });
-        if (this.#windowBody) {
+        this.#childObserver = new MutationObserver(this.onChildren);
+        this.#childObserver.observe(this.#container, { childList: true, subtree: true });
+        if (this.#windowBody && !this.#windowBody.contains(this.#container)) {
+            this.#childObserver.observe(this.#windowBody, { childList: true, subtree: true });
+        } else if (this.#windowBody) {
             this.#childObserver.observe(this.#windowBody, { childList: true });
         }
         // A sheet slides in: measure again once it has arrived.
@@ -239,10 +245,18 @@ export default class MapControlColumnComponent extends Component {
         this.#container = this.#windowBody = this.#chrome = this.#controls = this.#frame = null;
     }
 
+    /** Only a sheet coming or going matters; everything else a page redraws is left alone. */
+    onChildren = (records) => {
+        const hasSheet = (node) => node.nodeType === 1 && (node.classList.contains('fb-sheet') || Boolean(node.querySelector('.fb-sheet')));
+        if (records.some((record) => [...record.addedNodes, ...record.removedNodes].some(hasSheet))) {
+            this.observeSheets();
+        }
+    };
+
     observeSheets = () => {
         this.#sheetObserver.disconnect();
         this.#resizeObserver?.disconnect();
-        for (const sheet of this.sheetHosts.flatMap((host) => [...host.querySelectorAll(':scope > .fb-sheet')])) {
+        for (const sheet of new Set(this.sheetHosts.flatMap((host) => [...host.querySelectorAll(SHEETS)]))) {
             this.#sheetObserver.observe(sheet, { attributes: true, attributeFilter: ['class', 'style'] });
             this.#resizeObserver?.observe(sheet);
         }
@@ -257,8 +271,7 @@ export default class MapControlColumnComponent extends Component {
     }
 
     onSheetMotion = (event) => {
-        const parent = event.target?.parentElement;
-        if (parent && (parent === this.#container || parent === this.#windowBody)) {
+        if (event.target?.classList?.contains('fb-sheet')) {
             this.scheduleInset();
         }
     };

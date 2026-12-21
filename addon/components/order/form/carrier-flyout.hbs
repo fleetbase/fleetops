@@ -27,7 +27,21 @@
                             </Carrier::Quotes>
                         {{/each}}
                     {{else}}
-                        <p class="fleetops-nof-note">Set where the order goes from and to, and the carriers' prices show here.</p>
+                        <div class="fb-settings-notice" role="status" data-test-carrier-needs-places><FaIcon @icon="location-dot" /><span class="fb-settings-notice-text"><b>Choose the pickup
+                                    and the drop-off first.</b>
+                                The carriers below are asked for a price as soon as the order has both.</span></div>
+                        {{#each this.accounts key="id" as |account|}}
+                            <div class="fleetops-nof-carrier" data-test-connected-carrier={{account.id}}>
+                                {{#if account.logo}}<img class="fleetops-nof-carrier-logo" src={{account.logo}} alt="" />{{else}}<FaIcon @icon="truck-fast" aria-hidden="true" />{{/if}}
+                                <span class="fleetops-nof-carrier-main"><b>{{account.name}}</b><span>{{account.carrier_name}}</span></span>
+                                <span class="fb-settings-tag is-success">Connected</span>
+                            </div>
+                        {{/each}}
+                        {{#if this.canConnect}}
+                            <div class="fleetops-nof-line">
+                                <Button @size="sm" @type="link" @icon="plug" @text={{if this.isConnecting "Hide carriers" "Connect another carrier"}} @onClick={{this.toggleConnecting}} />
+                            </div>
+                        {{/if}}
                     {{/if}}
                 {{else}}
                     <p class="fleetops-nof-note" data-test-carrier-none>No carrier is connected yet. Connect an account with one below; the order you are writing is kept.</p>

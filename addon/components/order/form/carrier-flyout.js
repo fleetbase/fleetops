@@ -19,6 +19,8 @@ export default class OrderFormCarrierFlyoutComponent extends Component {
     @tracked selected = null;
     /** The carriers that are installed, each with how many accounts it has. */
     @tracked installed = [];
+    /** The accounts that can take a booking: shown while there are no prices to show yet. */
+    @tracked accounts = [];
     @tracked isConnecting = false;
     /** The carrier whose account form is open. */
     @tracked connecting = null;
@@ -56,8 +58,10 @@ export default class OrderFormCarrierFlyoutComponent extends Component {
         try {
             const page = yield this.carrierDispatch.page();
             this.installed = page.carriers ?? [];
+            this.accounts = (page.accounts ?? []).filter((account) => account.is_usable);
         } catch {
             this.installed = [];
+            this.accounts = [];
         }
     }
 
@@ -92,7 +96,10 @@ export default class OrderFormCarrierFlyoutComponent extends Component {
         if (selected) {
             return `${selected.offer.carrier_name} · ${selected.rate.service_name} · ${selected.cost}`;
         }
-        return this.hasAccounts ? 'Choose one of the prices.' : 'Connect a carrier to see prices.';
+        if (!this.hasAccounts) {
+            return 'Connect a carrier to see prices.';
+        }
+        return this.hasPlaces ? 'Choose one of the prices.' : 'Prices show once the order has a pickup and a drop-off.';
     }
 
     get useLabel() {
