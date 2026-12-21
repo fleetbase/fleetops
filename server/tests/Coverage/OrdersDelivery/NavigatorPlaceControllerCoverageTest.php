@@ -65,7 +65,8 @@ if (!function_exists('covOrders_npWorld')) {
                 return new AddressCollection($this->results);
             }
         };
-        app()->instance('fleetops.geocoder', $geocoder);
+        // No geocoder at all without Google: a bound one answers whether or not a key is set.
+        $google ? app()->instance('fleetops.geocoder', $geocoder) : app()->forgetInstance('fleetops.geocoder');
         // A place made from a geocoder's address reads the shared lookup cache.
         app()->instance('redis', new class {
             public function connection(): self
@@ -154,7 +155,7 @@ test('by name: saved places first, then the geocoder\'s, the same spot once', fu
 
     [$status, $body] = covOrders_npAsk('search', ['query' => 'depot'], $w->driver);
     expect($status)->toBe(200)
-        ->and($body['geocoder'])->toBe('google')
+        ->and($body['geocoder'])->toBe('custom')
         ->and(array_column($body['data'], 'source'))->toBe(['saved', 'geocoded'])
         ->and($body['data'][1]['id'])->toBeNull()
         ->and($body['data'][1]['distance_m'])->toBeNull()
@@ -185,7 +186,7 @@ test('the addresses at a dropped pin, nearest first, without plus codes or repea
 
     [$status, $body] = covOrders_npAsk('reverse', ['latitude' => 50.7150, 'longitude' => -1.9870, 'limit' => 50]);
     expect($status)->toBe(200)
-        ->and($body['geocoder'])->toBe('google')
+        ->and($body['geocoder'])->toBe('custom')
         ->and(array_column($body['data'], 'source'))->toBe(['geocoded', 'geocoded'])
         ->and($body['data'][0]['distance_m'])->toBeLessThan($body['data'][1]['distance_m'])
         ->and($body['data'][0]['address'])->toContain('3 QUAY STREET')

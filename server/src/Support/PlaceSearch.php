@@ -40,20 +40,24 @@ class PlaceSearch
         }
 
         try {
-            if (Geocoding::canGoogleGeocode()) {
+            if (Geocoding::canGeocode()) {
                 $results = collect();
 
                 try {
                     if ($searchQuery) {
-                        $results = $results->merge(Geocoding::geocode($searchQuery, $latitude, $longitude));
-                    } elseif ($latitude && $longitude) {
+                        if (Geocoding::supports('forward')) {
+                            $results = $results->merge(Geocoding::geocode($searchQuery, $latitude, $longitude));
+                        }
+                    } elseif ($latitude && $longitude && Geocoding::supports('reverse')) {
                         $results = $results->merge(Geocoding::reverseFromCoordinates($latitude, $longitude));
                     }
                 } catch (\Throwable) {
                     // Fall through to any nearby results already collected.
                 }
 
-                if ($searchQuery && $latitude && $longitude) {
+                // A keyword around a point: only a provider that searches nearby
+                // answers it, the others would return the point's own address.
+                if ($searchQuery && $latitude && $longitude && Geocoding::supports('nearby')) {
                     try {
                         $results = $results->merge(Geocoding::reverseFromQuery($searchQuery, $latitude, $longitude));
                     } catch (\Throwable) {
@@ -64,15 +68,8 @@ class PlaceSearch
                 return static::rankPlacesByQuery(static::uniquePlaces($results), $searchQuery);
             }
 
-            if (!$searchQuery) {
-                return collect();
-            }
-
-            $results = Geocoding::lookupAddress($searchQuery)
-                ->map(fn ($googleAddress) => Place::createFromGoogleAddress($googleAddress))
-                ->values();
-
-            return static::rankPlacesByQuery($results, $searchQuery);
+            // No geocoder is ready: only saved places are searched
+            return collect();
         } catch (\Throwable) {
             return collect();
         }

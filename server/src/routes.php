@@ -1068,6 +1068,9 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                         $router->get('osrm-settings', 'SettingController@getOsrmSettings');
                                         $router->post('osrm-settings', 'SettingController@saveOsrmSettings');
                                         $router->post('admin-routing-providers', 'SettingController@saveAdminRoutingProviders');
+                                        $router->get('admin-geocoder-settings', 'SettingController@getAdminGeocoderSettings');
+                                        $router->post('admin-geocoder-settings', 'SettingController@saveAdminGeocoderSettings');
+                                        $router->post('admin-geocoder-test', 'SettingController@testAdminGeocoder');
                                         $router->get('tracking-page-settings', 'SettingController@getTrackingPageSettings');
                                         $router->post('tracking-page-settings', 'SettingController@saveTrackingPageSettings');
                                         $router->post('tracking-page-settings/validate-slug', 'SettingController@validateTrackingPageSlug');

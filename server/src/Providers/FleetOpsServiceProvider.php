@@ -137,6 +137,15 @@ class FleetOpsServiceProvider extends CoreServiceProvider
             \Fleetbase\FleetOps\Support\FuelProviders\FuelProviderRegistry::class,
             fn () => new \Fleetbase\FleetOps\Support\FuelProviders\FuelProviderRegistry()
         );
+
+        // Register the geocoder provider registry as a singleton so the system
+        // administrator can choose between Google and the geocoders extensions
+        // add. Extensions register providers from their own service providers
+        // with callAfterResolving(GeocoderProviderRegistry::class, ...).
+        $this->app->singleton(
+            \Fleetbase\FleetOps\Support\Geocoding\GeocoderProviderRegistry::class,
+            fn () => new \Fleetbase\FleetOps\Support\Geocoding\GeocoderProviderRegistry()
+        );
     }
 
     /**

@@ -28632,6 +28632,20 @@ body .fb-canvas .fleetops-scope-table .next-table-wrapper > table > tbody > tr >
     gap: 14px;
 }
 
+/* A geocoder test lookup's answer: the address found, or why it failed. */
+.fleetops-admin-geocoder-result {
+    font-size: 12.5px;
+    overflow-wrap: anywhere;
+}
+
+.fleetops-admin-geocoder-result.is-ok {
+    color: var(--fb-ok);
+}
+
+.fleetops-admin-geocoder-result.is-error {
+    color: var(--fb-critical);
+}
+
 /* An exception's providers: the select fills the control's width. */
 .fleetops-admin-exception-select > .ember-basic-dropdown-trigger {
     width: 100%;
