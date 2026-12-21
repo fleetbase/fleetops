@@ -875,6 +875,12 @@ test('without a Google key, another provider answers place searches', function (
     expect(Geocoding::canGeocode())->toBeFalse()
         ->and(PlaceSearch::geocode('Unter den Linden', 52.5, 13.4))->toHaveCount(0);
 
+    // A provider that breaks while it is asked whether it is ready does not break the search
+    fleetopsGeocoderRegister($this->registry, 'broken', ['schema' => [], 'available' => fn () => throw new RuntimeException('not ready')], new FleetopsGeocoderFakeProvider('broken', [$address], [$near]));
+    DB::table('settings')->where('key', GeocoderSettings::SETTING_KEY)->update(['value' => json_encode(['provider' => 'broken'])]);
+    GeocoderSettings::forget();
+    expect(PlaceSearch::geocode('Unter den Linden', 52.5, 13.4))->toHaveCount(0);
+
     // A provider that only answers one direction is only asked that
     $forwardOnly = fleetopsGeocoderRegister($this->registry, 'postcodes', ['schema' => [], 'capabilities' => ['reverse' => false]], new FleetopsGeocoderFakeProvider('postcodes', [$address], [$near]));
     $reverseOnly = fleetopsGeocoderRegister($this->registry, 'whereami', ['schema' => [], 'capabilities' => ['forward' => false]], new FleetopsGeocoderFakeProvider('whereami', [$address], [$near]));
