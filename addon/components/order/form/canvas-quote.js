@@ -1,5 +1,7 @@
 import OrderFormServiceRateComponent from './service-rate';
 import { action } from '@ember/object';
+import { inject as service } from '@ember/service';
+import { carrierMoney } from '../../../utils/carrier-format';
 import { hasCustomerPerStop, setBillTo, stopCustomers } from '../../../utils/order-customers';
 
 /**
@@ -8,6 +10,23 @@ import { hasCustomerPerStop, setBillTo, stopCustomers } from '../../../utils/ord
  * follows the route.
  */
 export default class OrderFormCanvasQuoteComponent extends OrderFormServiceRateComponent {
+    @service carrierDispatch;
+
+    /** The carrier chosen in the assign step: its price and what the account adds make the Service Quote. */
+    get carrierQuote() {
+        const chosen = this.carrierDispatch.chosenFor(this.args.resource);
+        if (!chosen) {
+            return null;
+        }
+        return {
+            name: `${chosen.carrierName} · ${chosen.serviceName}`,
+            cost: carrierMoney(chosen.seen, chosen.currency),
+            added: carrierMoney(chosen.quote - chosen.seen, chosen.currency),
+            total: carrierMoney(chosen.quote, chosen.currency),
+            isReplaced: Boolean(this.args.resource.service_quote_uuid),
+        };
+    }
+
     get customers() {
         return stopCustomers(this.args.resource);
     }

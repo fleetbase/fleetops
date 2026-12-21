@@ -82,20 +82,6 @@
                 <Order::Form::Was @of={{@was}} @key="internal_id" />
             </InputGroup>
         {{/if}}
-        {{#if (and this.show.serviceType @resource.facilitator.isIntegratedVendor @resource.facilitator.service_types.length)}}
-            <InputGroup @name={{t "order.fields.service-type"}} @wrapperClass="fleetops-nof-field">
-                <Select
-                    class="w-full"
-                    @options={{@resource.facilitator.service_types}}
-                    @value={{this.integratedVendorServiceType}}
-                    @optionLabel="description"
-                    @optionValue="key"
-                    @onSelect={{this.selectIntegratedServiceType}}
-                    @placeholder={{t "order.fields.service-type-placeholder"}}
-                    @disabled={{cannot "fleet-ops create order"}}
-                />
-            </InputGroup>
-        {{/if}}
     </div>
 
     {{#if this.hasCustomerPerStop}}
@@ -125,7 +111,7 @@
                 @icon="tower-broadcast"
                 @isOn={{@resource.adhoc}}
                 @onToggle={{this.toggleAdhoc}}
-                @disabled={{or (cannot-write @resource) @resource.facilitator.isIntegratedVendor}}
+                @disabled={{cannot-write @resource}}
                 data-test-switch="adhoc"
             >
                 <div class="fleetops-nof-grid">
@@ -190,7 +176,7 @@
                 @icon="paper-plane"
                 @isOn={{@isDispatched}}
                 @onToggle={{@onToggleDispatch}}
-                @disabled={{or (cannot-write @resource) @resource.facilitator.isIntegratedVendor}}
+                @disabled={{cannot-write @resource}}
                 data-test-switch="dispatch"
             >
                 <p class="fleetops-nof-note">The dispatch time is not used while this is on.</p>

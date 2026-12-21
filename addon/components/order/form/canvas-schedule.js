@@ -31,6 +31,7 @@ export function clock(value) {
 export default class OrderFormCanvasScheduleComponent extends OrderFormDetailsComponent {
     @service store;
     @service notifications;
+    @service carrierDispatch;
     @tracked rows = [];
     @tracked capacity = null;
     @tracked isChoosing = false;
@@ -60,7 +61,15 @@ export default class OrderFormCanvasScheduleComponent extends OrderFormDetailsCo
         return vehicle?.displayName ?? vehicle?.display_name ?? vehicle?.plate_number ?? null;
     }
 
+    /** The carrier chosen for the order instead of a driver of one's own. */
+    get carrier() {
+        return this.carrierDispatch.chosenFor(this.args.resource);
+    }
+
     get driverLine() {
+        if (this.carrier) {
+            return `${this.carrier.carrierName} · ${this.carrier.serviceName}`;
+        }
         return [this.driver?.name, this.vehicleName(this.vehicle)].filter(Boolean).join(' · ') || 'No driver yet';
     }
 
@@ -137,6 +146,8 @@ export default class OrderFormCanvasScheduleComponent extends OrderFormDetailsCo
             this.clearDriver();
             return;
         }
+        // one's own driver takes it: no carrier
+        this.carrierDispatch.choose(this.args.resource, null);
         this.selectDriver.perform(driver);
     }
 

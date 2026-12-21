@@ -143,7 +143,7 @@ export default class OrderNewFormComponent extends Component {
 
     /** A carrier dispatches its own orders. */
     get isDispatched() {
-        return Boolean(this.order?.dispatched) && !this.order?.facilitator?.isIntegratedVendor;
+        return Boolean(this.order?.dispatched);
     }
 
     @action setCustomFields(manager) {

@@ -1,4 +1,16 @@
 <Order::Form::CanvasSection @id="quote" @title="Service Quote" @icon="coins" @value={{@value}} @was={{@was}} @isOpen={{eq @section "quote"}} @onToggle={{@onToggle}}>
+    {{#if this.carrierQuote}}
+        <dl class="fleetops-nof-breakdown" data-test-order-form-carrier-quote>
+            <div><dt>{{this.carrierQuote.name}}</dt><dd>{{this.carrierQuote.cost}}</dd></div>
+            <div><dt>Added to the carrier's price</dt><dd>{{this.carrierQuote.added}}</dd></div>
+            <div class="is-total"><dt>{{t "common.total"}}</dt><dd>{{this.carrierQuote.total}}</dd></div>
+        </dl>
+        <p class="fleetops-nof-note">{{if
+                this.carrierQuote.isReplaced
+                "A service rate is chosen below: its quote is the order's Service Quote, and the carrier's price stays on the booking."
+                "This becomes the order's Service Quote when the carrier takes it."
+            }}</p>
+    {{/if}}
     {{#if this.hasServiceQuoteOverride}}
         <strong>{{this.serviceQuoteOverride.title}}</strong>
         {{#if this.serviceQuoteOverride.description}}<p class="fleetops-nof-note">{{this.serviceQuoteOverride.description}}</p>{{/if}}
@@ -21,7 +33,7 @@
             aria-label="Use a service rate"
         />
         {{#unless this.isServicable}}<p class="fleetops-nof-note">Choose the order type and two places first.</p>{{/unless}}
-        {{#if (and @resource.servicable (not @resource.facilitator.isIntegratedVendor))}}
+        {{#if @resource.servicable}}
             <InputGroup @name="Service rate" @wrapperClass="fleetops-nof-field">
                 <div class="fleetbase-model-select fleetbase-power-select ember-model-select">
                     <PowerSelect

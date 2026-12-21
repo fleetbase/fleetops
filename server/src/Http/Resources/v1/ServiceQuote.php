@@ -26,7 +26,6 @@ class ServiceQuote extends FleetbaseResource
             'service_rate_name' => data_get($this, 'serviceRate.service_name'),
             'service_name'      => data_get($this, 'serviceRate.service_name'),
             'service_rate'      => $this->when(Http::isPublicRequest(), data_get($this, 'serviceRate.public_id')),
-            'facilitator'       => $this->when(Http::isPublicRequest(), data_get($this, 'integratedVendor.public_id')),
             'items'             => ServiceQuoteItem::collection($this->items),
             'request_id'        => $this->request_id,
             'amount'            => $this->amount,
@@ -49,7 +48,6 @@ class ServiceQuote extends FleetbaseResource
         return [
             'id'           => $this->public_id,
             'service_rate' => data_get($this, 'serviceRate.public_id'),
-            'facilitator'  => data_get($this, 'integratedVendor.public_id'),
             'request_id'   => $this->request_id,
             'amount'       => $this->amount,
             'currency'     => $this->currency,

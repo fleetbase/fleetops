@@ -161,18 +161,6 @@ class OrderController extends FleetOpsController
                     $this->normalizeCustomerType($input);
                     $this->refuseOtherCompanysAssignments($input);
 
-                    // if service quote is applied, resolve it
-                    if ($serviceQuote instanceof ServiceQuote && $serviceQuote->fromIntegratedVendor()) {
-                        // create order with integrated vendor, then resume fleetbase order creation
-                        try {
-                            $integratedVendorOrder = $serviceQuote->integratedVendor->api()->createOrderFromServiceQuote($serviceQuote, $request);
-                        } catch (\Exception $e) {
-                            return response()->error($e->getMessage());
-                        }
-
-                        $input['integrated_vendor_order'] = $integratedVendorOrder;
-                    }
-
                     // Normalize order config + type. Invalid explicit configs must
                     // not silently fall back to the default transport config.
                     $hasExplicitOrderConfig = !empty($input['order_config_uuid']);
@@ -214,7 +202,6 @@ class OrderController extends FleetOpsController
                 },
                 function (&$request, Order &$order, &$requestInput) {
                     $input                   = $request->input('order');
-                    $isIntegratedVendorOrder = isset($requestInput['integrated_vendor_order']);
                     $serviceQuote            = ServiceQuote::resolveFromRequest($request);
 
                     $route               = Utils::get($input, 'route');
@@ -242,16 +229,6 @@ class OrderController extends FleetOpsController
                         $order->syncCustomFieldValues($customFieldValues);
                     }
 
-                    // if it's integrated vendor order apply to meta
-                    if ($isIntegratedVendorOrder) {
-                        $order->updateMeta(
-                            [
-                                'integrated_vendor'       => Utils::get($requestInput['integrated_vendor_order'], 'metadata.integrated_vendor'),
-                                'integrated_vendor_order' => $requestInput['integrated_vendor_order'],
-                            ]
-                        );
-                    }
-
                     // Check dispatch flag with backward compatibility (default true).
                     // Configs with a lifecycle that disables dispatch are never dispatched.
                     $shouldDispatch = isset($input['dispatched']) ? (bool) $input['dispatched'] : true;
@@ -274,7 +251,7 @@ class OrderController extends FleetOpsController
                 }
             );
 
-            // Surface early error responses (e.g. integrated vendor failures) as-is
+            // Surface early error responses as-is
             if ($record instanceof \Illuminate\Http\JsonResponse) {
                 return $record;
             }

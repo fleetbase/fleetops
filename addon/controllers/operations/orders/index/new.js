@@ -4,9 +4,11 @@ import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
 import { task } from 'ember-concurrency';
 import { debug } from '@ember/debug';
+import { carrierMoney } from '../../../../utils/carrier-format';
 
 export default class OperationsOrdersIndexNewController extends Controller {
     @controller('operations.orders.index') index;
+    @service carrierDispatch;
     @service loader;
     @service intl;
     @service universe;
@@ -96,8 +98,21 @@ export default class OperationsOrdersIndexNewController extends Controller {
             // Trigger created event
             this.universe.trigger('fleet-ops.order.created', createdOrder);
 
+            // A carrier was chosen instead of a driver: it is booked now that the order exists
+            const sent = yield this.carrierDispatch.bookChosen(order, createdOrder);
+
             // Order creation completed
             yield this.hostRouter.transitionTo('console.fleet-ops.operations.orders.index.details', createdOrder);
+            if (sent?.booking) {
+                this.notifications.success(`Sent to ${sent.booking.carrier_name}.`);
+            } else if (sent?.changed) {
+                const rate = sent.changed.offer?.rates?.[0];
+                this.notifications.warning(
+                    `${sent.choice.carrierName} now asks ${carrierMoney(rate?.amount, rate?.currency)} instead of ${carrierMoney(sent.changed.seen, rate?.currency)}. Nothing was booked: choose a carrier again on the order.`
+                );
+            } else if (sent?.failed) {
+                this.notifications.warning(`The order is created, and ${sent.choice.carrierName} could not take it: ${sent.failed}`);
+            }
             this.notifications.success(this.intl.t('common.resource-created-success-name', { resource: this.intl.t('resource.order'), resourceName: createdOrder.tracking }));
         } catch (err) {
             console.error(err);

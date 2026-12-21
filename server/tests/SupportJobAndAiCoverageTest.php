@@ -7,11 +7,8 @@ use Fleetbase\FleetOps\Console\Commands\TestEmail;
 use Fleetbase\FleetOps\Contracts\TelematicProviderDescriptor;
 use Fleetbase\FleetOps\Jobs\SyncTelematicDevicesJob;
 use Fleetbase\FleetOps\Mail\CustomerCredentialsMail;
-use Fleetbase\FleetOps\Models\IntegratedVendor;
 use Fleetbase\FleetOps\Models\Telematic;
 use Fleetbase\FleetOps\Support\Ai\Capabilities\SearchResourcesCapability;
-use Fleetbase\FleetOps\Support\IntegratedVendors;
-use Fleetbase\FleetOps\Support\ResolvedIntegratedVendor;
 use Fleetbase\FleetOps\Support\Telematics\TelematicProviderRegistry;
 use Fleetbase\FleetOps\Support\Telematics\TelematicService;
 use Illuminate\Queue\TimeoutExceededException;
@@ -417,59 +414,6 @@ function fleetopsInvokeSyncTelematicJob(SyncTelematicDevicesJob $job, string $me
 
     return $reflection->invokeArgs($job, $arguments);
 }
-
-test('integrated vendors resolve supported provider details and bridge params', function () {
-    $supported = IntegratedVendors::all();
-    $resolver  = IntegratedVendors::find('LALAMOVE');
-
-    $vendor = new IntegratedVendor();
-    $vendor->forceFill([
-        'provider'    => 'lalamove',
-        'credentials' => [
-            'api_key'    => 'key-test',
-            'api_secret' => 'secret-test',
-        ],
-        'options' => [
-            'market' => 'SG',
-        ],
-        'sandbox' => 'true',
-    ]);
-
-    $resolver->setIntegratedVendor($vendor);
-
-    expect($supported)->toHaveCount(1)
-        ->and($resolver)->toBeInstanceOf(ResolvedIntegratedVendor::class)
-        ->and($resolver->getName())->toBe('Lalamove')
-        ->and($resolver->setHost('https://override.test'))->toBe($resolver)
-        ->and($resolver->host)->toBe('https://override.test')
-        ->and($resolver->missing_property)->toBeNull()
-        ->and($resolver->missingMethod())->toBeNull()
-        ->and($resolver->resolveBridgeParams())->toBe([
-            'apiKey'    => 'key-test',
-            'apiSecret' => 'secret-test',
-            'sandbox'   => true,
-            'market'    => 'SG',
-        ])
-        ->and($resolver->resolveIntegratedVendorParams(['ignored' => 'credentials.missing']))->toBe([])
-        ->and($resolver->setSvc_bridge(null)->getServiceTypes())->toBe([])
-        ->and($resolver->getServiceBridgeInstance())->toBeNull()
-        ->and($resolver->setIso2cc_bridge(null)->getCountries())->toBe([])
-        ->and($resolver->geIso2ccBridgeInstance())->toBeNull()
-        ->and($resolver->setBridge(null)->getBridgeInstance())->toBeNull()
-        ->and($resolver->toArray())->toMatchArray([
-            'name'      => 'Lalamove',
-            'code'      => 'lalamove',
-            'sandbox'   => 'https://rest.sandbox.lalamove.com/',
-            'namespace' => 'v3',
-        ])
-        ->and(json_decode($resolver->toJson(), true))->toMatchArray([
-            'name' => 'Lalamove',
-            'code' => 'lalamove',
-        ])
-        ->and(IntegratedVendors::find(fn ($detail) => $detail->code === 'lalamove'))->toBeInstanceOf(ResolvedIntegratedVendor::class)
-        ->and(IntegratedVendors::find(['not-supported']))->toBeNull()
-        ->and(IntegratedVendors::resolverFromIntegratedVendor($vendor))->toBeInstanceOf(ResolvedIntegratedVendor::class);
-});
 
 test('sync telematic devices job exposes stable identifiers failure metadata and safe messages', function () {
     Carbon::setTestNow(Carbon::parse('2026-07-25 12:00:00'));

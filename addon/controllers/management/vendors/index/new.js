@@ -12,11 +12,8 @@ export default class ManagementVendorsIndexNewController extends Controller {
     @service events;
     @tracked overlay;
     @tracked vendor = this.vendorActions.createNewInstance();
-    @tracked integratedVendor;
 
     @task *save(vendor) {
-        vendor = this.integratedVendor ? this.integratedVendor : vendor;
-
         try {
             yield vendor.save();
             this.events.trackResourceCreated(vendor);
@@ -38,10 +35,5 @@ export default class ManagementVendorsIndexNewController extends Controller {
 
     @action resetForm() {
         this.vendor = this.vendorActions.createNewInstance();
-        this.integratedVendor = null;
-    }
-
-    @action setIntegration(integratedVendor) {
-        this.integratedVendor = integratedVendor;
     }
 }

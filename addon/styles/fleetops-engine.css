@@ -33777,3 +33777,339 @@ body[data-theme] .fleetops-nof-field.is-locked .ember-power-select-trigger {
     margin-right: 5px;
     color: var(--fb-muted);
 }
+
+/* ══ Carriers: the page, its forms, the prices in the order form and the booking in the order sheet ══ */
+.fleetops-carriers-bar {
+    display: flex;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.fleetops-carriers-grow {
+    flex: 1;
+}
+
+.fleetops-carriers-count {
+    display: inline-block;
+    min-width: 18px;
+    margin-left: 4px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--fb-subtle);
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 18px;
+    text-align: center;
+}
+
+.fleetops-carriers-search {
+    width: 260px;
+    max-width: 100%;
+}
+
+.fleetops-carriers-select {
+    width: auto;
+}
+
+.fleetops-carriers-body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+}
+
+.fleetops-carriers-body > .fb-settings-notice {
+    margin: 12px 16px 0;
+}
+
+.fleetops-carriers-table td,
+.fleetops-carriers-table th {
+    white-space: nowrap;
+}
+
+.fleetops-carriers-table td {
+    max-width: 320px;
+    overflow: hidden;
+    overflow-wrap: normal;
+    text-overflow: ellipsis;
+}
+
+.fleetops-carriers-table .is-number,
+.fleetops-carrier-quotes-table .is-number {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.fleetops-carriers-table tr.is-off td {
+    color: var(--fb-muted);
+}
+
+.fleetops-carriers-table .fb-settings-table-actions > * + * {
+    margin-left: 6px;
+}
+
+.fleetops-carriers-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.fleetops-carriers-name > img,
+.fleetops-od-carrier-head > img,
+.fleetops-nof-carrier-logo {
+    width: 20px;
+    height: 20px;
+    flex: none;
+    border-radius: 5px;
+    object-fit: contain;
+}
+
+.fleetops-carriers-name > span:first-of-type,
+.fleetops-carriers-name > b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-carriers-said {
+    display: inline-block;
+    max-width: 280px;
+    overflow: hidden;
+    color: var(--fb-muted);
+    text-overflow: ellipsis;
+    vertical-align: bottom;
+    white-space: nowrap;
+}
+
+.fleetops-carriers-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--fb-accent);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.fleetops-carriers-link:hover {
+    text-decoration: underline;
+}
+
+.fleetops-carriers-foot {
+    margin: 0;
+    color: var(--fb-muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.fleetops-carriers-body > .fleetops-carriers-foot,
+.fleetops-hub-rail > .fleetops-carriers-foot {
+    padding: 12px 16px;
+}
+
+.fleetops-carriers .fb-settings-tag.is-danger {
+    background: var(--fb-critical-subtle);
+    color: var(--fb-critical);
+}
+
+.fleetops-carriers .fleetops-hub-provider-icon > img {
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    object-fit: contain;
+}
+
+/* The account and rule forms, and the comparison, in a sheet. */
+.fleetops-carrier-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px;
+}
+
+.fleetops-carrier-form .form-input {
+    width: 100%;
+    min-width: 0;
+}
+
+.fleetops-carrier-form input[type='checkbox'],
+.fleetops-carrier-form input[type='radio'] {
+    flex: none;
+}
+
+.fleetops-carrier-unit {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--fb-muted);
+    font-size: 12.5px;
+}
+
+.fleetops-carrier-radios,
+.fleetops-carrier-checks {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 12.5px;
+}
+
+.fleetops-carrier-checks {
+    flex-flow: row wrap;
+    gap: 8px 18px;
+}
+
+.fleetops-carrier-radios > label,
+.fleetops-carrier-checks > label {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.fleetops-carrier-foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+}
+
+/* What the carriers would charge. */
+.fleetops-carrier-quotes {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.fleetops-carrier-quotes-table {
+    width: 100%;
+    overflow: hidden;
+    border: 1px solid var(--fb-border);
+    border-radius: 9px;
+    border-collapse: separate;
+    border-spacing: 0;
+    background: var(--fb-surface);
+    font-size: 12.5px;
+}
+
+.fleetops-carrier-quotes-table th {
+    padding: 7px 12px;
+    color: var(--fb-muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.fleetops-carrier-quotes-table td {
+    padding: 7px 12px;
+    border-top: 1px solid var(--fb-border);
+    white-space: nowrap;
+}
+
+.fleetops-carrier-quotes-table td:first-child {
+    max-width: 0;
+    width: 100%;
+}
+
+.fleetops-carrier-quotes-table tr.is-on td {
+    background: var(--fb-accent-subtle);
+}
+
+.fleetops-carrier-quotes-table .is-action {
+    width: 1%;
+    text-align: right;
+}
+
+/* In the order form's narrow column the short list drops its head and the carrier's own price. */
+.fleetops-carrier-quotes.is-short thead,
+.fleetops-carrier-quotes.is-short td:nth-child(3) {
+    display: none;
+}
+
+.fleetops-nof-carriers {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.fleetops-nof-carrier-chosen {
+    border: 1px solid var(--fb-border);
+    border-radius: 9px;
+    background: var(--fb-surface);
+}
+
+/* The booking in the order sheet. */
+.fleetops-od-carrier-root:not(:has(*)) {
+    display: none;
+}
+
+.fleetops-od-carrier-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+}
+
+.fleetops-od-carrier-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.fleetops-od-carrier-ask {
+    margin-bottom: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--fb-warn);
+    border-radius: 9px;
+    background: var(--fb-warn-subtle);
+    font-size: 12.5px;
+}
+
+.fleetops-od-carrier-ask > p {
+    margin: 0;
+}
+
+.fleetops-od-carrier-events {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 10px 0 4px;
+    padding: 0;
+    font-size: 12.5px;
+    list-style: none;
+}
+
+.fleetops-od-carrier-events > li {
+    display: flex;
+    gap: 10px;
+    min-width: 0;
+}
+
+.fleetops-od-carrier-events time {
+    flex: none;
+    width: 86px;
+    color: var(--fb-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.fleetops-od-carrier-events span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@container (max-width: 900px) {
+    .fleetops-carriers > .fleetops-hub-rail {
+        display: none;
+    }
+}
+
+/* (end carriers) */

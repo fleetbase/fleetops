@@ -74,8 +74,8 @@ class FleetOps
             'actions' => ['subcontract', 'create-order-for', 'export', 'import'],
         ],
         [
-            'name'    => 'integrated-vendor',
-            'actions' => ['export', 'import'],
+            'name'    => 'carrier',
+            'actions' => ['book-with'],
         ],
         [
             'name'    => 'contact',
@@ -292,6 +292,10 @@ class FleetOps
                 'see customer',
                 'list customer',
                 'view customer',
+                'see carrier',
+                'list carrier',
+                'view carrier',
+                'book-with carrier',
             ],
         ],
         [

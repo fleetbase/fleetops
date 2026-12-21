@@ -18,20 +18,20 @@
 
         {{#if this.isCarrier}}
             <div class="fleetops-nof-part">
-                <p class="fleetops-nof-note">A carrier takes the order through its own service. It needs your account with them.</p>
+                <p class="fleetops-nof-note">A carrier takes the order through its own service, with your account with them. Choose one and its price under Driver and vehicle, Send to a
+                    carrier.</p>
                 {{#each this.carriers key="id" as |carrier|}}
                     <div class="fleetops-nof-carrier">
-                        <Image src={{carrier.logo_url}} alt="" width="24" height="24" />
+                        <Image src={{carrier.logo}} alt="" width="24" height="24" />
                         <b>{{carrier.name}}</b>
-                        <Button @size="sm" @text="Use" @onClick={{fn @onUse carrier}} />
+                        <span class="fleetops-nof-muted">{{carrier.carrier_name}}</span>
                     </div>
                 {{else}}
                     <p class="fleetops-nof-note">{{if this.findCarriers.isRunning "Looking for your carriers…" "No carrier is connected yet."}}</p>
                 {{/each}}
                 <div class="fleetops-nof-line">
-                    <Button @size="sm" @icon="plug" @text="Connect a carrier" @onClick={{this.connectCarrier}} @permission="fleet-ops create vendor" />
+                    <Button @size="sm" @icon="plug" @text="Connect a carrier" @onClick={{this.connectCarrier}} @permission="fleet-ops create carrier" />
                 </div>
-                <p class="fleetops-nof-note">It opens in its own window. Your order stays here.</p>
             </div>
         {{else if this.isPlace}}
             {{#each (array this.record) key="@identity" as |place|}}

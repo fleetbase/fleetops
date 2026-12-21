@@ -3,7 +3,7 @@
         <div class="fleetops-od-find">
             <label class="fleetops-od-search">
                 <FaIcon @icon="magnifying-glass" @size="sm" aria-hidden="true" />
-                <input type="search" placeholder="Vendor, person or carrier" aria-label="Vendor, person or carrier" value={{this.query}} {{on "input" this.search}} />
+                <input type="search" placeholder="Vendor or person" aria-label="Vendor or person" value={{this.query}} {{on "input" this.search}} />
                 {{#if this.load.isRunning}}<Spinner />{{/if}}
             </label>
             <div class="fleetops-od-filters" role="group" aria-label="Show">
@@ -23,19 +23,14 @@
                     <button type="button" class="fleetops-od-card-head" aria-pressed={{if row.isChosen "true" "false"}} {{on "click" (fn this.choose row.id)}}>
                         <i class="fleetops-od-radio" aria-hidden="true"></i>
                         <span class="fleetops-od-tile" aria-hidden="true">
-                            {{#if (eq row.kind "carrier")}}<FaIcon @icon="plug" />{{else}}{{or row.initials "–"}}{{/if}}
+                            {{or row.initials "–"}}
                         </span>
                         <span class="fleetops-od-person-main"><strong>{{row.name}}</strong><span>{{row.line}}</span></span>
                         {{#if row.isCurrent}}<b class="is-quiet">Has it</b>{{/if}}
                     </button>
-                    {{#if (and row.isChosen (or (eq row.kind "carrier") row.open))}}
+                    {{#if (and row.isChosen row.open)}}
                         <div class="fleetops-od-card-body">
-                            {{#if (eq row.kind "carrier")}}
-                                <p class="fleetops-od-remark">A carrier is booked while an order is made, with its service type and Service Quote. Make a new order to send it with
-                                    {{row.name}}.</p>
-                            {{else}}
-                                <dl class="fleetops-od-facts"><div><dt>Orders with them</dt><dd>{{row.open}} open</dd></div></dl>
-                            {{/if}}
+                            <dl class="fleetops-od-facts"><div><dt>Orders with them</dt><dd>{{row.open}} open</dd></div></dl>
                         </div>
                     {{/if}}
                 </div>
@@ -46,12 +41,12 @@
         <button type="button" class="fleetops-od-next" {{on "click" this.create}}>
             <FaIcon @icon="plus" @size="sm" aria-hidden="true" />
             <b>New facilitator</b>
-            <span>A company or a carrier</span>
+            <span>A company or a person</span>
             <FaIcon @icon="chevron-right" @size="xs" aria-hidden="true" />
         </button>
     </:body>
     <:footer>
-        <span class="fleetops-od-none">{{if this.isBooked "Booked with the carrier" "Who carries the order"}}</span>
+        <span class="fleetops-od-none">Who carries the order</span>
         <span class="fleetops-od-push">
             <Button
                 @type={{if this.canAssign "primary" "default"}}

@@ -81,10 +81,6 @@ export default class OrderFormDetailsComponent extends Component {
         };
     }
 
-    get integratedVendorServiceType() {
-        return this.args.resource?.type;
-    }
-
     @action selectFacilitator(model) {
         this.args.resource.set('facilitator', model);
         this.args.resource.set('driver', null);
@@ -159,13 +155,6 @@ export default class OrderFormDetailsComponent extends Component {
     @action setScheduledAt(value) {
         this.args.resource.scheduled_at = value;
         this.requestServiceQuoteRefresh('details.scheduled_at.changed');
-    }
-
-    @action selectIntegratedServiceType(serviceType) {
-        const type = serviceType?.key ?? serviceType?.value ?? serviceType;
-        this.args.resource.type = type;
-        this.args.resource.payload.set('type', type);
-        this.requestServiceQuoteRefresh('details.integrated_service_type.changed');
     }
 
     @action toggleAdhoc(toggled) {

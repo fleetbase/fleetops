@@ -10,8 +10,8 @@ use Illuminate\Http\Request;
  * Covers the internal ServiceQuoteController queryRecord endpoint against
  * SQLite with the calculate distance-matrix provider: quoting a stored
  * payload against a specific service rate and against all servicable
- * rates, the single-quote selection, the integrated-vendor failure branch,
- * and the preliminary fallback for unknown payloads.
+ * rates, the single-quote selection, and the preliminary fallback for
+ * unknown payloads.
  */
 if (!function_exists('Fleetbase\Support\session')) {
     eval('namespace Fleetbase\Support; function session($key = null, $default = null) { if ($key === null) { return new class { public function has($k) { return \session($k) !== null; } public function get($k, $d = null) { return \session($k, $d); } }; } return \session($key, $default); }');
@@ -106,7 +106,6 @@ function fleetopsServiceQuoteQueryRecordBoot(): SQLiteConnection
         'service_rate_parcel_fees' => ['uuid', 'service_rate_uuid', 'size', 'length', 'width', 'height', 'fee', 'currency'],
         'waypoints'                => ['uuid', 'public_id', 'company_uuid', 'payload_uuid', 'place_uuid', 'order', 'type'],
         'entities'                 => ['uuid', 'public_id', 'company_uuid', 'payload_uuid', 'name', 'type'],
-        'integrated_vendors'       => ['uuid', 'public_id', 'company_uuid', 'provider', 'credentials', 'sandbox', 'options'],
         'companies'                => ['uuid', 'public_id', 'name', 'country'],
     ];
     foreach ($tables as $table => $columns) {
@@ -181,26 +180,6 @@ test('query record quotes all servicable rates for the company', function () {
         'single'  => 1,
     ]));
     expect($single->getData(true))->not->toBeEmpty();
-});
-
-test('integrated vendor quote failures return a 400 error payload', function () {
-    $connection = fleetopsServiceQuoteQueryRecordBoot();
-    Illuminate\Support\Facades\Http::fake(['*' => Illuminate\Support\Facades\Http::response(['message' => 'quote failed'], 500)]);
-    $connection->table('integrated_vendors')->insert([
-        'uuid'         => 'iv-1',
-        'public_id'    => 'integrated_vendor_query',
-        'company_uuid' => 'company-1',
-        'provider'     => 'lalamove',
-        'credentials'  => json_encode(['api_key' => 'key', 'api_secret' => 'secret']),
-        'sandbox'      => '1',
-    ]);
-
-    // The lalamove bridge fatals on quotation math before reaching its HTTP
-    // seam in the harness; the vendor resolution branch still executes.
-    expect(fn () => (new ServiceQuoteController())->queryRecord(fleetopsServiceQuoteQueryRecordRequest([
-        'payload'     => 'payload-1',
-        'facilitator' => 'integrated_vendor_query',
-    ])))->toThrow(Error::class);
 });
 
 test('unknown payloads fall back to the preliminary query path', function () {

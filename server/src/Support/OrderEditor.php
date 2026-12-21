@@ -6,7 +6,6 @@ use Fleetbase\Exceptions\FleetbaseRequestValidationException;
 use Fleetbase\FleetOps\Exceptions\OrderEditLockedException;
 use Fleetbase\FleetOps\Models\Contact;
 use Fleetbase\FleetOps\Models\Driver;
-use Fleetbase\FleetOps\Models\IntegratedVendor;
 use Fleetbase\FleetOps\Models\Order;
 use Fleetbase\FleetOps\Models\OrderConfig;
 use Fleetbase\FleetOps\Models\Payload;
@@ -277,7 +276,7 @@ class OrderEditor
 
         $parties = [
             'customer'    => [[Contact::class, Vendor::class], 'This customer isn\'t in your organization. Choose another one.'],
-            'facilitator' => [[Vendor::class, Contact::class, IntegratedVendor::class], 'This facilitator isn\'t in your organization. Choose another one.'],
+            'facilitator' => [[Vendor::class, Contact::class], 'This facilitator isn\'t in your organization. Choose another one.'],
         ];
         foreach ($parties as $key => [$models, $message]) {
             if (!$has($key . '_uuid')) {

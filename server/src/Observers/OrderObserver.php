@@ -161,9 +161,7 @@ class OrderObserver
      */
     public function deleted(Order $order)
     {
-        if ($order->isIntegratedVendorOrder()) {
-            $order->facilitator->provider()->callback('onOrderDeleted', $order);
-        }
+        \Fleetbase\FleetOps\Support\CarrierDispatch::orderEnded($order);
 
         $this->cascadeDelete($order);
         $this->invalidateCache($order);

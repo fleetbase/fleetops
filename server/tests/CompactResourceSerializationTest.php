@@ -1,6 +1,5 @@
 <?php
 
-use Fleetbase\FleetOps\Http\Resources\Internal\v1\IntegratedVendorFacilitator as InternalIntegratedVendorFacilitatorResource;
 use Fleetbase\FleetOps\Http\Resources\Internal\v1\OrderConfig as InternalOrderConfigResource;
 use Fleetbase\FleetOps\Http\Resources\Internal\v1\Vehicle as InternalVehicleResource;
 use Fleetbase\FleetOps\Http\Resources\Internal\v1\Waypoint as InternalWaypointResource;
@@ -2219,7 +2218,6 @@ test('quote proof current job and tiny index resources serialize simple payloads
         'service_rate_uuid' => 'rate-uuid',
         'payload_uuid'      => 'payload-uuid',
         'serviceRate'       => (object) ['service_name' => 'Same Day', 'public_id' => 'rate_public'],
-        'integratedVendor'  => (object) ['public_id' => 'vendor_public'],
         'items'             => new Collection([$quoteItem]),
         'request_id'        => 'REQ-101',
         'amount'            => 25.5,
@@ -2296,7 +2294,6 @@ test('quote proof current job and tiny index resources serialize simple payloads
         ->and((new ServiceQuoteResource($quote))->toWebhookPayload())->toMatchArray([
             'id'           => 'fixture_public',
             'service_rate' => 'rate_public',
-            'facilitator'  => 'vendor_public',
             'request_id'   => 'REQ-101',
             'amount'       => 25.5,
             'currency'     => 'SGD',
@@ -2530,7 +2527,7 @@ test('orchestrator order resource serializes loaded workbench relationships', fu
         ]);
 });
 
-test('internal vehicle vendor and waypoint resources expose internal compact fields', function () {
+test('internal vehicle and waypoint resources expose internal compact fields', function () {
     $request = fleetopsCompactResourceRequest(true);
 
     if (!Arr::hasMacro('insertAfterKey')) {
@@ -2582,15 +2579,6 @@ test('internal vehicle vendor and waypoint resources expose internal compact fie
         'notes'              => 'Washed weekly.',
     ], [
         'devices' => new Collection([(object) ['uuid' => 'device-uuid']]),
-    ]);
-    $vendor = fleetopsCompactResourceFixture([
-        'name'      => 'Fuel Vendor',
-        'photo_url' => 'https://cdn.test/vendor.png',
-        'provider'  => 'shell',
-        'options'   => ['region' => 'sg'],
-        'sandbox'   => true,
-        'type'      => 'fuel',
-        'status'    => 'active',
     ]);
     $place = fleetopsCompactResourceFixture([
         'company_uuid' => 'company-uuid',
@@ -2676,19 +2664,6 @@ test('internal vehicle vendor and waypoint resources expose internal compact fie
             'speed'              => 18,
             'notes'              => 'Washed weekly.',
             'meta'               => ['yard' => 'east'],
-        ])
-        ->and((new InternalIntegratedVendorFacilitatorResource($vendor))->resolve($request))->toMatchArray([
-            'id'               => 101,
-            'uuid'             => 'fixture-uuid',
-            'public_id'        => 'fixture_public',
-            'name'             => 'Fuel Vendor',
-            'photo_url'        => 'https://cdn.test/vendor.png',
-            'provider'         => 'shell',
-            'options'          => ['region' => 'sg'],
-            'sandbox'          => true,
-            'facilitator_type' => 'fuel',
-            'type'             => 'facilitator',
-            'status'           => 'active',
         ])
         ->and((new InternalWaypointResource($waypoint))->resolve($request))->toMatchArray([
             'uuid'                 => 'fixture-uuid',

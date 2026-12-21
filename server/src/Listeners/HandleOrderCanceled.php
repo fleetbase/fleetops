@@ -31,9 +31,6 @@ class HandleOrderCanceled implements ShouldQueue
 
         /** @var \Fleetbase\FleetOps\Models\Order $order */
         $order    = $event->getModelRecord();
-        if ($order->isIntegratedVendorOrder()) {
-            $this->notifyIntegratedVendorCanceled($order);
-        }
 
         // Notify driver assigned order was canceled
         if ($order->hasDriverAssigned) {
@@ -44,11 +41,6 @@ class HandleOrderCanceled implements ShouldQueue
                 $this->notifyAssignedDriver($driver, $order);
             }
         }
-    }
-
-    protected function notifyIntegratedVendorCanceled($order): void
-    {
-        $order->facilitator->provider()->callback('onCanceled', $order);
     }
 
     protected function findAssignedDriver($order): ?Driver

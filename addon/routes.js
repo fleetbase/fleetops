@@ -60,13 +60,6 @@ export default buildRoutes(function () {
                 });
                 this.route('edit', { path: '/edit/:public_id' });
             });
-            this.route('integrated', function () {
-                this.route('new');
-                this.route('details', { path: '/:public_id' }, function () {
-                    this.route('index', { path: '/' });
-                });
-                this.route('edit', { path: '/edit/:public_id' });
-            });
         });
         this.route('drivers', function () {
             this.route('index', { path: '/' }, function () {
@@ -193,6 +186,7 @@ export default buildRoutes(function () {
         });
     });
     this.route('connectivity', function () {
+        this.route('carriers');
         this.route('fuel-providers', { path: '/fuel-integrations' }, function () {
             this.route('index', { path: '/' }, function () {
                 this.route('new');

@@ -1,0 +1,59 @@
+<div class="fleetops-carrier-quotes {{if @limit 'is-short'}}" data-test-carrier-quotes {{did-insert (perform this.load)}} {{did-update (perform this.load) this.key}} ...attributes>
+    {{#if this.error}}
+        <p class="fleetops-nof-note is-warn">{{this.error}}</p>
+    {{else if (and this.load.isRunning (not this.offers))}}
+        <p class="fleetops-nof-note">Asking the carriers…</p>
+    {{else if this.isEmpty}}
+        <p class="fleetops-nof-note">No carrier account is switched on for Fleet-Ops.</p>
+    {{else}}
+        {{#if this.rows.length}}
+            <table class="fleetops-carrier-quotes-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Carrier</th>
+                        <th scope="col">Arrives</th>
+                        <th scope="col" class="is-number">Carrier's price</th>
+                        <th scope="col" class="is-number">Service Quote</th>
+                        {{#unless @limit}}<th scope="col" class="is-number">Margin</th>{{/unless}}
+                        <th scope="col"><span class="sr-only">Choose</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#each this.rows key="key" as |row|}}
+                        <tr class={{if row.isChosen "is-on"}} data-test-carrier-quote={{row.key}}>
+                            <td>
+                                <span class="fleetops-carriers-name">
+                                    {{#if row.offer.logo}}<img src={{row.offer.logo}} alt="" />{{/if}}
+                                    <span title="{{row.offer.name}} · {{row.rate.service_name}}"><b>{{row.offer.carrier_name}}</b> · {{row.rate.service_name}}</span>
+                                    {{#if row.isCheapest}}<span class="fb-settings-tag is-success">Cheapest</span>{{/if}}
+                                    {{#if row.isSoonest}}<span class="fb-settings-tag is-info">Soonest</span>{{/if}}
+                                </span>
+                            </td>
+                            <td>{{row.arrives}}</td>
+                            <td class="is-number">{{row.cost}}</td>
+                            <td class="is-number"><b>{{row.quote}}</b></td>
+                            {{#unless @limit}}<td class="is-number">{{row.margin}}</td>{{/unless}}
+                            <td class="is-action">
+                                <Button
+                                    @size="xs"
+                                    @type={{if row.isChosen "primary" "default"}}
+                                    @text={{if row.isChosen (or @chosenLabel "Chosen") (or @pickLabel "Choose")}}
+                                    @isLoading={{row.isBusy}}
+                                    @disabled={{or @disabled (and @busyKey (not row.isBusy))}}
+                                    @onClick={{fn this.pick row}}
+                                    data-test-carrier-pick
+                                />
+                            </td>
+                        </tr>
+                    {{/each}}
+                </tbody>
+            </table>
+        {{/if}}
+        {{#if this.showsRefusals}}
+            {{#each this.refusals key="account" as |offer|}}
+                <p class="fleetops-nof-note"><b>{{offer.name}}</b> cannot take it: {{offer.cannot}}</p>
+            {{/each}}
+        {{/if}}
+    {{/if}}
+    {{yield (hash more=this.more count=this.rows.length reload=(perform this.load) isLoading=this.load.isRunning)}}
+</div>

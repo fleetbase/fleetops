@@ -8,10 +8,6 @@ if (!function_exists('Fleetbase\Models\config')) {
     eval('namespace Fleetbase\Models; function config($key = null, $default = null) { return $key === "fleetbase.connection.db" ? "mysql" : $default; }');
 }
 
-if (!function_exists('Fleetbase\FleetOps\Integrations\Lalamove\session')) {
-    eval('namespace Fleetbase\FleetOps\Integrations\Lalamove; function session($key = null, $default = null) { return $key === "company" ? "company-service-quote" : $default; }');
-}
-
 if (!class_exists('Stripe\StripeClient')) {
     eval('
         namespace Stripe;
@@ -64,7 +60,6 @@ if (!class_exists('Stripe\StripeClient')) {
     ');
 }
 
-use Fleetbase\FleetOps\Models\IntegratedVendor;
 use Fleetbase\FleetOps\Models\Payload;
 use Fleetbase\FleetOps\Models\ServiceQuote;
 use Fleetbase\FleetOps\Models\ServiceQuoteItem;
@@ -299,12 +294,10 @@ test('service quote relationship and accessor contracts resolve expected models'
         ->and($quote->serviceRate()->getRelated())->toBeInstanceOf(ServiceRate::class)
         ->and($quote->payload())->toBeInstanceOf(BelongsTo::class)
         ->and($quote->payload()->getRelated())->toBeInstanceOf(Payload::class)
-        ->and($quote->integratedVendor())->toBeInstanceOf(BelongsTo::class)
-        ->and($quote->integratedVendor()->getRelated())->toBeInstanceOf(IntegratedVendor::class)
         ->and($quote->service_rate_name)->toBe('Same Day');
 });
 
-test('service quote naming and integrated vendor helpers use explicit values fallbacks and metadata', function () {
+test('service quote naming helpers use explicit values and fallbacks', function () {
     $named               = new FleetOpsServiceQuoteUnitNamedFake();
     $named->pluralName   = 'custom quotes';
     $named->singularName = 'custom quote';
@@ -321,47 +314,7 @@ test('service quote naming and integrated vendor helpers use explicit values fal
     $default = new ServiceQuote();
 
     expect($default->getPluralName())->toBe('service_quotes')
-        ->and($default->getSingularName())->toBe('service_quote')
-        ->and($default->fromIntegratedVendor())->toBeFalse();
-
-    $vendorQuote = new ServiceQuote();
-    $vendorQuote->setRawAttributes(['integrated_vendor_uuid' => 'vendor-uuid'], true);
-
-    $metadataQuote = new ServiceQuote();
-    $metadataQuote->setMeta('from_integrated_vendor', 'vendor_public');
-
-    expect($vendorQuote->fromIntegratedVendor())->toBeTrue()
-        ->and($metadataQuote->fromIntegratedVendor())->toBeTrue();
-});
-
-test('service quote converts lalamove quotations into quote items without persisting', function () {
-    fleetopsServiceQuoteUseRelationConnection();
-
-    $quotation = (object) [
-        'priceBreakdown' => (object) [
-            'currency'     => 'SGD',
-            'total'        => '19.95',
-            'base'         => '12.50',
-            'extraMileage' => '5.00',
-            'vat'          => '2.45',
-        ],
-    ];
-
-    $quote = ServiceQuote::fromLalamoveQuotation($quotation);
-    $items = collect($quote->getRelation('items'));
-
-    expect($quote)->toBeInstanceOf(ServiceQuote::class)
-        ->and($quote->amount)->toBe(1995)
-        ->and($quote->currency)->toBe('SGD')
-        ->and($quote->getMeta('provider'))->toBe('lalamove')
-        ->and($items)->toHaveCount(3)
-        ->and($items)->each->toBeInstanceOf(ServiceQuoteItem::class)
-        ->and($items->pluck('code')->all())->toBe(['BASE_FEE', 'EXTRA_MILEAGE_FEE', 'VAT_FEE']);
-
-    $wrapped = ServiceQuote::fromLalamoveQuotation((object) ['data' => $quotation]);
-
-    expect($wrapped)->toBeInstanceOf(ServiceQuote::class)
-        ->and($wrapped->amount)->toBe(1995);
+        ->and($default->getSingularName())->toBe('service_quote');
 });
 
 test('service quote resolves request references from uuid and public id', function () {

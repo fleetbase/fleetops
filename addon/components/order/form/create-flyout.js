@@ -22,13 +22,15 @@ export default class OrderFormCreateFlyoutComponent extends Component {
     @service currentUser;
     @service notifications;
     @service vendorActions;
+    @service carrierDispatch;
+    @service hostRouter;
     @service('universe/extension-manager') extensionManager;
     @tracked kind = this.args.request.kind;
     @tracked record = this.args.request.record;
     @tracked isMore = false;
     @tracked carriers = [];
 
-    vendorTypes = vendorTypes.filter(({ value }) => value !== 'integrated_vendor');
+    vendorTypes = vendorTypes;
     vendorStatuses = vendorStatuses;
 
     willDestroy() {
@@ -117,8 +119,9 @@ export default class OrderFormCreateFlyoutComponent extends Component {
         this.record.set('meta', { ...meta, customer_portal: { ...meta?.customer_portal, send_welcome_email: isOn } });
     }
 
+    /** Carriers are connected on their own page; the order being written stays as it is. */
     @action connectCarrier() {
-        this.vendorActions.panel.create({ type: 'integrated_vendor' });
+        this.hostRouter.transitionTo('console.fleet-ops.connectivity.carriers');
     }
 
     @task *addPhoto(file) {
@@ -133,8 +136,8 @@ export default class OrderFormCreateFlyoutComponent extends Component {
 
     @task({ restartable: true }) *findCarriers() {
         try {
-            const found = yield this.store.query('facilitator', { limit: 1 });
-            this.carriers = [...found].filter(({ isIntegratedVendor }) => isIntegratedVendor);
+            const { accounts } = yield this.carrierDispatch.page();
+            this.carriers = (accounts ?? []).filter((account) => account.is_usable);
         } catch (error) {
             this.notifications.serverError(error);
         }

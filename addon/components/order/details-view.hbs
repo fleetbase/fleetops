@@ -359,6 +359,8 @@
                 </div>
             </section>
 
+            <Order::Details::Carrier @order={{this.order}} />
+
             <section class="fleetops-od-section" data-test-order-proof-glance>
                 <h3>Proof of delivery
                     <button type="button" class="fleetops-od-edit" {{on "click" (fn this.open "proof")}}>{{if
@@ -394,7 +396,6 @@
                     <RegistryComponent @resource={{this.order}} @controller={{@controller}} @permission={{get-write-permission this.order}} />
                 </div>
             </RegistryYield>
-            <div class="fleetops-od-slot"><Order::Details::IntegratedVendorDetails @resource={{this.order}} /></div>
 
             {{#if this.tracking}}
                 <section class="fleetops-od-section" data-test-order-tracking>

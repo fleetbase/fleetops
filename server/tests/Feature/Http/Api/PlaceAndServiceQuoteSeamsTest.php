@@ -14,8 +14,7 @@ use Illuminate\Support\Str;
  * Covers the API PlaceController helper seams and search endpoint plus the
  * API ServiceQuoteController preliminary query flow against SQLite:
  * place resolution from mixed and public-id inputs, single-service quotes
- * with items, integrated-vendor branches for missing vendors, and the
- * geocoding-backed helper seams.
+ * with items, and the geocoding-backed helper seams.
  */
 if (!function_exists('Fleetbase\Support\session')) {
     eval('namespace Fleetbase\Support; function session($key = null, $default = null) { if ($key === null) { return new class { public function has($k) { return \session($k) !== null; } public function get($k, $d = null) { return \session($k, $d); } }; } return \session($key, $default); }');
@@ -153,7 +152,6 @@ function fleetopsPlaceSeamsBoot(): SQLiteConnection
         'payloads'                 => ['uuid', 'public_id', 'company_uuid', 'pickup_uuid', 'dropoff_uuid', 'return_uuid', 'current_waypoint_uuid', 'meta', 'type'],
         'waypoints'                => ['uuid', 'public_id', 'company_uuid', 'payload_uuid', 'place_uuid', 'order', 'type'],
         'entities'                 => ['uuid', 'public_id', 'company_uuid', 'payload_uuid', 'name', 'type'],
-        'integrated_vendors'       => ['uuid', 'public_id', 'company_uuid', 'provider', 'credentials', 'sandbox', 'options'],
         'companies'                => ['uuid', 'public_id', 'name', 'country'],
         'contacts'                 => ['uuid', 'public_id', 'company_uuid', 'name', 'type', 'email', 'phone'],
         'vendors'                  => ['uuid', 'public_id', 'company_uuid', 'name', 'email', 'phone'],
@@ -258,31 +256,6 @@ test('preliminary service quotes resolve places and quote single services', func
         ->and($connection->table('service_quotes')->count())->toBeGreaterThanOrEqual(1);
 });
 
-test('integrated vendor branches respond for missing vendors and error seams', function () {
-    $connection = fleetopsPlaceSeamsBoot();
-    $connection->table('places')->insert([
-        ['uuid' => '11111111-1111-4111-8111-111111111111', 'public_id' => 'place_sqivone11', 'company_uuid' => 'company-1', 'name' => 'Pickup', 'country' => 'SG', 'location' => fleetopsPlaceSeamsWkb(1.30, 103.80)],
-        ['uuid' => '22222222-2222-4222-8222-222222222222', 'public_id' => 'place_sqivtwo22', 'company_uuid' => 'company-1', 'name' => 'Dropoff', 'country' => 'SG', 'location' => fleetopsPlaceSeamsWkb(1.35, 103.85)],
-    ]);
-    $connection->table('payloads')->insert(['uuid' => 'payload-1', 'public_id' => 'payload_sqivone', 'company_uuid' => 'company-1', 'pickup_uuid' => '11111111-1111-4111-8111-111111111111', 'dropoff_uuid' => '22222222-2222-4222-8222-222222222222']);
-
-    $controller = new ServiceQuoteController();
-
-    // Payload flow with a missing vendor returns an empty collection
-    $list = $controller->query(fleetopsPlaceSeamsQuoteRequest('v1/service-quotes', [
-        'payload'     => 'payload_sqivone',
-        'facilitator' => 'integrated_vendor_missing',
-    ]));
-    expect($list)->not->toBeNull();
-
-    // Preliminary flow with a missing vendor reaches the unset-quote seam
-    expect(fn () => $controller->queryFromPreliminary(fleetopsPlaceSeamsQuoteRequest('v1/service-quotes/preliminary', [
-        'pickup'      => 'place_sqivone11',
-        'dropoff'     => 'place_sqivtwo22',
-        'facilitator' => 'integrated_vendor_missing',
-    ])))->toThrow(Error::class);
-});
-
 test('place creation covers street-only owner and location fallbacks', function () {
     $connection = fleetopsPlaceSeamsBoot();
     $connection->table('contacts')->insert(['uuid' => '44444444-4444-4444-8444-444444444444', 'public_id' => 'contact_placeown1', 'company_uuid' => 'company-1', 'name' => 'Owner Contact']);
@@ -339,29 +312,6 @@ test('place point and resource seams wrap coordinates and responses', function (
         ->and($probe->callHelper('placeResourceCollection', collect([$place])))->not->toBeNull()
         ->and($probe->callHelper('deletedPlaceResource', $place))->not->toBeNull()
         ->and($probe->callHelper('apiError', 'nope', 400)->getStatusCode())->toBe(400);
-});
-
-test('integrated vendor api failures respond with quote errors', function () {
-    $connection = fleetopsPlaceSeamsBoot();
-    $connection->table('places')->insert([
-        ['uuid' => '11111111-1111-4111-8111-111111111111', 'public_id' => 'place_sqerrone1', 'company_uuid' => 'company-1', 'name' => 'Pickup', 'country' => 'SG', 'location' => fleetopsPlaceSeamsWkb(1.30, 103.80)],
-        ['uuid' => '22222222-2222-4222-8222-222222222222', 'public_id' => 'place_sqerrtwo2', 'company_uuid' => 'company-1', 'name' => 'Dropoff', 'country' => 'SG', 'location' => fleetopsPlaceSeamsWkb(1.35, 103.85)],
-    ]);
-    $connection->table('payloads')->insert(['uuid' => 'payload-err-1', 'public_id' => 'payload_sqerrone', 'company_uuid' => 'company-1', 'pickup_uuid' => '11111111-1111-4111-8111-111111111111', 'dropoff_uuid' => '22222222-2222-4222-8222-222222222222']);
-    $connection->table('integrated_vendors')->insert(['uuid' => 'iv-err-1', 'public_id' => 'integrated_vendor_err1', 'company_uuid' => 'company-1', 'provider' => 'unsupported_provider', 'credentials' => json_encode([]), 'sandbox' => '1', 'options' => json_encode([])]);
-
-    $controller = new ServiceQuoteController();
-
-    // Unresolvable providers raise through the vendor bridge on both flows
-    expect(fn () => $controller->query(fleetopsPlaceSeamsQuoteRequest('v1/service-quotes', [
-        'payload'     => 'payload_sqerrone',
-        'facilitator' => 'integrated_vendor_err1',
-    ])))->toThrow(Error::class)
-        ->and(fn () => $controller->queryFromPreliminary(fleetopsPlaceSeamsQuoteRequest('v1/service-quotes/preliminary', [
-            'pickup'      => 'place_sqerrone1',
-            'dropoff'     => 'place_sqerrtwo2',
-            'facilitator' => 'integrated_vendor_err1',
-        ])))->toThrow(Error::class);
 });
 
 test('coordinate-only creation reverse geocodes and array owners resolve', function () {

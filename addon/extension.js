@@ -115,6 +115,7 @@ export const FLEET_OPS_PAGE_SECTIONS = [
         items: [
             ['menu.telematics', 'satellite-dish', 'connectivity.telematics', 'fleet-ops list telematic'],
             ['menu.fuel-providers', 'gas-pump', 'connectivity.fuel-providers', 'fleet-ops list fuel-provider-connection'],
+            ['menu.carriers', 'truck-fast', 'connectivity.carriers', 'fleet-ops list carrier'],
             ['menu.devices', 'hard-drive', 'connectivity.devices', 'fleet-ops list device'],
             ['menu.sensors', 'temperature-full', 'connectivity.sensors', 'fleet-ops list sensor'],
             ['menu.events', 'stream', 'connectivity.events', 'fleet-ops list device-event'],
@@ -528,7 +529,6 @@ export default {
                 'fuel-transaction',
                 'inspection-form',
                 'inspection-submission',
-                'integrated-vendor',
                 'issue',
                 'maintenance',
                 'order',

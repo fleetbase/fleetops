@@ -1,0 +1,91 @@
+<div class="fleetops-od-carrier-root" {{did-insert (perform this.load)}} {{did-update (perform this.load) this.key}} ...attributes>
+    {{#if this.isShown}}
+        <section class="fleetops-od-section fleetops-od-carrier" data-test-order-carrier>
+            <h3>Carrier
+                {{#if this.canSend}}<button type="button" class="fleetops-od-edit" data-test-order-send-to-carrier {{on "click" this.compare}}>{{if
+                            this.booking
+                            "Send to another carrier"
+                            "Send to a carrier"
+                        }}</button>{{/if}}
+            </h3>
+
+            {{#if this.proposal}}
+                <div class="fleetops-od-carrier-ask" data-test-order-carrier-proposal>
+                    <p><b>A rule wants to send this order to a carrier.</b> {{this.proposalLine}}</p>
+                    <div class="fleetops-od-carrier-actions">
+                        <Button @size="sm" @type="primary" @text="Book" @disabled={{not this.canBook}} @isLoading={{this.isBusy}} @onClick={{this.approve}} />
+                        <Button @size="sm" @text="Skip" @disabled={{or (not this.canBook) this.isBusy}} @onClick={{this.skip}} />
+                    </div>
+                </div>
+            {{/if}}
+
+            {{#if this.booking}}
+                <div class="fleetops-od-carrier-head">
+                    {{#if this.booking.logo}}<img src={{this.booking.logo}} alt="" />{{else}}<FaIcon @icon="truck-fast" aria-hidden="true" />{{/if}}
+                    <b>{{this.booking.carrier_name}}</b>
+                    <span class="fleetops-sheet-pill is-{{this.booking.tone}}">● {{this.booking.statusLabel}}</span>
+                    <span class="fleetops-carriers-grow"></span>
+                    {{#if this.booking.tracking_url}}<a class="fleetops-od-edit" href={{this.booking.tracking_url}} target="_blank" rel="noopener noreferrer">Carrier's tracking page</a>{{/if}}
+                </div>
+                {{#if this.booking.status_note}}<p class="fleetops-od-none">{{this.booking.status_note}}</p>{{/if}}
+                <dl class="fleetops-od-facts">
+                    {{#each this.booking.facts key="label" as |fact|}}
+                        <div>
+                            <dt>{{fact.label}}</dt>
+                            <dd title={{fact.value}}>{{fact.value}}</dd>
+                        </div>
+                    {{/each}}
+                </dl>
+                {{#if this.events.length}}
+                    <ol class="fleetops-od-carrier-events" aria-label="What the carrier said">
+                        {{#each this.events key="key" as |event|}}
+                            <li><time>{{event.time}}</time><span title={{event.text}}>{{event.text}}{{#if event.where}} · {{event.where}}{{/if}}</span></li>
+                        {{/each}}
+                    </ol>
+                    {{#if this.moreEvents}}<button type="button" class="fleetops-od-edit" {{on "click" this.toggleEvents}}>{{if
+                                this.isShowingAll
+                                "Show the latest only"
+                                (concat "See all, " this.moreEvents " more")
+                            }}</button>{{/if}}
+                {{/if}}
+                {{#if this.booking.is_open}}
+                    <div class="fleetops-od-carrier-actions">
+                        <Button @size="sm" @icon="arrows-rotate" @text="Ask the carrier now" @isLoading={{this.isBusy}} @onClick={{this.refresh}} />
+                        {{#if this.booking.can_cancel}}<Button
+                                @size="sm"
+                                @type="danger"
+                                @text="Cancel booking"
+                                @disabled={{not this.canBook}}
+                                @onClick={{this.cancel}}
+                                data-test-order-carrier-cancel
+                            />{{/if}}
+                    </div>
+                {{/if}}
+            {{else if (not this.proposal)}}
+                <p class="fleetops-od-none">Nobody has this order yet. A carrier can take it.</p>
+            {{/if}}
+        </section>
+    {{/if}}
+
+    {{#if this.isComparing}}
+        <Sheet @title="Send to a carrier" @width="xl" @onClose={{this.closeCompare}} class="fleetops-carrier-sheet" data-test-carrier-compare>
+            <:body>
+                <div class="fleetops-carrier-form">
+                    {{#if this.dearer}}
+                        <div class="fb-settings-notice is-warning" role="alert">
+                            <FaIcon @icon="circle-exclamation" />
+                            <span class="fb-settings-notice-text">{{this.dearerLine}}</span>
+                            <Button @size="xs" @type="primary" @text="Book at the new price" @isLoading={{this.isBusy}} @onClick={{this.bookDearer}} />
+                        </div>
+                    {{/if}}
+                    <p class="fleetops-carriers-foot">Every service of every carrier account that is on, the cheapest first. Booking sends the order to the carrier now.</p>
+                    <Carrier::Quotes @order={{this.order}} @pickLabel="Book" @busyKey={{this.busyKey}} @onPick={{this.book}} as |quotes|>
+                        <div class="fleetops-nof-line">
+                            <Button @size="sm" @icon="arrows-rotate" @text="Ask again" @isLoading={{quotes.isLoading}} @onClick={{quotes.reload}} />
+                        </div>
+                    </Carrier::Quotes>
+                </div>
+            </:body>
+        </Sheet>
+    {{/if}}
+</div>

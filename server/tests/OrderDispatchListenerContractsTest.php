@@ -179,11 +179,6 @@ class FleetOpsOrderDispatchedOrderFake extends Order
         return parent::setRelation($relation, $value);
     }
 
-    public function isIntegratedVendorOrder(): bool
-    {
-        return false;
-    }
-
     public function setDistanceAndTime(array $options = []): Order
     {
         $this->distanceRefreshes++;
@@ -194,13 +189,6 @@ class FleetOpsOrderDispatchedOrderFake extends Order
 
 class FleetOpsOrderCanceledOrderFake extends FleetOpsOrderDispatchedOrderFake
 {
-    public bool $integratedVendor = false;
-    public array $callbacks       = [];
-
-    public function isIntegratedVendorOrder(): bool
-    {
-        return $this->integratedVendor;
-    }
 }
 
 class FleetOpsOrderDispatchedDriverFake extends Driver
@@ -279,13 +267,7 @@ class FleetOpsHandleDeliveryCompletionProbe extends HandleDeliveryCompletion
 class FleetOpsHandleOrderCanceledProbe extends HandleOrderCanceled
 {
     public ?Driver $driver            = null;
-    public array $vendorCallbacks     = [];
     public array $driverNotifications = [];
-
-    protected function notifyIntegratedVendorCanceled($order): void
-    {
-        $this->vendorCallbacks[] = $order->driver_assigned_uuid;
-    }
 
     protected function findAssignedDriver($order): ?Driver
     {
@@ -379,29 +361,25 @@ test('delivery completion listener dispatches allocation only for enabled orders
     expect($listener->jobs)->toBe(['company-uuid']);
 });
 
-test('order canceled listener invokes integrated vendor callback and assigned driver notification', function () {
+test('order canceled listener notifies the assigned driver', function () {
     $order                       = new FleetOpsOrderCanceledOrderFake();
     $order->driver_assigned_uuid = 'driver-uuid';
     $order->hasDriverAssigned    = true;
-    $order->integratedVendor     = true;
 
     $listener         = new FleetOpsHandleOrderCanceledProbe();
     $listener->driver = fleetOpsDispatchListenerDriver('assigned_driver');
 
     $listener->handle(new FleetOpsOrderCanceledEventFake($order));
 
-    expect($listener->vendorCallbacks)->toBe(['driver-uuid'])
-        ->and($listener->driverNotifications)->toBe([
-            ['assigned_driver', 'driver-uuid'],
-        ]);
+    expect($listener->driverNotifications)->toBe([
+        ['assigned_driver', 'driver-uuid'],
+    ]);
 
     $withoutDriver            = new FleetOpsHandleOrderCanceledProbe();
     $order->hasDriverAssigned = false;
-    $order->integratedVendor  = false;
     $withoutDriver->handle(new FleetOpsOrderCanceledEventFake($order));
 
-    expect($withoutDriver->vendorCallbacks)->toBe([])
-        ->and($withoutDriver->driverNotifications)->toBe([]);
+    expect($withoutDriver->driverNotifications)->toBe([]);
 });
 
 test('order driver assigned listener sets relation and skips adhoc or invalid events', function () {

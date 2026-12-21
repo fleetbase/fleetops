@@ -25,7 +25,6 @@ const MODEL_NAMES = [
     'facilitator-contact',
     'facilitator-customer',
     'facilitator-driver',
-    'facilitator-integrated-vendor',
     'facilitator-vendor',
     'facilitator',
     'fleet-driver',
@@ -36,7 +35,6 @@ const MODEL_NAMES = [
     'inspection-form',
     'inspection-item-result',
     'inspection-submission',
-    'integrated-vendor',
     'issue',
     'maintenance-schedule',
     'maintenance-subject-equipment',
@@ -85,7 +83,6 @@ const ALIASES = {
     'maintenance-subject-equipment': 'equipment',
     'facilitator-vendor': 'vendor',
     'customer-vendor': 'vendor',
-    'facilitator-integrated-vendor': 'integrated-vendor',
     'facilitator-contact': 'contact',
     'facilitator-customer': 'customer',
     'customer-contact': 'contact',
@@ -135,7 +132,6 @@ module('Unit | Utility | resource-descriptors', function (hooks) {
         assert.strictEqual(resolveResourceKey(this.owner, 'fleet-ops:vehicle'), 'vehicle');
         assert.strictEqual(resolveResourceKey(this.owner, 'fleet-ops:maintenance-schedule'), 'maintenance-schedule');
         assert.strictEqual(resolveResourceKey(this.owner, 'Fleetbase\\FleetOps\\Models\\Vehicle'), 'vehicle');
-        assert.strictEqual(resolveResourceKey(this.owner, 'Fleetbase\\FleetOps\\Models\\IntegratedVendor'), 'integrated-vendor');
         assert.strictEqual(resolveResourceKey(this.owner, 'Fleetbase\\FleetOps\\Models\\WorkOrder'), 'work-order');
         assert.strictEqual(resolveResourceKey(this.owner, { resourceType: 'driver', name: 'stub' }), 'driver');
         assert.strictEqual(resolveResourceKey(this.owner, 'not-a-thing'), null);

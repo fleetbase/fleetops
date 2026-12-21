@@ -688,12 +688,6 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                             }
                         );
                         $router->fleetbaseRoutes(
-                            'integrated-vendors',
-                            function ($router, $controller) {
-                                $router->get('supported', $controller('getSupported'));
-                            }
-                        );
-                        $router->fleetbaseRoutes(
                             'orders',
                             function ($router, $controller) {
                                 $router->get('default-config', $controller('getDefaultOrderConfig'));
@@ -1027,6 +1021,31 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                         $router->get('drivers/{driverId}', 'DriverPayPlanController@driver');
                                         $router->put('drivers/{driverId}', 'DriverPayPlanController@updateDriver');
                                         $router->post('drivers/{driverId}/jobs/{orderId}/adjust', 'DriverPayPlanController@adjust');
+                                    }
+                                );
+                                $router->group(
+                                    ['prefix' => 'carriers'],
+                                    function ($router) {
+                                        $router->get('/', 'CarrierController@index');
+                                        $router->post('accounts', 'CarrierController@saveAccount');
+                                        $router->put('accounts/{id}', 'CarrierController@saveAccount');
+                                        $router->post('accounts/{id}/test', 'CarrierController@testAccount');
+                                        $router->delete('accounts/{id}', 'CarrierController@removeAccount');
+                                        $router->get('rules', 'CarrierController@rules');
+                                        $router->post('rules', 'CarrierController@saveRule');
+                                        $router->put('rules/{id}', 'CarrierController@saveRule');
+                                        $router->delete('rules/{id}', 'CarrierController@removeRule');
+                                        $router->get('approvals', 'CarrierController@approvals');
+                                        $router->post('bookings/{id}/approve', 'CarrierController@approve');
+                                        $router->post('bookings/{id}/skip', 'CarrierController@skip');
+                                        $router->get('bookings', 'CarrierController@bookings');
+                                        $router->get('positions', 'CarrierController@positions');
+                                        $router->post('bookings/{id}/cancel', 'CarrierController@cancel');
+                                        $router->post('bookings/{id}/refresh', 'CarrierController@refresh');
+                                        $router->post('quotes', 'CarrierController@draftQuotes');
+                                        $router->get('orders/{order}/quotes', 'CarrierController@quotes');
+                                        $router->get('orders/{order}/bookings', 'CarrierController@forOrder');
+                                        $router->post('orders/{order}/book', 'CarrierController@book');
                                     }
                                 );
                                 $router->group(

@@ -14,9 +14,7 @@ if (!class_exists('Fleetbase\Http\Requests\Internal\BulkDeleteRequest', false)) 
 
 use Fleetbase\FleetOps\Http\Controllers\Internal\v1\FleetOpsLookupController;
 use Fleetbase\FleetOps\Http\Controllers\Internal\v1\GeocoderController;
-use Fleetbase\FleetOps\Http\Controllers\Internal\v1\IntegratedVendorController;
 use Fleetbase\FleetOps\Models\Contact;
-use Fleetbase\FleetOps\Models\IntegratedVendor;
 use Fleetbase\FleetOps\Models\Vendor;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -91,14 +89,12 @@ class FleetOpsLookupControllerProbe extends FleetOpsLookupController
 {
     public Collection $contacts;
     public Collection $vendors;
-    public Collection $integrated;
     public array $calls = [];
 
     public function __construct()
     {
-        $this->contacts   = collect();
-        $this->vendors    = collect();
-        $this->integrated = collect();
+        $this->contacts = collect();
+        $this->vendors  = collect();
     }
 
     protected function searchContacts(?string $query, int|string $limit)
@@ -113,70 +109,6 @@ class FleetOpsLookupControllerProbe extends FleetOpsLookupController
         $this->calls[] = ['vendors', $query, $limit];
 
         return $this->vendors;
-    }
-
-    protected function integratedVendors()
-    {
-        $this->calls[] = ['integrated'];
-
-        return $this->integrated;
-    }
-}
-
-class FleetOpsIntegratedVendorControllerProbe extends IntegratedVendorController
-{
-    public Collection $supported;
-    public FleetOpsIntegratedVendorQueryFake $query;
-    public array $queryIds      = [];
-    public array $errors        = [];
-    public array $jsonResponses = [];
-
-    public function __construct()
-    {
-        $this->supported = collect();
-        $this->query     = new FleetOpsIntegratedVendorQueryFake();
-    }
-
-    protected function supportedIntegratedVendors()
-    {
-        return $this->supported;
-    }
-
-    protected function integratedVendorQuery(array $ids)
-    {
-        $this->queryIds[] = $ids;
-
-        return $this->query;
-    }
-
-    protected function jsonResponse(array $payload, int $status = 200)
-    {
-        $this->jsonResponses[] = [$payload, $status];
-
-        return ['json' => $payload, 'status' => $status];
-    }
-
-    protected function errorResponse(string $message)
-    {
-        $this->errors[] = $message;
-
-        return ['error' => $message];
-    }
-}
-
-class FleetOpsIntegratedVendorQueryFake
-{
-    public int $count   = 0;
-    public int $deleted = 0;
-
-    public function count(): int
-    {
-        return $this->count;
-    }
-
-    public function delete(): int
-    {
-        return $this->deleted;
     }
 }
 
@@ -196,19 +128,6 @@ function fleetopsLookupContact(string $name): Contact
 function fleetopsLookupVendor(string $name): Vendor
 {
     $vendor = new class extends Vendor {
-        public function toArray(): array
-        {
-            return $this->getAttributes();
-        }
-    };
-    $vendor->setRawAttributes(['uuid' => strtolower(str_replace(' ', '-', $name)), 'name' => $name], true);
-
-    return $vendor;
-}
-
-function fleetopsLookupIntegratedVendor(string $name): IntegratedVendor
-{
-    $vendor = new class extends IntegratedVendor {
         public function toArray(): array
         {
             return $this->getAttributes();
@@ -329,13 +248,12 @@ test('geocoder controller resolves lookups through the fleet ops geocoder rather
         ->and($geocoder->queries[1]->getCoordinates()->getLongitude())->toBe(103.8);
 });
 
-test('fleet ops lookup controller merges polymorphic contacts vendors and integrated facilitators', function () {
+test('fleet ops lookup controller merges polymorphic contact and vendor facilitators', function () {
     session(['company' => 'company-uuid']);
 
-    $controller             = new FleetOpsLookupControllerProbe();
-    $controller->contacts   = collect([fleetopsLookupContact('Beta Contact')]);
-    $controller->vendors    = collect([fleetopsLookupVendor('Alpha Vendor')]);
-    $controller->integrated = collect([fleetopsLookupIntegratedVendor('Zulu Integrated')]);
+    $controller           = new FleetOpsLookupControllerProbe();
+    $controller->contacts = collect([fleetopsLookupContact('Beta Contact')]);
+    $controller->vendors  = collect([fleetopsLookupVendor('Alpha Vendor')]);
 
     $response = $controller->polymorphs(Request::create('/int/v1/fleet-ops/facilitators', 'GET', [
         'q'     => 'vendor',
@@ -344,81 +262,21 @@ test('fleet ops lookup controller merges polymorphic contacts vendors and integr
 
     $data = $response->getData(true);
 
-    expect($data['facilitators'])->toHaveCount(3)
-        ->and($data['facilitators'][0])->toBe([
-            'uuid'             => 'zulu-integrated',
-            'name'             => 'Zulu Integrated',
-            'facilitator_type' => 'integrated-vendor',
-            'type'             => 'facilitator',
-        ])
-        ->and($data['facilitators'][1])->toMatchArray([
+    expect($data['facilitators'])->toHaveCount(2)
+        ->and($data['facilitators'][0])->toMatchArray([
             'uuid' => 'alpha-vendor',
             'name' => 'Alpha Vendor',
             'type' => 'facilitator',
         ])
-        ->and($data['facilitators'][2])->toMatchArray([
+        ->and($data['facilitators'][1])->toMatchArray([
             'uuid' => 'beta-contact',
             'name' => 'Beta Contact',
             'type' => 'facilitator',
         ])
+        ->and($data['facilitators'][0]['facilitator_type'])->toContain('lookupandgeocodercontrollercontractstest')
         ->and($data['facilitators'][1]['facilitator_type'])->toContain('lookupandgeocodercontrollercontractstest')
-        ->and($data['facilitators'][2]['facilitator_type'])->toContain('lookupandgeocodercontrollercontractstest')
         ->and($controller->calls)->toBe([
             ['contacts', 'vendor', 7],
             ['vendors', 'vendor', 7],
-            ['integrated'],
         ]);
-});
-
-test('integrated vendor controller returns supported vendors', function () {
-    $controller            = new FleetOpsIntegratedVendorControllerProbe();
-    $controller->supported = collect([
-        new class {
-            public function toArray(): array
-            {
-                return ['key' => 'lalamove', 'name' => 'Lalamove'];
-            }
-        },
-    ]);
-
-    $supported = $controller->getSupported(new Request());
-
-    expect($supported->getData(true))->toBe([['key' => 'lalamove', 'name' => 'Lalamove']])
-        ->and($controller->queryIds)->toBe([]);
-});
-
-test('integrated vendor controller bulk deletes selected vendors', function () {
-    $controller                 = new FleetOpsIntegratedVendorControllerProbe();
-    $controller->query->count   = 2;
-    $controller->query->deleted = 2;
-
-    $response = $controller->bulkDelete(new Fleetbase\Http\Requests\Internal\BulkDeleteRequest([
-        'ids' => ['vendor-a', 'vendor-b'],
-    ]));
-
-    expect($response)->toBe([
-        'json' => [
-            'status'  => 'OK',
-            'message' => 'Deleted 2 integrated vendors',
-        ],
-        'status' => 200,
-    ])->and($controller->queryIds)->toBe([['vendor-a', 'vendor-b']])
-        ->and($controller->errors)->toBe([]);
-});
-
-test('integrated vendor controller reports empty or failed bulk deletes', function () {
-    $empty = new FleetOpsIntegratedVendorControllerProbe();
-
-    expect($empty->bulkDelete(new Fleetbase\Http\Requests\Internal\BulkDeleteRequest()))->toBe([
-        'error' => 'Nothing to delete.',
-    ])->and($empty->queryIds)->toBe([]);
-
-    $failed               = new FleetOpsIntegratedVendorControllerProbe();
-    $failed->query->count = 2;
-
-    expect($failed->bulkDelete(new Fleetbase\Http\Requests\Internal\BulkDeleteRequest([
-        'ids' => ['vendor-a', 'vendor-b'],
-    ])))->toBe([
-        'error' => 'Failed to bulk delete vendors.',
-    ])->and($failed->queryIds)->toBe([['vendor-a', 'vendor-b']]);
 });

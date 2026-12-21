@@ -6,7 +6,6 @@ use Fleetbase\FleetOps\Http\Requests\QueryServiceQuotesRequest;
 use Fleetbase\FleetOps\Http\Resources\v1\ServiceQuote as ServiceQuoteResource;
 use Fleetbase\FleetOps\Models\Driver;
 use Fleetbase\FleetOps\Models\Entity;
-use Fleetbase\FleetOps\Models\IntegratedVendor;
 use Fleetbase\FleetOps\Models\Payload;
 use Fleetbase\FleetOps\Models\Place;
 use Fleetbase\FleetOps\Models\ServiceQuote;
@@ -49,33 +48,6 @@ class ServiceQuoteController extends Controller
 
         if (!$payload instanceof Payload) {
             return $this->queryFromPreliminary($request);
-        }
-
-        // if facilitator is an integrated partner resolve service quotes from bridge
-        if ($facilitator && Str::startsWith($facilitator, 'integrated_vendor')) {
-            $integratedVendor = IntegratedVendor::where('public_id', $facilitator)->first();
-            $serviceQuotes    = [];
-
-            if ($integratedVendor) {
-                try {
-                    $serviceQuotes = $integratedVendor->api()->setRequestId($requestId)->getQuoteFromPayload($payload, $serviceType, $scheduledAt, $isRouteOptimized);
-                } catch (\Exception $e) {
-                    return $this->jsonResponse([
-                        'errors' => [$e->getMessage()],
-                    ], 400);
-                }
-            }
-
-            // send single quote back
-            if ($single) {
-                return $this->serviceQuoteResource($serviceQuotes);
-            }
-
-            if (!is_array($serviceQuotes)) {
-                $serviceQuotes = [$serviceQuotes];
-            }
-
-            return $this->serviceQuoteResourceCollection($serviceQuotes);
         }
 
         // get all waypoints
@@ -216,39 +188,6 @@ class ServiceQuoteController extends Controller
         // should all be Place like
         $waypoints     = $this->preliminaryStops($pickup, $waypoints, $dropoff);
         $endpointCount = $this->endpointCount($pickup, $dropoff);
-
-        // if facilitator is an integrated partner resolve service quotes from bridge
-        if ($facilitator && Utils::isIntegratedVendorId($facilitator)) {
-            $integratedVendor = IntegratedVendor::where('company_uuid', session('company'))->where(function ($q) use ($facilitator) {
-                $q->where('public_id', $facilitator);
-                $q->orWhere('provider', $facilitator);
-            })->first();
-
-            if ($integratedVendor) {
-                try {
-                    /** @var \Fleetbase\Models\ServiceQuote $serviceQuote */
-                    $serviceQuote = $integratedVendor->api()->setRequestId($requestId)->getQuoteFromPreliminaryPayload($waypoints, $entities, $serviceType, $scheduledAt, $isRouteOptimized);
-                } catch (\Exception $e) {
-                    return $this->jsonResponse([
-                        'errors' => [$e->getMessage()],
-                    ], 400);
-                }
-            }
-
-            // set preliminary data to meta
-            $serviceQuote->updateMeta('preliminary_data', $preliminaryData);
-
-            // send single quote back
-            if ($single) {
-                return $this->serviceQuoteResource($serviceQuote);
-            }
-
-            if (!is_array($serviceQuote)) {
-                $serviceQuote = [$serviceQuote];
-            }
-
-            return $this->serviceQuoteResourceCollection($serviceQuote);
-        }
 
         // if no total distance recalculate totalDistance and totalTime based on waypoints collected
         if (!$totalDistance) {

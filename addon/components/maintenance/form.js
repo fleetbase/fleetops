@@ -37,7 +37,6 @@ const MAINTAINABLE_MODEL_TO_TYPE = {
 const PERFORMED_BY_MODEL_TO_TYPE = {
     'facilitator-vendor': 'fleet-ops:vendor',
     'facilitator-contact': 'fleet-ops:contact',
-    'facilitator-integrated-vendor': 'fleet-ops:vendor',
     vendor: 'fleet-ops:vendor',
     driver: 'fleet-ops:driver',
     user: 'Auth:User',

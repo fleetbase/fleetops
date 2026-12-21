@@ -12,14 +12,12 @@ const FILTERS = [
     { key: 'all', label: 'All' },
     { key: 'vendor', label: 'Vendors' },
     { key: 'contact', label: 'People' },
-    { key: 'carrier', label: 'Carriers' },
 ];
-const KIND_NAMES = { vendor: 'Vendor', contact: 'Person', carrier: 'Carrier' };
+const KIND_NAMES = { vendor: 'Vendor', contact: 'Person' };
 
 /**
- * `Order::Details::AssignFacilitator`: who carries the order when the fleet does not. A carrier
- * is booked through its own service while the order is made, so an order that exists already can
- * only show which are connected.
+ * `Order::Details::AssignFacilitator`: who carries the order when the fleet does not: a vendor
+ * or a person. A carrier is not a facilitator; it is booked from the order's Carrier section.
  *
  * @arg order
  * @arg controller
@@ -47,11 +45,6 @@ export default class OrderDetailsAssignFacilitatorComponent extends Component {
         return this.args.order.facilitator_uuid ?? OWN;
     }
 
-    /** Booked with a carrier: it is theirs until it is cancelled with them. */
-    get isBooked() {
-        return this.args.order.isIntegratedVendorOrder === true;
-    }
-
     get filters() {
         return FILTERS.map((filter) => ({ ...filter, isOn: filter.key === this.filter }));
     }
@@ -68,14 +61,14 @@ export default class OrderDetailsAssignFacilitatorComponent extends Component {
     }
 
     #row(record) {
-        const kind = record.isIntegratedVendor ? 'carrier' : String(record.facilitator_type ?? record.constructor.modelName).includes('contact') ? 'contact' : 'vendor';
+        const kind = String(record.facilitator_type ?? record.constructor.modelName).includes('contact') ? 'contact' : 'vendor';
         return {
             id: record.id,
             record,
             name: record.name,
             kind,
             initials: initials(record.name),
-            line: [KIND_NAMES[kind], kind === 'carrier' ? 'connected' : (record.phone ?? record.email)].filter(Boolean).join(' · '),
+            line: [KIND_NAMES[kind], record.phone ?? record.email].filter(Boolean).join(' · '),
         };
     }
 
@@ -84,7 +77,7 @@ export default class OrderDetailsAssignFacilitatorComponent extends Component {
     }
 
     get canAssign() {
-        return Boolean(this.chosen && !this.chosen.isCurrent && this.chosen.kind !== 'carrier' && !this.isBooked);
+        return Boolean(this.chosen && !this.chosen.isCurrent);
     }
 
     get assignLabel() {
