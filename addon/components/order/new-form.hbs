@@ -13,6 +13,8 @@
                 @onToggleDispatch={{this.toggleDispatch}}
                 @onCustomFieldsReady={{this.setCustomFields}}
                 @onUseOrder={{this.useOrder}}
+                @createLabels={{this.createLabels}}
+                @onCreate={{this.startCreate}}
             />
             <Order::Form::CanvasRoute
                 @resource={{@resource}}
@@ -22,6 +24,8 @@
                 @onClose={{this.closeFlyout}}
                 @onReady={{this.setRouteForm}}
                 @onMode={{this.setMode}}
+                @createLabels={{this.createLabels}}
+                @onCreate={{this.startCreate}}
             />
             <Order::Form::CanvasSection
                 @id="items"
@@ -74,6 +78,12 @@
                 </div>
             </RegistryYield>
         </div>
+
+        {{#if (eq this.flyout.kind "create")}}
+            {{#each (array this.flyout.request) key="@identity" as |request|}}
+                <Order::Form::CreateFlyout @request={{request}} @onUse={{this.useCreated}} @onClose={{this.closeFlyout}} />
+            {{/each}}
+        {{/if}}
 
         {{#if this.isItemsOpen}}
             <SheetFlyout @title="Items" @width={{420}} @onClose={{this.closeFlyout}} @bodyClass="fleetops-nof-ui" data-test-items-flyout>

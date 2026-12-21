@@ -1,0 +1,92 @@
+<SheetFlyout @title={{this.kind.title}} @onClose={{@onClose}} class="fleetops-od-flyout" data-test-order-assign={{@what}}>
+    <:body>
+        <div class="fleetops-od-find">
+            <label class="fleetops-od-search">
+                <FaIcon @icon="magnifying-glass" @size="sm" aria-hidden="true" />
+                <input type="search" placeholder={{this.kind.placeholder}} aria-label={{this.kind.placeholder}} value={{this.query}} {{on "input" this.search}} />
+                {{#if this.load.isRunning}}<Spinner />{{/if}}
+            </label>
+            <div class="fleetops-od-filters" role="group" aria-label="Show">
+                {{#each this.filters key="key" as |filter|}}
+                    <button
+                        type="button"
+                        class={{if filter.isOn "is-on"}}
+                        aria-pressed={{if filter.isOn "true" "false"}}
+                        data-test-assign-filter={{filter.key}}
+                        {{on "click" (fn this.setFilter filter.key)}}
+                    >{{filter.label}}</button>
+                {{/each}}
+            </div>
+        </div>
+        <div class="fleetops-od-cards">
+            {{#each this.shown key="id" as |row|}}
+                <div class="fleetops-od-card {{if row.isChosen 'is-on'}}" data-test-candidate={{row.id}}>
+                    <button type="button" class="fleetops-od-card-head" aria-pressed={{if row.isChosen "true" "false"}} {{on "click" (fn this.choose row.id)}}>
+                        <i class="fleetops-od-radio" aria-hidden="true"></i>
+                        <span class="fleetops-od-tile {{if row.isFree 'is-accent'}}" aria-hidden="true">{{#if row.initials}}{{row.initials}}{{else}}<FaIcon @icon="truck" />{{/if}}</span>
+                        <span class="fleetops-od-person-main"><strong>{{row.name}}</strong><span>{{row.line}}</span></span>
+                        <b class={{if row.isQuiet "is-quiet"}}>{{if row.isCurrent "Has it" row.short}}</b>
+                    </button>
+                    {{#if row.isChosen}}
+                        <div class="fleetops-od-card-body">
+                            {{#if row.facts.length}}
+                                <dl class="fleetops-od-facts">
+                                    {{#each row.facts key="label" as |fact|}}
+                                        <div><dt>{{fact.label}}</dt><dd>{{fact.value}}</dd></div>
+                                    {{/each}}
+                                </dl>
+                            {{/if}}
+                            {{#if row.fits}}<p class="fleetops-od-fits"><FaIcon @icon="check" @size="sm" aria-hidden="true" />{{row.fits}}</p>{{/if}}
+                            {{#if row.remark}}<p class="fleetops-od-remark">{{row.remark}}</p>{{/if}}
+                            {{#if row.problems.length}}
+                                <div class="fleetops-od-misfit">
+                                    <FaIcon @icon="triangle-exclamation" @size="sm" aria-hidden="true" />
+                                    <div>{{#each row.problems as |problem|}}<p>{{problem}}</p>{{/each}}<p>You can still assign the order.</p></div>
+                                </div>
+                            {{/if}}
+                        </div>
+                    {{/if}}
+                </div>
+            {{else}}
+                {{#if this.emptyLine}}
+                    <p class="fleetops-od-none">{{this.emptyLine}}</p>
+                {{else}}
+                    <div class="fleetops-od-waiting" role="status"><Spinner /> Working out who is close…</div>
+                {{/if}}
+            {{/each}}
+        </div>
+        {{#if this.canOffer}}
+            <button type="button" class="fleetops-od-next" data-test-assign-offer {{on "click" @onOffer}}>
+                <FaIcon @icon="tower-broadcast" @size="sm" aria-hidden="true" />
+                <b>Offer to drivers nearby</b>
+                <span>First to accept</span>
+                <FaIcon @icon="chevron-right" @size="xs" aria-hidden="true" />
+            </button>
+        {{/if}}
+    </:body>
+    <:footer>
+        {{#if this.current}}
+            <button
+                type="button"
+                class="fleetops-od-quiet {{if this.isDriver 'is-danger'}}"
+                disabled={{this.remove.isRunning}}
+                data-test-assign-remove
+                {{on "click" (perform this.remove)}}
+            >{{this.removeLabel}}</button>
+        {{else}}
+            <span class="fleetops-od-none">{{this.kind.none}}</span>
+        {{/if}}
+        <span class="fleetops-od-push">
+            <Button
+                @type={{if (and this.chosen.canDo (not this.chosen.isCurrent)) "primary" "default"}}
+                @icon={{if this.chosen.canDo "check" "triangle-exclamation"}}
+                @text={{this.assignLabel}}
+                @permission={{this.kind.permission}}
+                @disabled={{or (not this.chosen) this.chosen.isCurrent}}
+                @isLoading={{this.assign.isRunning}}
+                @onClick={{perform this.assign}}
+                data-test-assign-save
+            />
+        </span>
+    </:footer>
+</SheetFlyout>

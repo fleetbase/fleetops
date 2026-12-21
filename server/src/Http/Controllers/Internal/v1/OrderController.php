@@ -36,9 +36,11 @@ use Fleetbase\FleetOps\Models\TrackingStatus;
 use Fleetbase\FleetOps\Models\Vehicle;
 use Fleetbase\FleetOps\Models\Waypoint;
 use Fleetbase\FleetOps\Notifications\OrderPing;
+use Fleetbase\FleetOps\Support\AssignCandidates;
 use Fleetbase\FleetOps\Support\AdhocDispatch\AdhocDispatch;
 use Fleetbase\FleetOps\Support\Dispatch\RouteReassignment;
 use Fleetbase\FleetOps\Support\ListPreload;
+use Fleetbase\FleetOps\Support\Manifests\ManifestSequencer;
 use Fleetbase\FleetOps\Support\OrderEdit;
 use Fleetbase\FleetOps\Support\ResolvesOrderServiceStops;
 use Fleetbase\FleetOps\Support\Utils;
@@ -1575,6 +1577,50 @@ class OrderController extends FleetOpsController
         return TrackingStatus::where('tracking_number_uuid', $currentWaypoint->tracking_number_uuid)
             ->where('code', TrackingStatus::prepareCode($activity->code))
             ->exists();
+    }
+
+    /**
+     * The drivers that could take an order still being written, nearest to its first stop first.
+     */
+    public function draftCandidates(Request $request)
+    {
+        $point      = ManifestSequencer::pointOf($request->only(['latitude', 'longitude']));
+        $candidates = AssignCandidates::forDraft(session('company'), $point, [
+            'weight_kg'     => (float) $request->input('weight_kg'),
+            'vehicle_types' => $request->string('vehicle_types')->value(),
+            'skills'        => array_filter(explode(',', $request->string('skills')->value())),
+            'window_start'  => $request->input('window_start'),
+            'window_end'    => $request->input('window_end'),
+        ]);
+
+        return response()->json([
+            'needs'      => $candidates->needs(),
+            'candidates' => $candidates->drivers(null, $request->input('include'), max(1, $request->integer('limit') ?: 10)),
+        ]);
+    }
+
+    /**
+     * The drivers, or the vehicles, that could take an order, with what there is to weigh up; or
+     * the drivers an offer would reach (`for`: drivers, vehicles or offer).
+     */
+    public function candidates(string $id, Request $request)
+    {
+        $order = $this->findOrderById($id);
+        if (!$order) {
+            return $this->errorResponse('Order not found.', 404);
+        }
+
+        $candidates = AssignCandidates::for($order);
+        $search     = $request->string('query')->trim()->value() ?: null;
+
+        return response()->json([
+            'needs'      => $candidates->needs(),
+            'candidates' => match ($request->input('for')) {
+                'vehicles' => $candidates->vehicles($search),
+                'offer'    => $candidates->nearby(max(1, $request->integer('distance') ?: $order->getAdhocPingDistance())),
+                default    => $candidates->drivers($search),
+            },
+        ]);
     }
 
     /**

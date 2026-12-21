@@ -2,15 +2,19 @@ import OrderFormDetailsComponent from './details';
 import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
-import { task } from 'ember-concurrency';
+import { rawTimeout, task } from 'ember-concurrency';
 import { format, isToday, isValid } from 'date-fns';
-import { kmBetween, moveToDay, timeOnDay } from '../../../utils/route-plan';
+import { moveToDay, timeOnDay } from '../../../utils/route-plan';
 import { pointOf } from '../../../utils/map-in-view';
 import { itemTotals } from '../../../utils/item-quantity';
 import { driverSkills } from '../../../utils/fleet-ops-options';
+import { driverRow } from '../../../utils/assign-candidates';
+import { initials } from '../../../utils/order-dispatch';
 
 const CANDIDATES = 3;
-const SEARCH_METRES = 25000;
+/** Asked for, so those who fit can go first. */
+const ASKED = 10;
+const SETTLE_MS = 400;
 
 export function clock(value) {
     const date = value ? new Date(value) : null;
@@ -25,8 +29,10 @@ export function clock(value) {
  */
 export default class OrderFormCanvasScheduleComponent extends OrderFormDetailsComponent {
     @service store;
+    @service notifications;
     @service carrierDispatch;
-    @tracked nearby = [];
+    @tracked rows = [];
+    @tracked capacity = null;
     @tracked isChoosing = false;
 
     get driver() {
@@ -53,42 +59,70 @@ export default class OrderFormCanvasScheduleComponent extends OrderFormDetailsCo
         return [this.driver?.name, this.vehicleName(this.vehicle)].filter(Boolean).join(' · ') || 'No driver yet';
     }
 
-    /** The nearest drivers to the first stop, with the chosen one among them. */
+    /** The nearest who are free and fit come first; the one chosen is always among them. */
     get candidates() {
-        const chosen = this.driver;
-        const list = this.nearby.filter(({ driver }) => driver.id !== chosen?.id).slice(0, chosen ? CANDIDATES - 1 : CANDIDATES);
-        const own = chosen ? [this.nearby.find(({ driver }) => driver.id === chosen.id) ?? this.candidateFor(chosen)] : [];
-        return [...own, ...list].map((entry) => ({ ...entry, isChosen: entry.driver.id === chosen?.id }));
+        const chosenId = this.driver?.id;
+        const rank = (row) => (row.id === chosenId ? 0 : row.isFree && row.canDo ? 1 : row.canDo && !row.isQuiet ? 2 : 3);
+        return this.rows
+            .map((row, index) => ({ row, index }))
+            .sort((a, b) => rank(a.row) - rank(b.row) || a.index - b.index)
+            .slice(0, CANDIDATES)
+            .map(({ row }) => ({
+                ...row,
+                initials: initials(row.name),
+                skillsLine: row.skills.join(', '),
+                away: row.isQuiet ? row.short : `${row.short} away`,
+                isChosen: row.id === chosenId,
+            }));
     }
 
-    candidateFor(driver) {
-        const from = pointOf(driver);
-        const to = pointOf(this.args.startsAt);
-        const km = from && to ? kmBetween([from.lat, from.lng], [to.lat, to.lng]) : null;
-        return {
-            driver,
-            km,
-            distance: km === null ? null : `${km.toFixed(1)} km away`,
-            line: [driver.vehicle_name, driver.current_job_id || driver.current_job_uuid ? 'On a job' : driver.online ? 'Free' : 'Offline'].filter(Boolean).join(' · '),
-            initials: String(driver.name ?? '')
-                .split(/\s+/)
-                .slice(0, 2)
-                .map((part) => part.charAt(0).toUpperCase())
-                .join(''),
+    /** What does not fit about the one chosen. It is said, not refused. */
+    get misfit() {
+        return this.rows.find(({ id }) => id === this.driver?.id)?.problems.join(' ') || null;
+    }
+
+    /** What decides who is close and who fits: asked again when any of it changes. */
+    get search() {
+        const { resource, startsAt } = this.args;
+        const point = pointOf(startsAt);
+        // With several stops the first has a window of its own; the order's is for the delivery.
+        const first = [...(resource.payload?.waypoints ?? [])][0];
+        const at = (value) => (value ? new Date(value).toISOString() : null);
+        const known = {
+            latitude: point?.lat,
+            longitude: point?.lng,
+            vehicle_types: resource.required_vehicle_type,
+            skills: [...(resource.required_skills ?? [])].map((skill) => skill?.value ?? skill).join(','),
+            weight_kg: itemTotals(resource.payload?.entities).kg,
+            window_start: at(first?.time_window_start),
+            window_end: at(first?.time_window_end),
+            include: resource.driver_assigned?.id,
         };
+        // Only what is known goes along: a blank would be sent as a word.
+        return Object.fromEntries(Object.entries(known).filter(([, value]) => value));
     }
 
-    @task({ restartable: true }) *findNearby() {
-        const point = pointOf(this.args.startsAt);
-        if (!point) {
-            this.nearby = [];
-            return;
+    get searchKey() {
+        return JSON.stringify(this.search);
+    }
+
+    @task({ restartable: true }) *findDrivers() {
+        if (this.rows.length) {
+            yield rawTimeout(SETTLE_MS);
         }
         try {
-            const drivers = yield this.store.query('driver', { nearby: `${point.lat},${point.lng}`, radius: SEARCH_METRES, limit: 10 });
-            this.nearby = [...drivers].map((driver) => this.candidateFor(driver)).sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity));
+            const { needs, candidates } = yield this.fetch.get('orders/draft-candidates', { ...this.search, limit: ASKED });
+            this.rows = candidates.map((candidate) => driverRow(candidate, needs));
         } catch {
-            this.nearby = [];
+            this.rows = [];
+        }
+    }
+
+    @task({ restartable: true }) *takeCandidate({ id }) {
+        try {
+            this.chooseDriver(this.store.peekRecord('driver', id) ?? (yield this.store.findRecord('driver', id)));
+        } catch (error) {
+            this.notifications.serverError(error);
         }
     }
 
@@ -117,15 +151,42 @@ export default class OrderFormCanvasScheduleComponent extends OrderFormDetailsCo
         this.isChoosing = !this.isChoosing;
     }
 
-    /** What the items weigh against what the vehicle carries; null when either is not known. */
-    get load() {
-        const { kg } = itemTotals(this.args.resource.payload?.entities);
-        const capacity = Number(this.vehicle?.payload_capacity);
-        if (!kg || !Number.isFinite(capacity) || capacity <= 0) {
-            return null;
+    /** The list has only some of a vehicle; what it can carry is asked for when it is missing. */
+    @task({ restartable: true }) *findCapacity() {
+        const { vehicle } = this;
+        this.capacity = null;
+        if (!vehicle?.id || Number(vehicle.payload_capacity) > 0) {
+            return;
         }
-        const percent = Math.round((kg / capacity) * 100);
-        return { line: `${Number(kg.toFixed(1)).toLocaleString()} of ${capacity.toLocaleString()} kg`, percent: Math.min(100, percent), isOver: percent > 100 };
+        try {
+            const full = yield this.store.findRecord('vehicle', vehicle.id, { reload: true });
+            this.capacity = Number(full?.payload_capacity) || null;
+        } catch {
+            // The meter says the limit is not known.
+        }
+    }
+
+    /** What the items weigh, with what the vehicle has on board, against what it carries. */
+    get load() {
+        const { vehicle, driver } = this;
+        const row = this.rows.find((entry) => entry.id === driver?.id && entry.vehicle?.id === vehicle?.id);
+        const own = itemTotals(this.args.resource.payload?.entities).kg || 0;
+        const onBoard = row?.carrying ?? 0;
+        const kg = own + onBoard;
+        const limit = Number(row?.vehicle?.capacity_kg) || Number(vehicle?.payload_capacity) || this.capacity || 0;
+        const said = `${Number(kg.toFixed(1)).toLocaleString()}`;
+        if (!limit) {
+            return { hasLimit: false, line: `${said} kg`, verdict: this.findCapacity.isRunning ? '' : 'No load limit set for this vehicle' };
+        }
+        const isOver = kg > limit;
+        const more = onBoard ? `, ${Number(onBoard.toFixed(1)).toLocaleString()} kg on board already` : '';
+        return {
+            hasLimit: true,
+            line: `${said} of ${limit.toLocaleString()} kg${more}`,
+            percent: Math.min(100, Math.round((kg / limit) * 100)),
+            isOver,
+            verdict: isOver ? 'too heavy' : own ? 'fits' : 'no weights yet',
+        };
     }
 
     // Schedule and rules

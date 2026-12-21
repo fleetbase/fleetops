@@ -695,9 +695,13 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                 $router->get('statuses', $controller('statuses'));
                                 $router->get('types', $controller('types'));
                                 $router->get('label/{id}', $controller('label'));
+                                // The same for an order still being written.
+                                $router->get('draft-candidates', $controller('draftCandidates'));
                                 $router->get('next-activity/{id}', $controller('nextActivity'));
                                 $router->get('{id}/tracker', 'OrderController@trackerInfo');
                                 $router->get('{id}/eta', 'OrderController@waypointEtas');
+                                // Who could take the order, or with what (`for`: drivers, vehicles or offer).
+                                $router->get('{id}/candidates', $controller('candidates'));
                                 $router->post('{id}/ping-driver', $controller('pingDriver'));
                                 $router->post('{id}/offer-again', $controller('offerAgain'));
                                 // The order's chats with its customer, its driver and both (Storefront's orders answer the same).

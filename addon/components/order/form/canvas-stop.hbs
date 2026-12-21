@@ -14,6 +14,8 @@
                     @query={{hash geo=true latitude=this.location.latitude longitude=this.location.longitude}}
                     @renderInPlace={{true}}
                     @onChange={{this.setPlace}}
+                    @createLabel={{@createLabels.place}}
+                    @onCreateNew={{fn @onCreate (hash what="place" use=this.setPlace)}}
                     @permission={{cannot-write @resource}}
                     as |place|
                 >
@@ -40,6 +42,8 @@
                         @infiniteScroll={{false}}
                         @renderInPlace={{true}}
                         @onChange={{this.setCustomer}}
+                        @createLabel={{@createLabels.customer}}
+                        @onCreateNew={{fn @onCreate (hash what="customer" use=this.setCustomer)}}
                         @permission={{cannot-write @resource}}
                         as |model|
                     >

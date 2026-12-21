@@ -73,6 +73,7 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
     #markerSignature = null;
     #isRedrawing = false;
     #captionEvents = false;
+    #shownWith = [];
 
     get sheetWidth() {
         return `${ORDER_SHEET_WIDTH}px`;
@@ -112,7 +113,7 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
         return this.extensionPages.find((page) => page.slug === slug) ?? { key: `page:${slug}`, slug, label: slug };
     }
 
-    /** `chat`, `activity`, `items`, `proof`, `quote` or `stop:<key>`. Another order opens with none. */
+    /** `chat`, `activity`, `comments`, `items`, `proof`, `quote`, `assign:<what>` or `stop:<key>`. Another order opens with none. */
     get openFlyoutKey() {
         const { flyout } = this;
         return flyout && flyout.orderId === this.model?.id && !this.page ? flyout.key : null;
@@ -191,10 +192,21 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
         this.refitRoute();
     }
 
+    /** Points a fly-out has on the map (who could take the order): the route is shown together with them. */
+    @action showWith(points = []) {
+        const had = this.#shownWith.length;
+        this.#shownWith = points;
+        if (had || points.length) {
+            this.refitRoute();
+        }
+    }
+
     @action showWholeRoute() {
         this.isZoomedToStop = false;
         const route = this.routingControl?.route;
-        if (route) {
+        if (route && this.#shownWith.length) {
+            this.mapManager.positionWaypoints([...route.waypoints, ...this.#shownWith], this.routeFitOptions);
+        } else if (route) {
             this.mapManager.positionWaypoints(route.bounds ?? route.waypoints, { ...this.routeFitOptions, isBounds: Boolean(route.bounds) });
         }
     }
@@ -350,13 +362,29 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
         return this.isClosed || (!this.model.order_config?.meta?.lifecycle && ['completed', 'returned'].includes(this.model.status));
     }
 
+    /** An order nobody has yet, and that is offered to nobody: a driver comes before dispatch. */
+    get needsDriver() {
+        return this.canvasShell.isCanvas && this.orderActions.canQuickDispatch(this.model) && !this.model.has_driver_assigned && !this.model.driver_assigned && !this.model.adhoc;
+    }
+
     get actionButtons() {
         const isHidden = (id) => this.orderPresentation.isHidden(this.model, 'actions', id);
         const canvasItems = this.canvasMenuItems;
 
         return [
             // Quick dispatch: a created order that has not been dispatched yet, after a confirmation.
-            this.orderActions.canQuickDispatch(this.model) && !isHidden('dispatch')
+            this.needsDriver && !isHidden('assign-driver')
+                ? {
+                      id: 'assign-driver-first',
+                      type: 'primary',
+                      size: 'sm',
+                      icon: 'user-plus',
+                      text: 'Assign driver',
+                      permission: 'fleet-ops assign-driver-for order',
+                      onClick: () => this.showFlyout('assign:driver'),
+                  }
+                : null,
+            this.orderActions.canQuickDispatch(this.model) && !this.needsDriver && !isHidden('dispatch')
                 ? {
                       id: 'dispatch',
                       type: 'primary',
@@ -371,7 +399,7 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
             this.canvasShell.isCanvas && !isHidden('update-activity')
                 ? {
                       id: 'update-activity',
-                      type: this.orderActions.canQuickDispatch(this.model) && !isHidden('dispatch') ? undefined : 'primary',
+                      type: this.needsDriver || (this.orderActions.canQuickDispatch(this.model) && !isHidden('dispatch')) ? undefined : 'primary',
                       size: 'sm',
                       icon: 'wave-square',
                       text: 'Update activity',
@@ -434,7 +462,12 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
                         icon: this.model.has_driver_assigned ? 'user-xmark' : 'edit',
                         permission: 'fleet-ops assign-driver-for order',
                         disabled: this.model.has_driver_assigned ? !this.model.hasActiveStatus || !this.model.driver_assigned : !this.model.hasActiveStatus,
-                        fn: () => (this.model.has_driver_assigned ? this.orderActions.unassignDriver(this.model) : this.orderActions.assignDriver(this.model)),
+                        fn: () =>
+                            this.model.has_driver_assigned
+                                ? this.orderActions.unassignDriver(this.model)
+                                : this.canvasShell.isCanvas
+                                  ? this.showFlyout('assign:driver')
+                                  : this.orderActions.assignDriver(this.model),
                     },
                     ...canvasItems.ping,
                     this.orderActions.canOfferAgain(this.model)
@@ -547,7 +580,7 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
                 text: 'Reassign driver',
                 icon: 'user-pen',
                 permission: 'fleet-ops assign-driver-for order',
-                fn: () => this.orderActions.assignDriver(order),
+                fn: () => this.showFlyout('assign:driver'),
             }),
             ping: when(open && hasDriver, {
                 id: 'ping-driver',

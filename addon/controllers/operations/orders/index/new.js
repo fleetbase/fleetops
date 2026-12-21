@@ -35,6 +35,13 @@ export default class OperationsOrdersIndexNewController extends Controller {
         this.order = this.orderCreation.newOrder();
     }
 
+    /** The form on the canvas makes it beside the order and takes it; elsewhere it is a dialog. */
+    createBeside(what, actions) {
+        if (!this.form?.startCreateFor(what)) {
+            actions.modal.create();
+        }
+    }
+
     /** action buttons */
     get actionButtons() {
         return [
@@ -51,17 +58,17 @@ export default class OperationsOrdersIndexNewController extends Controller {
                     {
                         icon: 'user-plus',
                         text: this.intl.t('order.actions.create-new-customer'),
-                        fn: this.customerActions.modal.create,
+                        fn: () => this.createBeside('customer', this.customerActions),
                     },
                     {
                         icon: 'truck',
                         text: this.intl.t('order.actions.create-new-facilitator'),
-                        fn: this.vendorActions.modal.create,
+                        fn: () => this.createBeside('facilitator', this.vendorActions),
                     },
                     {
                         icon: 'map-pin',
                         text: this.intl.t('order.actions.create-new-place'),
-                        fn: this.placeActions.modal.create,
+                        fn: () => this.createBeside('place', this.placeActions),
                     },
                 ],
             },

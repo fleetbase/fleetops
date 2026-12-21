@@ -29987,10 +29987,51 @@ body[data-theme='dark'] .fleetops-nof-ui {
 }
 
 /* How it is handled */
+.fleetops-nof-part.is-tabs {
+    padding-bottom: 0;
+}
+
+.fleetops-nof-part.is-tabs + .fleetops-nof-part {
+    border-top: 0;
+}
+
+.fleetops-nof-carrier {
+    display: flex;
+    min-height: 40px;
+    align-items: center;
+    gap: 9px;
+}
+
+.fleetops-nof-carrier > b {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-nof-photo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.fleetops-nof-photo > img {
+    width: 36px;
+    height: 36px;
+    flex: none;
+    border-radius: 9px;
+    object-fit: cover;
+}
+
 /* What an order can ask for: a switch that says what it does, its options under it */
 .fleetops-nof-options {
     display: flex;
     flex-direction: column;
+    /* The lines between the switches go from edge to edge of the sheet. */
+    margin: 3px -14px -12px;
     border-top: 1px solid var(--fb-border);
 }
 
@@ -29998,17 +30039,12 @@ body[data-theme='dark'] .fleetops-nof-ui {
     border-top: 1px solid var(--fb-border);
 }
 
-.fleetops-nof-option:not(.is-on):last-child {
-    margin-bottom: -6px;
-}
-
 .fleetops-nof-option-head {
     position: relative;
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 9px 0;
-    border-radius: 8px;
+    padding: 9px 14px;
     color: var(--fb-text);
 }
 
@@ -30104,13 +30140,23 @@ body[data-theme='dark'] .fleetops-nof-ui {
     display: flex;
     flex-direction: column;
     gap: 9px;
-    padding: 0 0 11px;
+    padding: 0 14px 12px;
 }
 
 .fleetops-nof-tiles {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
     gap: 6px;
+}
+
+.fleetops-nof-tiles.is-words {
+    display: flex;
+}
+
+.fleetops-nof-tiles.is-words > button {
+    min-width: 0;
+    flex: 1 1 auto;
+    white-space: nowrap;
 }
 
 .fleetops-nof-tiles.is-four {
@@ -30429,85 +30475,13 @@ button.fleetops-nof-fold-head:hover,
 }
 
 /* Drivers near the first stop */
-.fleetops-nof-choices {
-    overflow: hidden;
-    border: 1px solid var(--fb-border);
-    border-radius: 9px;
-    background: var(--fb-surface);
-}
-
-.fleetops-nof-choices > .fleetops-nof-note {
-    padding: 10px 12px;
-}
-
-.fleetops-nof-choice {
+.fleetops-nof-drivers {
     display: flex;
-    width: 100%;
-    align-items: center;
-    gap: 9px;
-    padding: 7px 12px;
-    color: var(--fb-text);
-    font-size: 12.5px;
-    text-align: left;
-}
-
-.fleetops-nof-choice + .fleetops-nof-choice {
-    border-top: 1px solid var(--fb-border);
-}
-
-.fleetops-nof-choice:hover {
-    background: var(--fb-subtle);
-}
-
-.fleetops-nof-choice.is-on {
-    background: var(--fb-unread-row);
-}
-
-.fleetops-nof-choice b {
-    font-weight: 600;
-}
-
-.fleetops-nof-radio {
-    width: 15px;
-    height: 15px;
-    flex: none;
-    border: 1.5px solid var(--fb-muted);
-    border-radius: 999px;
-}
-
-.fleetops-nof-choice.is-on .fleetops-nof-radio {
-    border: 5px solid var(--fb-accent);
-}
-
-.fleetops-nof-initials {
-    display: inline-flex;
-    width: 28px;
-    height: 28px;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    border-radius: 999px;
-    background: var(--fb-subtle);
-    color: var(--fb-muted);
-    font-size: 11px;
-    font-weight: 700;
-}
-
-.fleetops-nof-choice-main {
-    display: flex;
-    min-width: 0;
-    flex: 1;
     flex-direction: column;
-    line-height: 17px;
+    gap: 6px;
 }
 
-.fleetops-nof-choice-main > * {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.fleetops-nof-choice-main > span {
+.fleetops-nof-skills {
     color: var(--fb-muted);
     font-size: 12px;
 }
@@ -32307,6 +32281,243 @@ body[data-theme] .fleetops-od-route-actions .btn {
     font-weight: 500;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+/* Assigning: who could take it, as cards of which one is open. */
+.fleetops-od-find {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding: 12px 14px 10px;
+}
+
+.fleetops-od-search {
+    display: flex;
+    height: 32px;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 0 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: 8px;
+    background-color: var(--fb-surface);
+    color: var(--fb-muted);
+}
+
+.fleetops-od-search:focus-within {
+    border-color: var(--fb-accent);
+    box-shadow: 0 0 0 1px var(--fb-accent);
+}
+
+body[data-theme] .fleetops-od-search input {
+    min-width: 0;
+    height: 100%;
+    flex: 1;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--fb-text);
+    font-size: 13px;
+    outline: none;
+}
+
+.fleetops-od-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.fleetops-od-filters > button {
+    height: 24px;
+    padding: 0 9px;
+    border: 1px solid var(--fb-border);
+    border-radius: 7px;
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+    font-size: 12.5px;
+    line-height: 1;
+}
+
+.fleetops-od-filters > button.is-on {
+    border-color: var(--fb-accent);
+    background-color: var(--fb-surface);
+    box-shadow: inset 0 0 0 1px var(--fb-accent);
+    font-weight: 600;
+}
+
+.fleetops-od-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 0 14px 12px;
+}
+
+.fleetops-od-card {
+    overflow: hidden;
+    border: 1px solid var(--fb-border);
+    border-radius: 10px;
+    background-color: var(--fb-surface);
+}
+
+.fleetops-od-card.is-on {
+    border-color: var(--fb-accent);
+    box-shadow: inset 0 0 0 1px var(--fb-accent);
+}
+
+.fleetops-od-card-head {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 10px;
+    text-align: left;
+}
+
+.fleetops-od-card:not(.is-on) > .fleetops-od-card-head:hover {
+    background-color: var(--fb-subtle);
+}
+
+.fleetops-od-card-head:focus-visible,
+.fleetops-od-next:focus-visible,
+.fleetops-od-filters > button:focus-visible,
+.fleetops-od-quiet:focus-visible {
+    outline: 2px solid var(--fb-accent);
+    outline-offset: -2px;
+}
+
+.fleetops-od-card-head > b {
+    flex: none;
+    font-size: 12.5px;
+    font-weight: 700;
+}
+
+.fleetops-od-card-head > b.is-quiet {
+    color: var(--fb-muted);
+    font-weight: 600;
+}
+
+.fleetops-od-radio {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    border: 1.5px solid var(--fb-muted);
+    border-radius: 999px;
+}
+
+.fleetops-od-card.is-on .fleetops-od-radio {
+    border: 5px solid var(--fb-accent);
+}
+
+.fleetops-od-card-body {
+    padding: 10px 12px 11px;
+    border-top: 1px solid var(--fb-border);
+}
+
+.fleetops-od-fits,
+.fleetops-od-remark {
+    margin: 9px 0 0;
+    font-size: 12.5px;
+}
+
+.fleetops-od-card-body > :first-child {
+    margin-top: 0;
+}
+
+.fleetops-od-fits {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.fleetops-od-fits > svg {
+    color: var(--fb-ok);
+}
+
+.fleetops-od-remark {
+    color: var(--fb-muted);
+}
+
+.fleetops-od-misfit {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    padding: 8px 10px;
+    border: 1px solid color-mix(in srgb, var(--fb-warn) 40%, transparent);
+    border-radius: 9px;
+    background-color: var(--fb-warn-subtle);
+    font-size: 12.5px;
+}
+
+.fleetops-od-misfit > svg {
+    flex: none;
+    margin-top: 3px;
+    color: var(--fb-warn);
+}
+
+.fleetops-od-misfit p {
+    margin: 0;
+}
+
+.fleetops-od-waiting {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 0;
+    color: var(--fb-muted);
+}
+
+.fleetops-od-next {
+    display: flex;
+    width: 100%;
+    min-height: 42px;
+    align-items: center;
+    gap: 8px;
+    padding: 0 14px;
+    border-top: 1px solid var(--fb-border);
+    border-bottom: 1px solid var(--fb-border);
+    text-align: left;
+}
+
+.fleetops-od-next:hover {
+    background-color: var(--fb-subtle);
+}
+
+.fleetops-od-next > svg,
+.fleetops-od-next > span,
+.fleetops-od-place {
+    color: var(--fb-muted);
+    font-size: 12.5px;
+}
+
+.fleetops-od-next > span {
+    margin-left: auto;
+}
+
+.fleetops-od-quiet {
+    height: 28px;
+    color: var(--fb-text);
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.fleetops-od-quiet:hover {
+    text-decoration: underline;
+}
+
+.fleetops-od-quiet.is-danger {
+    color: var(--fb-critical);
+}
+
+.fleetops-od-label {
+    margin: 0 0 5px;
+    color: var(--fb-muted);
+    font-size: 12px;
+    font-weight: 400;
+}
+
+.fleetops-nof-tiles + .fleetops-od-label {
+    margin-top: 12px;
 }
 
 .fleetops-od-facts dd.is-critical {
