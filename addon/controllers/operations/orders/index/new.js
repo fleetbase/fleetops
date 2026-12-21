@@ -108,10 +108,10 @@ export default class OperationsOrdersIndexNewController extends Controller {
             } else if (sent?.changed) {
                 const rate = sent.changed.offer?.rates?.[0];
                 this.notifications.warning(
-                    `${sent.choice.carrierName} now asks ${carrierMoney(rate?.amount, rate?.currency)} instead of ${carrierMoney(sent.changed.seen, rate?.currency)}. Nothing was booked: choose a carrier again on the order.`
+                    `${sent.choice.carrierName} now asks ${carrierMoney(rate?.amount, rate?.currency)} instead of ${carrierMoney(sent.changed.seen, rate?.currency)}. Nothing was booked: choose a carrier again under Carrier on the order.`
                 );
             } else if (sent?.failed) {
-                this.notifications.warning(`The order is created, and ${sent.choice.carrierName} could not take it: ${sent.failed}`);
+                this.notifications.warning(`The order is created, and ${sent.choice.carrierName} could not take it. See Carrier on the order to try again.`);
             }
             this.notifications.success(this.intl.t('common.resource-created-success-name', { resource: this.intl.t('resource.order'), resourceName: createdOrder.tracking }));
         } catch (err) {

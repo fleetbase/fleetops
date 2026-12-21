@@ -1,6 +1,6 @@
 import Service, { inject as service } from '@ember/service';
 import { tracked } from '@glimmer/tracking';
-import { orderDraft } from '../utils/carrier-format';
+import { carrierMoney, orderDraft } from '../utils/carrier-format';
 
 /**
  * Carriers in Fleet-Ops: the organization's accounts with them, what they would charge for an order, and the
@@ -15,6 +15,24 @@ export default class CarrierDispatchService extends Service {
 
     #chosen = new WeakMap();
     @tracked chosenVersion = 0;
+
+    /** Why the carrier chosen for a new order did not take it, by the order's id: the order shows it until one does. */
+    #failures = new Map();
+
+    failureFor(orderId) {
+        this.version;
+        return orderId ? (this.#failures.get(orderId) ?? null) : null;
+    }
+
+    /** `failure`: `{ carrierName, reason }`, or null once the order is with a carrier or the dispatcher let it go. */
+    setFailure(orderId, failure) {
+        if (failure) {
+            this.#failures.set(orderId, failure);
+        } else {
+            this.#failures.delete(orderId);
+        }
+        this.version++;
+    }
 
     /** How many accounts can take a booking from Fleet-Ops; null until it was asked. */
     @tracked usable = null;
@@ -164,9 +182,16 @@ export default class CarrierDispatchService extends Service {
             return { booking, choice };
         } catch (error) {
             if (error?.price_changed) {
+                const rate = error.offer?.rates?.[0];
+                this.setFailure(created.id, {
+                    carrierName: choice.carrierName,
+                    reason: `It now asks ${carrierMoney(rate?.amount, rate?.currency)} instead of ${carrierMoney(error.seen, rate?.currency)}, so nothing was booked.`,
+                });
                 return { changed: { offer: error.offer, seen: error.seen }, choice };
             }
-            return { failed: this.reason(error), choice };
+            const reason = this.reason(error);
+            this.setFailure(created.id, { carrierName: choice.carrierName, reason });
+            return { failed: reason, choice };
         }
     }
 }

@@ -250,6 +250,9 @@
                 </div>
             </section>
 
+            {{! straight under who has the order: a carrier is another answer to that, and where a booking that failed is tried again }}
+            <Order::Details::Carrier @order={{this.order}} />
+
             <section class="fleetops-od-section" data-test-order-customers>
                 <h3>
                     {{if this.hasSeveralCustomers "Customers" "Customer"}}
@@ -358,8 +361,6 @@
                     {{/if}}
                 </div>
             </section>
-
-            <Order::Details::Carrier @order={{this.order}} />
 
             <section class="fleetops-od-section" data-test-order-proof-glance>
                 <h3>Proof of delivery

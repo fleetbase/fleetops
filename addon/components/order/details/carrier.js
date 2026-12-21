@@ -129,8 +129,22 @@ export default class OrderDetailsCarrierComponent extends Component {
         );
     }
 
+    /** The carrier chosen while the order was written did not take it: said here until one does. */
+    get failure() {
+        return this.open ? null : this.carrierDispatch.failureFor(this.order?.id);
+    }
+
     get isShown() {
-        return Boolean(this.booking || this.proposal || this.canSend);
+        return Boolean(this.booking || this.proposal || this.canSend || this.failure);
+    }
+
+    /** Brought into view: the section sits well down the sheet, and this is what the dispatcher has to see. */
+    @action reveal(element) {
+        element.scrollIntoView?.({ block: 'center' });
+    }
+
+    @action dismissFailure() {
+        this.carrierDispatch.setFailure(this.order.id, null);
     }
 
     get proposalLine() {
@@ -161,6 +175,7 @@ export default class OrderDetailsCarrierComponent extends Component {
 
     /** The window booked it: the card reads the booking, and the order its new state. */
     @action async booked() {
+        this.carrierDispatch.setFailure(this.order.id, null);
         await this.load.perform();
     }
 
