@@ -125,18 +125,6 @@
                     {{#if this.canOptimize}}<Button @size="sm" @icon="wand-magic-sparkles" @text="Optimize" @onClick={{this.optimizeRoute}} data-test-order-optimize />{{/if}}
                 </div>
             {{/if}}
-
-            <section class="fleetops-od-section" data-test-order-proof-glance>
-                <h3>Proof of delivery
-                    <button type="button" class="fleetops-od-edit" {{on "click" (fn this.open "proof")}}>{{if
-                            this.proof.more
-                            (concat "See all, " this.proof.more " more")
-                            "Proof and files"
-                        }}</button></h3>
-                {{#if this.proof.tiles.length}}<Order::Details::ProofTiles @proofs={{this.proof.tiles}} class="is-glance" />{{/if}}
-                {{#if this.proof.toCome}}<p class="fleetops-od-none">{{this.proof.toCome}}</p>{{/if}}
-                {{#if this.proof.none}}<p class="fleetops-od-none">{{this.proof.none}}</p>{{/if}}
-            </section>
         {{/if}}
 
         <section class="fleetops-od-section" data-test-order-assigned>
@@ -288,6 +276,18 @@
                     </DropdownButton>
                 {{/if}}
             </div>
+        </section>
+
+        <section class="fleetops-od-section" data-test-order-proof-glance>
+            <h3>Proof of delivery
+                <button type="button" class="fleetops-od-edit" {{on "click" (fn this.open "proof")}}>{{if
+                        this.proof.more
+                        (concat "See all, " this.proof.more " more")
+                        "Proof and files"
+                    }}</button></h3>
+            {{#if this.proof.tiles.length}}<Order::Details::ProofTiles @proofs={{this.proof.tiles}} class="is-glance" />{{/if}}
+            {{#if this.proof.toCome}}<p class="fleetops-od-none">{{this.proof.toCome}}</p>{{/if}}
+            {{#if this.proof.none}}<p class="fleetops-od-none">{{this.proof.none}}</p>{{/if}}
         </section>
 
         {{#if this.order.order_config}}
