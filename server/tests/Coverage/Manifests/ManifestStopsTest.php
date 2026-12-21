@@ -166,7 +166,7 @@ test('a stop\'s place is one of the organisation\'s, or one made from coordinate
         ->and($here->city)->toBe('London')
         ->and($here->name)->toBeNull();
 
-    // A lookup that answers with nothing it can read: the place is still made.
+    // A lookup that answers with an address without a street: the place is still made.
     app()->instance('fleetops.geocoder', new class {
         public function reverseQuery($query)
         {
@@ -174,7 +174,23 @@ test('a stop\'s place is one of the organisation\'s, or one made from coordinate
         }
     });
     [$plain] = $stops->placeFrom(['latitude' => 51.53, 'longitude' => -0.15], 'company-1');
-    expect($plain->street1)->toBeNull()
+    expect($plain->street1)->toBeNull();
+
+    // A lookup that answers with something that is no address: the place is still made, and
+    // the failure is noted. (A lookup that throws is answered with nothing by lookupCoordinates().)
+    app()->instance('fleetops.geocoder', new class {
+        public function reverseQuery($query)
+        {
+            return new class {
+                public function all()
+                {
+                    return [new stdClass()];
+                }
+            };
+        }
+    });
+    [$failed] = $stops->placeFrom(['latitude' => 51.54, 'longitude' => -0.16], 'company-1');
+    expect($failed->street1)->toBeNull()
         ->and(covManifests_Db::$log->messages('info'))->toContain('A route stop\'s address could not be looked up.');
     app()->forgetInstance('fleetops.geocoder');
 });

@@ -196,7 +196,7 @@ class FleetOpsPlaceMixedProbe extends Place
         return new static(array_merge($attributes, ['street1' => 'coordinates']));
     }
 
-    public static function createFromGoogleAddress(GoogleAddress $address, bool $saveInstance = false): ?Place
+    public static function createFromAddress(Geocoder\Location $address, bool $saveInstance = false): ?Place
     {
         static::$googleCreates[] = [$address, $saveInstance];
 
@@ -236,7 +236,7 @@ class FleetOpsPlaceMixedProbe extends Place
         return 'geocoded-place-uuid';
     }
 
-    public static function insertFromGoogleAddress(GoogleAddress $address)
+    public static function insertFromAddress(Geocoder\Location $address)
     {
         static::$googleInserts[] = $address;
 
