@@ -1019,6 +1019,7 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                         $router->get('positions', 'CarrierController@positions');
                                         $router->post('bookings/{id}/cancel', 'CarrierController@cancel');
                                         $router->post('bookings/{id}/refresh', 'CarrierController@refresh');
+                                        $router->post('quotes', 'CarrierController@draftQuotes');
                                         $router->get('orders/{order}/quotes', 'CarrierController@quotes');
                                         $router->get('orders/{order}/bookings', 'CarrierController@forOrder');
                                         $router->post('orders/{order}/book', 'CarrierController@book');

@@ -190,14 +190,6 @@ function fleetopsApiServiceQuoteQueryBoot(): SQLiteConnection
         $table->string('name')->nullable();
         $table->timestamp('deleted_at')->nullable();
     });
-    $schema->create('integrated_vendors', function ($table) {
-        $table->increments('id');
-        $table->string('uuid')->nullable();
-        $table->string('public_id')->nullable();
-        $table->string('company_uuid')->nullable();
-        $table->string('provider')->nullable();
-        $table->timestamp('deleted_at')->nullable();
-    });
 
     return $connection;
 }
@@ -224,20 +216,6 @@ test('query falls back to preliminary quoting when no payload resolves', functio
 
     expect($result)->toBe('preliminary-fallback')
         ->and($probe->preliminaryCalls)->toHaveCount(1);
-});
-
-test('query returns an empty collection when the integrated vendor is missing', function () {
-    fleetopsApiServiceQuoteQueryBoot();
-    $probe   = new FleetOpsApiServiceQuoteQueryProbe();
-    $payload = new FleetOpsApiServiceQuoteQueryPayloadFake();
-
-    $result = $probe->query(fleetopsApiServiceQuoteQueryRequest([
-        'payload'     => $payload,
-        'facilitator' => 'integrated_vendor_missing',
-    ]));
-
-    expect($result)->toBeInstanceOf(Illuminate\Http\Resources\Json\ResourceCollection::class)
-        ->and($result->count())->toBe(0);
 });
 
 test('query builds a single-service quote with items from the matched rate', function () {

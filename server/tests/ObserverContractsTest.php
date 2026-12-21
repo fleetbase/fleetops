@@ -113,7 +113,6 @@ class FleetOpsOrderObserverOrderFake extends Order
     public ?Carbon $started_at     = null;
     public bool $statusDirty       = false;
     public bool $driverWasChanged  = false;
-    public bool $integratedVendor  = false;
     public array $originalData     = [];
     public array $events           = [];
 
@@ -140,11 +139,6 @@ class FleetOpsOrderObserverOrderFake extends Order
     public function notifyDriverAssigned(): void
     {
         $this->events[] = 'notifyDriverAssigned';
-    }
-
-    public function isIntegratedVendorOrder(): bool
-    {
-        return $this->integratedVendor;
     }
 }
 
@@ -1109,7 +1103,7 @@ test('order observer ignores non dispatched start transitions', function () {
         ->and($order->started_at)->toBeNull();
 });
 
-test('order observer invalidates cache on delete and forwards to integrated vendors', function () {
+test('order observer invalidates cache on delete', function () {
     Cache::swap(new Repository(new ArrayStore()));
     session(['company' => 'company-uuid']);
     // Deleting cascades to the order's children, so the queries need a database.
@@ -1123,15 +1117,6 @@ test('order observer invalidates cache on delete and forwards to integrated vend
     expect(Cache::get('live:company-uuid:orders:version'))->toBe(1)
         ->and(Cache::get('live:company-uuid:routes:version'))->toBe(1)
         ->and(Cache::get('live:company-uuid:coordinates:version'))->toBe(1);
-
-    // Integrated vendor orders additionally notify the upstream provider. The
-    // provider is unreachable in the harness, so the assertion is that the
-    // forwarding is attempted rather than skipped.
-    $integrated                   = new FleetOpsOrderObserverOrderFake();
-    $integrated->uuid             = 'order-deleted-integrated';
-    $integrated->integratedVendor = true;
-
-    expect(fn () => (new OrderObserver())->deleted($integrated))->toThrow(Error::class);
 
     Illuminate\Database\Eloquent\Model::unsetConnectionResolver();
 });

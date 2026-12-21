@@ -19,6 +19,7 @@ use Fleetbase\FleetOps\Flow\Activity;
 use Fleetbase\FleetOps\Models\CarrierBooking;
 use Fleetbase\FleetOps\Models\Entity;
 use Fleetbase\FleetOps\Models\Order;
+use Fleetbase\FleetOps\Models\Payload;
 use Fleetbase\FleetOps\Models\Place;
 use Fleetbase\FleetOps\Models\ServiceQuote;
 use Fleetbase\FleetOps\Models\ServiceQuoteItem;
@@ -305,6 +306,32 @@ class CarrierDispatch
         return $offers;
     }
 
+    /**
+     * An order that is still being written, for asking what it would cost before it exists: the places it names
+     * and the items typed so far. It is never saved.
+     *
+     * @param array{pickup?: ?string, dropoff?: ?string, waypoints?: array<int, string>, entities?: array<int, array>, scheduled_at?: ?string, pod_required?: mixed, pod_method?: ?string, notes?: ?string} $draft places by uuid or public id
+     */
+    public static function draft(array $draft): Order
+    {
+        $ids    = array_values(array_filter(array_merge([$draft['pickup'] ?? null, $draft['dropoff'] ?? null], (array) ($draft['waypoints'] ?? [])), 'is_string'));
+        $places = $ids ? Place::where('company_uuid', session('company'))->where(fn ($where) => $where->whereIn('uuid', $ids)->orWhereIn('public_id', $ids))->get() : collect();
+        $place  = fn ($id) => is_string($id) ? $places->first(fn (Place $place) => $place->uuid === $id || $place->public_id === $id) : null;
+
+        $payload = new Payload();
+        $payload->setRelation('pickup', $place($draft['pickup'] ?? null));
+        $payload->setRelation('dropoff', $place($draft['dropoff'] ?? null));
+        $payload->setRelation('waypoints', collect((array) ($draft['waypoints'] ?? []))->map($place)->filter()->values());
+        $payload->setRelation('entities', collect((array) ($draft['entities'] ?? []))->filter(fn ($entity) => is_array($entity))->map(fn (array $entity) => (new Entity())->forceFill(array_intersect_key($entity, array_flip(['name', 'description', 'weight', 'weight_unit', 'length', 'width', 'height', 'dimensions_unit', 'declared_value']))))->values());
+
+        $order = new (static::$orders)();
+        $order->forceFill(['company_uuid' => session('company'), 'public_id' => 'draft', 'scheduled_at' => $draft['scheduled_at'] ?? null, 'pod_required' => !empty($draft['pod_required']), 'pod_method' => $draft['pod_method'] ?? null, 'notes' => $draft['notes'] ?? null]);
+        $order->setRelation('payload', $payload);
+        $order->setRelation('company', null);
+
+        return $order;
+    }
+
     /** Why an account cannot take a request, or null when it can be asked. The carrier's own limits come back from the carrier. */
     public static function cannot(CarrierAccount $account, CarrierProfile $profile, ShipmentRequest $request): ?string
     {
@@ -414,6 +441,37 @@ class CarrierDispatch
         }
 
         return self::booked($order, $account, $booking, $answer);
+    }
+
+    /**
+     * Sends the order to an account's service at today's price: for an order that was quoted before it existed,
+     * and for a rule. The carrier is asked again, and the order only goes when the price is not above what was
+     * seen; otherwise the new price comes back in the refusal, to be shown and asked about once.
+     *
+     * @param ?int $seen the price somebody saw, in minor units; null: whatever it costs now
+     *
+     * @throws CarrierPriceChanged when it costs more than was seen
+     * @throws \RuntimeException   as {@see self::book()}
+     */
+    public static function bookService(Order $order, string $accountId, string $service, ?int $seen = null, string $by = CarrierBooking::BY_PERSON): CarrierBooking
+    {
+        $account = Accounts::find($accountId);
+        $offer   = collect(self::quotes($order))->firstWhere('account', $account->public_id);
+        if (!$offer) {
+            throw new \RuntimeException("{$account->name} is not switched on for Fleet-Ops.");
+        }
+        if ($offer['cannot']) {
+            throw new \RuntimeException($offer['cannot']);
+        }
+        $rate = collect($offer['rates'])->firstWhere('service', $service);
+        if (!$rate) {
+            throw new \RuntimeException("{$offer['carrier_name']} no longer offers that service for this order. Ask for prices again.");
+        }
+        if ($seen !== null && $rate['amount'] > $seen) {
+            throw new CarrierPriceChanged($offer['carrier_name'], $seen, $offer + ['rates' => [$rate]]);
+        }
+
+        return self::book($order, $account->public_id, $rate, $by);
     }
 
     protected static function unanswered(CarrierBooking $booking, string $note): CarrierBooking

@@ -30,7 +30,7 @@ function fleetopsCarrierSeededOrder(): void
             $blueprint->timestamp('deleted_at')->nullable();
         });
     }
-    $db->table('places')->insert([['uuid' => 'place-a', 'name' => 'Depot', 'street1' => '1 Depot Road', 'country' => 'SG'], ['uuid' => 'place-b', 'name' => 'Customer', 'street1' => '12 Duxton Road', 'country' => 'SG']]);
+    $db->table('places')->insert([['uuid' => 'place-a', 'company_uuid' => 'company-1', 'public_id' => 'place_a', 'name' => 'Depot', 'street1' => '1 Depot Road', 'country' => 'SG'], ['uuid' => 'place-b', 'company_uuid' => 'company-1', 'public_id' => 'place_b', 'name' => 'Customer', 'street1' => '12 Duxton Road', 'country' => 'SG']]);
     $db->table('payloads')->insert(['uuid' => 'payload-1', 'company_uuid' => 'company-1', 'pickup_uuid' => 'place-a', 'dropoff_uuid' => 'place-b']);
     $db->table('orders')->insert([
         ['uuid' => 'order-1', 'public_id' => 'order_20431', 'company_uuid' => 'company-1', 'payload_uuid' => 'payload-1', 'status' => 'created'],
@@ -108,6 +108,24 @@ test('an order is quoted, booked, followed and called off through the endpoints'
     [, $off] = fleetopsCarrierJson($this->controller->cancel(new Request(['reason' => 'Wrong address']), $id));
     expect($off['booking']['status'])->toBe('cancelled')->and($off['booking']['status_note'])->toBe('Wrong address')
         ->and(fleetopsCarrierJson($this->controller->cancel(new Request(), 'missing'))[0])->toBe(404);
+
+    // an order that is still being written is quoted from the places it names, and booked later at today's price
+    [, $draft] = fleetopsCarrierJson($this->controller->draftQuotes(new Request(['order' => ['pickup' => 'place-a', 'dropoff' => 'place_b', 'waypoints' => ['place-b', 'nowhere', 7], 'entities' => [['name' => 'Carton', 'weight' => 2, 'uuid' => 'ignored'], 'junk'], 'scheduled_at' => '2026-12-21 15:00:00', 'pod_required' => 1]])));
+    expect($draft['offers'][0]['rates'][0]['amount'])->toBe(1980)->and(FleetOpsFakeCourier::$asked->number)->toBe('draft')->and(count(FleetOpsFakeCourier::$asked->dropoffs()))->toBe(2)
+        ->and(FleetOpsFakeCourier::$asked->parcels[0]->description)->toBe('Carton')->and(FleetOpsFakeCourier::$asked->parcels[0]->weight)->toBe(2.0)->and(FleetOpsFakeCourier::$asked->proof)->toBe('signature')
+        ->and(fleetopsCarrierJson($this->controller->draftQuotes(new Request()))[0])->toBe(400);
+
+    [$status, $dearer] = fleetopsCarrierJson($this->controller->book(new Request(['account' => $account->public_id, 'service' => 'car', 'seen' => 1500]), 'order-1'));
+    expect($status)->toBe(409)->and($dearer['price_changed'])->toBeTrue()->and($dearer['seen'])->toBe(1500)->and($dearer['offer']['rates'][0]['amount'])->toBe(1980)->and($dearer['errors'][0])->toBe('Fake Courier’s price changed. Nothing was booked.')
+        ->and(fleetopsCarrierJson($this->controller->book(new Request(['account' => $account->public_id, 'service' => 'lorry']), 'order-1'))[1]['errors'][0])->toContain('no longer offers that service');
+    FleetOpsFakeCourier::$rates = [];
+    expect(fleetopsCarrierJson($this->controller->book(new Request(['account' => $account->public_id, 'service' => 'car']), 'order-1'))[1]['errors'][0])->toBe('Fake Courier has no service for this order.');
+    FleetOpsFakeCourier::$rates = [new Fleetbase\Carriers\Rate('car', 'Car', 1980, 'SGD')];
+    $off                        = fleetopsCarrierAccount(['name' => 'Off', 'modules' => ['fleet-ops' => ['is_on' => false]]]);
+    expect(fleetopsCarrierJson($this->controller->book(new Request(['account' => $off->public_id, 'service' => 'car']), 'order-1'))[1]['errors'][0])->toBe('Off is not switched on for Fleet-Ops.');
+    FleetOpsFakeCourier::$books = new Fleetbase\Carriers\Booking('LM-9');
+    [, $again]                  = fleetopsCarrierJson($this->controller->book(new Request(['account' => $account->public_id, 'service' => 'car', 'seen' => 1980]), 'order-1'));
+    expect($again['booking']['reference'])->toBe('LM-9');
 
     // with the tables gone the map simply has nobody on it
     Illuminate\Support\Facades\Schema::drop('carrier_bookings');

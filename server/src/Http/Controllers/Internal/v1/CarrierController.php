@@ -6,6 +6,7 @@ use Fleetbase\Carriers\Accounts;
 use Fleetbase\FleetOps\Models\CarrierBooking;
 use Fleetbase\FleetOps\Models\Order;
 use Fleetbase\FleetOps\Support\CarrierDispatch;
+use Fleetbase\FleetOps\Support\CarrierPriceChanged;
 use Fleetbase\FleetOps\Traits\AuthorizesMethods;
 use Fleetbase\Http\Controllers\Controller;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -31,6 +32,7 @@ class CarrierController extends Controller
             'testAccount'   => 'update carrier',
             'removeAccount' => 'delete carrier',
             'quotes'        => 'book-with carrier',
+            'draftQuotes'   => 'book-with carrier',
             'book'          => 'book-with carrier',
             'cancel'        => 'book-with carrier',
             'refresh'       => 'list carrier',
@@ -76,9 +78,31 @@ class CarrierController extends Controller
         return $this->answer(fn () => ['offers' => CarrierDispatch::quotes($this->order($order))]);
     }
 
+    /** What each carrier would charge for an order that is still being written. */
+    public function draftQuotes(Request $request): JsonResponse
+    {
+        return $this->answer(fn () => ['offers' => CarrierDispatch::quotes(CarrierDispatch::draft((array) $request->input('order', [])))]);
+    }
+
+    /**
+     * Sends an order to a carrier: at a `rate` the quotes gave for this order, or to a `service` at today's price
+     * when the price was seen before the order existed (`seen`, in minor units). A price that went up since comes
+     * back with status 409 and the new offer.
+     */
     public function book(Request $request, string $order): JsonResponse
     {
-        return $this->answer(fn () => ['booking' => CarrierDispatch::present(CarrierDispatch::book($this->order($order), (string) $request->input('account'), (array) $request->input('rate', [])))]);
+        return $this->answer(function () use ($request, $order) {
+            $order = $this->order($order);
+            try {
+                $booking = $request->filled('service')
+                    ? CarrierDispatch::bookService($order, (string) $request->input('account'), (string) $request->input('service'), $request->filled('seen') ? (int) $request->input('seen') : null)
+                    : CarrierDispatch::book($order, (string) $request->input('account'), (array) $request->input('rate', []));
+            } catch (CarrierPriceChanged $changed) {
+                return response()->json(['errors' => [$changed->getMessage()], 'price_changed' => true, 'seen' => $changed->seen, 'offer' => $changed->offer], 409);
+            }
+
+            return ['booking' => CarrierDispatch::present($booking)];
+        });
     }
 
     public function forOrder(string $order): JsonResponse
@@ -124,7 +148,9 @@ class CarrierController extends Controller
     protected function answer(callable $work): JsonResponse
     {
         try {
-            return response()->json($work());
+            $result = $work();
+
+            return $result instanceof JsonResponse ? $result : response()->json($result);
         } catch (ModelNotFoundException) {
             return response()->json(['errors' => ['That is not here any more.']], 404);
         } catch (\RuntimeException $refused) {
