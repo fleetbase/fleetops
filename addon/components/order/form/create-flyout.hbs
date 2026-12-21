@@ -16,46 +16,7 @@
             </div>
         {{/if}}
 
-        {{#if this.isCarrier}}
-            <div class="fleetops-nof-part">
-                <p class="fleetops-nof-note">A carrier takes the order through its own service, with your account with them. Choose one and its price under Driver and vehicle, Send to a
-                    carrier.</p>
-                {{#each this.carriers key="id" as |account|}}
-                    <div class="fleetops-nof-carrier" data-test-connected-carrier={{account.id}}>
-                        <Image src={{account.logo}} alt="" width="24" height="24" />
-                        <b>{{account.name}}</b>
-                        <span class="fleetops-nof-muted">{{account.carrier_name}} · connected</span>
-                    </div>
-                {{else}}
-                    <p class="fleetops-nof-note">{{if this.findCarriers.isRunning "Looking for your carriers…" "No carrier is connected yet."}}</p>
-                {{/each}}
-            </div>
-            <div class="fleetops-nof-part">
-                <p class="fleetops-nof-note">Connect an account</p>
-                {{#each this.installed key="key" as |carrier|}}
-                    <div class="fleetops-nof-carrier" data-test-installed-carrier={{carrier.key}}>
-                        <Image src={{carrier.logo}} alt="" width="24" height="24" />
-                        <b>{{carrier.name}}</b>
-                        <Button
-                            @size="sm"
-                            @icon="plug"
-                            @text={{if carrier.accounts "Add" "Connect"}}
-                            @permission="fleet-ops create carrier"
-                            @onClick={{fn this.connectCarrier carrier}}
-                            data-test-connect-carrier={{carrier.key}}
-                        />
-                    </div>
-                {{else}}
-                    {{#unless this.findCarriers.isRunning}}<p class="fleetops-nof-note">No carrier extension is installed. Install one, such as DHL Express or Lalamove.</p>{{/unless}}
-                {{/each}}
-                <div class="fleetops-nof-line">
-                    <Button @size="sm" @type="link" @text="All carriers, bookings and rules" @onClick={{this.manageCarriers}} />
-                </div>
-            </div>
-            {{#if this.connecting}}
-                <Carrier::AccountForm @carrier={{this.connecting}} @onClose={{this.closeConnect}} />
-            {{/if}}
-        {{else if this.isPlace}}
+        {{#if this.isPlace}}
             {{#each (array this.record) key="@identity" as |place|}}
                 <Order::Form::CreatePlace @place={{place}} @isMore={{this.isMore}} @moreLine={{this.moreLine}} @onToggleMore={{this.toggleMore}} />
             {{/each}}
@@ -141,19 +102,17 @@
         {{/if}}
     </:body>
     <:footer>
-        <span class="fleetops-nof-muted fleetops-nof-grow">{{if this.isCarrier "Choose a carrier" this.needs}}</span>
+        <span class="fleetops-nof-muted fleetops-nof-grow">{{this.needs}}</span>
         <button type="button" class="fleetops-nof-quiet" {{on "click" @onClose}}>Cancel</button>
-        {{#unless this.isCarrier}}
-            <Button
-                @type="primary"
-                @size="sm"
-                @icon="check"
-                @text={{or @request.saveLabel "Save and use"}}
-                @disabled={{this.needs}}
-                @isLoading={{this.save.isRunning}}
-                @onClick={{perform this.save}}
-                data-test-create-save
-            />
-        {{/unless}}
+        <Button
+            @type="primary"
+            @size="sm"
+            @icon="check"
+            @text={{or @request.saveLabel "Save and use"}}
+            @disabled={{this.needs}}
+            @isLoading={{this.save.isRunning}}
+            @onClick={{perform this.save}}
+            data-test-create-save
+        />
     </:footer>
 </SheetFlyout>

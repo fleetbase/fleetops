@@ -7,15 +7,13 @@ export const KINDS = {
     facilitator: [
         { key: 'company', label: 'Company', model: 'vendor', permission: 'fleet-ops create vendor' },
         { key: 'person', label: 'Person', model: 'contact', permission: 'fleet-ops create contact' },
-        { key: 'carrier', label: 'Carrier', model: null, permission: null },
     ],
     place: [{ key: 'place', label: 'Place', model: 'place', permission: 'fleet-ops create place' }],
 };
 
-/** The kinds of `what` the user may make; a carrier is chosen, not made. */
+/** The kinds of `what` the user may make. */
 export function kindsFor(what, can) {
-    const kinds = KINDS[what].filter(({ permission }) => !permission || can(permission));
-    return kinds.some(({ model }) => model) ? kinds : [];
+    return KINDS[what].filter(({ permission }) => can(permission));
 }
 
 /** What was typed fills in the name, or the address when it reads like one. */

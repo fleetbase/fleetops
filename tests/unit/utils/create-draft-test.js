@@ -6,8 +6,8 @@ module('Unit | Utility | create-draft', function () {
         const keys = (what, allowed) => kindsFor(what, (permission) => allowed.includes(permission)).map(({ key }) => key);
         assert.deepEqual(keys('customer', ['fleet-ops create vendor', 'fleet-ops create contact']), ['company', 'person']);
         assert.deepEqual(keys('customer', ['fleet-ops create contact']), ['person']);
-        assert.deepEqual(keys('facilitator', []), [], 'a carrier alone is nothing to make');
-        assert.deepEqual(keys('facilitator', ['fleet-ops create vendor']), ['company', 'carrier']);
+        assert.deepEqual(keys('facilitator', []), []);
+        assert.deepEqual(keys('facilitator', ['fleet-ops create vendor']), ['company']);
     });
 
     test('what was typed fills in the name, or the address when it has a number', function (assert) {

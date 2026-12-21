@@ -22,18 +22,10 @@ export default class OrderFormCreateFlyoutComponent extends Component {
     @service currentUser;
     @service notifications;
     @service vendorActions;
-    @service carrierDispatch;
-    @service hostRouter;
     @service('universe/extension-manager') extensionManager;
     @tracked kind = this.args.request.kind;
     @tracked record = this.args.request.record;
     @tracked isMore = false;
-    @tracked carriers = [];
-    /** The carrier extensions installed, each with how many accounts it has. */
-    @tracked installed = [];
-    /** The carrier whose account is being connected, in a sheet over the order. */
-    @tracked connecting = null;
-
     vendorTypes = vendorTypes;
     vendorStatuses = vendorStatuses;
 
@@ -64,10 +56,6 @@ export default class OrderFormCreateFlyoutComponent extends Component {
         return this.kind === 'place';
     }
 
-    get isCarrier() {
-        return this.kind === 'carrier';
-    }
-
     get needs() {
         return this.record ? draftNeeds(this.kind, this.record) : null;
     }
@@ -93,10 +81,6 @@ export default class OrderFormCreateFlyoutComponent extends Component {
         const { model } = this.kinds.find(({ key }) => key === kind);
         this.kind = kind;
         this.isMore = false;
-        if (!model) {
-            this.findCarriers.perform();
-            return;
-        }
         const kept = { name: from?.name ?? null, phone: from?.phone ?? null, email: from?.email ?? null };
         this.record = this.store.createRecord(model, { ...draftAttributes(this.what, kind), ...kept });
         this.discard(from);
@@ -123,39 +107,11 @@ export default class OrderFormCreateFlyoutComponent extends Component {
         this.record.set('meta', { ...meta, customer_portal: { ...meta?.customer_portal, send_welcome_email: isOn } });
     }
 
-    /** An account is connected right here, in a sheet over the order: the order being written stays as it is. */
-    @action connectCarrier(carrier) {
-        this.connecting = carrier;
-    }
-
-    @action closeConnect(saved) {
-        this.connecting = null;
-        if (saved) {
-            this.carrierDispatch.changed();
-            this.findCarriers.perform();
-        }
-    }
-
-    /** Bookings, rules and every account are on the carriers' own page. */
-    @action manageCarriers() {
-        this.hostRouter.transitionTo('console.fleet-ops.connectivity.carriers');
-    }
-
     @task *addPhoto(file) {
         try {
             yield this.fetch.uploadFile.perform(file, { path: `uploads/${this.currentUser.companyId}/contacts`, type: 'contact_photo' }, (uploaded) =>
                 this.record.setProperties({ photo_uuid: uploaded.id, photo_url: uploaded.url, photo: uploaded })
             );
-        } catch (error) {
-            this.notifications.serverError(error);
-        }
-    }
-
-    @task({ restartable: true }) *findCarriers() {
-        try {
-            const { accounts, carriers } = yield this.carrierDispatch.page();
-            this.carriers = (accounts ?? []).filter((account) => account.is_usable);
-            this.installed = (carriers ?? []).map((carrier) => ({ ...carrier, accounts: (accounts ?? []).filter((account) => account.carrier === carrier.key).length }));
         } catch (error) {
             this.notifications.serverError(error);
         }
