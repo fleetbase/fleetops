@@ -21,7 +21,7 @@
     <Settings::Section @title={{t "orchestrator.constraint-settings"}}>
         <Settings::Row @label={{t "orchestrator.max-travel-time"}} @tip={{t "orchestrator.max-travel-time-help"}}>
             <Settings::Unit @unit={{t "settings.units.seconds"}}>
-                <Input @type="number" @value={{this.maxTravelTimeSeconds}} min="0" step="300" class="form-input" aria-label={{t "orchestrator.max-travel-time"}} />
+                <Input @type="number" @value={{this.maxTravelTimeSeconds}} placeholder="3600" min="0" step="300" class="form-input" aria-label={{t "orchestrator.max-travel-time"}} />
             </Settings::Unit>
         </Settings::Row>
         <Settings::Row @label={{t "orchestrator.balance-workload"}} @sub={{t "orchestrator.balance-workload-sub"}} @tip={{t "orchestrator.balance-workload-label"}}>

@@ -53,7 +53,7 @@
 
                     {{! Phase label }}
                     <InputGroup @name={{t "orchestrator.phase-label"}}>
-                        <Input @type="text" @value={{this.draftPhase.label}} class="form-input form-input-sm w-full" {{on "input" this.setDraftLabel}} />
+                        <Input @type="text" @value={{this.draftPhase.label}} placeholder={{t "orchestrator.phase-name-placeholder"}} class="form-input form-input-sm w-full" {{on "input" this.setDraftLabel}} />
                     </InputGroup>
 
                     {{! Mode selection }}

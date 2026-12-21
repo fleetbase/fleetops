@@ -427,7 +427,7 @@
                             }}</button>{{/if}}
                 </h3>
                 {{#if this.isEditingNotes}}
-                    <textarea class="form-input fleetops-od-notes-input" rows="4" aria-label="Notes" value={{this.notes}} {{on "input" this.writeNotes}}></textarea>
+                    <textarea class="form-input fleetops-od-notes-input" rows="4" aria-label="Notes" value={{this.notes}} placeholder="Anything the team or the driver should know" {{on "input" this.writeNotes}}></textarea>
                     <div class="fleetops-od-row">
                         <Button @type="primary" @size="sm" @text="Save" @isLoading={{this.saveNotes.isRunning}} @permission="fleet-ops update order" @onClick={{perform this.saveNotes}} />
                         <Button @size="sm" @text="Cancel" @onClick={{this.cancelNotes}} />

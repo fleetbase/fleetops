@@ -53,7 +53,7 @@
                             <Input @value={{this.draftDescription}} class="form-input w-full text-xs" placeholder="Description" />
                         </td>
                         <td class="py-1 pr-2">
-                            <Input @value={{this.draftQuantity}} @type="number" class="form-input w-full text-xs text-right" min="0" />
+                            <Input @value={{this.draftQuantity}} placeholder="1" @type="number" class="form-input w-full text-xs text-right" min="0" />
                         </td>
                         <td class="py-1 pr-2">
                             <MoneyInput class="w-full" @value={{this.draftUnitCost}} @currency={{this.currency}} @onChange={{this.setDraftUnitCost}} />
@@ -106,7 +106,7 @@
                         <Input @value={{this.draftDescription}} class="form-input w-full text-xs" placeholder="Description" />
                     </td>
                     <td class="py-1 pr-2">
-                        <Input @value={{this.draftQuantity}} @type="number" class="form-input w-full text-xs text-right" min="0" />
+                        <Input @value={{this.draftQuantity}} placeholder="1" @type="number" class="form-input w-full text-xs text-right" min="0" />
                     </td>
                     <td class="py-1 pr-2">
                         <MoneyInput class="w-full" @value={{this.draftUnitCost}} @currency={{this.currency}} @onChange={{this.setDraftUnitCost}} />

@@ -10,6 +10,7 @@
                         class="form-input w-full"
                         maxlength="80"
                         value={{this.draft.name}}
+                        placeholder={{t "vehicle-papers.kind.name-placeholder"}}
                         disabled={{not this.canEdit}}
                         {{on "input" (fn this.setText "name")}}
                     />
@@ -26,6 +27,7 @@
                         type="text"
                         class="form-input w-full"
                         value={{this.draft.number_label}}
+                        placeholder={{t "vehicle-papers.kind.number-placeholder"}}
                         disabled={{not this.canEdit}}
                         {{on "input" (fn this.setText "number_label")}}
                     />
@@ -67,6 +69,7 @@
                                 max="365"
                                 class="form-input w-20 tabular-nums"
                                 value={{this.draft.warn_days}}
+                                placeholder="30"
                                 disabled={{not this.canEdit}}
                                 {{on "input" (fn this.setText "warn_days")}}
                             />

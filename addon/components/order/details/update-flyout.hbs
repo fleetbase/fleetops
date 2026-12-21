@@ -104,7 +104,7 @@
                                                 </label>
                                                 <label class="fleetops-od-field is-wide">
                                                     <span>Details</span>
-                                                    <textarea class="form-input" rows="2" value={{this.details}} {{on "input" (fn this.write "details")}}></textarea>
+                                                    <textarea class="form-input" rows="2" value={{this.details}} placeholder="What happened, for the record" {{on "input" (fn this.write "details")}}></textarea>
                                                 </label>
                                                 <label class="fleetops-od-field is-wide">
                                                     <span>Code</span>
@@ -144,6 +144,7 @@
                                                             class="form-input"
                                                             type="text"
                                                             value={{this.receivedBy}}
+                                                            placeholder="Full name of who took it"
                                                             {{on "input" (fn this.write "receivedBy")}}
                                                         /></label>
                                                 {{else if card.needsProof}}

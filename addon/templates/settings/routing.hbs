@@ -58,22 +58,22 @@
         {{#if this.showTrackingAdvancedSettings}}
             <Settings::Row @label={{t "settings.routing.summary-cache"}} @tip={{t "settings.routing.summary-cache-help"}} @indent={{true}}>
                 <Settings::Unit @unit={{t "settings.units.seconds"}}>
-                    <Input @type="number" @value={{this.trackingCacheTtlSeconds}} min="15" max="300" class="form-input" aria-label={{t "settings.routing.summary-cache"}} />
+                    <Input @type="number" @value={{this.trackingCacheTtlSeconds}} placeholder="60" min="15" max="300" class="form-input" aria-label={{t "settings.routing.summary-cache"}} />
                 </Settings::Unit>
             </Settings::Row>
             <Settings::Row @label={{t "settings.routing.route-cache"}} @tip={{t "settings.routing.route-cache-help"}} @indent={{true}}>
                 <Settings::Unit @unit={{t "settings.units.seconds"}}>
-                    <Input @type="number" @value={{this.trackingRouteCacheTtlSeconds}} min="60" max="1800" class="form-input" aria-label={{t "settings.routing.route-cache"}} />
+                    <Input @type="number" @value={{this.trackingRouteCacheTtlSeconds}} placeholder="600" min="60" max="1800" class="form-input" aria-label={{t "settings.routing.route-cache"}} />
                 </Settings::Unit>
             </Settings::Row>
             <Settings::Row @label={{t "settings.routing.stale-after"}} @tip={{t "settings.routing.stale-after-help"}} @indent={{true}}>
                 <Settings::Unit @unit={{t "settings.units.seconds"}}>
-                    <Input @type="number" @value={{this.trackingStaleLocationThresholdSeconds}} min="30" max="3600" class="form-input" aria-label={{t "settings.routing.stale-after"}} />
+                    <Input @type="number" @value={{this.trackingStaleLocationThresholdSeconds}} placeholder="300" min="30" max="3600" class="form-input" aria-label={{t "settings.routing.stale-after"}} />
                 </Settings::Unit>
             </Settings::Row>
             <Settings::Row @label={{t "settings.routing.fallback-speed"}} @tip={{t "settings.routing.fallback-speed-help"}} @indent={{true}}>
                 <Settings::Unit @unit={{t "settings.units.km-h"}}>
-                    <Input @type="number" @value={{this.trackingDefaultVehicleSpeedKph}} min="1" max="160" class="form-input" aria-label={{t "settings.routing.fallback-speed"}} />
+                    <Input @type="number" @value={{this.trackingDefaultVehicleSpeedKph}} placeholder="35" min="1" max="160" class="form-input" aria-label={{t "settings.routing.fallback-speed"}} />
                 </Settings::Unit>
             </Settings::Row>
         {{/if}}
@@ -86,7 +86,7 @@
         {{#if this.lateDepartureAlertsEnabled}}
             <Settings::Row @label={{t "settings.routing.grace-period"}} @indent={{true}}>
                 <Settings::Unit @unit={{t "settings.units.minutes"}}>
-                    <Input @type="number" @value={{this.lateDepartureGracePeriodMinutes}} min="0" max="1440" class="form-input" aria-label={{t "settings.routing.grace-period"}} />
+                    <Input @type="number" @value={{this.lateDepartureGracePeriodMinutes}} placeholder="15" min="0" max="1440" class="form-input" aria-label={{t "settings.routing.grace-period"}} />
                 </Settings::Unit>
             </Settings::Row>
         {{/if}}
@@ -99,6 +99,7 @@
                     <Input
                         @type="number"
                         @value={{this.routeDeviationDistanceThresholdMeters}}
+                        placeholder="500"
                         min="0"
                         max="100000"
                         class="form-input"
@@ -116,6 +117,7 @@
                     <Input
                         @type="number"
                         @value={{this.prolongedStoppageDurationThresholdMinutes}}
+                        placeholder="30"
                         min="0"
                         max="1440"
                         class="form-input"

@@ -87,7 +87,7 @@
                                     <strong class="fleetops-routes-ellipsis">{{this.firstProposal.summary}}</strong>
                                     {{#if (eq this.declining this.firstProposal.id)}}
                                         <label for="manifest-decline-banner" class="fleetops-routes-muted">{{t "manifest-panel.proposals.reason"}}</label>
-                                        <textarea id="manifest-decline-banner" class="fleetops-routes-field" rows="2" {{on "input" this.setDeclineReason}}>{{this.declineReason}}</textarea>
+                                        <textarea placeholder={{t "manifest-panel.proposals.reason-placeholder"}} id="manifest-decline-banner" class="fleetops-routes-field" rows="2" {{on "input" this.setDeclineReason}}>{{this.declineReason}}</textarea>
                                         <span class="fleetops-routes-row is-end">
                                             <button type="button" class="fleetops-routes-button" {{on "click" this.cancelDecline}}>{{t "manifest-panel.cancel"}}</button>
                                             <button
@@ -425,6 +425,7 @@
                                     {{#if (eq this.declining proposal.id)}}
                                         <label for="manifest-decline-{{proposal.id}}" class="fleetops-routes-muted">{{t "manifest-panel.proposals.reason"}}</label>
                                         <textarea
+                                            placeholder={{t "manifest-panel.proposals.reason-placeholder"}}
                                             id="manifest-decline-{{proposal.id}}"
                                             class="fleetops-routes-field"
                                             rows="2"
@@ -867,6 +868,7 @@
                                 {{#if (eq this.declining proposal.id)}}
                                     <label for="manifest-decline-{{proposal.id}}" class="text-xs font-semibold text-text">{{t "manifest-panel.proposals.reason"}}</label>
                                     <textarea
+                                        placeholder={{t "manifest-panel.proposals.reason-placeholder"}}
                                         id="manifest-decline-{{proposal.id}}"
                                         class="form-input w-full resize-none"
                                         rows="2"

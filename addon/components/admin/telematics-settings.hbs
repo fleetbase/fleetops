@@ -14,7 +14,7 @@
                     @for="fleetops-admin-event-retention"
                 >
                     <Settings::Unit @unit="days">
-                        <Input id="fleetops-admin-event-retention" @type="number" @value={{this.eventRetentionDays}} min="0" max="3650" class="form-input" />
+                        <Input id="fleetops-admin-event-retention" @type="number" @value={{this.eventRetentionDays}} placeholder="30" min="0" max="3650" class="form-input" />
                     </Settings::Unit>
                 </Settings::Row>
                 <Settings::Row
@@ -24,7 +24,7 @@
                     @for="fleetops-admin-max-event-retention"
                 >
                     <Settings::Unit @unit="days">
-                        <Input id="fleetops-admin-max-event-retention" @type="number" @value={{this.maxEventRetentionDays}} min="0" max="3650" class="form-input" />
+                        <Input id="fleetops-admin-max-event-retention" @type="number" @value={{this.maxEventRetentionDays}} placeholder="0" min="0" max="3650" class="form-input" />
                     </Settings::Unit>
                 </Settings::Row>
                 <Settings::Row
@@ -34,7 +34,7 @@
                     @for="fleetops-admin-position-retention"
                 >
                     <Settings::Unit @unit="days">
-                        <Input id="fleetops-admin-position-retention" @type="number" @value={{this.positionRetentionDays}} min="0" max="3650" class="form-input" />
+                        <Input id="fleetops-admin-position-retention" @type="number" @value={{this.positionRetentionDays}} placeholder="90" min="0" max="3650" class="form-input" />
                     </Settings::Unit>
                 </Settings::Row>
                 <Settings::Row
@@ -44,7 +44,7 @@
                     @for="fleetops-admin-max-position-retention"
                 >
                     <Settings::Unit @unit="days">
-                        <Input id="fleetops-admin-max-position-retention" @type="number" @value={{this.maxPositionRetentionDays}} min="0" max="3650" class="form-input" />
+                        <Input id="fleetops-admin-max-position-retention" @type="number" @value={{this.maxPositionRetentionDays}} placeholder="0" min="0" max="3650" class="form-input" />
                     </Settings::Unit>
                 </Settings::Row>
                 <Settings::Row
@@ -54,7 +54,7 @@
                     @for="fleetops-admin-event-compact"
                 >
                     <Settings::Unit @unit="days">
-                        <Input id="fleetops-admin-event-compact" @type="number" @value={{this.eventCompactAfterDays}} min="0" max="3650" class="form-input" />
+                        <Input id="fleetops-admin-event-compact" @type="number" @value={{this.eventCompactAfterDays}} placeholder="7" min="0" max="3650" class="form-input" />
                     </Settings::Unit>
                 </Settings::Row>
             </Settings::Section>
@@ -67,7 +67,7 @@
                     @for="fleetops-admin-processed-retention"
                 >
                     <Settings::Unit @unit="hours">
-                        <Input id="fleetops-admin-processed-retention" @type="number" @value={{this.processedRetentionHours}} min="0" max="720" class="form-input" />
+                        <Input id="fleetops-admin-processed-retention" @type="number" @value={{this.processedRetentionHours}} placeholder="24" min="0" max="720" class="form-input" />
                     </Settings::Unit>
                 </Settings::Row>
                 <Settings::Row
@@ -77,7 +77,7 @@
                     @for="fleetops-admin-quarantine-retention"
                 >
                     <Settings::Unit @unit="days">
-                        <Input id="fleetops-admin-quarantine-retention" @type="number" @value={{this.quarantineRetentionDays}} min="0" max="365" class="form-input" />
+                        <Input id="fleetops-admin-quarantine-retention" @type="number" @value={{this.quarantineRetentionDays}} placeholder="7" min="0" max="365" class="form-input" />
                     </Settings::Unit>
                 </Settings::Row>
                 <Settings::Row
@@ -87,7 +87,7 @@
                     @for="fleetops-admin-sync-run-retention"
                 >
                     <Settings::Unit @unit="days">
-                        <Input id="fleetops-admin-sync-run-retention" @type="number" @value={{this.syncRunRetentionDays}} min="0" max="365" class="form-input" />
+                        <Input id="fleetops-admin-sync-run-retention" @type="number" @value={{this.syncRunRetentionDays}} placeholder="7" min="0" max="365" class="form-input" />
                     </Settings::Unit>
                 </Settings::Row>
             </Settings::Section>
@@ -194,13 +194,13 @@
                     @name="Default Device Event Retention (days)"
                     @helpText="Retention for organizations that inherit the system default. 0 keeps history forever, subject to the maximum below."
                 >
-                    <Input @type="number" @value={{this.eventRetentionDays}} min="0" max="3650" class="form-input w-full" />
+                    <Input @type="number" @value={{this.eventRetentionDays}} placeholder="30" min="0" max="3650" class="form-input w-full" />
                 </InputGroup>
                 <InputGroup
                     @name="Maximum Device Event Retention (days)"
                     @helpText="The longest any organization can keep device events. 0 sets no maximum and allows organizations to keep history forever."
                 >
-                    <Input @type="number" @value={{this.maxEventRetentionDays}} min="0" max="3650" class="form-input w-full" />
+                    <Input @type="number" @value={{this.maxEventRetentionDays}} placeholder="0" min="0" max="3650" class="form-input w-full" />
                 </InputGroup>
             </div>
         </ContentPanel>
@@ -211,13 +211,13 @@
                     @name="Default Position History Retention (days)"
                     @helpText="Retention for organizations that inherit the system default. 0 keeps history forever, subject to the maximum below."
                 >
-                    <Input @type="number" @value={{this.positionRetentionDays}} min="0" max="3650" class="form-input w-full" />
+                    <Input @type="number" @value={{this.positionRetentionDays}} placeholder="90" min="0" max="3650" class="form-input w-full" />
                 </InputGroup>
                 <InputGroup
                     @name="Maximum Position History Retention (days)"
                     @helpText="The longest any organization can keep vehicle and trailer positions. 0 sets no maximum and allows organizations to keep history forever."
                 >
-                    <Input @type="number" @value={{this.maxPositionRetentionDays}} min="0" max="3650" class="form-input w-full" />
+                    <Input @type="number" @value={{this.maxPositionRetentionDays}} placeholder="0" min="0" max="3650" class="form-input w-full" />
                 </InputGroup>
             </div>
         </ContentPanel>
@@ -227,7 +227,7 @@
                 @name="Device Event Raw Payload Retention (days)"
                 @helpText="Remove raw provider payloads from retained device events across all organizations after this many days. 0 disables compaction. This does not change how long the event history itself is kept."
             >
-                <Input @type="number" @value={{this.eventCompactAfterDays}} min="0" max="3650" class="form-input w-full" />
+                <Input @type="number" @value={{this.eventCompactAfterDays}} placeholder="7" min="0" max="3650" class="form-input w-full" />
             </InputGroup>
         </ContentPanel>
 
@@ -237,19 +237,19 @@
                     @name="Processed Delivery Retention (hours)"
                     @helpText="Delete processed delivery envelopes across all organizations after this many hours. 0 keeps them forever."
                 >
-                    <Input @type="number" @value={{this.processedRetentionHours}} min="0" max="720" class="form-input w-full" />
+                    <Input @type="number" @value={{this.processedRetentionHours}} placeholder="24" min="0" max="720" class="form-input w-full" />
                 </InputGroup>
                 <InputGroup
                     @name="Quarantined Delivery Retention (days)"
                     @helpText="Delete quarantined delivery envelopes across all organizations after this many days. 0 keeps them forever."
                 >
-                    <Input @type="number" @value={{this.quarantineRetentionDays}} min="0" max="365" class="form-input w-full" />
+                    <Input @type="number" @value={{this.quarantineRetentionDays}} placeholder="7" min="0" max="365" class="form-input w-full" />
                 </InputGroup>
                 <InputGroup
                     @name="Sync Run Diagnostics Retention (days)"
                     @helpText="Delete finished sync run diagnostics across all organizations after this many days. 0 keeps them forever."
                 >
-                    <Input @type="number" @value={{this.syncRunRetentionDays}} min="0" max="365" class="form-input w-full" />
+                    <Input @type="number" @value={{this.syncRunRetentionDays}} placeholder="7" min="0" max="365" class="form-input w-full" />
                 </InputGroup>
             </div>
         </ContentPanel>

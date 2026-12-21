@@ -160,7 +160,7 @@
                     {{#if @form.webhookUrl}}
                         <span class="fleetops-tm-field">
                             <ClickToCopy @value={{@form.webhookUrl}} class="fleetops-tm-copy">
-                                <Input @value={{@form.webhookUrl}} class="form-input fleetops-tm-mono" readonly />
+                                <Input @value={{@form.webhookUrl}} placeholder="https://" class="form-input fleetops-tm-mono" readonly />
                             </ClickToCopy>
                             <span class="fleetops-tm-hint">Use this public URL in the provider dashboard.</span>
                         </span>
@@ -206,12 +206,12 @@
             {{#if @footerHelp}}<div class="fleetops-tm-card-note">{{@footerHelp}}</div>{{/if}}
         </Settings::Section>
         <Settings::Section @title="Hardware identity" @tip="Optional blackbox metadata for provider hardware installed in the fleet.">
-            <Settings::Row @label="Model"><Input @value={{@resource.model}} class="form-input" aria-label="Model" /></Settings::Row>
-            <Settings::Row @label="Serial number"><Input @value={{@resource.serial_number}} class="form-input" aria-label="Serial number" /></Settings::Row>
-            <Settings::Row @label="Firmware version"><Input @value={{@resource.firmware_version}} class="form-input" aria-label="Firmware version" /></Settings::Row>
-            <Settings::Row @label="IMEI"><Input @value={{@resource.imei}} class="form-input" aria-label="IMEI" /></Settings::Row>
-            <Settings::Row @label="IMSI"><Input @value={{@resource.imsi}} class="form-input" aria-label="IMSI" /></Settings::Row>
-            <Settings::Row @label="ICCID"><Input @value={{@resource.iccid}} class="form-input" aria-label="ICCID" /></Settings::Row>
+            <Settings::Row @label="Model"><Input @value={{@resource.model}} placeholder="FMC130" class="form-input" aria-label="Model" /></Settings::Row>
+            <Settings::Row @label="Serial number"><Input @value={{@resource.serial_number}} placeholder="SN-0001" class="form-input" aria-label="Serial number" /></Settings::Row>
+            <Settings::Row @label="Firmware version"><Input @value={{@resource.firmware_version}} placeholder="1.0.0" class="form-input" aria-label="Firmware version" /></Settings::Row>
+            <Settings::Row @label="IMEI"><Input @value={{@resource.imei}} placeholder="350000000000000" class="form-input" aria-label="IMEI" /></Settings::Row>
+            <Settings::Row @label="IMSI"><Input @value={{@resource.imsi}} placeholder="310000000000000" class="form-input" aria-label="IMSI" /></Settings::Row>
+            <Settings::Row @label="ICCID"><Input @value={{@resource.iccid}} placeholder="8901000000000000000" class="form-input" aria-label="ICCID" /></Settings::Row>
         </Settings::Section>
 
         <CustomField::Yield @subject={{@resource}} />

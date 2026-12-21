@@ -2840,6 +2840,8 @@ vehicle-papers:
         new-title: A new kind of paper
         name-help: As it is called in your country. Drivers see this name.
         name-taken: Another kind already has this name.
+        name-placeholder: Vehicle insurance
+        number-placeholder: Policy number
         number-label: The number on it is called
         number-help: For example policy number, certificate no., plate. Leave it empty if it has no number.
         ends-question: Does it end?
@@ -4623,6 +4625,7 @@ orchestrator:
     no-phases: No phases configured. Add a phase to get started.
     phase-n: 'Phase {n}'
     phase-label: Phase Label
+    phase-name-placeholder: Morning deliveries
     save-phase: Save Phase
     select-phase-to-edit: Select a phase to edit its settings.
     run-phases: 'Run {count} Phase(s)'
@@ -5737,6 +5740,7 @@ tracking-page:
         proof-scan: 'Scanned at the door'
         instructions: 'Delivery instructions'
         edit: 'Edit'
+        instructions-placeholder: 'Leave it with the concierge, gate code 4471'
         instructions-help: 'Gate codes, where to leave it, or who can sign'
         cancel: 'Cancel'
         save: 'Save'
@@ -5753,6 +5757,7 @@ tracking-page:
         share: 'Share tracking'
         report: 'Report a problem'
         contact: 'Contact {name}'
+        report-placeholder: 'Tell us what happened'
         report-label: "What's wrong with your delivery?"
         send: 'Send'
         close: 'Close'
@@ -6225,6 +6230,7 @@ manifest-panel:
         approve: Approve
         decline: Decline
         reason: Reason (the driver sees it)
+        reason-placeholder: Why the stop has to stay as it is
         approved: Approved. The driver has been told.
         declined: Declined. The driver has been told.
         waiting: '{time} · waiting {wait}'

@@ -80,7 +80,7 @@
                         </div>
                         {{#if this.webhookUrl}}
                             <ClickToCopy @value={{this.webhookUrl}} class="fleetops-tm-copy">
-                                <Input @value={{this.webhookUrl}} class="form-input fleetops-tm-mono" readonly aria-label="Secure telemetry webhook URL" />
+                                <Input @value={{this.webhookUrl}} placeholder="https://" class="form-input fleetops-tm-mono" readonly aria-label="Secure telemetry webhook URL" />
                             </ClickToCopy>
                             <p>This URL contains a secret. Rotating it immediately invalidates the previous URL and requires registration with the provider again.</p>
                         {{/if}}

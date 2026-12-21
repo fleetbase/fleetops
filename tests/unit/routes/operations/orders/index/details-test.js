@@ -18,6 +18,19 @@ module('Unit | Route | operations/orders/index/details', function (hooks) {
         assert.ok(route);
     });
 
+    test('an extension’s page opened by its URL goes to that page, not to an order of that name', function (assert) {
+        const route = this.owner.lookup('route:operations/orders/index/details');
+        const went = [];
+        route.hostRouter = { replaceWith: (...args) => went.push(args) };
+        route.menuService = { lookupMenuItem: (registry, slug, view, section) => (section === 'settings' && slug === 'loconav' ? { slug } : undefined) };
+        const at = (public_id, slug) => ({ to: { params: { slug }, queryParams: { view: 'loco-nav' }, parent: { params: { public_id } } } });
+
+        route.beforeModel(at('settings', 'loconav'));
+        assert.deepEqual(went, [['console.fleet-ops.virtual', 'settings', 'loconav', { queryParams: { view: 'loco-nav' } }]]);
+        assert.strictEqual(route.extensionPageAt(at('order_x1', 'loconav')), null, 'an order’s own page');
+        assert.strictEqual(route.extensionPageAt(at('settings', 'unknown')), null);
+    });
+
     test('willTransition does not cleanup when switching inside order details tabs', function (assert) {
         const route = this.owner.lookup('route:operations/orders/index/details');
         const calls = [];

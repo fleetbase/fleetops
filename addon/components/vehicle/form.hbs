@@ -491,7 +491,7 @@
             </InputGroup>
 
             <InputGroup @name="Depreciation Rate (%)">
-                <Input @value={{@resource.depreciation_rate}} @type="number" step="0.01" class="form-input w-full" />
+                <Input @value={{@resource.depreciation_rate}} placeholder="15" @type="number" step="0.01" class="form-input w-full" />
             </InputGroup>
 
             <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
@@ -522,7 +522,7 @@
             </InputGroup>
 
             <InputGroup @name="Estimated Service Life (Months)">
-                <Input @value={{@resource.estimated_service_life_months}} @type="number" class="form-input w-full" />
+                <Input @value={{@resource.estimated_service_life_months}} placeholder="60" @type="number" class="form-input w-full" />
             </InputGroup>
 
             <InputGroup @name="Purchase Date">

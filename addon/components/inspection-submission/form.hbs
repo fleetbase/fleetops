@@ -29,6 +29,7 @@
             <InputGroup @name={{t "inspection.record.status"}}>
                 <div class="fleetbase-model-select fleetbase-power-select ember-model-select">
                     <PowerSelect
+                        @placeholder={{t "common.select-field" field=(t "common.status")}}
                         @options={{get-fleet-ops-options "inspectionSubmissionStatuses"}}
                         @selected={{find-by "value" @resource.status (get-fleet-ops-options "inspectionSubmissionStatuses")}}
                         @onChange={{this.setStatus}}
