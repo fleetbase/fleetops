@@ -28849,91 +28849,28 @@ body .fb-canvas .fleetops-scope-table .next-table-wrapper > table > tbody > tr >
 }
 
 /* A comment sits on the rail with its avatar as the dot. */
-.fleetops-story-item.is-comment .fb-activity-comment {
+.fleetops-story-item.is-comment .fb-comment-conversation {
     flex: 1;
     min-width: 0;
+    margin-top: -5px;
 }
 
-.fleetops-story-item.is-comment .fb-activity-avatar {
-    position: relative;
+.fleetops-story-item.is-comment .fb-comment-avatar {
     z-index: 1;
     width: 21px;
     height: 21px;
     font-size: 9px;
 }
 
+.fleetops-story-item.is-comment .fb-comment-replies {
+    margin-left: 31px;
+    padding-left: 12px;
+}
+
 .fleetops-story-note {
     padding: 12px 0;
     color: var(--fb-muted);
     font-size: 12px;
-}
-
-.fleetops-story-link {
-    border: 0;
-    background: none;
-    color: var(--fb-accent);
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.fleetops-story-composer {
-    display: flex;
-    flex: none;
-    flex-direction: column;
-    gap: 6px;
-    padding: 10px 16px;
-    border-top: 1px solid var(--fb-border);
-}
-
-.fleetops-story-replying {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    color: var(--fb-muted);
-    font-size: 11px;
-}
-
-.fleetops-story-compose-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-body[data-theme] .fleetops-story-input {
-    height: 32px;
-    min-width: 0;
-    flex: 1;
-    padding: 0 10px;
-    border: 1px solid var(--fb-border);
-    border-radius: 8px;
-    background-color: var(--fb-surface);
-    color: var(--fb-text);
-    font-size: 12.5px;
-}
-
-body[data-theme] .fleetops-story-input:focus {
-    border-color: var(--fb-focus);
-    outline: none;
-}
-
-.fleetops-story-send {
-    display: inline-flex;
-    width: 32px;
-    height: 32px;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    border: 0;
-    border-radius: 8px;
-    background-color: var(--fb-primary);
-    color: var(--fb-primary-fg);
-    cursor: pointer;
-}
-
-.fleetops-story-send:disabled {
-    opacity: 0.45;
-    cursor: default;
 }
 
 .fleetops-order-chat {

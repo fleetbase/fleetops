@@ -351,9 +351,15 @@
             {{/if}}
         </section>
 
-        <section class="fleetops-od-section fleetops-od-comments" data-test-order-comments>
-            <h3>{{t "order.fields.comments-title"}}</h3>
-            <CommentThread @subject={{this.order}} @subjectType="fleet-ops:order" />
+        <section class="fleetops-od-section" data-test-order-comments>
+            <h3>
+                {{t "order.fields.comments-title"}}
+                {{#if this.commentCount}}
+                    <span>{{this.commentCount}}</span>
+                    <button type="button" class="fleetops-od-edit" {{on "click" (fn this.open "comments")}}>Open</button>
+                {{/if}}
+            </h3>
+            <Comments::Glance @source={{this.comments}} @isTeamOnly={{true}} @onOpen={{fn this.open "comments"}} />
         </section>
 
         {{#if (or this.metadata.length this.canUpdate)}}
@@ -427,10 +433,13 @@
             @order={{this.order}}
             @lead={{this.lead}}
             @proofs={{this.proofs}}
+            @comments={{this.comments}}
             @isClosed={{@isClosed}}
             @onUpdateActivity={{@controller.updateActivity}}
             @onClose={{@controller.closeFlyout}}
         />
+    {{else if (eq this.flyout "comments")}}
+        <Order::Details::CommentsFlyout @comments={{this.comments}} @onClose={{@controller.closeFlyout}} />
     {{else if (eq this.flyout "items")}}
         <Order::Details::ItemsFlyout @order={{this.order}} @stops={{this.stops}} @isClosed={{@isClosed}} @onClose={{@controller.closeFlyout}} />
     {{else if (eq this.flyout "proof")}}

@@ -1,4 +1,6 @@
-import ActivityFeedComponent, { feedItems, feedTime } from '@fleetbase/ember-ui/components/activity-feed';
+import Component from '@glimmer/component';
+import { tracked } from '@glimmer/tracking';
+import { feedItems, feedTime } from '@fleetbase/ember-ui/components/activity-feed';
 import { isArray } from '@ember/array';
 import { action } from '@ember/object';
 
@@ -25,17 +27,18 @@ export function changeKind(status) {
  * `Order::Story` — the order's activity (V1): what is next and what is happening
  * now, then every change and comment, newest first, on one rail. A change
  * carries the proof captured with it (signature, photo, scan). Filtered to All,
- * Changes or Comments, with the comment box at the bottom; replies and deletes
- * work as in the activity feed it extends.
+ * Changes or Comments, with the line to write a comment on at the bottom.
  *
- * - `@subject`, `@subjectType`: as for `ActivityFeed`
+ * - `@source`: the order's comments (`CommentSource`), shared with the sheet
  * - `@order`: the order (its tracking statuses are the changes)
  * - `@lead`: `{ key, kind, title, time, detail }` shown above the history
  * - `@proofs`: the order's proofs of delivery
  *
  * The block goes beside the filter.
  */
-export default class OrderStoryComponent extends ActivityFeedComponent {
+export default class OrderStoryComponent extends Component {
+    @tracked filter = 'all';
+
     get storyFilters() {
         const labels = { all: 'All', changes: 'Changes', comments: 'Comments' };
         return ['all', 'changes', 'comments'].map((id) => ({ id, label: labels[id], isSelected: id === this.filter }));
@@ -78,7 +81,7 @@ export default class OrderStoryComponent extends ActivityFeedComponent {
 
     /** Newest first, under what is next and now. */
     get storyItems() {
-        const items = feedItems({ changes: this.changes, comments: this.comments, filter: this.filter })
+        const items = feedItems({ changes: this.changes, comments: this.args.source?.comments ?? [], filter: this.filter })
             .reverse()
             .map((item) => {
                 if (item.kind !== 'change') {
@@ -95,14 +98,7 @@ export default class OrderStoryComponent extends ActivityFeedComponent {
         return { all: 'Nothing has happened yet', changes: 'No changes yet', comments: 'No comments yet' }[this.filter];
     }
 
-    /** The story's comment box is one line: Enter posts (⌘⏎ still does too). */
-    @action onStoryKeydown(event) {
-        if (event.key !== 'Enter' || event.shiftKey || event.isComposing) {
-            return;
-        }
-        event.preventDefault();
-        if (this.canSend) {
-            this.send.perform();
-        }
+    @action setFilter(id) {
+        this.filter = id;
     }
 }
