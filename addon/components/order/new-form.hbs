@@ -15,6 +15,9 @@
                 @onUseOrder={{this.useOrder}}
                 @createLabels={{this.createLabels}}
                 @onCreate={{this.startCreate}}
+                @isCarriersOpen={{this.isCarriersOpen}}
+                @onOpenCarriers={{this.openCarriers}}
+                @onCloseCarriers={{this.closeFlyout}}
             />
             <Order::Form::CanvasRoute
                 @resource={{@resource}}
@@ -49,7 +52,7 @@
                 @controller={{@controller}}
                 @section={{this.section}}
                 @onToggle={{this.toggleSection}}
-                @value={{if this.selectedQuote (format-currency this.selectedQuote.amount this.selectedQuote.currency) "None"}}
+                @value={{if this.selectedQuote (format-currency this.selectedQuote.amount this.selectedQuote.currency) (or this.carrierTotal "None")}}
             />
             {{#if @resource.order_config}}
                 <Order::Form::CanvasCustom @manager={{this.customFields}} @subject={{@resource.order_config}} @section={{this.section}} @onToggle={{this.toggleSection}} />
@@ -66,6 +69,10 @@
             {{#each (array this.flyout.request) key="@identity" as |request|}}
                 <Order::Form::CreateFlyout @request={{request}} @onUse={{this.useCreated}} @onClose={{this.closeFlyout}} />
             {{/each}}
+        {{/if}}
+
+        {{#if this.isCarriersOpen}}
+            <Order::Form::CarrierFlyout @resource={{@resource}} @onClose={{this.closeFlyout}} />
         {{/if}}
 
         {{#if this.isItemsOpen}}
@@ -86,17 +93,19 @@
 
     <footer class="fleetops-nof-foot">
         <div class="fleetops-nof-grow">
-            <b class="fleetops-nof-total">{{if this.selectedQuote (format-currency this.selectedQuote.amount this.selectedQuote.currency) "No Service Quote"}}</b>
+            <b class="fleetops-nof-total">{{if this.selectedQuote (format-currency this.selectedQuote.amount this.selectedQuote.currency) (or this.carrierTotal "No Service Quote")}}</b>
             {{#if this.requiredLine}}
                 <button type="button" class="fleetops-nof-link is-critical" {{on "click" this.goToRequired}} data-test-new-order-required>{{this.requiredLine}}</button>
             {{else if this.warningLine}}
                 <span class="fleetops-nof-warn">{{this.warningLine}}</span>
+            {{else if this.carrierLine}}
+                <span class="fleetops-nof-muted" data-test-new-order-carrier>{{this.carrierLine}}</span>
             {{/if}}
         </div>
         <Button
             @type="primary"
-            @icon={{if this.isDispatched "paper-plane" "check"}}
-            @text={{if this.isDispatched "Create and dispatch" "Create order"}}
+            @icon={{if this.carrier "truck-fast" (if this.isDispatched "paper-plane" "check")}}
+            @text={{if this.carrier "Create and book" (if this.isDispatched "Create and dispatch" "Create order")}}
             @disabled={{not this.canCreate}}
             @isLoading={{@isCreating}}
             @onClick={{this.create}}

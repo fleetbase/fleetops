@@ -22,7 +22,13 @@ export default class OrderFormCanvasOrderComponent extends OrderFormDetailsCompo
     @service intl;
     @service modalsManager;
     @service notifications;
+    @service carrierDispatch;
     @tracked lastOrder = null;
+
+    /** The carrier chosen for the order: it is the one who carries it, so nobody else is picked. */
+    get carrier() {
+        return this.carrierDispatch.chosenFor(this.args.resource);
+    }
 
     get customers() {
         return stopCustomers(this.args.resource).map((entry, index) => ({ ...entry, name: entry.customer?.name ?? 'Customer', count: entry.stops.length, tone: index % 5 }));

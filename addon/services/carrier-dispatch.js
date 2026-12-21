@@ -45,7 +45,7 @@ export default class CarrierDispatchService extends Service {
     }
 
     saveAccount(data, id = null) {
-        return id ? this.fetch.put(`fleet-ops/carriers/accounts/${id}`, data) : this.fetch.post('carriers/accounts', data);
+        return id ? this.fetch.put(`fleet-ops/carriers/accounts/${id}`, data) : this.fetch.post('fleet-ops/carriers/accounts', data);
     }
 
     testAccount(id) {
@@ -103,7 +103,7 @@ export default class CarrierDispatchService extends Service {
     }
 
     saveRule(data, id = null) {
-        return id ? this.fetch.put(`fleet-ops/carriers/rules/${id}`, { rule: data }) : this.fetch.post('carriers/rules', { rule: data });
+        return id ? this.fetch.put(`fleet-ops/carriers/rules/${id}`, { rule: data }) : this.fetch.post('fleet-ops/carriers/rules', { rule: data });
     }
 
     removeRule(id) {

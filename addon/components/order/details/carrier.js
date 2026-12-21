@@ -23,10 +23,7 @@ export default class OrderDetailsCarrierComponent extends Component {
     @tracked bookings = null;
     @tracked isComparing = false;
     @tracked isShowingAll = false;
-    @tracked busyKey = null;
     @tracked isBusy = false;
-    /** A price that went up between asking and booking: `{ row, offer, seen }`. */
-    @tracked dearer = null;
 
     constructor() {
         super(...arguments);
@@ -143,21 +140,12 @@ export default class OrderDetailsCarrierComponent extends Component {
             : null;
     }
 
-    get dearerLine() {
-        const rate = this.dearer?.offer?.rates?.[0];
-        return rate
-            ? `${this.dearer.offer.carrier_name} now asks ${carrierMoney(rate.amount, rate.currency)} instead of ${carrierMoney(this.dearer.seen, rate.currency)}. Nothing was booked.`
-            : null;
-    }
-
     @action compare() {
-        this.dearer = null;
         this.isComparing = true;
     }
 
     @action closeCompare() {
         this.isComparing = false;
-        this.dearer = null;
     }
 
     @action toggleEvents() {
@@ -171,40 +159,9 @@ export default class OrderDetailsCarrierComponent extends Component {
         await this.order.reload?.();
     }
 
-    /** Books the rate that was picked from the prices just asked. */
-    @action async book(row) {
-        this.busyKey = row.key;
-        this.dearer = null;
-        try {
-            await this.carrierDispatch.book(this.order.id, { account: row.offer.account, rate: row.rate });
-            this.isComparing = false;
-            await this.after(`Sent to ${row.offer.carrier_name}.`);
-        } catch (error) {
-            if (error?.price_changed) {
-                this.dearer = { offer: error.offer, seen: error.seen };
-            } else {
-                this.notifications.error(this.carrierDispatch.reason(error));
-            }
-        } finally {
-            this.busyKey = null;
-        }
-    }
-
-    /** Books at the price that went up, once somebody saw it and said yes. */
-    @action async bookDearer() {
-        const { offer } = this.dearer;
-        const rate = offer.rates[0];
-        this.isBusy = true;
-        try {
-            await this.carrierDispatch.book(this.order.id, { account: offer.account, rate });
-            this.isComparing = false;
-            this.dearer = null;
-            await this.after(`Sent to ${offer.carrier_name}.`);
-        } catch (error) {
-            this.notifications.error(this.carrierDispatch.reason(error));
-        } finally {
-            this.isBusy = false;
-        }
+    /** The window booked it: the card reads the booking, and the order its new state. */
+    @action async booked() {
+        await this.load.perform();
     }
 
     @action async refresh() {

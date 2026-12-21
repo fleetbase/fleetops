@@ -56,6 +56,12 @@
         {{/if}}
         {{#if this.show.facilitator}}
             <InputGroup @name={{t "order.fields.facilitator"}} @wrapperClass="fleetops-nof-field">
+                {{#if this.carrier}}
+                    <div class="fleetops-nof-off" title="A carrier takes this order. Turn off Send to a carrier to choose a facilitator." data-test-facilitator-carrier>
+                        <FaIcon @icon="truck-fast" @size="sm" aria-hidden="true" />
+                        <span>{{this.carrier.carrierName}}, the carrier</span>
+                    </div>
+                {{else}}
                 <ModelSelect
                     @modelName="facilitator"
                     @selectedItemComponent={{component "select-option/facilitator" compact=true}}
@@ -73,6 +79,7 @@
                 >
                     <SelectOption::Facilitator @option={{model}} />
                 </ModelSelect>
+                {{/if}}
                 <Order::Form::Was @of={{@was}} @key="facilitator" />
             </InputGroup>
         {{/if}}
@@ -107,11 +114,11 @@
         {{#if this.show.adhoc}}
             <Order::Form::OptionRow
                 @title="Offer to drivers nearby"
-                @hint={{if @resource.adhoc "The first driver to accept gets it." "You choose the driver."}}
+                @hint={{if this.carrier "Off while a carrier takes it." (if @resource.adhoc "The first driver to accept gets it." "You choose the driver.")}}
                 @icon="tower-broadcast"
                 @isOn={{@resource.adhoc}}
                 @onToggle={{this.toggleAdhoc}}
-                @disabled={{cannot-write @resource}}
+                @disabled={{or (cannot-write @resource) this.carrier}}
                 data-test-switch="adhoc"
             >
                 <div class="fleetops-nof-grid">
@@ -144,6 +151,9 @@
                 <Order::Form::VehicleType @resource={{@resource}} />
             </Order::Form::OptionRow>
             <Order::Form::Was @of={{@was}} @key="adhoc" />
+        {{/if}}
+        {{#if (and @resource.isNew @onOpenCarriers)}}
+            <Order::Form::CanvasCarriers @resource={{@resource}} @isOpen={{@isCarriersOpen}} @onOpen={{@onOpenCarriers}} @onClose={{@onCloseCarriers}} />
         {{/if}}
         {{#if this.show.pod}}
             <Order::Form::OptionRow

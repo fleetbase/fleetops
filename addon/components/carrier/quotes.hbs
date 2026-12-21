@@ -15,35 +15,44 @@
                         <th scope="col" class="is-number">Carrier's price</th>
                         <th scope="col" class="is-number">Service Quote</th>
                         {{#unless @limit}}<th scope="col" class="is-number">Margin</th>{{/unless}}
-                        <th scope="col"><span class="sr-only">Choose</span></th>
+                        {{#unless @onSelect}}<th scope="col"><span class="sr-only">Choose</span></th>{{/unless}}
                     </tr>
                 </thead>
                 <tbody>
                     {{#each this.rows key="key" as |row|}}
                         <tr class={{if row.isChosen "is-on"}} data-test-carrier-quote={{row.key}}>
                             <td>
-                                <span class="fleetops-carriers-name">
+                                <label class="fleetops-carriers-name">
+                                    {{#if @onSelect}}<input
+                                            type="radio"
+                                            class="fleetops-carrier-quotes-radio"
+                                            name={{this.radioName}}
+                                            checked={{row.isChosen}}
+                                            disabled={{@disabled}}
+                                            {{on "change" (fn this.select row)}}
+                                            data-test-carrier-select
+                                        />{{/if}}
                                     {{#if row.offer.logo}}<img src={{row.offer.logo}} alt="" />{{/if}}
                                     <span title="{{row.offer.name}} · {{row.rate.service_name}}"><b>{{row.offer.carrier_name}}</b> · {{row.rate.service_name}}</span>
                                     {{#if row.isCheapest}}<span class="fb-settings-tag is-success">Cheapest</span>{{/if}}
                                     {{#if row.isSoonest}}<span class="fb-settings-tag is-info">Soonest</span>{{/if}}
-                                </span>
+                                </label>
                             </td>
                             <td>{{row.arrives}}</td>
                             <td class="is-number">{{row.cost}}</td>
                             <td class="is-number"><b>{{row.quote}}</b></td>
                             {{#unless @limit}}<td class="is-number">{{row.margin}}</td>{{/unless}}
-                            <td class="is-action">
-                                <Button
-                                    @size="xs"
-                                    @type={{if row.isChosen "primary" "default"}}
-                                    @text={{if row.isChosen (or @chosenLabel "Chosen") (or @pickLabel "Choose")}}
-                                    @isLoading={{row.isBusy}}
-                                    @disabled={{or @disabled (and @busyKey (not row.isBusy))}}
-                                    @onClick={{fn this.pick row}}
-                                    data-test-carrier-pick
-                                />
-                            </td>
+                            {{#unless @onSelect}}<td class="is-action">
+                                    <Button
+                                        @size="xs"
+                                        @type={{if row.isChosen "primary" "default"}}
+                                        @text={{if row.isChosen (or @chosenLabel "Chosen") (or @pickLabel "Choose")}}
+                                        @isLoading={{row.isBusy}}
+                                        @disabled={{or @disabled (and @busyKey (not row.isBusy))}}
+                                        @onClick={{fn this.pick row}}
+                                        data-test-carrier-pick
+                                    />
+                                </td>{{/unless}}
                         </tr>
                     {{/each}}
                 </tbody>

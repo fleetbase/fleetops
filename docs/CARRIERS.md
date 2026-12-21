@@ -11,11 +11,16 @@ is shown, apart from the Carriers page saying so.
 
 - **Connectivity → Carriers.** Bookings (with what was paid, the Service Quote and the margin), what waits for a
   yes, the accounts, and the overflow rules. Installed carriers are in the rail, with Connect.
-- **New order → Driver and vehicle → Send to a carrier.** The three best prices; "Compare" opens every service of
-  every account side by side. The carrier that is chosen is booked when the order is created, at the price that
-  was seen or less. If the price went up meanwhile nothing is booked and the dispatcher is told.
+- **New order → Send to a carrier.** A switch among the order's options. It opens every service of every account
+  in a window beside the form; "Use" keeps the one that is picked. While a carrier is chosen the Facilitator field,
+  "Offer to drivers nearby" and the driver are locked: the carrier carries it. The footer says "Create and book",
+  and the carrier is booked when the order is created, at the price that was seen or less. If the price went up
+  meanwhile nothing is booked and the dispatcher is told.
 - **Order sheet → Carrier.** Who has the order, the driver the carrier sent, the carrier's own tracking page, what
   the carrier said so far; ask again, cancel, or send an order nobody has yet.
+- **Orders table → More → Send to a carrier.** The same window as the order sheet's, for a selection: the order on
+  top, the prices under it, one order after another. Orders with a driver, or that are over, are left out. Nothing
+  is spent before Book; a price that went up is shown and booked only on another yes.
 - **Live map.** The drivers carriers sent, with the carrier's name beside them.
 
 ## Rules of the booking layer

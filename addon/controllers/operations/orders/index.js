@@ -80,6 +80,8 @@ export default class OperationsOrdersIndexController extends Controller {
     @tracked boardOrderConfigs = [];
     boardOrderConfigsRequested = false;
     @tracked bulkSearchValue = '';
+    /** The orders the "Send to a carrier" window is open for. */
+    @tracked carrierOrders = null;
     @tracked bulk_query = '';
     @tracked _layout = 'map';
 
@@ -221,6 +223,21 @@ export default class OperationsOrdersIndexController extends Controller {
         ]);
     }
 
+    @action sendToCarrier(selected = []) {
+        let rows = [];
+        try {
+            rows = this.orderActions.tableContext?.getSelectedRows?.() ?? [];
+        } catch {
+            // no table is on screen: only what was handed over counts
+        }
+        this.carrierOrders = [...new Set([...(Array.isArray(selected) ? selected : []), ...rows])];
+    }
+
+    @action closeCarrierSend() {
+        this.carrierOrders = null;
+        this.hostRouter.refresh?.();
+    }
+
     /** bulk actions */
     /** Assign driver and Dispatch sit on the canvas selection bar; the rest go under More. */
     get bulkActions() {
@@ -246,6 +263,13 @@ export default class OperationsOrdersIndexController extends Controller {
                 class: 'text-red-500',
                 fn: this.orderActions.bulkDelete,
                 permission: 'fleet-ops delete order',
+            },
+            {
+                id: 'bulk-send-to-carrier',
+                label: 'Send to a carrier',
+                icon: 'truck-fast',
+                fn: this.sendToCarrier,
+                permission: 'fleet-ops book-with carrier',
             },
             { separator: true },
             {

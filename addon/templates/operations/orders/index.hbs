@@ -149,4 +149,8 @@
     </Order::CanvasCard>
 {{/if}}
 
+{{#if this.carrierOrders.length}}
+    <Carrier::Send @orders={{this.carrierOrders}} @onClose={{this.closeCarrierSend}} />
+{{/if}}
+
 {{outlet}}

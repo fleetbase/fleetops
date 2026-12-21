@@ -1,0 +1,17 @@
+<SheetFlyout @title="Send to a carrier" @width={{700}} @onClose={{@onClose}} @bodyClass="fleetops-nof-ui" data-test-carrier-flyout>
+    <:body>
+        <div class="fleetops-nof-part">
+            <p class="fleetops-nof-note">Every service of every carrier account that is on, the cheapest first. The Service Quote is the carrier's price with what the account adds to it.</p>
+            <Carrier::Quotes @order={{@resource}} @chosenKey={{this.selectedKey}} @onSelect={{this.select}} @onLoaded={{this.loaded}} as |quotes|>
+                <div class="fleetops-nof-line">
+                    <Button @size="sm" @icon="arrows-rotate" @text="Ask again" @isLoading={{quotes.isLoading}} @onClick={{quotes.reload}} />
+                </div>
+            </Carrier::Quotes>
+        </div>
+    </:body>
+    <:footer>
+        <span class="fleetops-nof-muted fleetops-nof-grow">{{this.line}}</span>
+        <Button @size="sm" @text="Cancel" @onClick={{@onClose}} />
+        <Button @size="sm" @type="primary" @icon="check" @text={{this.useLabel}} @disabled={{not this.selected}} @onClick={{this.use}} data-test-carrier-use />
+    </:footer>
+</SheetFlyout>

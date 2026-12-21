@@ -9,6 +9,7 @@ import { setOrderCustomer } from '../../utils/order-customers';
 import { draftStops } from '../../utils/stop-items';
 import missingCustomFields from '../../utils/missing-custom-fields';
 import { draftAttributes, kindsFor } from '../../utils/create-draft';
+import { carrierMoney } from '../../utils/carrier-format';
 
 const ALWAYS_OPEN = ['order', 'route'];
 
@@ -32,6 +33,7 @@ export default class OrderNewFormComponent extends Component {
     @service notifications;
     @service store;
     @service abilities;
+    @service carrierDispatch;
     @tracked customFields;
     /** Beside the sheet: `{ kind: 'stop', stop }`, `{ kind: 'items' }` or `{ kind: 'create' }`, one at a time. */
     @tracked flyout = null;
@@ -89,6 +91,28 @@ export default class OrderNewFormComponent extends Component {
 
     get isItemsOpen() {
         return this.flyout?.kind === 'items';
+    }
+
+    get isCarriersOpen() {
+        return this.flyout?.kind === 'carriers';
+    }
+
+    /** The carrier chosen instead of a driver of one's own: it is booked when the order is created. */
+    get carrier() {
+        return this.carrierDispatch.chosenFor(this.order);
+    }
+
+    get carrierTotal() {
+        return this.carrier ? carrierMoney(this.carrier.quote, this.carrier.currency) : null;
+    }
+
+    get carrierLine() {
+        const { carrier } = this;
+        return carrier ? `${carrier.carrierName} · ${carrier.serviceName} · you pay ${carrierMoney(carrier.seen, carrier.currency)}` : null;
+    }
+
+    @action openCarriers() {
+        this.flyout = { kind: 'carriers' };
     }
 
     get missingCustomFields() {

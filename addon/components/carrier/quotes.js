@@ -3,6 +3,7 @@ import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
 import { task } from 'ember-concurrency';
+import { guidFor } from '@ember/object/internals';
 import { draftKey, offerRows, orderDraft } from '../../utils/carrier-format';
 
 /**
@@ -10,6 +11,7 @@ import { draftKey, offerRows, orderDraft } from '../../utils/carrier-format';
  * the cheapest first, and why an account cannot take it.
  *
  * `@order`; `@chosenKey` the row that is chosen (`account:service`); `@onPick(row)`; `@pickLabel`;
+ * `@onSelect(row)` makes the rows a choice of one, with no button of their own;
  * `@busyKey` the row being booked; `@limit` shows only that many rows; `@onLoaded(rows, refusals)`.
  */
 export default class CarrierQuotesComponent extends Component {
@@ -17,6 +19,8 @@ export default class CarrierQuotesComponent extends Component {
 
     @tracked offers = null;
     @tracked error = null;
+
+    radioName = `${guidFor(this)}-quote`;
 
     /** The places and items the prices are for: asked again when they change. */
     get key() {
@@ -60,5 +64,9 @@ export default class CarrierQuotesComponent extends Component {
 
     @action pick(row) {
         this.args.onPick?.(row);
+    }
+
+    @action select(row) {
+        this.args.onSelect?.(row);
     }
 }

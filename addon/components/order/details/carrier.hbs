@@ -68,24 +68,6 @@
     {{/if}}
 
     {{#if this.isComparing}}
-        <Sheet @title="Send to a carrier" @width="xl" @onClose={{this.closeCompare}} class="fleetops-carrier-sheet" data-test-carrier-compare>
-            <:body>
-                <div class="fleetops-carrier-form">
-                    {{#if this.dearer}}
-                        <div class="fb-settings-notice is-warning" role="alert">
-                            <FaIcon @icon="circle-exclamation" />
-                            <span class="fb-settings-notice-text">{{this.dearerLine}}</span>
-                            <Button @size="xs" @type="primary" @text="Book at the new price" @isLoading={{this.isBusy}} @onClick={{this.bookDearer}} />
-                        </div>
-                    {{/if}}
-                    <p class="fleetops-carriers-foot">Every service of every carrier account that is on, the cheapest first. Booking sends the order to the carrier now.</p>
-                    <Carrier::Quotes @order={{this.order}} @pickLabel="Book" @busyKey={{this.busyKey}} @onPick={{this.book}} as |quotes|>
-                        <div class="fleetops-nof-line">
-                            <Button @size="sm" @icon="arrows-rotate" @text="Ask again" @isLoading={{quotes.isLoading}} @onClick={{quotes.reload}} />
-                        </div>
-                    </Carrier::Quotes>
-                </div>
-            </:body>
-        </Sheet>
+        <Carrier::Send @orders={{array this.order}} @onClose={{this.closeCompare}} @onBooked={{this.booked}} />
     {{/if}}
 </div>

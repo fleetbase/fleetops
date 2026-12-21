@@ -34115,3 +34115,75 @@ button.fleetops-carriers-link:hover {
 }
 
 /* (end carriers) */
+
+/* N3 · The carrier chosen for a new order, under its option row. */
+.fleetops-nof-carrier-line {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 9px;
+}
+
+.fleetops-nof-carrier-main {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+}
+
+.fleetops-nof-carrier-main > b,
+.fleetops-nof-carrier-main > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-nof-carrier-main > b {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.fleetops-nof-carrier-main > span {
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.fleetops-carrier-quotes-radio {
+    flex: none;
+    margin: 0;
+    accent-color: var(--fb-accent);
+}
+
+label.fleetops-carriers-name:has(.fleetops-carrier-quotes-radio) {
+    cursor: pointer;
+}
+
+/* N5 · The order a carrier is asked about, on top of the prices. */
+.fleetops-carrier-order {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+    border: 1px solid var(--fb-border);
+    border-radius: 12px;
+    background: var(--fb-surface);
+}
+
+.fleetops-carrier-order-head {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 8px;
+}
+
+.fleetops-carrier-order-head > b {
+    font-size: 14px;
+}
+
+.fleetops-carrier-order .fb-settings-tag {
+    text-transform: capitalize;
+}
+
+.fleetops-carriers-name > .fb-settings-tag {
+    flex: none;
+}

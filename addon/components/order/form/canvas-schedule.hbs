@@ -6,6 +6,14 @@
             <span class="fleetops-nof-fold-value">Whoever accepts first</span>
         </div>
     </div>
+{{else if this.carrier}}
+    <div class="fleetops-nof-fold" title="A carrier takes this order. Turn off Send to a carrier to choose a driver." data-test-driver-carrier>
+        <div class="fleetops-nof-fold-head">
+            <FaIcon @icon="truck-fast" @fixedWidth={{true}} class="fleetops-nof-muted" aria-hidden="true" />
+            <b>Driver and vehicle</b>
+            <span class="fleetops-nof-fold-value">{{this.carrier.carrierName}} brings its own</span>
+        </div>
+    </div>
 {{else if (or this.show.driver this.show.vehicle)}}
     <Order::Form::CanvasSection
         @id="driver"
@@ -68,7 +76,6 @@
                 <Button @size="sm" @icon="magnifying-glass" @text="All drivers" @onClick={{this.toggleChoosing}} />
                 {{#if @resource.driver_assigned}}<Button @size="sm" @type="link" @text="No driver yet" @onClick={{this.clearDriver}} />{{/if}}
             </div>
-            {{#if @resource.isNew}}<Order::Form::CanvasCarriers @resource={{@resource}} />{{/if}}
         {{/if}}
         {{#if (and this.show.vehicle (not this.carrier))}}
             <InputGroup @name="Vehicle" @wrapperClass="fleetops-nof-field">

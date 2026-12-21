@@ -1,50 +1,43 @@
 import Component from '@glimmer/component';
-import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
-import { carrierMoney, carrierTime } from '../../../utils/carrier-format';
-
-const SHORT_LIST = 3;
+import { carrierMoney } from '../../../utils/carrier-format';
 
 /**
- * P1 · A carrier instead of a driver of one's own, in the order form's assign step: the three best prices in
- * the list, and every price side by side in a sheet (P2). The carrier that is chosen is booked when the order
- * is created, at the price that was seen or less.
+ * N3 · "Send to a carrier" among the new order's options: a switch that opens the carriers' prices in a
+ * window beside the form, and holds the one that was chosen. The carrier is booked when the order is created,
+ * at the price that was seen or less.
  *
- * `@resource` the order; `@onChosen()` after a carrier was chosen or dropped.
+ * `@resource` the order; `@isOpen` whether the window is open; `@onOpen()`; `@onClose()`.
  */
 export default class OrderFormCanvasCarriersComponent extends Component {
     @service carrierDispatch;
     @service abilities;
-
-    @tracked isOpen = false;
-    @tracked isComparing = false;
-
-    limit = SHORT_LIST;
 
     constructor() {
         super(...arguments);
         this.carrierDispatch.loadUsable();
     }
 
+    get canBook() {
+        return this.abilities.can('fleet-ops book-with carrier');
+    }
+
     get isShown() {
-        return Boolean(this.carrierDispatch.usable) && this.abilities.can('fleet-ops book-with carrier') && !this.args.resource?.adhoc;
+        return Boolean(this.carrierDispatch.usable) && this.canBook;
+    }
+
+    /** Somebody who may book sees that carriers exist before one is connected. */
+    get isMissing() {
+        return this.carrierDispatch.usable === 0 && this.canBook;
     }
 
     get chosen() {
         return this.carrierDispatch.chosenFor(this.args.resource);
     }
 
-    get chosenKey() {
-        return this.chosen ? `${this.chosen.account}:${this.chosen.service}` : null;
-    }
-
-    get chosenLine() {
-        const { chosen } = this;
-        if (!chosen) {
-            return null;
-        }
-        return [`Service Quote ${carrierMoney(chosen.quote, chosen.currency)}`, chosen.arrives ? `arrives ${chosen.arrives}` : null].filter(Boolean).join(' · ');
+    get isOn() {
+        return Boolean(this.chosen) || Boolean(this.args.isOpen);
     }
 
     /** The carriers need both ends of the trip before they can say a price. */
@@ -54,41 +47,37 @@ export default class OrderFormCanvasCarriersComponent extends Component {
         return Boolean((payload?.pickup && payload?.dropoff) || stops.length >= 2 || ((payload?.pickup || payload?.dropoff) && stops.length));
     }
 
-    @action toggle() {
-        this.isOpen = !this.isOpen;
+    get isDisabled() {
+        return this.abilities.cannot('fleet-ops create order') || (!this.hasPlaces && !this.isOn);
     }
 
-    @action compare() {
-        this.isComparing = true;
+    get chosenCost() {
+        return this.chosen ? carrierMoney(this.chosen.seen, this.chosen.currency) : null;
     }
 
-    @action closeCompare() {
-        this.isComparing = false;
+    get hint() {
+        const { chosen } = this;
+        if (chosen) {
+            return `${chosen.carrierName} · ${chosen.serviceName} · ${this.chosenCost}`;
+        }
+        return this.hasPlaces ? 'Compare what the carriers would charge.' : 'Set where it goes from and to first.';
     }
 
-    @action pick({ offer, rate }) {
-        const order = this.args.resource;
-        this.carrierDispatch.choose(order, {
-            account: offer.account,
-            service: rate.service,
-            seen: rate.amount,
-            quote: rate.customer_price,
-            currency: rate.currency,
-            carrierName: offer.carrier_name,
-            serviceName: rate.service_name,
-            logo: offer.logo,
-            arrives: carrierTime(rate.arrives_at),
-        });
-        // a carrier takes it: nobody of one's own is assigned
-        order.set('driver_assigned', null);
-        order.set('vehicle_assigned', null);
-        this.isComparing = false;
-        this.isOpen = false;
-        this.args.onChosen?.();
+    get chosenLine() {
+        const { chosen } = this;
+        return chosen ? [`Service Quote ${carrierMoney(chosen.quote, chosen.currency)}`, chosen.arrives ? `arrives ${chosen.arrives}` : null].filter(Boolean).join(' · ') : null;
     }
 
-    @action drop() {
+    @action toggle(isOn) {
+        if (isOn) {
+            this.args.onOpen?.();
+            return;
+        }
         this.carrierDispatch.choose(this.args.resource, null);
-        this.args.onChosen?.();
+        if (this.args.isOpen) {
+            this.args.onClose?.();
+        }
     }
+
+    @action noop() {}
 }
