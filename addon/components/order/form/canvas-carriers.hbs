@@ -18,13 +18,13 @@
             </div>
             <p class="fleetops-nof-note">Booked with {{this.chosen.carrierName}} when the order is created, if its price is still {{this.chosenCost}} or less.</p>
         {{else}}
-            <p class="fleetops-nof-note">Choose a carrier in the window beside the form.</p>
+            <p class="fleetops-nof-note">{{if this.hasAccounts "Choose a carrier in the window beside the form." "Connect a carrier in the window beside the form."}}</p>
         {{/if}}
     </Order::Form::OptionRow>
 {{else if this.isMissing}}
     <Order::Form::OptionRow
         @title="Send to a carrier"
-        @hint="No carrier is connected yet. Connect one under Carriers."
+        @hint="No carrier is connected yet. Somebody who manages carriers can connect one."
         @icon="truck-fast"
         @isOn={{false}}
         @onToggle={{this.noop}}

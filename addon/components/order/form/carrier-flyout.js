@@ -2,18 +2,82 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
+import { task } from 'ember-concurrency';
 import { carrierTime } from '../../../utils/carrier-format';
 
 /**
  * N3 · The carriers' prices for an order that is being written, in a window beside the form. One is picked
- * and used; it is booked when the order is created.
+ * and used; it is booked when the order is created. An account with a carrier is connected from here too, in
+ * a sheet over the order, so that nobody has to leave what they were writing.
  *
  * `@resource` the order; `@onClose()`.
  */
 export default class OrderFormCarrierFlyoutComponent extends Component {
     @service carrierDispatch;
+    @service abilities;
 
     @tracked selected = null;
+    /** The carriers that are installed, each with how many accounts it has. */
+    @tracked installed = [];
+    @tracked isConnecting = false;
+    /** The carrier whose account form is open. */
+    @tracked connecting = null;
+    /** Goes up when an account was connected, so that the prices are asked again. */
+    @tracked round = 0;
+
+    get canConnect() {
+        return this.abilities.can('fleet-ops create carrier');
+    }
+
+    get hasAccounts() {
+        return Boolean(this.carrierDispatch.usable);
+    }
+
+    /** The carriers need both ends of the trip before they can say a price. */
+    get hasPlaces() {
+        const payload = this.args.resource?.payload;
+        const stops = [...(payload?.waypoints ?? [])];
+        return Boolean((payload?.pickup && payload?.dropoff) || stops.length >= 2 || ((payload?.pickup || payload?.dropoff) && stops.length));
+    }
+
+    /** The list is open by itself while there is nothing else to do here. */
+    get showsCarriers() {
+        return this.canConnect && (this.isConnecting || !this.hasAccounts);
+    }
+
+    get carriers() {
+        return this.installed.map((carrier) => ({
+            ...carrier,
+            line: [carrier.accounts ? `${carrier.accounts} connected` : 'Not connected', carrier.description].filter(Boolean).join(' · '),
+        }));
+    }
+
+    @task({ restartable: true }) *findCarriers() {
+        try {
+            const page = yield this.carrierDispatch.page();
+            this.installed = page.carriers ?? [];
+        } catch {
+            this.installed = [];
+        }
+    }
+
+    @action toggleConnecting() {
+        this.isConnecting = !this.isConnecting;
+    }
+
+    @action connect(carrier) {
+        this.connecting = carrier;
+    }
+
+    @action closeConnect(saved) {
+        this.connecting = null;
+        if (saved) {
+            this.isConnecting = false;
+            this.carrierDispatch.changed();
+            this.findCarriers.perform();
+            this.round++;
+        }
+    }
 
     get chosen() {
         return this.carrierDispatch.chosenFor(this.args.resource);
@@ -25,7 +89,10 @@ export default class OrderFormCarrierFlyoutComponent extends Component {
 
     get line() {
         const { selected } = this;
-        return selected ? `${selected.offer.carrier_name} · ${selected.rate.service_name} · ${selected.cost}` : 'Choose one of the prices.';
+        if (selected) {
+            return `${selected.offer.carrier_name} · ${selected.rate.service_name} · ${selected.cost}`;
+        }
+        return this.hasAccounts ? 'Choose one of the prices.' : 'Connect a carrier to see prices.';
     }
 
     get useLabel() {

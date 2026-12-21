@@ -23,13 +23,22 @@ export default class OrderFormCanvasCarriersComponent extends Component {
         return this.abilities.can('fleet-ops book-with carrier');
     }
 
-    get isShown() {
-        return Boolean(this.carrierDispatch.usable) && this.canBook;
+    get canConnect() {
+        return this.abilities.can('fleet-ops create carrier');
     }
 
-    /** Somebody who may book sees that carriers exist before one is connected. */
+    get hasAccounts() {
+        return Boolean(this.carrierDispatch.usable);
+    }
+
+    /** With no account yet the row still opens for somebody who may connect one, right from the order. */
+    get isShown() {
+        return this.canBook && (this.hasAccounts || (this.carrierDispatch.usable === 0 && this.canConnect));
+    }
+
+    /** Somebody who may book, and may not connect, sees that carriers exist before one is connected. */
     get isMissing() {
-        return this.carrierDispatch.usable === 0 && this.canBook;
+        return this.carrierDispatch.usable === 0 && this.canBook && !this.canConnect;
     }
 
     get chosen() {
@@ -48,7 +57,7 @@ export default class OrderFormCanvasCarriersComponent extends Component {
     }
 
     get isDisabled() {
-        return this.abilities.cannot('fleet-ops create order') || (!this.hasPlaces && !this.isOn);
+        return this.abilities.cannot('fleet-ops create order') || (this.hasAccounts && !this.hasPlaces && !this.isOn);
     }
 
     get chosenCost() {
@@ -59,6 +68,9 @@ export default class OrderFormCanvasCarriersComponent extends Component {
         const { chosen } = this;
         if (chosen) {
             return `${chosen.carrierName} · ${chosen.serviceName} · ${this.chosenCost}`;
+        }
+        if (!this.hasAccounts) {
+            return 'No carrier is connected yet. Connect one from here.';
         }
         return this.hasPlaces ? 'Compare what the carriers would charge.' : 'Set where it goes from and to first.';
     }

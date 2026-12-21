@@ -15,7 +15,9 @@ is shown, apart from the Carriers page saying so.
   in a window beside the form; "Use" keeps the one that is picked. While a carrier is chosen the Facilitator field,
   "Offer to drivers nearby" and the driver are locked: the carrier carries it. The footer says "Create and book",
   and the carrier is booked when the order is created, at the price that was seen or less. If the price went up
-  meanwhile nothing is booked and the dispatcher is told.
+  meanwhile nothing is booked and the dispatcher is told. Somebody who may connect carriers can do it from the
+  same window ("Connect a carrier", or "Connect another carrier" under the prices): the account form opens over
+  the order, the order is kept, and the prices are asked again once the account is connected.
 - **Order sheet → Carrier.** Who has the order, the driver the carrier sent, the carrier's own tracking page, what
   the carrier said so far; ask again, cancel, or send an order nobody has yet.
 - **Orders table → More → Send to a carrier.** The same window as the order sheet's, for a selection: the order on

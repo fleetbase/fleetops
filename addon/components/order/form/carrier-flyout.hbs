@@ -1,17 +1,68 @@
-<SheetFlyout @title="Send to a carrier" @width={{700}} @onClose={{@onClose}} @bodyClass="fleetops-nof-ui" data-test-carrier-flyout>
-    <:body>
-        <div class="fleetops-nof-part">
-            <p class="fleetops-nof-note">Every service of every carrier account that is on, the cheapest first. The Service Quote is the carrier's price with what the account adds to it.</p>
-            <Carrier::Quotes @order={{@resource}} @chosenKey={{this.selectedKey}} @onSelect={{this.select}} @onLoaded={{this.loaded}} as |quotes|>
-                <div class="fleetops-nof-line">
-                    <Button @size="sm" @icon="arrows-rotate" @text="Ask again" @isLoading={{quotes.isLoading}} @onClick={{quotes.reload}} />
+{{! The account form is a sheet over the order: the window steps aside for it, and comes back with the prices. }}
+{{#if this.connecting}}
+    <Carrier::AccountForm @carrier={{this.connecting}} @onClose={{this.closeConnect}} />
+{{else}}
+    <SheetFlyout @title="Send to a carrier" @width={{700}} @onClose={{@onClose}} @bodyClass="fleetops-nof-ui" data-test-carrier-flyout {{did-insert (perform this.findCarriers)}}>
+        <:body>
+            <div class="fleetops-nof-part">
+                {{#if this.hasAccounts}}
+                    {{#if this.hasPlaces}}
+                        <p class="fleetops-nof-note">Every service of every carrier account that is on, the cheapest first. The Service Quote is the carrier's price with what the account
+                            adds to it.</p>
+                        {{#each (array this.round) key="@identity" as |round|}}
+                            <Carrier::Quotes @order={{@resource}} @chosenKey={{this.selectedKey}} @onSelect={{this.select}} @onLoaded={{this.loaded}} data-round={{round}} as |quotes|>
+                                <div class="fleetops-nof-line">
+                                    <Button @size="sm" @icon="arrows-rotate" @text="Ask again" @isLoading={{quotes.isLoading}} @onClick={{quotes.reload}} />
+                                    {{#if this.canConnect}}
+                                        <Button
+                                            @size="sm"
+                                            @type="link"
+                                            @icon="plug"
+                                            @text={{if this.isConnecting "Hide carriers" "Connect another carrier"}}
+                                            @onClick={{this.toggleConnecting}}
+                                            data-test-carrier-connect-more
+                                        />
+                                    {{/if}}
+                                </div>
+                            </Carrier::Quotes>
+                        {{/each}}
+                    {{else}}
+                        <p class="fleetops-nof-note">Set where the order goes from and to, and the carriers' prices show here.</p>
+                    {{/if}}
+                {{else}}
+                    <p class="fleetops-nof-note" data-test-carrier-none>No carrier is connected yet. Connect an account with one below; the order you are writing is kept.</p>
+                {{/if}}
+            </div>
+            {{#if this.showsCarriers}}
+                <div class="fleetops-nof-part" data-test-carrier-connect>
+                    <b class="fleetops-nof-heading">Connect a carrier</b>
+                    {{#each this.carriers key="key" as |carrier|}}
+                        <div class="fleetops-nof-carrier" data-test-installed-carrier={{carrier.key}}>
+                            {{#if carrier.logo}}<img class="fleetops-nof-carrier-logo" src={{carrier.logo}} alt="" />{{else}}<FaIcon @icon="truck-fast" aria-hidden="true" />{{/if}}
+                            <span class="fleetops-nof-carrier-main"><b>{{carrier.name}}</b><span title={{carrier.description}}>{{carrier.line}}</span></span>
+                            <Button
+                                @size="sm"
+                                @icon="plug"
+                                @text={{if carrier.accounts "Add an account" "Connect"}}
+                                @onClick={{fn this.connect carrier}}
+                                data-test-connect-carrier={{carrier.key}}
+                            />
+                        </div>
+                    {{else}}
+                        <p class="fleetops-nof-note">{{if
+                                this.findCarriers.isRunning
+                                "Looking for the carriers that are installed…"
+                                "No carrier extension is installed. Install one, such as DHL Express or Lalamove."
+                            }}</p>
+                    {{/each}}
+                    <p class="fleetops-nof-note">Keys are kept encrypted. Accounts, bookings and overflow rules are under Connectivity, Carriers.</p>
                 </div>
-            </Carrier::Quotes>
-        </div>
-    </:body>
-    <:footer>
-        <span class="fleetops-nof-muted fleetops-nof-grow">{{this.line}}</span>
-        <Button @size="sm" @text="Cancel" @onClick={{@onClose}} />
-        <Button @size="sm" @type="primary" @icon="check" @text={{this.useLabel}} @disabled={{not this.selected}} @onClick={{this.use}} data-test-carrier-use />
-    </:footer>
-</SheetFlyout>
+            {{/if}}
+        </:body>
+        <:footer>
+            <span class="fleetops-nof-muted fleetops-nof-grow">{{this.line}}</span>
+            <Button @size="sm" @text="Cancel" @onClick={{@onClose}} />
+            <Button @size="sm" @type="primary" @icon="check" @text={{this.useLabel}} @disabled={{not this.selected}} @onClick={{this.use}} data-test-carrier-use />
+        </:footer>
+    </SheetFlyout>
+{{/if}}

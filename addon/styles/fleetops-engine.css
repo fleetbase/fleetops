@@ -34187,3 +34187,10 @@ label.fleetops-carriers-name:has(.fleetops-carrier-quotes-radio) {
 .fleetops-carriers-name > .fb-settings-tag {
     flex: none;
 }
+
+.fleetops-nof-heading {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 13px;
+    font-weight: 600;
+}
