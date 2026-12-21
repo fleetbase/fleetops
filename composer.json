@@ -27,7 +27,7 @@
         "cknow/laravel-money": "^8.0",
         "fleetbase/core-api": "^2.0.10 || dev-release/v2.0.10",
         "geocoder-php/google-maps-places-provider": "^1.4",
-        "giggsey/libphonenumber-for-php": "^8.13",
+        "giggsey/libphonenumber-for-php": "^9.0.46",
         "league/geotools": "^1.1.0",
         "milon/barcode": "^13.0",
         "php-http/guzzle7-adapter": "^1.0",
