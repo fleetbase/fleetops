@@ -356,7 +356,7 @@ export default class OrderScheduleSheetComponent extends Component {
             list.push(this.intl.t('scheduler.order-sheet.pod', { method: humanizeStatus(order.pod_method) || '' }).trim());
         }
         if (order?.required_vehicle_type) {
-            list.push(humanizeStatus(order.required_vehicle_type));
+            list.push(order.required_vehicle_type.split(',').map(humanizeStatus).join(', '));
         }
         const skills = Array.isArray(order?.required_skills) ? order.required_skills : [];
         list.push(...skills.map((skill) => humanizeStatus(skill?.name ?? skill)));

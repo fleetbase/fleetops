@@ -240,12 +240,30 @@ export default class OrderDetailsViewComponent extends Component {
         };
     }
 
+    /** The vehicle chosen for the order, else the one its driver has. */
     get vehicle() {
-        const vehicle = this.order?.vehicle_assigned;
+        const vehicle = this.order?.vehicle_assigned ?? this.driversVehicle;
         const model = vehicle?.displayName ?? vehicle?.display_name;
         const plate = vehicle?.plate_number;
         const name = plate && model && !model.includes(plate) ? `${plate} · ${model}` : (model ?? plate ?? this.order?.vehicle_name);
         return name ? { name, record: vehicle } : null;
+    }
+
+    get driversVehicle() {
+        const vehicle = this.order?.driver_assigned?.vehicle;
+        return vehicle?.content !== undefined ? vehicle.content : (vehicle ?? null);
+    }
+
+    get vehicleLine() {
+        if (this.order?.vehicle_assigned) {
+            return 'Vehicle · chosen for this order';
+        }
+        return this.vehicle ? 'Vehicle · the driver’s own' : this.driver ? 'Vehicle · their driver has none' : 'Vehicle · comes with the driver, or choose one';
+    }
+
+    /** Out with the drivers nearby, and nobody took it yet. */
+    get isOffered() {
+        return Boolean(this.order?.adhoc && this.order?.dispatched);
     }
 
     get facilitator() {
@@ -289,10 +307,6 @@ export default class OrderDetailsViewComponent extends Component {
         const type = String(customer?.customer_type ?? customer?.constructor?.modelName ?? '');
         const actions = type.includes('vendor') ? this.vendorActions : this.customerActions;
         return actions.panel.view(customer);
-    }
-
-    @action assignDriver() {
-        this.orderActions.assignDriver(this.order);
     }
 
     @action editDetails() {

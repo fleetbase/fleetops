@@ -1,13 +1,17 @@
-<InputGroup @name={{or @label "Vehicle type"}} @wrapperClass="fleetops-nof-field">
-    <select
-        class="form-select form-input"
-        aria-label={{or @label "Vehicle type"}}
-        disabled={{cannot-write @resource}}
+<InputGroup @name={{or @label "Vehicle types"}} @wrapperClass="fleetops-nof-field">
+    <MultiSelect
+        @options={{this.options}}
+        @selected={{this.selected}}
+        @onChange={{this.choose}}
+        @closeOnSelect={{false}}
+        @placeholder="Any"
+        @searchEnabled={{true}}
+        @searchField="label"
+        @disabled={{cannot-write @resource}}
         data-test-order-required-vehicle-type
         ...attributes
-        {{on "change" this.choose}}
+        as |option|
     >
-        <option value="" selected={{not this.value}}>Any</option>
-        {{#each this.options key="value" as |type|}}<option value={{type.value}} selected={{eq type.value this.value}}>{{type.label}}</option>{{/each}}
-    </select>
+        {{option.label}}
+    </MultiSelect>
 </InputGroup>

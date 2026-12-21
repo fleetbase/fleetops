@@ -482,6 +482,21 @@ export default class OrderActionsService extends ResourceActionService {
         });
     }
 
+    /**
+     * Gives the order to a driver, a vehicle or a facilitator (or takes it from them, with null),
+     * saving nothing else of it. `relation` is `driver_assigned`, `vehicle_assigned` or
+     * `facilitator`; `record` is the one the order shows afterwards.
+     */
+    async assign(order, relation, record, type = null) {
+        await this.fetch.put(
+            `orders/${order.id}`,
+            { [`${relation}_uuid`]: record?.id ?? null, ...(record && type ? { [`${relation}_type`]: type } : {}) },
+            { normalizeToEmberData: true, normalizeModelType: 'order' }
+        );
+        // The answer leaves out what is no longer there.
+        order.set(relation, record ?? null);
+    }
+
     @action async assignDriver(order) {
         if (order.canLoadDriver) {
             await order.loadDriver();

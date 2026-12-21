@@ -1,0 +1,58 @@
+<SheetFlyout @title="Offer to drivers nearby" @onClose={{@onClose}} class="fleetops-od-flyout" data-test-order-assign="offer">
+    <:body>
+        <section class="fleetops-od-section">
+            <h4 class="fleetops-od-label">Distance from the first stop</h4>
+            <div class="fleetops-nof-tiles is-four" role="group" aria-label="Distance from the first stop">
+                {{#each this.reaches key="metres" as |reach|}}
+                    <button
+                        type="button"
+                        class={{if reach.isOn "is-on"}}
+                        aria-pressed={{if reach.isOn "true" "false"}}
+                        data-test-offer-reach={{reach.metres}}
+                        {{on "click" (fn this.setMetres reach.metres)}}
+                    >{{reach.label}}</button>
+                {{/each}}
+            </div>
+            {{#if this.ways.length}}
+                <h4 class="fleetops-od-label">How to offer it</h4>
+                <div class="fleetops-nof-tiles is-words" role="group" aria-label="How to offer it">
+                    {{#each this.ways key="name" as |way|}}
+                        <button type="button" class={{if way.isOn "is-on"}} aria-pressed={{if way.isOn "true" "false"}} {{on "click" (fn this.setStrategy way.name)}}>{{way.label}}</button>
+                    {{/each}}
+                </div>
+                {{#if this.way.description}}<p class="fleetops-od-remark">{{this.way.description}}</p>{{/if}}
+            {{/if}}
+        </section>
+        <section class="fleetops-od-section">
+            <h3>Who gets it{{#if this.load.isRunning}} <Spinner />{{/if}}</h3>
+            {{#each this.drivers key="id" as |driver|}}
+                <div class="fleetops-od-person" data-test-offer-driver={{driver.id}}>
+                    <span class="fleetops-od-tile is-accent" aria-hidden="true">{{driver.initials}}</span>
+                    <span class="fleetops-od-person-main"><strong>{{driver.name}}</strong><span>{{driver.line}}</span></span>
+                    <span class="fleetops-od-place">{{or driver.place driver.short}}</span>
+                </div>
+            {{else}}
+                {{#unless this.load.isRunning}}<p class="fleetops-od-none">Nobody online and available this close. Try further away.</p>{{/unless}}
+            {{/each}}
+            <p class="fleetops-od-remark">
+                {{#if this.needs.vehicle_types.length}}Only drivers with a vehicle type the order asks for are asked. {{/if}}A driver who accepts has the order.
+                {{unless @order.dispatched "Offering it dispatches the order."}}
+            </p>
+        </section>
+    </:body>
+    <:footer>
+        <button type="button" class="fleetops-od-quiet" {{on "click" @onBack}}><FaIcon @icon="arrow-left" @size="sm" aria-hidden="true" /> Back to drivers</button>
+        <span class="fleetops-od-push">
+            <Button
+                @type={{if this.canOffer "primary" "default"}}
+                @icon="tower-broadcast"
+                @text={{this.offerLabel}}
+                @permission="fleet-ops dispatch order"
+                @disabled={{not this.canOffer}}
+                @isLoading={{this.offer.isRunning}}
+                @onClick={{perform this.offer}}
+                data-test-offer-save
+            />
+        </span>
+    </:footer>
+</SheetFlyout>

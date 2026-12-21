@@ -152,10 +152,20 @@
                         /></button>
                 {{else}}
                     <span class="fleetops-od-tile" aria-hidden="true"><FaIcon @icon="user" /></span>
-                    <span class="fleetops-od-person-main"><strong>No driver</strong><span>Driver</span></span>
+                    <span class="fleetops-od-person-main"><strong>No driver yet</strong><span>{{if
+                                this.isOffered
+                                "Driver · offered to drivers nearby"
+                                "Driver · needed before dispatch"
+                            }}</span></span>
                 {{/if}}
                 {{#unless @isClosed}}
-                    <Button @size="sm" @text={{if this.driver "Change" "Assign"}} @permission="fleet-ops assign-driver-for order" @onClick={{this.assignDriver}} />
+                    <Button
+                        @size="sm"
+                        @text={{if this.driver "Change" "Assign"}}
+                        @type={{unless this.driver "primary"}}
+                        @permission="fleet-ops assign-driver-for order"
+                        @onClick={{fn this.open "assign:driver"}}
+                    />
                 {{/unless}}
             </div>
             <div class="fleetops-od-person" data-test-order-vehicle>
@@ -164,12 +174,12 @@
                     {{#if this.vehicle.record}}
                         <button type="button" class="fleetops-od-name" {{on "click" (fn this.vehicleActions.panel.view this.vehicle.record)}}>{{this.vehicle.name}}</button>
                     {{else}}
-                        <strong>{{or this.vehicle.name "No vehicle"}}</strong>
+                        <strong>{{or this.vehicle.name "No vehicle yet"}}</strong>
                     {{/if}}
-                    <span>Vehicle</span>
+                    <span>{{this.vehicleLine}}</span>
                 </span>
                 {{#unless @isClosed}}
-                    <Button @size="sm" @text={{if this.vehicle "Change" "Assign"}} @permission="fleet-ops update order" @onClick={{this.editDetails}} />
+                    <Button @size="sm" @text={{if this.vehicle "Change" "Assign"}} @permission="fleet-ops update order" @onClick={{fn this.open "assign:vehicle"}} />
                 {{/unless}}
             </div>
             <div class="fleetops-od-person" data-test-order-facilitator>
@@ -179,7 +189,7 @@
                     <span>{{if this.facilitator "Facilitator" "Facilitator · no outside carrier"}}</span>
                 </span>
                 {{#unless @isClosed}}
-                    <Button @size="sm" @text={{if this.facilitator "Change" "Assign"}} @permission="fleet-ops update order" @onClick={{this.editDetails}} />
+                    <Button @size="sm" @text={{if this.facilitator "Change" "Assign"}} @permission="fleet-ops update order" @onClick={{fn this.open "assign:facilitator"}} />
                 {{/unless}}
             </div>
         </section>
@@ -444,6 +454,20 @@
         <Order::Details::ItemsFlyout @order={{this.order}} @stops={{this.stops}} @isClosed={{@isClosed}} @onClose={{@controller.closeFlyout}} />
     {{else if (eq this.flyout "proof")}}
         <Order::Details::ProofFlyout @order={{this.order}} @stops={{this.stops}} @proofs={{this.proofs}} @isClosed={{@isClosed}} @onClose={{@controller.closeFlyout}} />
+    {{else if (eq this.flyout "assign:driver")}}
+        <Order::Details::AssignFlyout
+            @what="driver"
+            @order={{this.order}}
+            @controller={{@controller}}
+            @onOffer={{fn @controller.showFlyout "assign:offer"}}
+            @onClose={{@controller.closeFlyout}}
+        />
+    {{else if (eq this.flyout "assign:vehicle")}}
+        <Order::Details::AssignFlyout @what="vehicle" @order={{this.order}} @controller={{@controller}} @onClose={{@controller.closeFlyout}} />
+    {{else if (eq this.flyout "assign:facilitator")}}
+        <Order::Details::AssignFacilitator @order={{this.order}} @controller={{@controller}} @onClose={{@controller.closeFlyout}} />
+    {{else if (eq this.flyout "assign:offer")}}
+        <Order::Details::AssignOffer @order={{this.order}} @controller={{@controller}} @onBack={{fn @controller.showFlyout "assign:driver"}} @onClose={{@controller.closeFlyout}} />
     {{else if (eq this.flyout "quote")}}
         <Order::Details::QuoteFlyout @order={{this.order}} @pages={{@controller.extensionPages}} @onOpenPage={{@controller.togglePage}} @onClose={{@controller.closeFlyout}} />
     {{/if}}

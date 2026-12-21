@@ -7,6 +7,7 @@ use Fleetbase\FleetOps\Models\Order;
 use Fleetbase\FleetOps\Models\OrderConfig;
 use Fleetbase\LaravelMysqlSpatial\Types\Point;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Filters shared by every query that finds drivers for an order: the order's own company, the
@@ -84,7 +85,7 @@ class DriverMatching
             }
         }
 
-        return static::forVehicleClass($query, static::vehicleClass($order));
+        return static::forVehicleClass($query, static::vehicleClasses($order));
     }
 
     /**
@@ -136,24 +137,27 @@ class DriverMatching
     }
 
     /**
-     * Drivers whose vehicle is of the class, compared without case. No class matches everyone.
+     * Drivers whose vehicle is of the class, or of any of several, compared without case. No
+     * class matches everyone.
      */
-    public static function forVehicleClass(Builder $query, ?string $class): Builder
+    public static function forVehicleClass(Builder $query, string|array|null $class): Builder
     {
-        if ($class === null || trim($class) === '') {
+        $classes = array_values(array_filter(array_map(fn ($name) => strtolower(trim((string) $name)), (array) $class)));
+        if (!$classes) {
             return $query;
         }
 
-        return $query->whereHas('vehicle', fn ($query) => $query->whereRaw('LOWER(type) = ?', [strtolower(trim($class))]));
+        return $query->whereHas('vehicle', fn ($query) => $query->whereIn(DB::raw('LOWER(type)'), $classes));
     }
 
     /**
-     * The vehicle type the order needs, if any (`required_vehicle_type`).
+     * The vehicle types that can take the order: `required_vehicle_type`, one or several parted
+     * by commas. None means any.
+     *
+     * @return string[]
      */
-    public static function vehicleClass(Order $order): ?string
+    public static function vehicleClasses(Order $order): array
     {
-        $class = $order->required_vehicle_type;
-
-        return is_string($class) && trim($class) !== '' ? trim($class) : null;
+        return array_values(array_unique(array_filter(array_map('trim', explode(',', (string) $order->required_vehicle_type)))));
     }
 }

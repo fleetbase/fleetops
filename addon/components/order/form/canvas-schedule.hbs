@@ -10,27 +10,33 @@
     <Order::Form::CanvasSection @id="driver" @title="Driver and vehicle" @icon="user" @value={{this.driverLine}} @isOpen={{eq @section "driver"}} @onToggle={{@onToggle}}>
         {{#if this.show.driver}}
             {{#unless @resource.facilitator.isIntegratedVendor}}
-                <div class="fleetops-nof-choices" role="group" aria-label="Driver" {{did-insert (perform this.findNearby)}} {{did-update (perform this.findNearby) @startsAt}}>
-                    {{#each this.candidates key="driver.id" as |entry|}}
+                <div class="fleetops-nof-drivers" role="group" aria-label="Driver" {{did-insert (perform this.findDrivers)}} {{did-update (perform this.findDrivers) this.searchKey}}>
+                    {{#each this.candidates key="id" as |row|}}
                         <button
                             type="button"
-                            aria-pressed={{if entry.isChosen "true" "false"}}
-                            class="fleetops-nof-choice {{if entry.isChosen 'is-on'}}"
-                            {{on "click" (fn this.chooseDriver entry.driver)}}
+                            aria-pressed={{if row.isChosen "true" "false"}}
+                            class="fleetops-od-card fleetops-od-card-head {{if row.isChosen 'is-on'}}"
+                            data-test-driver-card={{row.id}}
+                            {{on "click" (perform this.takeCandidate row)}}
                         >
-                            <span class="fleetops-nof-radio" aria-hidden="true"></span>
-                            <span class="fleetops-nof-initials" aria-hidden="true">{{entry.initials}}</span>
-                            <span class="fleetops-nof-choice-main"><b>{{entry.driver.name}}</b><span>{{entry.line}}</span></span>
-                            {{#if entry.distance}}<b>{{entry.distance}}</b>{{/if}}
+                            <i class="fleetops-od-radio" aria-hidden="true"></i>
+                            <span class="fleetops-od-tile {{if row.isFree 'is-accent'}}" aria-hidden="true">{{row.initials}}</span>
+                            <span class="fleetops-od-person-main">
+                                <strong>{{row.name}}</strong>
+                                <span>{{row.vehicleLine}}</span>
+                                <span class="fleetops-nof-skills" title={{row.skillsLine}}>{{or row.skillsLine "No skills set"}}</span>
+                            </span>
+                            <b class={{if row.isQuiet "is-quiet"}}>{{row.away}}</b>
                         </button>
                     {{else}}
                         <p class="fleetops-nof-note">{{if
-                                this.findNearby.isRunning
-                                "Looking for drivers near the first stop…"
-                                (if @startsAt "No driver is near the first stop." "Set the first stop to see who is near.")
+                                this.findDrivers.isRunning
+                                "Working out who is close…"
+                                (if @startsAt "No drivers yet. Add them under Resources, Drivers." "Set the first stop to see who is close.")
                             }}</p>
                     {{/each}}
                 </div>
+                {{#if this.misfit}}<p class="fleetops-nof-note is-warn" data-test-driver-misfit>{{this.misfit}}</p>{{/if}}
             {{/unless}}
             {{#if this.isChoosing}}
                 <ModelSelect
@@ -76,11 +82,16 @@
                     <SelectOption::Vehicle @option={{model}} />
                 </ModelSelect>
             </InputGroup>
-            {{#if this.load}}
-                <div class="fleetops-nof-load {{if this.load.isOver 'is-over'}}">
+            {{#if @resource.vehicle_assigned}}
+                <div
+                    class="fleetops-nof-load {{if this.load.isOver 'is-over'}}"
+                    data-test-vehicle-load
+                    {{did-insert (perform this.findCapacity)}}
+                    {{did-update (perform this.findCapacity) @resource.vehicle_assigned}}
+                >
                     <span>{{this.load.line}}</span>
-                    <span>{{if this.load.isOver "too heavy" "fits"}}</span>
-                    <i aria-hidden="true"><i style={{html-safe (concat "width:" this.load.percent "%")}}></i></i>
+                    <span>{{this.load.verdict}}</span>
+                    {{#if this.load.hasLimit}}<i aria-hidden="true"><i style={{html-safe (concat "width:" this.load.percent "%")}}></i></i>{{/if}}
                 </div>
             {{/if}}
         {{/if}}
