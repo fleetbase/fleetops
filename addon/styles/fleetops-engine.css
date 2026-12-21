@@ -30673,10 +30673,369 @@ button.fleetops-nof-fold-head:hover,
     font-size: 12.5px;
 }
 
-.fleetops-nof-files {
+.fleetops-nof-drop a {
+    color: var(--fb-text);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.fleetops-nof-file {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.fleetops-nof-file-tile,
+.fleetops-nof-template-tile {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    overflow: hidden;
+    border: 1px solid var(--fb-border);
+    border-radius: 8px;
+    background: var(--fb-subtle);
+    color: var(--fb-muted);
+}
+
+.fleetops-nof-file-main,
+.fleetops-nof-template-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.35;
+}
+
+.fleetops-nof-file-main > *,
+.fleetops-nof-template-main > * {
+    overflow: hidden;
+    color: var(--fb-muted);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-nof-file-main > :first-child,
+.fleetops-nof-template-main > b {
+    color: var(--fb-text);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.fleetops-nof-file > button {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 7px;
+    background: none;
+    color: var(--fb-muted);
+}
+
+.fleetops-nof-file > button:hover {
+    background: var(--fb-subtle);
+    color: var(--fb-critical);
+}
+
+/* Items to start from: each says what it fills in */
+.fleetops-nof-templates .next-dd-menu {
+    width: 340px;
+    max-width: calc(100vw - 24px);
+    max-height: 360px;
+    overflow: hidden auto;
+    padding: 4px;
+}
+
+.fleetops-nof-template {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 7px 8px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+}
+
+.fleetops-nof-template:hover,
+.fleetops-nof-template:focus-visible {
+    background: color-mix(in srgb, var(--fb-accent) 14%, transparent);
+}
+
+.fleetops-nof-template-tile {
+    position: relative;
+}
+
+.fleetops-nof-template-tile img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--fb-subtle);
+    object-fit: cover;
+}
+
+/* Priority: a scale, with its steps under it */
+.fleetops-nof-priority {
+    --nof-priority-color: var(--fb-accent);
+
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.fleetops-nof-priority.is-lowest,
+.fleetops-nof-priority.is-low {
+    --nof-priority-color: var(--fb-muted);
+}
+
+.fleetops-nof-priority.is-high {
+    --nof-priority-color: var(--fb-warn);
+}
+
+.fleetops-nof-priority.is-urgent {
+    --nof-priority-color: var(--fb-critical);
+}
+
+.fleetops-nof-priority-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.fleetops-nof-priority-head label {
+    flex: 1;
+    margin: 0;
+    color: inherit;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.fleetops-nof-priority-head b {
+    color: var(--nof-priority-color);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.fleetops-nof-ui .fleetops-nof-priority input[type='range'] {
+    width: 100%;
+    height: 22px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    appearance: none;
+    background: none;
+    box-shadow: none;
+    cursor: pointer;
+}
+
+.fleetops-nof-priority input[type='range']::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(to right, var(--nof-priority-color) var(--nof-priority), var(--fb-border) var(--nof-priority));
+}
+
+.fleetops-nof-priority input[type='range']::-moz-range-track {
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(to right, var(--nof-priority-color) var(--nof-priority), var(--fb-border) var(--nof-priority));
+}
+
+.fleetops-nof-priority input[type='range']::-webkit-slider-thumb {
+    width: 18px;
+    height: 18px;
+    margin-top: -6px;
+    border: 2px solid var(--nof-priority-color);
+    border-radius: 50%;
+    appearance: none;
+    background: var(--fb-surface);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
+}
+
+.fleetops-nof-priority input[type='range']::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--nof-priority-color);
+    border-radius: 50%;
+    background: var(--fb-surface);
+}
+
+.fleetops-nof-priority input[type='range']:focus-visible {
+    outline: 2px solid var(--fb-focus);
+    outline-offset: 2px;
+}
+
+.fleetops-nof-priority-steps {
+    display: flex;
+    justify-content: space-between;
+}
+
+.fleetops-nof-priority-steps button {
+    padding: 2px 0;
+    border: 0;
+    background: none;
+    color: var(--fb-muted);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.fleetops-nof-priority-steps button:hover,
+.fleetops-nof-priority-steps button.is-on {
+    color: var(--fb-text);
+}
+
+.fleetops-nof-priority-steps button.is-on {
+    font-weight: 600;
+}
+
+/* Copy from an order */
+.fleetops-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    color: var(--fb-text);
+    font-size: 13px;
+}
+
+.fleetops-copy-find {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.fleetops-copy-find .form-input {
+    flex: 1;
+}
+
+.fleetops-copy-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0;
+    color: var(--fb-text);
+    font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.fleetops-copy-list {
+    height: 320px;
+    overflow: auto;
+    border: 1px solid var(--fb-border);
+    border-radius: 10px;
+}
+
+.fleetops-copy-list.is-loading tbody {
+    opacity: 0.55;
+}
+
+.fleetops-copy-list table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+}
+
+.fleetops-copy-list th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    height: 30px;
+    padding: 0 10px;
+    background: var(--fb-subtle);
+    color: var(--fb-muted);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+}
+
+.fleetops-copy-list th:nth-child(1) {
+    width: 158px;
+}
+
+.fleetops-copy-list th:nth-child(2) {
+    width: 24%;
+}
+
+.fleetops-copy-list th:nth-child(4) {
+    width: 58px;
+}
+
+.fleetops-copy-list th:nth-child(5) {
+    width: 104px;
+}
+
+.fleetops-copy-list td {
+    height: 36px;
+    overflow: hidden;
+    padding: 0 10px;
+    border-top: 1px solid var(--fb-border);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-copy-list .is-number {
+    text-align: right;
+}
+
+.fleetops-copy-list tbody tr {
+    position: relative;
+}
+
+.fleetops-copy-list td button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--fb-text);
+    font-weight: 600;
+}
+
+/* All of the row chooses it */
+.fleetops-copy-list td button::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+}
+
+.fleetops-copy-list tbody tr:not(.is-empty):hover td {
+    background: var(--fb-subtle);
+}
+
+.fleetops-copy-list tbody tr.is-on td {
+    background: var(--fb-info-subtle);
+}
+
+.fleetops-copy-list .is-empty td {
+    height: 120px;
+    color: var(--fb-muted);
+    text-align: center;
+}
+
+.fleetops-copy-parts {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 8px 18px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.fleetops-copy-parts legend {
+    margin-bottom: 7px;
+    color: var(--fb-muted);
+    font-size: 12px;
+    font-weight: 500;
 }
 
 /* What it costs, what is left, and create */
@@ -31358,6 +31717,8 @@ body[data-theme] .fleetops-od-alert .btn {
 }
 
 .fleetops-od-scroll {
+    /* What is only read out loud is positioned: it scrolls with the rest instead of making the sheet longer. */
+    position: relative;
     min-height: 0;
     flex: 1;
     overflow: hidden auto;
@@ -31769,6 +32130,85 @@ body[data-theme] .fleetops-od-alert .btn {
     align-items: center;
     gap: 8px;
     margin-top: 9px;
+}
+
+.fleetops-od-route-actions {
+    display: flex;
+    gap: 8px;
+    padding: 2px 14px 12px;
+}
+
+body[data-theme] .fleetops-od-route-actions .btn {
+    height: 28px;
+    min-height: 28px;
+    padding: 0 10px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.fleetops-od-proofs.is-glance {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.fleetops-od-proofs.is-glance .fleetops-od-proof > :first-child {
+    height: 62px;
+}
+
+.fleetops-od-proofs + .fleetops-od-none {
+    margin-top: 7px;
+}
+
+/* Codes are read by scanners: dark on white on either theme. */
+.fleetops-od-codes {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 12px;
+    border: 1px solid var(--fb-border);
+    border-radius: 10px;
+    background: #fff;
+    color: #0f172a;
+}
+
+.fleetops-od-codes .is-qr {
+    width: 76px;
+    height: 76px;
+}
+
+.fleetops-od-codes figure {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    text-align: center;
+}
+
+.fleetops-od-codes figure img {
+    width: 100%;
+    height: 46px;
+    object-fit: fill;
+}
+
+.fleetops-od-codes figcaption {
+    margin-top: 4px;
+    font-family: var(--fb-font-mono, ui-monospace, monospace);
+    font-size: 12px;
+}
+
+.next-dd-menu.fleetops-od-labels {
+    width: 260px;
+    max-height: 320px;
+    overflow: hidden auto;
+}
+
+.fleetops-od-labels .next-dd-item {
+    width: 100%;
+    text-align: left;
+}
+
+.fleetops-od-table .is-action {
+    width: 34px;
+    padding: 0 3px;
 }
 
 .fleetops-od-total {

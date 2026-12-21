@@ -5,7 +5,7 @@ import { action, get } from '@ember/object';
 import { isArray } from '@ember/array';
 import { rawTimeout, task } from 'ember-concurrency';
 import { OrderDispatch, clock, humanize, initials } from '../../utils/order-dispatch';
-import { ageLine, customersOf, detailFacts, lateAlert, progressOf, stopRows, stopsLine } from '../../utils/order-details';
+import { ageLine, codeImage, customersOf, detailFacts, lateAlert, labelsOf, progressOf, proofTiles, proofsToCome, stopRows, stopsLine } from '../../utils/order-details';
 import { itemTotals } from '../../utils/item-quantity';
 import { trackingPath } from '../tracking-page';
 
@@ -15,6 +15,8 @@ const TICK_MS = 30 * 1000;
 const TRACKER_MS = 60 * 1000;
 /** The buttons under the header: past this many, the rest are under More. */
 const MOST_BUTTONS = 6;
+/** Proofs shown in the sheet itself. */
+const PROOF_TILES = 4;
 
 /**
  * Whether the order moved on since its window last loaded. It opens before its history is there,
@@ -49,12 +51,15 @@ export default class OrderDetailsViewComponent extends Component {
     @service customerActions;
     @service vendorActions;
     @service driverActions;
+    @service entityActions;
     @service vehicleActions;
     @tracked proofs = [];
     @tracked nextActivity = null;
     @tracked now = new Date();
     @tracked isEditingNotes = false;
     @tracked notes = '';
+    /** The metadata being edited, or null. */
+    @tracked metaDraft = null;
 
     chat = this.orderChats.of(this.args.resource);
 
@@ -286,6 +291,58 @@ export default class OrderDetailsViewComponent extends Component {
     }
 
     // -------------------------------------------------------------------------
+    // The route, proof, codes and labels
+    // -------------------------------------------------------------------------
+
+    get canChangeRoute() {
+        return this.canUpdate && this.stops.length > 0;
+    }
+
+    get canOptimize() {
+        return !this.isClosed && this.stops.length > 2 && this.abilities.can('fleet-ops optimize order');
+    }
+
+    @action editRoute() {
+        this.orderActions.editRoute(this.order);
+    }
+
+    @action optimizeRoute() {
+        this.orderActions.optimizeOrderRoutes([this.order]);
+    }
+
+    /** At a glance; the fly-out has them all. */
+    get proof() {
+        const tiles = proofTiles(this.order, this.stops, this.proofs);
+        const toCome = this.isClosed ? null : proofsToCome(this.order, this.stops);
+        return {
+            tiles: tiles.slice(0, PROOF_TILES),
+            more: Math.max(0, tiles.length - PROOF_TILES),
+            toCome,
+            none: tiles.length || toCome ? null : this.isClosed ? 'None was added.' : 'Not asked for on this order.',
+        };
+    }
+
+    get qrCode() {
+        return codeImage(this.order?.tracking_number?.qr_code ?? this.order?.qr_code);
+    }
+
+    get barcode() {
+        return codeImage(this.order?.tracking_number?.barcode ?? this.order?.barcode);
+    }
+
+    get labels() {
+        return labelsOf(this.order, this.stops);
+    }
+
+    @action printOrderLabel() {
+        this.orderActions.viewLabel(this.order);
+    }
+
+    @action printStopLabel(id) {
+        this.orderActions.viewLabel({ public_id: id });
+    }
+
+    // -------------------------------------------------------------------------
     // Facts
     // -------------------------------------------------------------------------
 
@@ -337,8 +394,31 @@ export default class OrderDetailsViewComponent extends Component {
             .map(([key, value]) => ({ key, value: value !== null && typeof value === 'object' ? JSON.stringify(value) : String(value ?? '') }));
     }
 
+    /** What the system keeps in it is not shown, and stays as it is. */
+    get visibleMeta() {
+        return Object.fromEntries(Object.entries(this.order?.meta ?? {}).filter(([key]) => !key.startsWith('_')));
+    }
+
     @action editMetadata() {
-        this.orderActions.editMetadata(this.order);
+        this.metaDraft = this.visibleMeta;
+    }
+
+    @action writeMetadata(meta) {
+        this.metaDraft = meta;
+    }
+
+    @action cancelMetadata() {
+        this.metaDraft = null;
+    }
+
+    @task({ drop: true }) *saveMetadata() {
+        const kept = Object.fromEntries(Object.entries(this.order.meta ?? {}).filter(([key]) => key.startsWith('_')));
+        try {
+            yield this.order.persistProperty('meta', { ...kept, ...this.metaDraft });
+            this.metaDraft = null;
+        } catch (error) {
+            this.notifications.serverError(error);
+        }
     }
 
     @action editNotes() {

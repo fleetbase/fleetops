@@ -290,6 +290,33 @@ export function proofsAt(stop, order, proofs) {
     return (proofs ?? []).filter((proof) => ids.has(proof.subject_id) || (ownsOrders && proof.subject_type === 'order'));
 }
 
+/** Every proof as a tile, with the number of its stop, in the order of the stops; those of the whole order last. */
+export function proofTiles(order, stops, proofs) {
+    const seen = new Set();
+    const several = stops.some(({ role }) => role === 'waypoint');
+    const tiles = stops.flatMap((stop) =>
+        proofsAt(stop, order, proofs)
+            .filter((proof) => !seen.has(proof))
+            .map((proof) => {
+                seen.add(proof);
+                return { ...proofTile(proof), stop: several ? stop.label : null };
+            })
+    );
+    return [...tiles, ...(proofs ?? []).filter((proof) => !seen.has(proof)).map(proofTile)];
+}
+
+/** A QR code or barcode the server gives as bare base64. */
+export const codeImage = (code) => (code ? (String(code).startsWith('data:') ? code : `data:image/png;base64,${code}`) : null);
+
+/** The labels to print: the order's, one for each stop that has its own, one for each item. */
+export function labelsOf(order, stops) {
+    const items = [...(order?.payload?.entities ?? [])].filter((entity) => entity?.public_id);
+    return {
+        stops: stops.filter(({ waypoint }) => waypoint?.waypoint_public_id).map((stop) => ({ id: stop.waypoint.waypoint_public_id, label: `${stop.label} · ${stop.name}` })),
+        items: items.map((entity) => ({ id: entity.public_id, label: entity.name || entity.type || 'Item', entity })),
+    };
+}
+
 /** `Stops 3, 4 and 5 still to come.`, while the order wants proof. */
 export function proofsToCome(order, rows) {
     const wants = rows.filter((row) => !row.completed && !isPickup(row) && (order?.pod_required || row.waypoint?.pod_required));

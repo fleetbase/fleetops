@@ -1,4 +1,4 @@
-<SheetFlyout @title="Items" @onClose={{@onClose}} class="fleetops-od-flyout" data-test-order-items-flyout>
+<SheetFlyout @title="Items" @width={{452}} @onClose={{@onClose}} class="fleetops-od-flyout" data-test-order-items-flyout>
     <:body>
         <section class="fleetops-od-section">
             {{#if this.groups.length}}
@@ -11,6 +11,7 @@
                                 <th class="is-number">Each</th>
                                 {{#if this.hasValues}}<th class="is-number">Value</th>{{/if}}
                                 {{#if this.hasStates}}<th>State</th>{{/if}}
+                                <th class="is-action"><span class="sr-only">Label</span></th>
                             </tr>
                         </thead>
                         {{#each this.groups key="key" as |group|}}
@@ -27,6 +28,16 @@
                                         {{#if this.hasStates}}
                                             <td class="is-state">{{#if item.state}}<span class="fleetops-sheet-pill is-{{item.state.tone}}">{{item.state.label}}</span>{{/if}}</td>
                                         {{/if}}
+                                        <td class="is-action">
+                                            <button
+                                                type="button"
+                                                class="fleetops-od-icon"
+                                                aria-label="Print the label of {{item.name}}"
+                                                title="Print label"
+                                                data-test-item-label
+                                                {{on "click" (fn this.entityActions.viewLabel item.entity)}}
+                                            ><FaIcon @icon="print" @size="sm" /></button>
+                                        </td>
                                     </tr>
                                 {{/each}}
                             </tbody>

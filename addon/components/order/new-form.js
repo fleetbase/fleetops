@@ -168,12 +168,9 @@ export default class OrderNewFormComponent extends Component {
         this.isMultiple = isMultiple;
     }
 
-    @action async useOrder(order) {
-        try {
-            await this.routeForm?.copyFrom(order);
-        } catch (error) {
-            this.notifications.serverError(error);
-        }
+    /** Its caller says what went wrong. */
+    @action useOrder(order, parts) {
+        return this.routeForm?.copyFrom(order, parts);
     }
 
     @action openStop(stop) {

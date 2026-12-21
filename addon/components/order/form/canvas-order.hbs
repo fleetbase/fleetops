@@ -5,6 +5,22 @@
         </div>
     </RegistryYield>
     <div class="fleetops-nof-grid">
+        <InputGroup @name={{t "order.fields.order-type"}} @required={{true}} @wrapperClass="fleetops-nof-field">
+            <div class="fleetbase-model-select fleetbase-power-select ember-model-select">
+                <PowerSelect
+                    @options={{this.orderConfigActions.allOrderConfigs}}
+                    @selected={{@resource.order_config}}
+                    @selectedItemComponent={{component "select-option/order-config" compact=true}}
+                    @onChange={{perform this.selectOrderConfig}}
+                    @placeholder={{t "order.fields.order-type-placeholder"}}
+                    @triggerClass="form-select form-input"
+                    @disabled={{or (cannot-write @resource) this.orderTypeLocked}}
+                    as |orderConfig|
+                >
+                    <SelectOption::OrderConfig @option={{orderConfig}} />
+                </PowerSelect>
+            </div>
+        </InputGroup>
         {{#if this.show.customer}}
             <InputGroup @name={{t "order.fields.customer"}} @wrapperClass="fleetops-nof-field">
                 {{#if this.hasCustomerPerStop}}
@@ -31,22 +47,6 @@
                 {{/if}}
             </InputGroup>
         {{/if}}
-        <InputGroup @name={{t "order.fields.order-type"}} @required={{true}} @wrapperClass="fleetops-nof-field">
-            <div class="fleetbase-model-select fleetbase-power-select ember-model-select">
-                <PowerSelect
-                    @options={{this.orderConfigActions.allOrderConfigs}}
-                    @selected={{@resource.order_config}}
-                    @selectedItemComponent={{component "select-option/order-config" compact=true}}
-                    @onChange={{perform this.selectOrderConfig}}
-                    @placeholder={{t "order.fields.order-type-placeholder"}}
-                    @triggerClass="form-select form-input"
-                    @disabled={{or (cannot-write @resource) this.orderTypeLocked}}
-                    as |orderConfig|
-                >
-                    <SelectOption::OrderConfig @option={{orderConfig}} />
-                </PowerSelect>
-            </div>
-        </InputGroup>
         {{#if this.show.facilitator}}
             <InputGroup @name={{t "order.fields.facilitator"}} @wrapperClass="fleetops-nof-field">
                 <ModelSelect
@@ -99,12 +99,14 @@
             <span class="fleetops-nof-grow"></span>
             <button type="button" class="fleetops-nof-link" {{on "click" this.useOneCustomer}} data-test-use-one-customer>Use one customer</button>
         </div>
-    {{else if this.lastOrder}}
-        <div class="fleetops-nof-line">
-            <Button @size="sm" @icon="rotate" @text="Use last order’s stops and items" @onClick={{fn @onUseOrder this.lastOrder}} data-test-use-last-order />
-            <span class="fleetops-nof-muted">{{this.lastOrderLine}}</span>
-        </div>
     {{/if}}
+    <div class="fleetops-nof-line">
+        <Button @size="sm" @icon="copy" @text="Copy from an order" @onClick={{this.openCopy}} @disabled={{cannot-write @resource}} data-test-copy-from-order />
+        {{#if (and this.lastOrder (not this.hasCustomerPerStop))}}
+            <Button @size="sm" @type="link" @icon="rotate" @text="Use their last order" @onClick={{fn this.copyOrder this.lastOrder}} data-test-use-last-order />
+            <span class="fleetops-nof-muted">{{this.lastOrderLine}}</span>
+        {{/if}}
+    </div>
 
     <div class="fleetops-nof-switches">
         {{#if this.show.adhoc}}
@@ -173,7 +175,7 @@
                     data-test-order-adhoc-strategy
                 />
             </InputGroup>
-            <InputGroup @name="Vehicle type" @value={{@resource.required_vehicle_type}} @placeholder="Any" @wrapperClass="fleetops-nof-field" data-test-order-required-vehicle-type />
+            <Order::Form::VehicleType @resource={{@resource}} />
         </div>
         <p class="fleetops-nof-note">Offered to drivers near the pickup. The first to accept gets it.</p>
     {{/if}}

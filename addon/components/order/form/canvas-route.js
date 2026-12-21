@@ -30,6 +30,7 @@ const CAPTION_LIMIT = 12;
 const SAME_ADDRESS_KM = 0.15;
 const ADDRESS_KEYS = ['name', 'street1', 'street2', 'city', 'province', 'postal_code', 'neighborhood', 'district', 'building', 'country', 'address'];
 const SAVED_PLACE_KM = 0.1;
+const ITEM_FIELDS = ['name', 'type', 'description', 'weight', 'weight_unit', 'length', 'width', 'height', 'dimensions_unit', 'declared_value', 'currency', 'sku'];
 const CARRIED_FIELDS = ['type', 'service_time', 'notes', 'pod_method', 'pod_required'];
 
 const kmLine = (km) => `${km.toFixed(1)} km`;
@@ -401,39 +402,44 @@ export default class OrderFormCanvasRouteComponent extends OrderFormRouteCompone
     }
 
     /** Copies another order's stops and items: the places, customers, times of day, proof and notes. */
-    async copyFrom(other) {
-        const order = await this.store.findRecord('order', other.id, { reload: true });
+    async copyFrom(order, parts = ['stops', 'items']) {
         const payload = await order.payload;
         const entities = [...((await payload?.entities) ?? [])];
         const waypoints = [...(payload?.waypoints ?? [])];
         const day = this.order.scheduled_at ?? new Date();
+        const takesStops = parts.includes('stops');
 
         this.args.onClose();
-        this.payload.waypoints.clear();
-        this.payload.entities.clear();
-        this.returnsToStart = false;
-        this.multipleWaypoints = waypoints.length > 0;
-        this.args.onMode?.(this.multipleWaypoints);
-        this.payload.setProperties({ pickup: payload.pickup ?? null, dropoff: payload.dropoff ?? null, return: payload.return ?? null });
+        if (takesStops) {
+            this.payload.waypoints.clear();
+            this.returnsToStart = false;
+            this.multipleWaypoints = waypoints.length > 0;
+            this.args.onMode?.(this.multipleWaypoints);
+            this.payload.setProperties({ pickup: payload.pickup ?? null, dropoff: payload.dropoff ?? null, return: payload.return ?? null });
 
-        waypoints.forEach((waypoint) => {
-            const customer = waypoint.customer ?? this.order.customer;
-            this.payload.waypoints.pushObject(
-                this.newStop(waypoint.place, {
-                    ...customerFields(customer),
-                    ...Object.fromEntries(CARRIED_FIELDS.map((key) => [key, waypoint[key]])),
-                    time_window_start: moveToDay(waypoint.time_window_start, day),
-                    time_window_end: moveToDay(waypoint.time_window_end, day),
-                })
-            );
-        });
-        const kept = ['name', 'type', 'description', 'weight', 'weight_unit', 'length', 'width', 'height', 'dimensions_unit', 'declared_value', 'currency', 'sku', 'destination_uuid'];
-        entities.forEach((entity) => {
-            const quantity = entity.meta?.quantity;
-            this.payload.entities.pushObject(
-                this.store.createRecord('entity', { ...Object.fromEntries(kept.map((key) => [key, entity[key]])), ...(quantity ? { meta: { quantity } } : {}) })
-            );
-        });
+            waypoints.forEach((waypoint) => {
+                const customer = parts.includes('customer') || !this.order.customer ? (waypoint.customer ?? this.order.customer) : this.order.customer;
+                this.payload.waypoints.pushObject(
+                    this.newStop(waypoint.place, {
+                        ...customerFields(customer),
+                        ...Object.fromEntries(CARRIED_FIELDS.map((key) => [key, waypoint[key]])),
+                        time_window_start: moveToDay(waypoint.time_window_start, day),
+                        time_window_end: moveToDay(waypoint.time_window_end, day),
+                    })
+                );
+            });
+        }
+        if (parts.includes('items')) {
+            // Where an item goes is one of the stops it came with.
+            const kept = takesStops ? [...ITEM_FIELDS, 'destination_uuid'] : ITEM_FIELDS;
+            this.payload.entities.clear();
+            entities.forEach((entity) => {
+                const quantity = entity.meta?.quantity;
+                this.payload.entities.pushObject(
+                    this.store.createRecord('entity', { ...Object.fromEntries(kept.map((key) => [key, entity[key]])), ...(quantity ? { meta: { quantity } } : {}) })
+                );
+            });
+        }
         this.changed('route.copied');
     }
 

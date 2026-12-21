@@ -43,7 +43,7 @@ export default class OrderDetailsItemsFlyoutComponent extends Component {
     }
 
     get columns() {
-        return 3 + Number(this.hasValues) + Number(this.hasStates);
+        return 4 + Number(this.hasValues) + Number(this.hasStates);
     }
 
     /** The item opened below the table, or the first. */

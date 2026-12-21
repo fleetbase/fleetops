@@ -10,17 +10,6 @@
             {{#if this.toCome}}<p class="fleetops-od-none">{{this.toCome}}</p>{{/if}}
         </section>
 
-        <section class="fleetops-od-section">
-            <h3>Label</h3>
-            <div class="fleetops-od-label">
-                {{#if this.qrCode}}<img src={{this.qrCode}} class="fleetops-od-label-qr" alt="QR code for {{@order.tracking}}" />{{/if}}
-                <div>
-                    {{#if this.barcode}}<img src={{this.barcode}} class="fleetops-od-label-barcode" alt="Barcode for {{@order.tracking}}" />{{/if}}
-                    <Button @size="sm" @icon="print" @text="Print label" @permission="fleet-ops view order" @onClick={{this.viewLabel}} />
-                </div>
-            </div>
-        </section>
-
         {{#let (file-queue name="order-details-files" onFileAdded=(perform this.queueFile) accept=(join "," this.acceptedFileTypes)) as |queue|}}
             <FileDropzone @queue={{queue}} class="fleetops-od-section fleetops-od-files" @disabled={{cannot-write @order}} data-test-order-files as |dropzone|>
                 <h3>Files {{#if dropzone.active}}<span>{{if dropzone.valid "Drop to upload" "This file type can’t be uploaded"}}</span>{{/if}}</h3>

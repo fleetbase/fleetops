@@ -61,13 +61,31 @@
 <div class="fleetops-nof-line">
     <Button @size="sm" @icon="plus" @text="Item" @onClick={{this.addItem}} @permission="fleet-ops create order" data-test-add-item />
     {{#if this.templates.length}}
-        <DropdownButton @size="sm" @icon="cube" @text="From a template" @permission="fleet-ops create order" @renderInPlace={{false}} as |dd|>
+        <DropdownButton
+            @size="sm"
+            @icon="cube"
+            @text="From a template"
+            @permission="fleet-ops create order"
+            @contentClass="fleetops-nof-templates"
+            @renderInPlace={{false}}
+            data-test-item-templates
+            as |dd|
+        >
             <div class="next-dd-menu" role="menu">
-                <div class="px-1">
-                    {{#each this.templates as |template|}}
-                        <button type="button" class="next-dd-item" title={{template.description}} {{on "click" (dropdown-fn dd this.addTemplate template)}}>{{template.name}}</button>
-                    {{/each}}
-                </div>
+                {{#each this.templateRows as |row|}}
+                    <button type="button" role="menuitem" class="fleetops-nof-template" data-test-item-template {{on "click" (dropdown-fn dd this.addTemplate row.template)}}>
+                        <span class="fleetops-nof-template-tile" aria-hidden="true">
+                            <FaIcon @icon="box" />
+                            {{#if row.photo}}<img src={{row.photo}} alt="" loading="lazy" {{on "error" this.dropPhoto}} />{{/if}}
+                        </span>
+                        <span class="fleetops-nof-template-main">
+                            <b>{{row.name}}</b>
+                            {{#if row.facts}}<span>{{row.facts}}</span>{{/if}}
+                            {{#if row.description}}<span title={{row.description}}>{{row.description}}</span>{{/if}}
+                        </span>
+                        <FaIcon @icon="plus" @size="xs" class="fleetops-nof-muted" aria-hidden="true" />
+                    </button>
+                {{/each}}
             </div>
         </DropdownButton>
     {{/if}}

@@ -4,17 +4,20 @@ import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
 import { task } from 'ember-concurrency';
 import { format } from 'date-fns';
+import { ALL_PARTS, copiedMeta, copiedOptions } from '../../../utils/copy-order';
 import { hasCustomerPerStop, setOrderCustomer, stopCustomers } from '../../../utils/order-customers';
 
 /**
  * F1 · Who the order is for and how it is handled: customer, type, facilitator, the ad hoc,
  * proof and dispatch switches.
  *
- * - `@onCustomFieldsReady(manager)`, `@onUseOrder(order)`: copy another order's stops and items
+ * - `@onCustomFieldsReady(manager)`, `@onUseOrder(order, parts)`: copy another order's stops and items
  * - `@isDispatched`, `@onToggleDispatch`
  */
 export default class OrderFormCanvasOrderComponent extends OrderFormDetailsComponent {
     @service intl;
+    @service modalsManager;
+    @service notifications;
     @tracked lastOrder = null;
 
     get customers() {
@@ -36,6 +39,58 @@ export default class OrderFormCanvasOrderComponent extends OrderFormDetailsCompo
         this.lastOrder = null;
         if (model) {
             this.findLastOrder.perform(model);
+        }
+    }
+
+    /** Another order to start from, and what of it to take. */
+    @action openCopy() {
+        this.modalsManager.show('modals/copy-order', {
+            title: 'Copy from an order',
+            modalClass: 'modal-lg',
+            acceptButtonText: 'Copy to this order',
+            acceptButtonIcon: 'copy',
+            acceptButtonDisabled: true,
+            customer: this.args.resource.customer,
+            parts: ALL_PARTS,
+            selected: null,
+            confirm: async (modal) => {
+                modal.startLoading();
+                if (await this.copyOrder(modal.getOption('selected'), modal.getOption('parts'))) {
+                    modal.done();
+                } else {
+                    modal.stopLoading();
+                }
+            },
+        });
+    }
+
+    /** What the order holds is replaced only by the parts taken. */
+    @action async copyOrder(order, parts = ['stops', 'items']) {
+        const { resource } = this.args;
+        const takes = (part) => parts.includes(part);
+        try {
+            const other = await this.store.findRecord('order', order.id, { reload: true });
+            if (takes('type')) {
+                const config = [...(this.orderConfigActions.allOrderConfigs ?? [])].find(({ id }) => id === other.order_config_uuid);
+                if (config && !this.orderTypeLocked) {
+                    await this.selectOrderConfig.perform(config);
+                }
+                this.selectFacilitator((await other.facilitator) ?? null);
+                resource.setProperties(copiedOptions(other));
+            }
+            if (takes('customer')) {
+                setOrderCustomer(resource, (await other.customer) ?? null);
+            }
+            if (takes('stops') || takes('items')) {
+                await this.args.onUseOrder(other, parts);
+            }
+            if (takes('notes')) {
+                resource.setProperties({ notes: other.notes, meta: copiedMeta(other.meta) });
+            }
+            return true;
+        } catch (error) {
+            this.notifications.serverError(error);
+            return false;
         }
     }
 

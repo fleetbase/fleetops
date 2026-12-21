@@ -80,6 +80,9 @@
             </div>
         {{/if}}
 
+        {{! A failed delivery waits for an answer: before the stops. }}
+        <div class="fleetops-od-slot"><Order::Details::DeliveryAttempts @resource={{this.order}} @onChange={{@controller.handleActivityModalFinish}} /></div>
+
         <RegistryYield @registry="fleet-ops:component:order:details:start" as |RegistryComponent|>
             <div class="fleetops-od-slot">
                 <RegistryComponent @resource={{this.order}} @controller={{@controller}} @permission={{get-write-permission this.order}} />
@@ -116,6 +119,24 @@
                     </li>
                 {{/each}}
             </ol>
+            {{#if (or this.canChangeRoute this.canOptimize)}}
+                <div class="fleetops-od-route-actions" data-test-order-route-actions>
+                    {{#if this.canChangeRoute}}<Button @size="sm" @icon="route" @text="Edit route" @onClick={{this.editRoute}} />{{/if}}
+                    {{#if this.canOptimize}}<Button @size="sm" @icon="wand-magic-sparkles" @text="Optimize" @onClick={{this.optimizeRoute}} data-test-order-optimize />{{/if}}
+                </div>
+            {{/if}}
+
+            <section class="fleetops-od-section" data-test-order-proof-glance>
+                <h3>Proof of delivery
+                    <button type="button" class="fleetops-od-edit" {{on "click" (fn this.open "proof")}}>{{if
+                            this.proof.more
+                            (concat "See all, " this.proof.more " more")
+                            "Proof and files"
+                        }}</button></h3>
+                {{#if this.proof.tiles.length}}<Order::Details::ProofTiles @proofs={{this.proof.tiles}} class="is-glance" />{{/if}}
+                {{#if this.proof.toCome}}<p class="fleetops-od-none">{{this.proof.toCome}}</p>{{/if}}
+                {{#if this.proof.none}}<p class="fleetops-od-none">{{this.proof.none}}</p>{{/if}}
+            </section>
         {{/if}}
 
         <section class="fleetops-od-section" data-test-order-assigned>
@@ -233,6 +254,42 @@
             </dl>
         </section>
 
+        <section class="fleetops-od-section" data-test-order-codes>
+            <h3>Codes and labels</h3>
+            {{#if (or this.qrCode this.barcode)}}
+                <div class="fleetops-od-codes">
+                    {{#if this.qrCode}}<img src={{this.qrCode}} class="is-qr" alt="QR code for {{this.order.tracking}}" />{{/if}}
+                    {{#if this.barcode}}
+                        <figure>
+                            <img src={{this.barcode}} alt="Barcode for {{this.order.tracking}}" />
+                            <figcaption>{{this.order.tracking}}</figcaption>
+                        </figure>
+                    {{/if}}
+                </div>
+            {{/if}}
+            <div class="fleetops-od-row">
+                <Button @size="sm" @icon="print" @text="Order label" @permission="fleet-ops view order" @onClick={{this.printOrderLabel}} />
+                {{#if this.labels.stops.length}}
+                    <DropdownButton @size="sm" @icon="location-dot" @text="Stop labels" @permission="fleet-ops view order" @renderInPlace={{false}} data-test-stop-labels as |dd|>
+                        <div class="next-dd-menu fleetops-od-labels" role="menu">
+                            {{#each this.labels.stops key="id" as |stop|}}
+                                <button type="button" role="menuitem" class="next-dd-item" {{on "click" (dropdown-fn dd this.printStopLabel stop.id)}}>{{stop.label}}</button>
+                            {{/each}}
+                        </div>
+                    </DropdownButton>
+                {{/if}}
+                {{#if this.labels.items.length}}
+                    <DropdownButton @size="sm" @icon="box" @text="Item labels" @permission="fleet-ops view entity" @renderInPlace={{false}} data-test-item-labels as |dd|>
+                        <div class="next-dd-menu fleetops-od-labels" role="menu">
+                            {{#each this.labels.items key="id" as |item|}}
+                                <button type="button" role="menuitem" class="next-dd-item" {{on "click" (dropdown-fn dd this.entityActions.viewLabel item.entity)}}>{{item.label}}</button>
+                            {{/each}}
+                        </div>
+                    </DropdownButton>
+                {{/if}}
+            </div>
+        </section>
+
         {{#if this.order.order_config}}
             <div class="fleetops-od-section fleetops-facts-custom" data-test-order-custom-fields>
                 <Order::Details::CustomFields @resource={{this.order}} />
@@ -294,13 +351,35 @@
             {{/if}}
         </section>
 
+        <section class="fleetops-od-section fleetops-od-comments" data-test-order-comments>
+            <h3>{{t "order.fields.comments-title"}} <span>Only your team sees these</span></h3>
+            <CommentThread @subject={{this.order}} @subjectType="fleet-ops:order" />
+        </section>
+
         {{#if (or this.metadata.length this.canUpdate)}}
             <section class="fleetops-od-section" data-test-order-metadata>
                 <h3>
                     Metadata
-                    {{#if this.canUpdate}}<button type="button" class="fleetops-od-edit" {{on "click" this.editMetadata}}>{{if this.metadata.length "Edit" "Add"}}</button>{{/if}}
+                    {{#if (and this.canUpdate (not this.metaDraft))}}<button type="button" class="fleetops-od-edit" {{on "click" this.editMetadata}}>{{if
+                                this.metadata.length
+                                "Edit"
+                                "Add"
+                            }}</button>{{/if}}
                 </h3>
-                {{#if this.metadata.length}}
+                {{#if this.metaDraft}}
+                    <MetadataTable @value={{this.metaDraft}} @onChange={{this.writeMetadata}}>
+                        <span class="fleetops-od-push"></span>
+                        <Button @size="sm" @text="Cancel" @onClick={{this.cancelMetadata}} />
+                        <Button
+                            @type="primary"
+                            @size="sm"
+                            @text="Save"
+                            @isLoading={{this.saveMetadata.isRunning}}
+                            @permission="fleet-ops update order"
+                            @onClick={{perform this.saveMetadata}}
+                        />
+                    </MetadataTable>
+                {{else if this.metadata.length}}
                     <div class="fleetops-od-table is-meta">
                         <table>
                             <tbody>
@@ -315,8 +394,6 @@
                 {{/if}}
             </section>
         {{/if}}
-
-        <div class="fleetops-od-slot"><Order::Details::DeliveryAttempts @resource={{this.order}} @onChange={{@controller.handleActivityModalFinish}} /></div>
 
         <RegistryYield @registry="fleet-ops:component:order:details:end" as |RegistryComponent|>
             <div class="fleetops-od-slot">

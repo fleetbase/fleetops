@@ -77,6 +77,31 @@ export default class OrderFormCanvasItemsComponent extends OrderFormPayloadCompo
         return this.args.resource.order_config?.entities ?? [];
     }
 
+    /** One that does not load leaves the icon under it. */
+    @action dropPhoto({ target }) {
+        target.remove();
+    }
+
+    /** A template with what it fills in: its type, size, weight and SKU. */
+    get templateRows() {
+        return this.templates.map((template) => {
+            const size = [template.length, template.width, template.height].map((side) => Number(side) || 0);
+            const facts = [
+                template.type && template.type !== template.name ? template.type : null,
+                size.some(Boolean) ? `${size.join('×')} ${template.dimensions_unit ?? 'cm'}` : null,
+                Number(template.weight) ? `${template.weight} ${template.weight_unit ?? 'kg'}` : null,
+                template.sku || null,
+            ];
+            return {
+                template,
+                name: template.name || template.type || 'Item',
+                photo: template.photo_url || null,
+                facts: facts.filter(Boolean).join(' · '),
+                description: template.description,
+            };
+        });
+    }
+
     /** A new item goes to the stop it is added at; one added for the whole order, to the only drop there is. */
     get defaultStop() {
         if (this.args.stop) {

@@ -121,21 +121,6 @@
                 {{on "change" (fn this.setTimeWindow "time_window_end")}}
             />
         </InputGroup>
-        <InputGroup @name="Priority" @wrapperClass="fleetops-nof-field">
-            <div class="fleetops-nof-suffixed">
-                <Input
-                    @value={{@resource.orchestrator_priority}}
-                    @type="number"
-                    min="0"
-                    max="100"
-                    class="fleetops-nof-bare"
-                    placeholder="50"
-                    aria-label="Priority"
-                    disabled={{cannot-write @resource}}
-                />
-                <span class="fleetops-nof-unit">of 100</span>
-            </div>
-        </InputGroup>
         <InputGroup @name="Required skills" @wrapperClass="fleetops-nof-field">
             <MultiSelect
                 @options={{get-fleet-ops-options "driverSkills"}}
@@ -150,7 +135,8 @@
             </MultiSelect>
         </InputGroup>
         {{#unless @resource.adhoc}}
-            <InputGroup @name="Vehicle type" @value={{@resource.required_vehicle_type}} @placeholder="Any" @wrapperClass="fleetops-nof-field" />
+            <Order::Form::VehicleType @resource={{@resource}} />
         {{/unless}}
     </div>
+    <Order::Form::Priority @resource={{@resource}} />
 </Order::Form::CanvasSection>

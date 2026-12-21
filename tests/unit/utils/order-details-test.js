@@ -7,10 +7,12 @@ import {
     detailFacts,
     driverCaption,
     itemGroups,
+    labelsOf,
     lateAlert,
     liveBar,
     minutesLine,
     progressOf,
+    proofTiles,
     proofsAt,
     proofsToCome,
     stopMarker,
@@ -244,5 +246,35 @@ module('Unit | Utility | order-details', function () {
         const some = thinned(all, 5);
         assert.deepEqual(some, [0, 250, 500, 749, 999]);
         assert.strictEqual(thinned([1, 2], 5).length, 2);
+    });
+
+    test('labels: the stops with one of their own, and the items saved', function (assert) {
+        const stops = [
+            { label: '1', name: 'Hub', waypoint: { waypoint_public_id: 'waypoint_1' } },
+            { label: 'D', name: 'Shop', waypoint: null },
+        ];
+        const labels = labelsOf({ payload: { entities: [{ public_id: 'entity_1', name: 'Crate' }, { name: 'Not saved' }] } }, stops);
+
+        assert.deepEqual(labels.stops, [{ id: 'waypoint_1', label: '1 · Hub' }]);
+        assert.deepEqual(
+            labels.items.map(({ id, label }) => [id, label]),
+            [['entity_1', 'Crate']]
+        );
+    });
+
+    test('a proof is shown once, those of the whole order last', function (assert) {
+        const stops = [{ role: 'waypoint', label: '1', items: [{ public_id: 'entity_1' }], waypoint: { waypoint_public_id: 'waypoint_1' } }];
+        const proofs = [
+            { id: 'b', subject_id: 'order_1', subject_type: 'order', type: 'photo', url: 'b.jpg' },
+            { id: 'a', subject_id: 'waypoint_1', subject_type: 'waypoint', type: 'photo', url: 'a.jpg' },
+        ];
+
+        assert.deepEqual(
+            proofTiles({ payload: { waypoints: [{}] } }, stops, proofs).map(({ id, stop }) => [id, stop ?? null]),
+            [
+                ['a', '1'],
+                ['b', null],
+            ]
+        );
     });
 });

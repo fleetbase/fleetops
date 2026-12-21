@@ -1,4 +1,5 @@
 import OrderFormDocumentsComponent from './documents';
+import isImageFile from '@fleetbase/ember-ui/utils/is-image-file';
 
 /** F1 · What travels with the order: the driver's notes, files and metadata, a line each. */
 export default class OrderFormCanvasDocumentsComponent extends OrderFormDocumentsComponent {
@@ -12,6 +13,10 @@ export default class OrderFormCanvasDocumentsComponent extends OrderFormDocument
             return 'Uploading…';
         }
         return count ? `${count} ${count === 1 ? 'file' : 'files'}` : 'None';
+    }
+
+    iconFor(file) {
+        return isImageFile(file) ? 'image' : 'file-lines';
     }
 
     get metaLine() {

@@ -1,0 +1,13 @@
+<InputGroup @name={{or @label "Vehicle type"}} @wrapperClass="fleetops-nof-field">
+    <select
+        class="form-select form-input"
+        aria-label={{or @label "Vehicle type"}}
+        disabled={{cannot-write @resource}}
+        data-test-order-required-vehicle-type
+        ...attributes
+        {{on "change" this.choose}}
+    >
+        <option value="" selected={{not this.value}}>Any</option>
+        {{#each this.options key="value" as |type|}}<option value={{type.value}} selected={{eq type.value this.value}}>{{type.label}}</option>{{/each}}
+    </select>
+</InputGroup>
