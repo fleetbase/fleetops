@@ -42,6 +42,7 @@ use Fleetbase\FleetOps\Providers\FleetOpsServiceProvider;
 use Fleetbase\FleetOps\Providers\NotificationServiceProvider;
 use Fleetbase\FleetOps\Providers\ReportSchemaServiceProvider;
 use Fleetbase\FleetOps\Support\FuelProviders\FuelProviderRegistry;
+use Fleetbase\FleetOps\Support\Geocoding\GeocoderProviderRegistry;
 use Fleetbase\FleetOps\Support\GeofenceIntersectionService;
 use Fleetbase\FleetOps\Tracking\TrackingProviderRegistry;
 use Fleetbase\Listeners\SendResourceLifecycleWebhook;
@@ -272,11 +273,13 @@ test('fleetops service provider executes package registration and boot wiring', 
                 OrchestrationEngineRegistry::class,
                 TrackingProviderRegistry::class,
                 FuelProviderRegistry::class,
+                GeocoderProviderRegistry::class,
             ])
             ->and(($app->singletons[GeofenceIntersectionService::class])())->toBeInstanceOf(GeofenceIntersectionService::class)
             ->and(($app->singletons[OrchestrationEngineRegistry::class])())->toBeInstanceOf(OrchestrationEngineRegistry::class)
             ->and(($app->singletons[TrackingProviderRegistry::class])())->toBeInstanceOf(TrackingProviderRegistry::class)
-            ->and(($app->singletons[FuelProviderRegistry::class])())->toBeInstanceOf(FuelProviderRegistry::class);
+            ->and(($app->singletons[FuelProviderRegistry::class])())->toBeInstanceOf(FuelProviderRegistry::class)
+            ->and(($app->singletons[GeocoderProviderRegistry::class])())->toBeInstanceOf(GeocoderProviderRegistry::class);
 
         fleetopsProviderContractsEvents();
         $provider->boot();

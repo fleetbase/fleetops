@@ -28632,6 +28632,20 @@ body .fb-canvas .fleetops-scope-table .next-table-wrapper > table > tbody > tr >
     gap: 14px;
 }
 
+/* A geocoder test lookup's answer: the address found, or why it failed. */
+.fleetops-admin-geocoder-result {
+    font-size: 12.5px;
+    overflow-wrap: anywhere;
+}
+
+.fleetops-admin-geocoder-result.is-ok {
+    color: var(--fb-ok);
+}
+
+.fleetops-admin-geocoder-result.is-error {
+    color: var(--fb-critical);
+}
+
 /* An exception's providers: the select fills the control's width. */
 .fleetops-admin-exception-select > .ember-basic-dropdown-trigger {
     width: 100%;
@@ -29973,59 +29987,172 @@ body[data-theme='dark'] .fleetops-nof-ui {
 }
 
 /* How it is handled */
-.fleetops-nof-switches {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
+/* What an order can ask for: a switch that says what it does, its options under it */
+.fleetops-nof-options {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--fb-border);
 }
 
-.fleetops-nof-switch {
+.fleetops-nof-option + .fleetops-nof-option {
+    border-top: 1px solid var(--fb-border);
+}
+
+.fleetops-nof-option:not(.is-on):last-child {
+    margin-bottom: -6px;
+}
+
+.fleetops-nof-option-head {
+    position: relative;
     display: flex;
-    min-width: 0;
-    flex-direction: column;
-    gap: 4px;
-    padding: 6px 9px 7px;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 0;
+    border-radius: 8px;
+    color: var(--fb-text);
+}
+
+.fleetops-nof-option-head:has(> button:disabled) {
+    opacity: 0.55;
+}
+
+.fleetops-nof-option-track:focus-visible,
+.fleetops-nof-tiles > button:focus-visible {
+    outline: 2px solid var(--fb-focus);
+    outline-offset: 1px;
+}
+
+.fleetops-nof-option-icon {
+    display: grid;
+    width: 32px;
+    height: 32px;
+    flex: none;
     border: 1px solid var(--fb-border);
     border-radius: 9px;
-}
-
-.fleetops-nof-switch > span:first-child {
-    overflow: hidden;
+    background: var(--fb-subtle);
     color: var(--fb-muted);
-    font-size: 12px;
-    font-weight: 500;
-    line-height: 17px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-size: 13px;
+    place-items: center;
 }
 
-.fleetops-nof-switch .ml-2 {
-    margin-left: 6px;
-    font-size: 12.5px;
+.fleetops-nof-option.is-on .fleetops-nof-option-icon {
+    border-color: transparent;
+    background: var(--fb-info-subtle);
+    color: var(--fb-accent);
+}
+
+.fleetops-nof-option-main {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    line-height: 1.35;
+}
+
+.fleetops-nof-option-main b {
+    font-size: 13px;
     font-weight: 600;
 }
 
-.fleetops-nof-switch-row {
-    display: flex;
-    min-width: 0;
-    align-items: center;
+.fleetops-nof-option-main span {
+    color: var(--fb-muted);
+    font-size: 12px;
 }
 
-.fleetops-nof-ui select.fleetops-nof-method {
-    min-width: 0;
-    height: 20px;
-    flex: 1;
-    padding: 0 16px 0 4px;
+.fleetops-nof-option-track {
+    width: 32px;
+    height: 18px;
+    flex: none;
+    padding: 2px;
     border: 0;
-    background-color: transparent;
-    background-position: right -2px center;
-    box-shadow: none;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--fb-muted) 45%, transparent);
+    transition: background-color 0.15s;
+}
+
+.fleetops-nof-option-track::before {
+    position: absolute;
+    cursor: pointer;
+    content: '';
+    inset: 0;
+}
+
+.fleetops-nof-option-track:disabled::before {
+    cursor: default;
+}
+
+.fleetops-nof-option-track::after {
+    display: block;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 25%);
+    content: '';
+    transition: transform 0.15s;
+}
+
+.fleetops-nof-option.is-on .fleetops-nof-option-track {
+    background: var(--fb-primary);
+}
+
+.fleetops-nof-option.is-on .fleetops-nof-option-track::after {
+    transform: translateX(14px);
+}
+
+.fleetops-nof-option-body {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding: 0 0 11px;
+}
+
+.fleetops-nof-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+    gap: 6px;
+}
+
+.fleetops-nof-tiles.is-four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.fleetops-nof-tiles > button {
+    min-height: 32px;
+    padding: 5px 8px;
+    border: 1px solid var(--fb-border);
+    border-radius: 8px;
+    background: var(--fb-surface);
     color: var(--fb-text);
     font-size: 12.5px;
     font-weight: 600;
-    line-height: 20px;
-    text-overflow: ellipsis;
-    cursor: pointer;
+    line-height: 1.25;
+}
+
+.fleetops-nof-tiles > button:hover {
+    background: var(--fb-subtle);
+}
+
+.fleetops-nof-tiles > button.is-on {
+    border-color: var(--fb-accent);
+    background: var(--fb-info-subtle);
+    box-shadow: inset 0 0 0 1px var(--fb-accent);
+}
+
+.fleetops-nof-inside {
+    display: flex;
+    height: 32px;
+    align-items: center;
+    gap: 8px;
+    padding: 0 10px;
+    border: 1px dashed var(--fb-border);
+    border-radius: 8px;
+    color: var(--fb-text);
+    font-size: 13px;
+}
+
+.fleetops-nof-inside > svg {
+    color: var(--fb-muted);
 }
 
 .fleetops-nof-segmented {

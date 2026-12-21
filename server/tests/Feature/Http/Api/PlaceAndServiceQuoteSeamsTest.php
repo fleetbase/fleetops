@@ -292,7 +292,7 @@ test('place point and resource seams wrap coordinates and responses', function (
     $withLocation = $probe->callHelper('withLocationFromRequest', [], fleetopsPlaceSeamsRequest('v1/places', ['location' => ['lat' => 1.33, 'lng' => 103.83]]));
     expect($withLocation)->toHaveKey('location');
 
-    // Reverse lookups surface geocoder failures rather than swallowing them
+    // A failed reverse lookup keeps the coordinates rather than throwing
     $geocoder = app('fleetops.geocoder');
     app()->instance('fleetops.geocoder', new class {
         public function reverseQuery($query)
@@ -300,8 +300,11 @@ test('place point and resource seams wrap coordinates and responses', function (
             throw new Exception('reverse geocoder rejected the request');
         }
     });
-    expect(fn () => $probe->callHelper('createPlaceFromReverseGeocodingLookup', new Fleetbase\LaravelMysqlSpatial\Types\Point(1.3, 103.8)))
-        ->toThrow(Exception::class, 'reverse geocoder rejected the request');
+    $kept = $probe->callHelper('createPlaceFromReverseGeocodingLookup', new Fleetbase\LaravelMysqlSpatial\Types\Point(1.3, 103.8));
+    expect($kept)->toBeInstanceOf(Place::class)
+        ->and($kept->street1)->toBeNull()
+        ->and($kept->location->getLat())->toBe(1.3)
+        ->and($kept->location->getLng())->toBe(103.8);
     app()->instance('fleetops.geocoder', $geocoder);
 
     $place = Place::where('uuid', '11111111-1111-4111-8111-111111111111')->first();
