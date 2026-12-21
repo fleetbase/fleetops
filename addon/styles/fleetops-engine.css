@@ -32711,6 +32711,40 @@ body[data-theme] .fleetops-od-field .form-input {
     background-color: var(--fb-info-subtle);
 }
 
+.fleetops-od-misfit.is-first {
+    align-items: baseline;
+    margin: 0 0 9px;
+}
+
+.fleetops-od-misfit.is-first > p {
+    flex: 1;
+}
+
+.fleetops-od-stop-title > b {
+    overflow: hidden;
+    min-width: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-od-stop-title > .fleetops-sheet-pill {
+    margin-left: auto;
+}
+
+.fleetops-od-proof small {
+    display: block;
+    overflow: hidden;
+    color: var(--fb-warn);
+    font-size: 11.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-od-labels .is-every {
+    border-bottom: 1px solid var(--fb-border);
+    font-weight: 600;
+}
+
 .fleetops-od-tip {
     display: flex;
     gap: 9px;

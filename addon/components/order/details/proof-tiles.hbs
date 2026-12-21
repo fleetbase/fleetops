@@ -9,6 +9,7 @@
                 <span><FaIcon @icon="qrcode" @size="lg" /></span>
             {{/if}}
             <figcaption title={{proof.label}}>{{#if proof.stop}}{{proof.stop}} · {{/if}}{{proof.label}}{{#if proof.time}}, {{proof.time}}{{/if}}</figcaption>
+            {{#if proof.late}}<small title={{proof.late}}>{{proof.late}}</small>{{/if}}
         </figure>
     {{/each}}
 </div>

@@ -41,6 +41,7 @@ use Fleetbase\FleetOps\Support\AdhocDispatch\AdhocDispatch;
 use Fleetbase\FleetOps\Support\AssignCandidates;
 use Fleetbase\FleetOps\Support\DeliveryAttempts;
 use Fleetbase\FleetOps\Support\Dispatch\RouteReassignment;
+use Fleetbase\FleetOps\Support\LabelPdf;
 use Fleetbase\FleetOps\Support\ListPreload;
 use Fleetbase\FleetOps\Support\Manifests\ManifestSequencer;
 use Fleetbase\FleetOps\Support\OrderEdit;
@@ -49,6 +50,7 @@ use Fleetbase\FleetOps\Support\Utils;
 use Fleetbase\Http\Requests\ExportRequest;
 use Fleetbase\Models\File;
 use Fleetbase\Models\Type;
+use Fleetbase\Models\User;
 use Fleetbase\Support\Auth;
 use Fleetbase\Support\TemplateString;
 use Illuminate\Database\Eloquent\Builder;
@@ -1377,7 +1379,7 @@ class OrderController extends FleetOpsController
         $disk    = $request->input('disk', config('filesystems.default'));
         $bucket  = $request->input("filesystems.disks.{$disk}.bucket", config('filesystems.disks.s3.bucket'));
         $remarks = $request->input('remarks', 'Verified by Photo');
-        $data    = $metadata;
+        $data    = [...$metadata, ...$this->proofAuthor($order, $subject)];
 
         // Unreachable: the validate() above already requires `photos` to be a
         // non-empty array, so an empty payload is rejected before this point.
@@ -1404,6 +1406,16 @@ class OrderController extends FleetOpsController
         }
 
         return new ProofResource($proof);
+    }
+
+    /**
+     * Who added the proof, and whether that was after the stop or the order was finished.
+     */
+    protected function proofAuthor(Order $order, mixed $subject): array
+    {
+        $isLate = in_array($order->status, ['completed', 'canceled'], true) || ($subject instanceof Waypoint && $subject->complete);
+
+        return ['added_by' => session('user') ? User::where('uuid', session('user'))->value('name') : null, 'added_late' => (bool) $isLate];
     }
 
     /**
@@ -2029,6 +2041,10 @@ class OrderController extends FleetOpsController
         $type    = $request->input('type', strtok($publicId, '_'));
         $subject = null;
 
+        if ($request->filled('every')) {
+            return $this->everyLabel($publicId, (string) $request->input('every'));
+        }
+
         switch ($type) {
             case 'order':
                 $subject = $this->findOrderLabelSubject($publicId);
@@ -2072,6 +2088,38 @@ class OrderController extends FleetOpsController
     protected function makeTextResponse(string $text)
     {
         return response()->make($text);
+    }
+
+    /** Labels in one file, at most. */
+    protected const MOST_LABELS = 200;
+
+    /**
+     * The labels of an order's stops or items as one file, a label a page, in the order of the stops.
+     */
+    protected function everyLabel(string $publicId, string $every)
+    {
+        $order = $this->findOrderLabelSubject($publicId);
+        if (!$order || !in_array($every, ['stops', 'items'], true)) {
+            return response()->error('Unable to render labels.', 422);
+        }
+
+        $order->loadMissing(['payload.waypointMarkers.place', 'payload.entities']);
+        $markers = $order->payload?->waypointMarkers->sortBy('order')->values() ?? collect();
+        $places  = $markers->pluck('place_uuid')->flip();
+        $labels  = $every === 'stops'
+            ? $markers
+            : ($order->payload?->entities->sortBy(fn (Entity $entity) => $places->get($entity->destination_uuid, PHP_INT_MAX))->values() ?? collect());
+
+        if ($labels->isEmpty()) {
+            return response()->error($every === 'stops' ? 'The stops of this order have no labels of their own.' : 'There are no items on this order.', 422);
+        }
+        if ($labels->count() > static::MOST_LABELS) {
+            return response()->error('That is more than ' . static::MOST_LABELS . ' labels. Print them a stop at a time.', 422);
+        }
+
+        $pdf = LabelPdf::fromLabels($labels->map(fn ($label) => (string) $label->label())->all());
+
+        return response()->json(['data' => base64_encode($pdf->output()), 'count' => $labels->count()]);
     }
 
     protected function findOrderLabelSubject(string $id): ?Order

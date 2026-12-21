@@ -3,6 +3,9 @@ import { changeKind } from './activity-kinds';
 /** Steps shown on the line: the flow's first and last, and those around where the order is. */
 const MOST_ON_LINE = 5;
 
+/** What a proof photo may be. */
+export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+
 /** @param {Array<{ code, label, state }>} line */
 export function shortLine(line = []) {
     if (line.length <= MOST_ON_LINE) {

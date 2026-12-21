@@ -270,6 +270,11 @@
                 {{#if this.labels.stops.length}}
                     <DropdownButton @size="sm" @icon="location-dot" @text="Stop labels" @permission="fleet-ops view order" @renderInPlace={{false}} data-test-stop-labels as |dd|>
                         <div class="next-dd-menu fleetops-od-labels" role="menu">
+                            {{#if this.labels.hasManyStops}}
+                                <button type="button" role="menuitem" class="next-dd-item is-every" data-test-every-stop-label {{on "click" (dropdown-fn dd this.printEvery "stops")}}>All
+                                    {{this.labels.stops.length}}
+                                    stops, one file</button>
+                            {{/if}}
                             {{#each this.labels.stops key="id" as |stop|}}
                                 <button type="button" role="menuitem" class="next-dd-item" {{on "click" (dropdown-fn dd this.printStopLabel stop.id)}}>{{stop.label}}</button>
                             {{/each}}
@@ -279,6 +284,11 @@
                 {{#if this.labels.items.length}}
                     <DropdownButton @size="sm" @icon="box" @text="Item labels" @permission="fleet-ops view entity" @renderInPlace={{false}} data-test-item-labels as |dd|>
                         <div class="next-dd-menu fleetops-od-labels" role="menu">
+                            {{#if this.labels.hasManyItems}}
+                                <button type="button" role="menuitem" class="next-dd-item is-every" data-test-every-item-label {{on "click" (dropdown-fn dd this.printEvery "items")}}>All
+                                    {{this.labels.items.length}}
+                                    items, one file</button>
+                            {{/if}}
                             {{#each this.labels.items key="id" as |item|}}
                                 <button type="button" role="menuitem" class="next-dd-item" {{on "click" (dropdown-fn dd this.entityActions.viewLabel item.entity)}}>{{item.label}}</button>
                             {{/each}}
@@ -295,6 +305,13 @@
                         (concat "See all, " this.proof.more " more")
                         "Proof and files"
                     }}</button></h3>
+            {{#if this.proof.missing}}
+                <div class="fleetops-od-misfit is-first" data-test-proof-missing>
+                    <FaIcon @icon="triangle-exclamation" @size="sm" aria-hidden="true" />
+                    <p><b>{{this.proof.missing}}</b> The driver carried on without.</p>
+                    {{#if this.canUpdate}}<button type="button" class="fleetops-od-edit" {{on "click" (fn this.open "proof")}}>Add it</button>{{/if}}
+                </div>
+            {{/if}}
             {{#if this.proof.tiles.length}}<Order::Details::ProofTiles @proofs={{this.proof.tiles}} class="is-glance" />{{/if}}
             {{#if this.proof.toCome}}<p class="fleetops-od-none">{{this.proof.toCome}}</p>{{/if}}
             {{#if this.proof.none}}<p class="fleetops-od-none">{{this.proof.none}}</p>{{/if}}
@@ -461,7 +478,14 @@
     {{else if (eq this.flyout "items")}}
         <Order::Details::ItemsFlyout @order={{this.order}} @stops={{this.stops}} @isClosed={{@isClosed}} @onClose={{@controller.closeFlyout}} />
     {{else if (eq this.flyout "proof")}}
-        <Order::Details::ProofFlyout @order={{this.order}} @stops={{this.stops}} @proofs={{this.proofs}} @isClosed={{@isClosed}} @onClose={{@controller.closeFlyout}} />
+        <Order::Details::ProofFlyout
+            @order={{this.order}}
+            @stops={{this.stops}}
+            @proofs={{this.proofs}}
+            @isClosed={{@isClosed}}
+            @onChange={{perform this.loadProofs}}
+            @onClose={{@controller.closeFlyout}}
+        />
     {{else if (eq this.flyout "assign:driver")}}
         <Order::Details::AssignFlyout
             @what="driver"

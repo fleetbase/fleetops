@@ -1,14 +1,38 @@
 <SheetFlyout @title="Proof and files" @onClose={{@onClose}} class="fleetops-od-flyout" data-test-order-proof-flyout>
     <:body>
-        <section class="fleetops-od-section">
-            <h3>Proof of delivery</h3>
-            {{#if this.tiles.length}}
-                <Order::Details::ProofTiles @proofs={{this.tiles}} />
-            {{else if (not this.toCome)}}
-                <p class="fleetops-od-none">None was added.</p>
-            {{/if}}
-            {{#if this.toCome}}<p class="fleetops-od-none">{{this.toCome}}</p>{{/if}}
-        </section>
+        {{#each this.proof.sections key="stop.key" as |part|}}
+            <section class="fleetops-od-section" data-test-proof-of={{part.stop.label}}>
+                <h3 class="fleetops-od-stop-title">
+                    <span class="fleetops-od-mark is-{{part.stop.mark}}">{{#if part.stop.completed}}<FaIcon @icon="check" @size="xs" />{{else}}{{part.stop.label}}{{/if}}</span>
+                    <b title={{part.stop.name}}>{{part.stop.name}}</b>
+                    {{#if part.isMissing}}<span class="fleetops-sheet-pill is-warn">{{part.missing}}</span>{{/if}}
+                </h3>
+                {{#if part.tiles.length}}<Order::Details::ProofTiles @proofs={{part.tiles}} />{{/if}}
+                {{#if part.line}}<p class="fleetops-od-none">{{part.line}}</p>{{/if}}
+                {{#if (and part.canAdd (not (cannot-write @order)))}}
+                    {{#let (concat "order-proof-" part.stop.key) as |name|}}
+                        {{#let (file-queue name=name onFileAdded=(fn (perform this.addProof) part.stop) accept=this.photoTypes) as |queue|}}
+                            <FileDropzone @queue={{queue}} class="fleetops-od-row">
+                                {{#if (eq this.addingTo part.stop.key)}}
+                                    <Spinner />
+                                {{else}}
+                                    <FileUpload @name={{name}} @for={{name}} @accept={{this.photoTypes}} @multiple={{true}} @onFileAdded={{fn (perform this.addProof) part.stop}}>
+                                        <a tabindex={{0}} class="fleetops-od-upload"><FaIcon @icon="camera" @size="xs" aria-hidden="true" />
+                                            {{if part.tiles.length "Add another" "Add a photo"}}</a>
+                                    </FileUpload>
+                                {{/if}}
+                            </FileDropzone>
+                        {{/let}}
+                    {{/let}}
+                {{/if}}
+            </section>
+        {{/each}}
+        {{#if this.proof.rest.length}}
+            <section class="fleetops-od-section">
+                <h3>Of the whole order</h3>
+                <Order::Details::ProofTiles @proofs={{this.proof.rest}} />
+            </section>
+        {{/if}}
 
         {{#let (file-queue name="order-details-files" onFileAdded=(perform this.queueFile) accept=(join "," this.acceptedFileTypes)) as |queue|}}
             <FileDropzone @queue={{queue}} class="fleetops-od-section fleetops-od-files" @disabled={{cannot-write @order}} data-test-order-files as |dropzone|>

@@ -312,6 +312,7 @@ function fleetopsCapturePhotoBoot(): SQLiteConnection
         'proofs'    => ['uuid', 'public_id', 'company_uuid', 'order_uuid', 'subject_uuid', 'subject_type', 'file_uuid', 'remarks', 'raw_data', 'data', '_key'],
         'files'     => ['uuid', 'public_id', 'company_uuid', 'uploader_uuid', 'name', 'original_filename', 'extension', 'content_type', 'path', 'bucket', 'disk', 'folder', 'meta', 'type', 'size', 'slug', 'subject_uuid', 'subject_type', '_key'],
         'companies' => ['uuid', 'public_id', 'name', 'country'],
+        'users'     => ['uuid', 'public_id', 'company_uuid', 'name'],
     ];
     foreach ($tables as $table => $columns) {
         $schema->create($table, function ($blueprint) use ($columns) {
@@ -519,4 +520,17 @@ test('public api capture photo rejects bad uploads and non string photos', funct
         ->and($nonString->getData(true)['error'] ?? '')->toContain('image file or a Base64 string');
 
     @unlink($textFile);
+});
+
+test('proof says who added it, and that it came after the order was finished', function () {
+    $connection = fleetopsCapturePhotoBoot();
+    fleetopsCapturePhotoSeed($connection);
+    $connection->table('users')->insert(['uuid' => 'user-1', 'company_uuid' => 'company-1', 'name' => 'Aisha Rahman']);
+    $capture = fn () => (new OrderController())->capturePhoto(fleetopsCapturePhotoRequest(['photo' => base64_encode('bytes'), 'data' => ['added_by' => 'Somebody else']]), 'order_photoone1')->resource->data;
+
+    expect(data_get($capture(), 'added_by'))->toBe('Aisha Rahman')
+        ->and(data_get($capture(), 'added_late'))->toBeFalse();
+
+    $connection->table('orders')->where('public_id', 'order_photoone1')->update(['status' => 'completed']);
+    expect(data_get($capture(), 'added_late'))->toBeTrue();
 });

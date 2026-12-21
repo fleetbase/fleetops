@@ -7,7 +7,7 @@ import { rawTimeout, task } from 'ember-concurrency';
 import { OrderDispatch, clock, humanize, initials } from '../../utils/order-dispatch';
 import CommentSource from '@fleetbase/ember-ui/utils/comment-source';
 import { countComments } from '@fleetbase/ember-ui/utils/comment-list';
-import { ageLine, codeImage, customersOf, detailFacts, lateAlert, labelsOf, progressOf, proofTiles, proofsToCome, stopRows, stopsLine } from '../../utils/order-details';
+import { ageLine, codeImage, customersOf, detailFacts, lateAlert, labelsOf, progressOf, proofSections, proofTiles, proofsToCome, stopRows, stopsLine } from '../../utils/order-details';
 import { itemTotals } from '../../utils/item-quantity';
 import { trackingPath } from '../tracking-page';
 
@@ -339,11 +339,14 @@ export default class OrderDetailsViewComponent extends Component {
     get proof() {
         const tiles = proofTiles(this.order, this.stops, this.proofs);
         const toCome = this.isClosed ? null : proofsToCome(this.order, this.stops);
+        const { sections } = proofSections(this.order, this.stops, this.proofs, this.isClosed);
+        const missing = sections.filter(({ isMissing }) => isMissing).map(({ stop }) => stop.label);
         return {
+            missing: missing.length ? (this.stops.length > 2 ? `${stopsLine(missing)} ${missing.length > 1 ? 'have' : 'has'} no proof.` : 'There is no proof.') : null,
             tiles: tiles.slice(0, PROOF_TILES),
             more: Math.max(0, tiles.length - PROOF_TILES),
             toCome,
-            none: tiles.length || toCome ? null : this.isClosed ? 'None was added.' : 'Not asked for on this order.',
+            none: tiles.length || toCome || missing.length ? null : this.isClosed ? 'None was added.' : 'Not asked for on this order.',
         };
     }
 
@@ -361,6 +364,10 @@ export default class OrderDetailsViewComponent extends Component {
 
     @action printOrderLabel() {
         this.orderActions.viewLabel(this.order);
+    }
+
+    @action printEvery(what) {
+        this.orderActions.viewEveryLabel(this.order, what);
     }
 
     @action printStopLabel(id) {

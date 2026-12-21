@@ -63,6 +63,9 @@
                         <Button @size="sm" @icon="plus" @text="Item" @isLoading={{this.add.isRunning}} @permission="fleet-ops update order" @onClick={{fn (perform this.add) null}} />
                     {{/if}}
                 {{/if}}
+                {{#if this.hasManyItems}}
+                    <Button @size="sm" @icon="print" @text="All labels" @permission="fleet-ops view entity" @onClick={{this.printEvery}} data-test-every-item-label />
+                {{/if}}
                 {{#if this.groups.length}}
                     <span class="fleetops-od-total" data-test-order-items-total>
                         {{this.totals.line}}{{#if (and this.hasValues this.currency)}} · {{format-currency this.totals.value this.currency}}{{/if}}

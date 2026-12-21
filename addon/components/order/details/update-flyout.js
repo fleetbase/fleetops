@@ -1,14 +1,11 @@
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
-import { action, get } from '@ember/object';
+import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
 import { task } from 'ember-concurrency';
-import config from 'ember-get-config';
 import { clock } from '../../../utils/order-dispatch';
 import { dayTime } from '../../../utils/order-details';
-import { codeFrom, correctionCards, fieldTime, missingFrom, saveLabel, shortLine, stepCards, stopKey } from '../../../utils/activity-steps';
-
-const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+import { PHOTO_TYPES, codeFrom, correctionCards, fieldTime, missingFrom, saveLabel, shortLine, stepCards, stopKey } from '../../../utils/activity-steps';
 
 /**
  * `Order::Details::UpdateFlyout`: what happened to the order, for which stop and when. It offers
@@ -24,6 +21,7 @@ const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
 export default class OrderDetailsUpdateFlyoutComponent extends Component {
     @service fetch;
     @service notifications;
+    @service orderActions;
     @tracked answer = null;
     @tracked cardKey = null;
     @tracked chosenStopKey = null;
@@ -185,21 +183,11 @@ export default class OrderDetailsUpdateFlyoutComponent extends Component {
 
     /** The photos go up when the step is saved; those already up are not sent twice. */
     @task *uploadPhotos() {
-        const headers = this.fetch.getHeaders();
-        delete headers['Content-Type'];
         const subject = this.stop ? stopKey(this.stop) : null;
-        const path = [`orders/${this.args.order.id}/capture-photo`, subject].filter(Boolean).join('/');
-        const url = [get(config, 'API.host'), get(config, 'API.namespace'), path].filter(Boolean).join('/');
         const receivedBy = this.receivedBy.trim();
         for (const photo of this.photos) {
             if (!photo.proof) {
-                const response = yield photo.file.upload(url, {
-                    data: { remarks: receivedBy ? `Received by ${receivedBy}` : 'Verified by Photo', ...(receivedBy ? { 'data[received_by]': receivedBy } : {}) },
-                    headers,
-                    withCredentials: true,
-                });
-                const body = yield response.json();
-                photo.proof = body.proof ?? body.data ?? body;
+                photo.proof = yield this.orderActions.uploadProof(this.args.order, subject, photo.file, { receivedBy });
             }
         }
         return this.photos.at(-1)?.proof ?? null;
