@@ -527,7 +527,6 @@ export default {
                 'fuel-transaction',
                 'inspection-form',
                 'inspection-submission',
-                'integrated-vendor',
                 'issue',
                 'maintenance',
                 'order',

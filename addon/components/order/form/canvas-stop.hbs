@@ -22,9 +22,6 @@
             </InputGroup>
             {{#if this.addressLine}}<p class="fleetops-nof-note">{{this.addressLine}}</p>{{/if}}
             {{#if @stop.place.hasInvalidCoordinates}}<p class="fleetops-nof-note is-warn">{{t "order.fields.invalid-coordinates"}}</p>{{/if}}
-            {{#if (and @resource.facilitator.isIntegratedVendor (is-not-facilitator-supported-place @resource.facilitator @stop.place))}}
-                <p class="fleetops-nof-note is-critical">{{concat @resource.facilitator.name (t "order.fields.infoblock-text")}}</p>
-            {{/if}}
             <div class="fleetops-nof-line">
                 <Button @size="sm" @icon="crosshairs" @text="Pick on map" @onClick={{fn @onPick @stop}} data-test-pick-on-map />
                 {{#if @stop.place}}<Button @size="sm" @icon="pencil" @text="Edit address" @onClick={{fn @onEditPlace @stop.place}} data-test-edit-place />{{/if}}

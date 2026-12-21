@@ -25,8 +25,6 @@ export default class ManagementVendorsIndexDetailsRoute extends Route {
     }
 
     model({ public_id }) {
-        const isIntegratedVendor = typeof public_id === 'string' && public_id.startsWith('integrated_vendor_');
-        const modelName = isIntegratedVendor ? 'integrated-vendor' : 'vendor';
-        return cachedRecord(this.store, modelName, public_id, () => this.store.findRecord(modelName, public_id));
+        return cachedRecord(this.store, 'vendor', public_id, () => this.store.findRecord('vendor', public_id));
     }
 }

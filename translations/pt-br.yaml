@@ -124,8 +124,6 @@ resource:
   facilitator-contacts: Contatos do Facilitador
   facilitator-customer: Cliente Facilitador
   facilitator-customers: Clientes Facilitadores
-  facilitator-integrated-vendor: Fornecedor Integrado do Facilitador
-  facilitator-integrated-vendors: Fornecedores Integrados do Facilitador
   facilitator-vendor: Fornecedor do Facilitador
   facilitator-vendors: Fornecedores do Facilitador
   facilitator: Facilitador
@@ -136,8 +134,6 @@ resource:
   fleets: Frotas
   fuel-report: Relatório de Combustível
   fuel-reports: Relatórios de Combustível
-  integrated-vendor: Fornecedor Integrado
-  integrated-vendors: Fornecedores Integrados
   issue: Problema
   issues: Problemas
   maintenance: Manutenção
@@ -1102,8 +1098,6 @@ vehicle:
     description: Equipamentos atualmente conectados a este veículo.
 vendor:
   fields:
-    setup-vendor: Configurar Fornecedor
-    choose-vendor: Escolher fornecedor integrado
     email-help-text: O e-mail do fornecedor, que pode ser usado para enviar e-mails
       ao fornecedor.
     name-help-text: O nome do fornecedor, normalmente o nome de um negócio.
@@ -1119,32 +1113,6 @@ vendor:
     vendor-details: Detalhes do Fornecedor
     website-help-text: O site do fornecedor, opcionalmente adicione o site do fornecedor
       para referência.
-integrated-vendor:
-  fields:
-    provider: Provedor
-    credentials: Credenciais
-    credentials-configure-help-text: Opcionalmente forneça seu próprio {param} para
-      configurar este fornecedor.
-    options: Opções
-    choose-vendor: Escolher provedor de fornecedor integrado
-    select-integrated: Selecione um provedor de fornecedor integrado.
-    advanced-options: Opções Avançadas
-    cancel-credentials: Cancelar redefinição de credenciais
-    sensitive-credentials: Credenciais sensíveis só podem ser redefinidas, para atualizar
-      as credenciais você deve inseri-las novamente.
-    reset-credentials: Clique aqui para redefinir as credenciais
-    sandbox: Sandbox
-    webhook: URL do Webhook
-    webhook-help-text: Fornecedores integrados normalmente exigirão isso para que
-      o Fleetbase possa receber atualizações de atividade no pedido. Não altere a
-      menos que saiba o que está fazendo! Alterar isso pode quebrar suas atualizações
-      de pedido!
-    host: Host Personalizado
-    host-help-text: Opcionalmente forneça um host personalizado que deve ser usado
-      para esta integração.
-    namespace: Namespace Personalizado
-    namespace-help-text: Opcionalmente forneça um namespace personalizado ou versão
-      da API que deve ser usado para a integração.
 zone:
   fields:
     details: Detalhes da Zona
@@ -1682,41 +1650,6 @@ modals:
     torque-rpm: Torque do Motor (rpm)
     fuel-type: Tipo de Combustível
     fuel-cap: Volume do Tanque de Combustível (L)
-  vendor-details:
-    sandbox: Sandbox
-    host: Host
-    namespace: Namespace
-  vendor-form:
-    choose-vendor: Escolher Fornecedor Integrado
-    create-vendor: Criar Fornecedor Personalizado
-    credentials: Credenciais
-    options: Opções
-    hide-advanced: Ocultar Avançado
-    show-advanced: Mostrar Avançado
-    custom-host: Host Personalizado
-    host-text: Opcionalmente forneça um host personalizado que deve ser usado para
-      esta integração.
-    custom-namespace: Namespace Personalizado
-    namespace-text: Opcionalmente forneça um namespace personalizado ou versão da
-      API que deve ser usado para a integração.
-    webhook: URL do Webhook
-    webhook-text: Fornecedores integrados normalmente exigem isso para que o Fleetbase
-      possa receber atualizações de atividade no pedido. Não altere a menos que saiba
-      o que está fazendo! Alterar isso pode quebrar suas atualizações de pedido!
-    cancel-credentials: Cancelar redefinição de credenciais
-    reset-message: Credenciais sensíveis só podem ser redefinidas, para atualizar
-      as credenciais você deve inseri-las novamente.
-    optionally: Opcionalmente forneça seu próprio
-    configure-vendor: para configurar este fornecedor.
-    select: Selecionar
-    sandbox: Sandbox
-    name-text: O nome do fornecedor, normalmente o nome de uma empresa.
-    email-text: O e-mail do fornecedor, pode ser usado para enviar e-mails ao fornecedor.
-    phone-text: O telefone do fornecedor, pode ser usado para enviar SMS ou mensagens
-      ao fornecedor.
-    website-text: O site do fornecedor, opcionalmente adicione o site do fornecedor
-      para referência.
-    select-address: Selecionar Endereço
   zone-form:
     name: Nome da Zona
     name-text: Defina um nome para exibição da zona.
@@ -1779,13 +1712,6 @@ driver-card:
   no-fleets: Sem Frotas
 global-search:
   search: Pesquisar por palavra-chave...
-integrated-order-details:
-  order-id: ID do Pedido
-  quotation-id: ID da Cotação
-  driver-id: ID do Motorista
-  link: Link Compartilhável
-  price-breakdown: Detalhamento de Preço
-  metadata: Metadados
 geofence:
   prompts:
     use-draw-controls-create-service-area: Use os controles de desenho à direita para

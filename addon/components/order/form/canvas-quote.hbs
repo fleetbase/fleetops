@@ -21,7 +21,7 @@
             aria-label="Use a service rate"
         />
         {{#unless this.isServicable}}<p class="fleetops-nof-note">Choose the order type and two places first.</p>{{/unless}}
-        {{#if (and @resource.servicable (not @resource.facilitator.isIntegratedVendor))}}
+        {{#if @resource.servicable}}
             <InputGroup @name="Service rate" @wrapperClass="fleetops-nof-field">
                 <div class="fleetbase-model-select fleetbase-power-select ember-model-select">
                     <PowerSelect

@@ -21,9 +21,7 @@ module('Integration | Component | order/form/details', function (hooks) {
 
     test('it marks required create-order detail fields', async function (assert) {
         this.set('resource', {
-            facilitator: {
-                isIntegratedVendor: false,
-            },
+            facilitator: {},
             order_config: null,
             payload: {},
             pod_required: true,
@@ -41,9 +39,7 @@ module('Integration | Component | order/form/details', function (hooks) {
 
     test('it does not render orchestrator constraint inputs', async function (assert) {
         this.set('resource', {
-            facilitator: {
-                isIntegratedVendor: false,
-            },
+            facilitator: {},
             order_config: null,
             payload: {},
             pod_required: false,
@@ -81,11 +77,10 @@ module('Integration | Component | order/form/details', function (hooks) {
 
         component.selectFacilitator({ id: 'facilitator-1' });
         component.setScheduledAt('2026-06-17T12:00:00Z');
-        component.selectIntegratedServiceType('express');
 
         assert.deepEqual(
             requests.map((request) => request.reason),
-            ['details.facilitator.changed', 'details.scheduled_at.changed', 'details.integrated_service_type.changed']
+            ['details.facilitator.changed', 'details.scheduled_at.changed']
         );
         assert.true(
             requests.every((request) => request.order === resource),

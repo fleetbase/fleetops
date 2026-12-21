@@ -39,7 +39,6 @@ const TARGET_MODEL_TO_TYPE = {
 const ASSIGNEE_MODEL_TO_TYPE = {
     'facilitator-vendor': 'fleet-ops:vendor',
     'facilitator-contact': 'fleet-ops:contact',
-    'facilitator-integrated-vendor': 'fleet-ops:vendor',
     vendor: 'fleet-ops:vendor',
     contact: 'fleet-ops:contact',
     user: 'Auth:User',

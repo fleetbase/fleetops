@@ -9,29 +9,28 @@
 {{else if (or this.show.driver this.show.vehicle)}}
     <Order::Form::CanvasSection @id="driver" @title="Driver and vehicle" @icon="user" @value={{this.driverLine}} @isOpen={{eq @section "driver"}} @onToggle={{@onToggle}}>
         {{#if this.show.driver}}
-            {{#unless @resource.facilitator.isIntegratedVendor}}
-                <div class="fleetops-nof-choices" role="group" aria-label="Driver" {{did-insert (perform this.findNearby)}} {{did-update (perform this.findNearby) @startsAt}}>
-                    {{#each this.candidates key="driver.id" as |entry|}}
-                        <button
-                            type="button"
-                            aria-pressed={{if entry.isChosen "true" "false"}}
-                            class="fleetops-nof-choice {{if entry.isChosen 'is-on'}}"
-                            {{on "click" (fn this.chooseDriver entry.driver)}}
-                        >
-                            <span class="fleetops-nof-radio" aria-hidden="true"></span>
-                            <span class="fleetops-nof-initials" aria-hidden="true">{{entry.initials}}</span>
-                            <span class="fleetops-nof-choice-main"><b>{{entry.driver.name}}</b><span>{{entry.line}}</span></span>
-                            {{#if entry.distance}}<b>{{entry.distance}}</b>{{/if}}
-                        </button>
-                    {{else}}
-                        <p class="fleetops-nof-note">{{if
-                                this.findNearby.isRunning
-                                "Looking for drivers near the first stop…"
-                                (if @startsAt "No driver is near the first stop." "Set the first stop to see who is near.")
-                            }}</p>
-                    {{/each}}
-                </div>
-            {{/unless}}
+            <div class="fleetops-nof-choices" role="group" aria-label="Driver" {{did-insert (perform this.findNearby)}} {{did-update (perform this.findNearby) @startsAt}}>
+                {{#each this.candidates key="driver.id" as |entry|}}
+                    <button
+                        type="button"
+                        aria-pressed={{if entry.isChosen "true" "false"}}
+                        class="fleetops-nof-choice {{if entry.isChosen 'is-on'}}"
+                        {{on "click" (fn this.chooseDriver entry.driver)}}
+                    >
+                        <span class="fleetops-nof-radio" aria-hidden="true"></span>
+                        <span class="fleetops-nof-initials" aria-hidden="true">{{entry.initials}}</span>
+                        <span class="fleetops-nof-choice-main"><b>{{entry.driver.name}}</b><span>{{entry.line}}</span></span>
+                        {{#if entry.distance}}<b>{{entry.distance}}</b>{{/if}}
+                    </button>
+                {{else}}
+                    <p class="fleetops-nof-note">{{if
+                            this.findNearby.isRunning
+                            "Looking for drivers near the first stop…"
+                            (if @startsAt "No driver is near the first stop." "Set the first stop to see who is near.")
+                        }}</p>
+                {{/each}}
+            </div>
+
             {{#if this.isChoosing}}
                 <ModelSelect
                     @modelName="driver"
@@ -44,7 +43,6 @@
                     @renderInPlace={{true}}
                     @initiallyOpened={{true}}
                     @allowClear={{true}}
-                    @disabled={{@resource.facilitator.isIntegratedVendor}}
                     @permission="fleet-ops create order"
                     @onChange={{this.chooseDriver}}
                     as |model|
@@ -53,7 +51,7 @@
                 </ModelSelect>
             {{/if}}
             <div class="fleetops-nof-line">
-                <Button @size="sm" @icon="magnifying-glass" @text="All drivers" @onClick={{this.toggleChoosing}} @disabled={{@resource.facilitator.isIntegratedVendor}} />
+                <Button @size="sm" @icon="magnifying-glass" @text="All drivers" @onClick={{this.toggleChoosing}} />
                 {{#if @resource.driver_assigned}}<Button @size="sm" @type="link" @text="No driver yet" @onClick={{this.clearDriver}} />{{/if}}
             </div>
         {{/if}}
@@ -68,7 +66,6 @@
                     @infiniteScroll={{false}}
                     @renderInPlace={{true}}
                     @allowClear={{true}}
-                    @disabled={{@resource.facilitator.isIntegratedVendor}}
                     @permission="fleet-ops create order"
                     @onChange={{this.setVehicle}}
                     as |model|

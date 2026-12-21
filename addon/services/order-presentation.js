@@ -22,7 +22,7 @@ import { isArray } from '@ember/array';
  *
  * Native section names — form: details, route, payload, service-rate, notes, documents,
  * orchestrator-constraints, metadata, custom-fields. Details: activity, delivery-attempts, detail,
- * custom-fields, purchase-rate, tracking, proof, notes, integrated-vendor-details, route, payload,
+ * custom-fields, purchase-rate, tracking, proof, notes, route, payload,
  * documents, comments, metadata.
  *
  * `hidden.actions` takes built-in action ids, the same ids the order table and details use in

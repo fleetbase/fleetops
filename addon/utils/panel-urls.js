@@ -13,7 +13,6 @@ export const DETAILS_ROUTES = {
     'fuel-report': 'management.fuel-reports.index.details',
     'inspection-form': 'maintenance.inspection-forms.index.details',
     'inspection-submission': 'maintenance.inspection-submissions.index.details',
-    'integrated-vendor': 'management.vendors.integrated.details',
     issue: 'management.issues.index.details',
     maintenance: 'maintenance.maintenances.index.details',
     'maintenance-schedule': 'maintenance.schedules.index.details',

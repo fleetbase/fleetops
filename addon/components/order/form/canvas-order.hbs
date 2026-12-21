@@ -75,20 +75,6 @@
                 @wrapperClass="fleetops-nof-field"
             />
         {{/if}}
-        {{#if (and this.show.serviceType @resource.facilitator.isIntegratedVendor @resource.facilitator.service_types.length)}}
-            <InputGroup @name={{t "order.fields.service-type"}} @wrapperClass="fleetops-nof-field">
-                <Select
-                    class="w-full"
-                    @options={{@resource.facilitator.service_types}}
-                    @value={{this.integratedVendorServiceType}}
-                    @optionLabel="description"
-                    @optionValue="key"
-                    @onSelect={{this.selectIntegratedServiceType}}
-                    @placeholder={{t "order.fields.service-type-placeholder"}}
-                    @disabled={{cannot "fleet-ops create order"}}
-                />
-            </InputGroup>
-        {{/if}}
     </div>
 
     {{#if this.hasCustomerPerStop}}
@@ -116,7 +102,7 @@
                     @label={{if @resource.adhoc "On" "Off"}}
                     @isToggled={{@resource.adhoc}}
                     @onToggle={{this.toggleAdhoc}}
-                    @disabled={{or (cannot-write @resource) @resource.facilitator.isIntegratedVendor}}
+                    @disabled={{cannot-write @resource}}
                     aria-label="Ad hoc order"
                 />
             </div>
@@ -149,7 +135,7 @@
                     @label={{if @isDispatched "On" "Off"}}
                     @isToggled={{@isDispatched}}
                     @onToggle={{@onToggleDispatch}}
-                    @disabled={{or (cannot-write @resource) @resource.facilitator.isIntegratedVendor}}
+                    @disabled={{cannot-write @resource}}
                     aria-label="Dispatch on create"
                 />
             </div>

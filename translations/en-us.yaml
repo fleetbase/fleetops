@@ -509,8 +509,6 @@ resource:
     facilitator-contacts: Facilitator Contacts
     facilitator-customer: Facilitator Customer
     facilitator-customers: Facilitator Customers
-    facilitator-integrated-vendor: Facilitator Integrated Vendor
-    facilitator-integrated-vendors: Facilitator Integrated Vendors
     facilitator-vendor: Facilitator Vendor
     facilitator-vendors: Facilitator Vendors
     facilitator: Facilitator
@@ -523,8 +521,6 @@ resource:
     fuel-reports: Fuel Reports
     inspection: Inspection
     inspections: Inspections
-    integrated-vendor: Integrated Vendor
-    integrated-vendors: Integrated Vendors
     issue: Issue
     issues: Issues
     maintenance: Maintenance
@@ -2291,8 +2287,6 @@ vehicle:
         issue-title: Issue reported for {vehicleName}
 vendor:
     fields:
-        setup-vendor: Setup Vendor
-        choose-vendor: Choose integrated vendor provider
         email-help-text: The vendor's email, this can be used to trigger emails to the vendor.
         name-help-text: The vendor's name, typically the name of a business.
         phone-text: >-
@@ -2307,25 +2301,6 @@ vendor:
         vendor-details: Vendor Details
         website-help-text: The vendor's website, optionally add the vendors website for reference.
 
-integrated-vendor:
-    fields:
-        provider: Provider
-        credentials: Credentials
-        credentials-configure-help-text: Optionally supply your own {param} to configure this vendor.
-        options: Options
-        choose-vendor: Choose integrated vendor provider
-        select-integrated: Select an integrated vendor provider.
-        advanced-options: Advanced Options
-        cancel-credentials: Cancel credentials reset
-        sensitive-credentials: Sensitive credentials can only be reset, to update credentials you must re-enter the credentials.
-        reset-credentials: Click here to reset credentials
-        sandbox: Sandbox
-        webhook: Webhook URL
-        webhook-help-text: Integrated vendors will typically require this so that Fleetbase can receive activity updates on the order. Do not change unless you know what you are doing! Changing this may break your order updates!
-        host: Custom Host
-        host-help-text: Optionally provide a custom host that should be used for this integration.
-        namespace: Custom Namespace
-        namespace-help-text: Optionally provide a custom namespace or api version that should be used for the integration.
 
 zone:
     actions:
@@ -3651,35 +3626,7 @@ modals:
         fuel-type: Fuel Type
         fuel-cap: Fuel Cap Volume (L)
 
-    vendor-details:
-        sandbox: Sandbox
-        host: Host
-        namespace: Namespace
 
-    vendor-form:
-        choose-vendor: Choose Integrated Vendor
-        create-vendor: Create Custom Vendor
-        credentials: Credentials
-        options: Options
-        hide-advanced: Hide Advanced
-        show-advanced: Show Advanced
-        custom-host: Custom Host
-        host-text: Optionally provide a custom host that should be used for this integration.
-        custom-namespace: Custom Namespace
-        namespace-text: Optionally provide a custom namespace or api version that should be used for the integration.
-        webhook: Webhook URL
-        webhook-text: Integrated vendors will typically require this so that Fleetbase can receive activity updates on the order. Do not change unless you know what you are doing! Changing this may break your order updates!
-        cancel-credentials: Cancel credentials reset
-        reset-message: Sensitive credentials can only be reset, to update credentials you must re-enter the credentials.
-        optionally: Optionally supply your own
-        configure-vendor: to configure this vendor.
-        select: Select
-        sandbox: Sandbox
-        name-text: The vendor's name, typically the name of a business.
-        email-text: The vendor's email, this can be used to trigger emails to the vendor.
-        phone-text: The vendor's phone \#, this can be used to trigger SMS or messages to the vendor.
-        website-text: The vendor's website, optionally add the vendors website for reference.
-        select-address: Select Address
 
     zone-form:
         name: Zone Name
@@ -3851,13 +3798,6 @@ driver-card:
 global-search:
     search: Search by keyword...
 
-integrated-order-details:
-    order-id: Order ID
-    quotation-id: Quotation ID
-    driver-id: Driver ID
-    link: Shareable Link
-    price-breakdown: Price Breakdown
-    metadata: Metadata
 
 geofence:
     prompts:

@@ -500,8 +500,6 @@ resource:
     facilitator-contacts: Контакти посередників
     facilitator-customer: Клієнт посередника
     facilitator-customers: Клієнти посередників
-    facilitator-integrated-vendor: Інтегрований постачальник посередника
-    facilitator-integrated-vendors: Інтегровані постачальники посередників
     facilitator-vendor: Постачальник посередника
     facilitator-vendors: Постачальники посередників
     facilitator: Посередник
@@ -514,8 +512,6 @@ resource:
     fuel-reports: Звіти про пальне
     inspection: Інспекція
     inspections: Інспекції
-    integrated-vendor: Інтегрований постачальник
-    integrated-vendors: Інтегровані постачальники
     issue: Проблема
     issues: Проблеми
     maintenance: Технічне обслуговування
@@ -1478,8 +1474,6 @@ vehicle:
         issue-title: Повідомлено про проблему для {vehicleName}
 vendor:
     fields:
-        setup-vendor: Налаштування постачальника
-        choose-vendor: Виберіть інтегрованого провайдера постачальника
         email-help-text: Електронна пошта постачальника (може використовуватись для надсилання листів).
         name-help-text: Назва постачальника (зазвичай назва компанії/бізнесу).
         phone-text: >-
@@ -1494,25 +1488,6 @@ vendor:
         vendor-details: Деталі постачальника
         website-help-text: Вебсайт постачальника (опціонально для довідки).
 
-integrated-vendor:
-    fields:
-        provider: Провайдер
-        credentials: Облікові дані
-        credentials-configure-help-text: Опціонально вкажіть власний {param} для налаштування цього постачальника.
-        options: Опції
-        choose-vendor: Виберіть інтегрованого провайдера постачальника
-        select-integrated: Виберіть інтегрованого провайдера постачальника.
-        advanced-options: Додаткові параметри
-        cancel-credentials: Скасувати скидання облікових даних
-        sensitive-credentials: Чутливі облікові дані можна лише скинути; для оновлення необхідно ввести їх повторно.
-        reset-credentials: Натисніть тут для скидання облікових даних
-        sandbox: Песочниця (Sandbox)
-        webhook: URL-адреса Webhook
-        webhook-help-text: Інтегрованим постачальникам зазвичай це потрібно для отримання оновлень активності замовлення у Fleetbase. Змінюйте лише якщо впевнені в діях!
-        host: Власний хост
-        host-help-text: Опціонально вкажіть власний хост для цієї інтеграції.
-        namespace: Власний простір імен
-        namespace-help-text: Опціонально вкажіть власний простір імен або версію API.
 
 zone:
     actions:
@@ -2140,35 +2115,7 @@ modals:
         fuel-type: Тип пального
         fuel-cap: Об'єм паливного бака (л)
 
-    vendor-details:
-        sandbox: Песочниця (Sandbox)
-        host: Хост
-        namespace: Простір імен
 
-    vendor-form:
-        choose-vendor: Вибрати інтегрованого постачальника
-        create-vendor: Створити власного постачальника
-        credentials: Облікові дані
-        options: Параметри
-        hide-advanced: Приховати додаткові
-        show-advanced: Показати додаткові
-        custom-host: Власний хост
-        host-text: Опціонально вкажіть власний хост.
-        custom-namespace: Власний простір імен
-        namespace-text: Опціонально вкажіть власний простір імен або версію API.
-        webhook: URL-адреса Webhook
-        webhook-text: Необхідно для отримання оновлень активності. Змінюйте обережно!
-        cancel-credentials: Скасувати скидання облікових даних
-        reset-message: Чутливі дані можна лише скинути шляхом повторного введення.
-        optionally: Опціонально вкажіть власний
-        configure-vendor: для налаштування цього постачальника.
-        select: Вибрати
-        sandbox: Песочниця (Sandbox)
-        name-text: Назва постачальника (зазвичай назва компанії).
-        email-text: Електронна пошта постачальника.
-        phone-text: Телефон постачальника.
-        website-text: Вебсайт постачальника.
-        select-address: Вибрати адресу
 
     zone-form:
         name: Назва зони
@@ -2268,13 +2215,6 @@ driver-card:
 global-search:
     search: Пошук за ключовим словом...
 
-integrated-order-details:
-    order-id: ID замовлення
-    quotation-id: ID розрахунку
-    driver-id: ID водія
-    link: Посилання для поширення
-    price-breakdown: Деталізація ціни
-    metadata: Метадані
 
 geofence:
     prompts:

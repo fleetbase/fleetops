@@ -123,8 +123,6 @@ resource:
   facilitator-contacts: Contactos del facilitador
   facilitator-customer: Cliente Facilitador
   facilitator-customers: Clientes facilitadores
-  facilitator-integrated-vendor: Facilitador Proveedor Integrado
-  facilitator-integrated-vendors: Facilitador de Proveedores Integrados
   facilitator-vendor: Proveedor facilitador
   facilitator-vendors: Proveedores de facilitadores
   facilitator: Facilitador
@@ -135,8 +133,6 @@ resource:
   fleets: Flotas
   fuel-report: Informe de combustible
   fuel-reports: Informes de combustible
-  integrated-vendor: Proveedor integrado
-  integrated-vendors: Proveedores integrados
   issue: Asunto
   issues: Asuntos
   maintenance: Mantenimiento
@@ -1054,8 +1050,6 @@ vehicle:
     description: Equipamiento actualmente conectado a este vehículo.
 vendor:
   fields:
-    setup-vendor: Proveedor de configuración
-    choose-vendor: Elija proveedor de proveedor integrado
     email-help-text: El correo electrónico del proveedor, esto se puede utilizar para enviar correos electrónicos al proveedor.
     name-help-text: El nombre del proveedor, normalmente el nombre de una empresa.
     phone-text: >-
@@ -1070,25 +1064,6 @@ vendor:
     vendor-details: Detalles del proveedor
     website-help-text: El sitio web del proveedor; opcionalmente, agregue el sitio web del proveedor como referencia.
 
-integrated-vendor:
-  fields:
-    provider: Proveedor
-    credentials: Cartas credenciales
-    credentials-configure-help-text: Opcionalmente, proporcione su propio {param} para configurar este proveedor.
-    options: Opciones
-    choose-vendor: Elija proveedor de proveedor integrado
-    select-integrated: Seleccione un proveedor de proveedores integrados.
-    advanced-options: Opciones avanzadas
-    cancel-credentials: Cancelar restablecimiento de credenciales
-    sensitive-credentials: Las credenciales confidenciales solo se pueden restablecer; para actualizar las credenciales, debe volver a ingresarlas.
-    reset-credentials: Haga clic aquí para restablecer las credenciales
-    sandbox: Salvadera
-    webhook: URL de webhook
-    webhook-help-text: Los proveedores integrados normalmente requerirán esto para que Fleetbase pueda recibir actualizaciones de la actividad del pedido. ¡No cambies a menos que sepas lo que estás haciendo! ¡Cambiar esto puede interrumpir las actualizaciones de tus pedidos!
-    host: Anfitrión personalizado
-    host-help-text: Opcionalmente, proporcione un host personalizado que se deba utilizar para esta integración.
-    namespace: Espacio de nombres personalizado
-    namespace-help-text: Opcionalmente, proporcione un espacio de nombres personalizado o una versión de API que se deba utilizar para la integración.
 
 zone:
   fields:
@@ -1590,35 +1565,7 @@ modals:
     fuel-type: Tipo de combustible
     fuel-cap: Volumen de la tapa de combustible (L)
 
-  vendor-details:
-    sandbox: Salvadera
-    host: Anfitrión
-    namespace: Espacio de nombres
 
-  vendor-form:
-    choose-vendor: Elija proveedor integrado
-    create-vendor: Crear proveedor personalizado
-    credentials: Cartas credenciales
-    options: Opciones
-    hide-advanced: Ocultar Avanzado
-    show-advanced: Mostrar avanzado
-    custom-host: Anfitrión personalizado
-    host-text: Opcionalmente, proporcione un host personalizado que se deba utilizar para esta integración.
-    custom-namespace: Espacio de nombres personalizado
-    namespace-text: Opcionalmente, proporcione un espacio de nombres personalizado o una versión de API que se deba utilizar para la integración.
-    webhook: URL de webhook
-    webhook-text: Los proveedores integrados normalmente requerirán esto para que Fleetbase pueda recibir actualizaciones de la actividad del pedido. ¡No cambies a menos que sepas lo que estás haciendo! ¡Cambiar esto puede interrumpir las actualizaciones de tus pedidos!
-    cancel-credentials: Cancelar restablecimiento de credenciales
-    reset-message: Las credenciales confidenciales solo se pueden restablecer; para actualizar las credenciales, debe volver a ingresarlas.
-    optionally: Opcionalmente proporcione el suyo propio
-    configure-vendor: para configurar este proveedor.
-    select: Seleccionar
-    sandbox: Salvadera
-    name-text: El nombre del proveedor, normalmente el nombre de una empresa.
-    email-text: El correo electrónico del proveedor, esto se puede utilizar para enviar correos electrónicos al proveedor.
-    phone-text: El teléfono del proveedor \#, esto se puede utilizar para enviar SMS o mensajes al proveedor.
-    website-text: El sitio web del proveedor; opcionalmente, agregue el sitio web del proveedor como referencia.
-    select-address: Seleccionar dirección
 
   zone-form:
     name: Nombre de zona
@@ -1685,13 +1632,6 @@ driver-card:
 global-search:
   search: Buscar por palabra clave...
 
-integrated-order-details:
-  order-id: ID de pedido
-  quotation-id: ID de cotización
-  driver-id: Identificación del conductor
-  link: Enlace para compartir
-  price-breakdown: Desglose de precios
-  metadata: Metadatos
 
 geofence:
   prompts:

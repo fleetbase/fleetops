@@ -111,7 +111,6 @@ export default class ServiceRateActionsService extends ResourceActionService {
 
         const queryParams = {
             coordinates: routeCoordinates.join(';'),
-            facilitator: order.facilitator?.get('isIntegratedVendor') ? order.facilitator.get('public_id') : null,
             service_type: order.order_config?.get('key'),
             ...params,
         };
