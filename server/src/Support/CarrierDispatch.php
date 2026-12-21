@@ -100,7 +100,7 @@ class CarrierDispatch
             'fleetops'     => self::settings($account),
             'capabilities' => $profile?->capabilities ?? [],
             'is_usable'    => $profile !== null && $account->isOnFor(self::MODULE) && $account->status !== 'failed',
-            'open'         => self::ready() ? CarrierBooking::where('carrier_account_uuid', $account->uuid)->whereNull('closed_at')->count() : 0,
+            'open'         => self::ready() ? CarrierBooking::where('carrier_account_uuid', $account->uuid)->whereNull('closed_at')->where('status', '!=', CarrierBooking::PROPOSED)->count() : 0,
         ];
     }
 
@@ -377,7 +377,7 @@ class CarrierDispatch
     /** The order's open booking, if it is with a carrier now. */
     public static function open(Order $order): ?CarrierBooking
     {
-        return self::ready() ? CarrierBooking::where('order_uuid', $order->uuid)->whereNull('closed_at')->latest('id')->first() : null;
+        return self::ready() ? CarrierBooking::where('order_uuid', $order->uuid)->whereNull('closed_at')->where('status', '!=', CarrierBooking::PROPOSED)->latest('id')->first() : null;
     }
 
     /**
@@ -417,6 +417,8 @@ class CarrierDispatch
             throw new \RuntimeException('That price is not one the carrier gave for this order. Ask for prices again.');
         }
         $request = self::request($order, null, $rate->service);
+        // somebody decided: a rule's proposal for the order is overtaken
+        CarrierBooking::where('order_uuid', $order->uuid)->where('status', CarrierBooking::PROPOSED)->whereNull('closed_at')->update(['status' => CarrierBooking::SKIPPED, 'closed_at' => now()]);
         $booking = CarrierBooking::create([
             'company_uuid'   => $order->company_uuid, 'order_uuid' => $order->uuid, 'carrier_account_uuid' => $account->uuid, 'carrier' => $profile->key, 'carrier_name' => $profile->name,
             'request_reference' => $request->reference, 'service' => $rate->service, 'service_name' => $rate->serviceName, 'status' => CarrierBooking::UNANSWERED,
@@ -805,7 +807,7 @@ class CarrierDispatch
             'id'             => $booking->public_id, 'uuid' => $booking->uuid, 'order_uuid' => $booking->order_uuid, 'account' => $booking->account?->public_id, 'account_name' => $booking->account?->name,
             'carrier'        => $booking->carrier, 'carrier_name' => $booking->carrier_name, 'logo' => Carriers::get($booking->carrier)?->profile()->logo,
             'reference'      => $booking->reference, 'tracking_number' => $booking->tracking_number, 'tracking_url' => $booking->tracking_url, 'service' => $booking->service, 'service_name' => $booking->service_name,
-            'status'         => $booking->status, 'status_note' => $booking->status_note, 'is_open' => $booking->isOpen(), 'can_cancel' => $booking->isOpen() && (bool) Carriers::get($booking->carrier)?->profile()->can(Capability::CANCEL),
+            'status'         => $booking->status, 'status_note' => $booking->status_note, 'is_open' => $booking->isOpen(), 'is_proposal' => $booking->isProposal(), 'can_cancel' => $booking->isOpen() && (bool) Carriers::get($booking->carrier)?->profile()->can(Capability::CANCEL),
             'cost'           => $booking->cost, 'customer_price' => $booking->customer_price, 'margin' => $booking->margin(), 'currency' => $booking->currency,
             'booked_by'      => $booking->booked_by, 'booked_by_uuid' => $booking->booked_by_uuid, 'driver' => $booking->driver, 'position' => $booking->position, 'events' => array_values((array) $booking->events),
             'arrives_at'     => $booking->arrives_at?->toIso8601String(), 'promised_at' => data_get($booking->meta, 'promised_at'), 'proof' => data_get($booking->meta, 'proof'),
@@ -862,6 +864,7 @@ class CarrierDispatch
 
         return [
             'out_now'    => $period->filter->isOpen()->count(),
+            'waiting'    => $period->filter->isProposal()->count(),
             'finding'    => $period->filter(fn (CarrierBooking $booking) => $booking->isOpen() && in_array($booking->status, [TrackingStatus::PENDING, CarrierBooking::UNANSWERED], true))->count(),
             'spent'      => (int) $paid->sum('cost'),
             'charged'    => (int) $paid->sum('customer_price'),

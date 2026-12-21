@@ -15,7 +15,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * An order sent to a carrier.
  *
  * `status` is one of {@see TrackingStatus}, or `unanswered` while the
- * carrier has not said whether it took the booking. A booking is open until
+ * carrier has not said whether it took the booking, or `proposed` while a
+ * rule waits to be allowed to book it. A booking is open until
  * it is delivered, returned or cancelled; an order has at most one open.
  */
 class CarrierBooking extends Model
@@ -26,6 +27,12 @@ class CarrierBooking extends Model
 
     /** The request went out and no answer came back: it may or may not exist at the carrier. */
     public const UNANSWERED = 'unanswered';
+
+    /** A rule would book this and may not without being asked: nothing exists at the carrier yet. */
+    public const PROPOSED = 'proposed';
+
+    /** A proposal a dispatcher turned down, or that was overtaken. */
+    public const SKIPPED = 'skipped';
 
     public const BY_PERSON = 'person';
     public const BY_RULE   = 'rule';
@@ -67,7 +74,13 @@ class CarrierBooking extends Model
 
     public function isOpen(): bool
     {
-        return $this->closed_at === null && !TrackingStatus::isFinal($this->status);
+        return $this->closed_at === null && !$this->isProposal() && !TrackingStatus::isFinal($this->status);
+    }
+
+    /** Waiting for a dispatcher's yes or no. */
+    public function isProposal(): bool
+    {
+        return $this->status === self::PROPOSED && $this->closed_at === null;
     }
 
     public function isUnanswered(): bool

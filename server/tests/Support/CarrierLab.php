@@ -245,7 +245,8 @@ function fleetopsCarrierBoot(): SQLiteConnection
         'carrier_accounts'    => ['uuid', 'public_id', 'company_uuid', 'carrier', 'name', 'credentials', 'credentials_source', 'options', 'modules', 'is_sandbox', 'is_enabled', 'status', 'status_message', 'tested_at', 'created_by_uuid', 'meta'],
         'carrier_bookings'    => ['uuid', 'public_id', 'company_uuid', 'order_uuid', 'carrier_account_uuid', 'carrier', 'carrier_name', 'request_reference', 'reference', 'tracking_number', 'tracking_url', 'service', 'service_name', 'status', 'status_note', 'cost', 'customer_price', 'currency', 'booked_by', 'booked_by_uuid', 'driver', 'position', 'events', 'meta', 'arrives_at', 'status_at', 'checked_at', 'closed_at'],
         'service_quotes'      => ['uuid', 'public_id', 'company_uuid', 'request_id', 'service_rate_uuid', 'payload_uuid', 'amount', 'currency', 'meta', 'expired_at', '_key'],
-        'companies'           => ['uuid', 'public_id', 'name', 'currency', 'country'],
+        'companies'           => ['uuid', 'public_id', 'name', 'currency', 'country', 'timezone'],
+        'carrier_rules'       => ['uuid', 'public_id', 'company_uuid', 'name', 'is_enabled', 'sort', 'wait_minutes', 'conditions', 'accounts', 'pick', 'approval_limit', 'daily_budget', 'currency'],
         'service_quote_items' => ['uuid', 'public_id', 'service_quote_uuid', 'amount', 'currency', 'details', 'code', '_key'],
     ];
     foreach ($tables as $table => $columns) {
@@ -263,7 +264,7 @@ function fleetopsCarrierBoot(): SQLiteConnection
     config(['app.key' => 'base64:' . base64_encode(str_repeat('k', 32))]);
     session(['company' => 'company-1', 'user' => 'user-1']);
     Carriers::forget();
-    CarrierDispatch::flush();
+    Fleetbase\FleetOps\Support\CarrierOverflow::flush();
     FleetOpsFakeCourier::reset();
     FleetOpsCarrierOrder::$log = [];
     FleetOpsCarrierOrder::$broken = false;
@@ -315,3 +316,31 @@ function fleetopsCarrierEntity(array $with): Entity
     return $entity;
 }
 
+/** One order in the database with a pickup and a drop-off, for code that finds the order itself. */
+function fleetopsCarrierSeededOrder(): void
+{
+    $db = Illuminate\Support\Facades\DB::connection();
+    foreach (['payloads' => ['uuid', 'public_id', 'company_uuid', 'pickup_uuid', 'dropoff_uuid', 'current_waypoint_uuid', 'meta', 'type'], 'places' => ['uuid', 'public_id', 'company_uuid', 'name', 'street1', 'street2', 'city', 'province', 'postal_code', 'country', 'phone', 'location', 'meta'], 'waypoints' => ['uuid', 'public_id', 'company_uuid', 'payload_uuid', 'place_uuid', 'tracking_number_uuid', 'order', 'type'], 'entities' => ['uuid', 'public_id', 'company_uuid', 'payload_uuid', 'name', 'weight', 'weight_unit']] as $table => $columns) {
+        $db->getSchemaBuilder()->create($table, function ($blueprint) use ($columns) {
+            $blueprint->increments('id');
+            foreach ($columns as $column) {
+                $blueprint->string($column)->nullable();
+            }
+            $blueprint->timestamps();
+            $blueprint->timestamp('deleted_at')->nullable();
+        });
+    }
+    $db->table('places')->insert([['uuid' => 'place-a', 'company_uuid' => 'company-1', 'public_id' => 'place_a', 'name' => 'Depot', 'street1' => '1 Depot Road', 'country' => 'SG'], ['uuid' => 'place-b', 'company_uuid' => 'company-1', 'public_id' => 'place_b', 'name' => 'Customer', 'street1' => '12 Duxton Road', 'country' => 'SG']]);
+    $db->table('payloads')->insert(['uuid' => 'payload-1', 'company_uuid' => 'company-1', 'pickup_uuid' => 'place-a', 'dropoff_uuid' => 'place-b']);
+    $db->table('orders')->insert([
+        ['uuid' => 'order-1', 'public_id' => 'order_20431', 'company_uuid' => 'company-1', 'payload_uuid' => 'payload-1', 'status' => 'created'],
+        ['uuid' => 'order-2', 'public_id' => 'order_other', 'company_uuid' => 'company-2', 'payload_uuid' => 'payload-1', 'status' => 'created'],
+    ]);
+    // a courier that needs no point on the map, so that places without the spatial column will do
+    FleetOpsFakeCourier::$kind = Fleetbase\Carriers\CarrierProfile::PARCEL;
+}
+
+function fleetopsCarrierJson($response): array
+{
+    return [$response->getStatusCode(), $response->getData(true)];
+}

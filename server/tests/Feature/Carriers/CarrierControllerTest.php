@@ -17,34 +17,6 @@ use Illuminate\Support\Carbon;
  * The carrier endpoints, as the console calls them. Orders are found by the
  * controller itself, so the payload it reads is seeded in the database.
  */
-function fleetopsCarrierSeededOrder(): void
-{
-    $db = Illuminate\Support\Facades\DB::connection();
-    foreach (['payloads' => ['uuid', 'public_id', 'company_uuid', 'pickup_uuid', 'dropoff_uuid', 'current_waypoint_uuid', 'meta', 'type'], 'places' => ['uuid', 'public_id', 'company_uuid', 'name', 'street1', 'street2', 'city', 'province', 'postal_code', 'country', 'phone', 'location', 'meta'], 'waypoints' => ['uuid', 'public_id', 'company_uuid', 'payload_uuid', 'place_uuid', 'tracking_number_uuid', 'order', 'type'], 'entities' => ['uuid', 'public_id', 'company_uuid', 'payload_uuid', 'name', 'weight', 'weight_unit']] as $table => $columns) {
-        $db->getSchemaBuilder()->create($table, function ($blueprint) use ($columns) {
-            $blueprint->increments('id');
-            foreach ($columns as $column) {
-                $blueprint->string($column)->nullable();
-            }
-            $blueprint->timestamps();
-            $blueprint->timestamp('deleted_at')->nullable();
-        });
-    }
-    $db->table('places')->insert([['uuid' => 'place-a', 'company_uuid' => 'company-1', 'public_id' => 'place_a', 'name' => 'Depot', 'street1' => '1 Depot Road', 'country' => 'SG'], ['uuid' => 'place-b', 'company_uuid' => 'company-1', 'public_id' => 'place_b', 'name' => 'Customer', 'street1' => '12 Duxton Road', 'country' => 'SG']]);
-    $db->table('payloads')->insert(['uuid' => 'payload-1', 'company_uuid' => 'company-1', 'pickup_uuid' => 'place-a', 'dropoff_uuid' => 'place-b']);
-    $db->table('orders')->insert([
-        ['uuid' => 'order-1', 'public_id' => 'order_20431', 'company_uuid' => 'company-1', 'payload_uuid' => 'payload-1', 'status' => 'created'],
-        ['uuid' => 'order-2', 'public_id' => 'order_other', 'company_uuid' => 'company-2', 'payload_uuid' => 'payload-1', 'status' => 'created'],
-    ]);
-    // a courier that needs no point on the map, so that places without the spatial column will do
-    FleetOpsFakeCourier::$kind = Fleetbase\Carriers\CarrierProfile::PARCEL;
-}
-
-function fleetopsCarrierJson($response): array
-{
-    return [$response->getStatusCode(), $response->getData(true)];
-}
-
 beforeEach(function () {
     fleetopsCarrierBoot();
     fleetopsCarrierSeededOrder();

@@ -1015,6 +1015,13 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                         $router->put('accounts/{id}', 'CarrierController@saveAccount');
                                         $router->post('accounts/{id}/test', 'CarrierController@testAccount');
                                         $router->delete('accounts/{id}', 'CarrierController@removeAccount');
+                                        $router->get('rules', 'CarrierController@rules');
+                                        $router->post('rules', 'CarrierController@saveRule');
+                                        $router->put('rules/{id}', 'CarrierController@saveRule');
+                                        $router->delete('rules/{id}', 'CarrierController@removeRule');
+                                        $router->get('approvals', 'CarrierController@approvals');
+                                        $router->post('bookings/{id}/approve', 'CarrierController@approve');
+                                        $router->post('bookings/{id}/skip', 'CarrierController@skip');
                                         $router->get('bookings', 'CarrierController@bookings');
                                         $router->get('positions', 'CarrierController@positions');
                                         $router->post('bookings/{id}/cancel', 'CarrierController@cancel');

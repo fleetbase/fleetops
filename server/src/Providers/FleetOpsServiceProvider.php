@@ -62,6 +62,7 @@ class FleetOpsServiceProvider extends CoreServiceProvider
     public $commands = [
         \Fleetbase\FleetOps\Console\Commands\DispatchAdhocOrders::class,
         \Fleetbase\FleetOps\Console\Commands\FollowCarrierBookings::class,
+        \Fleetbase\FleetOps\Console\Commands\OverflowToCarriers::class,
         \Fleetbase\FleetOps\Console\Commands\DispatchOrders::class,
         \Fleetbase\FleetOps\Console\Commands\CreateOrderConfig::class,
         \Fleetbase\FleetOps\Console\Commands\TrackOrderDistanceAndTime::class,
@@ -170,6 +171,7 @@ class FleetOpsServiceProvider extends CoreServiceProvider
             $schedule->command('fleetops:update-estimations')->everyTenMinutes()->withoutOverlapping();
             $schedule->command('fleetops:purge-service-quotes')->daily()->withoutOverlapping();
             $schedule->command('fleetops:follow-carrier-bookings')->everyMinute()->withoutOverlapping(5);
+            $schedule->command('fleetops:overflow-to-carriers')->everyMinute()->withoutOverlapping(5);
             $schedule->command('fleetops:process-maintenance-triggers')->daily()->withoutOverlapping()->storeOutputInDb();
             $schedule->command('fleetops:send-maintenance-reminders')->daily()->withoutOverlapping()->storeOutputInDb();
             $schedule->command('fleetops:process-operational-alerts')->everyMinute()->withoutOverlapping()->storeOutputInDb();

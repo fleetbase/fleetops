@@ -6,6 +6,7 @@ use Fleetbase\Carriers\Accounts;
 use Fleetbase\FleetOps\Models\CarrierBooking;
 use Fleetbase\FleetOps\Models\Order;
 use Fleetbase\FleetOps\Support\CarrierDispatch;
+use Fleetbase\FleetOps\Support\CarrierOverflow;
 use Fleetbase\FleetOps\Support\CarrierPriceChanged;
 use Fleetbase\FleetOps\Traits\AuthorizesMethods;
 use Fleetbase\Http\Controllers\Controller;
@@ -39,6 +40,12 @@ class CarrierController extends Controller
             'forOrder'      => 'list carrier',
             'bookings'      => 'list carrier',
             'positions'     => 'list carrier',
+            'rules'         => 'list carrier',
+            'saveRule'      => ['create carrier', 'update carrier'],
+            'removeRule'    => 'delete carrier',
+            'approvals'     => 'list carrier',
+            'approve'       => 'book-with carrier',
+            'skip'          => 'book-with carrier',
         ]);
     }
 
@@ -133,6 +140,51 @@ class CarrierController extends Controller
         $ids  = Order::whereIn('uuid', $open->pluck('order_uuid')->all())->get(['uuid', 'public_id'])->keyBy('uuid');
 
         return response()->json(['positions' => $open->map(fn (CarrierBooking $booking) => CarrierDispatch::present($booking) + ['order' => data_get($ids->get($booking->order_uuid), 'public_id')])->values()->all()]);
+    }
+
+    /** The overflow rules, in the order they are tried. */
+    public function rules(): JsonResponse
+    {
+        return response()->json(['rules' => CarrierOverflow::rules()->map(fn ($rule) => CarrierOverflow::present($rule))->all(), 'is_ready' => CarrierOverflow::ready()]);
+    }
+
+    public function saveRule(Request $request, ?string $id = null): JsonResponse
+    {
+        return $this->answer(fn () => ['rule' => CarrierOverflow::present(CarrierOverflow::save((array) $request->input('rule', $request->all()), $id))]);
+    }
+
+    public function removeRule(string $id): JsonResponse
+    {
+        return $this->answer(function () use ($id) {
+            CarrierOverflow::remove($id);
+
+            return ['status' => 'ok'];
+        });
+    }
+
+    /** The bookings a rule would make and may not without a dispatcher's yes. */
+    public function approvals(): JsonResponse
+    {
+        $waiting = CarrierOverflow::proposals();
+        $ids     = Order::whereIn('uuid', $waiting->pluck('order_uuid')->all())->get(['uuid', 'public_id'])->keyBy('uuid');
+
+        return response()->json(['approvals' => $waiting->map(fn (CarrierBooking $proposal) => CarrierDispatch::present($proposal) + ['order' => data_get($ids->get($proposal->order_uuid), 'public_id'), 'rule' => data_get($proposal->meta, 'rule_name')])->values()->all()]);
+    }
+
+    public function approve(string $id): JsonResponse
+    {
+        return $this->answer(function () use ($id) {
+            try {
+                return ['booking' => CarrierDispatch::present(CarrierOverflow::approve($this->booking($id)))];
+            } catch (CarrierPriceChanged $changed) {
+                return response()->json(['errors' => [$changed->getMessage()], 'price_changed' => true, 'seen' => $changed->seen, 'offer' => $changed->offer], 409);
+            }
+        });
+    }
+
+    public function skip(string $id): JsonResponse
+    {
+        return $this->answer(fn () => ['booking' => CarrierDispatch::present(CarrierOverflow::skip($this->booking($id)))]);
     }
 
     protected function order(string $id): Order
