@@ -139,9 +139,18 @@ test('entity labels render views and stream pdf output', function () {
 
     $entity = Entity::where('uuid', 'entity-label-1')->first();
 
+    // The item has no codes: they are made from its id.
+    app()->instance('DNS2D', new class {
+        public function getBarcodePNG(string $code, string $type): string
+        {
+            return "{$type}:{$code}";
+        }
+    });
+
     FleetOpsWaypointViewRecorder::$views = [];
     expect($entity->label())->toContain('<html>')
-        ->and(FleetOpsWaypointViewRecorder::$views[0][0])->toContain('label');
+        ->and(FleetOpsWaypointViewRecorder::$views[0][0])->toContain('label')
+        ->and(FleetOpsWaypointViewRecorder::$views[0][1])->toContain('qrCode', 'barcode');
 
     $wrapper = new class {
         public function loadHTML(string $html, ?string $encoding = null): self

@@ -1,0 +1,7 @@
+<div class="fleetops-od-round-stop" data-test-round-stop={{@row.label}}>
+    <span class="fleetops-od-mark is-{{@row.mark}}">{{@row.label}}</span>
+    <span title={{@row.name}}>{{@row.name}}</span>
+    {{#if @row.isLocked}}<FaIcon @icon="lock" @size="xs" class="fleetops-od-round-lock" title="Its place is locked" />{{/if}}
+    {{#if @row.was}}<s>{{@row.was}}</s>{{/if}}
+    <b class={{if (eq @row.mark "late") "is-critical"}} title={{@row.lateLine}}>{{@row.time}}</b>
+</div>

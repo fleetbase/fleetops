@@ -2,7 +2,7 @@
     @registry="fleet-ops:order:details"
     @resource={{@model}}
     @controller={{this}}
-    @headerComponent={{component "order/panel-header" resource=@model}}
+    @headerComponent={{component "order/panel-header" resource=@model isEditing=this.isEditingOrder}}
     @actionButtons={{this.actionButtons}}
     @onPressCancel={{transition-to "operations.orders.index"}}
     @onOverlayReady={{fn (mut this.overlay)}}

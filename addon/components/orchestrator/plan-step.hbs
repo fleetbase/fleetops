@@ -66,7 +66,7 @@
                     <div class="orch-phase-editor">
                         <label class="orch-field">
                             <span>{{t "orchestrator.phase-label"}}</span>
-                            <input type="text" class="orch-input" value={{this.draftPhase.label}} {{on "input" this.setDraftLabel}} />
+                            <input type="text" class="orch-input" value={{this.draftPhase.label}} placeholder={{t "orchestrator.phase-name-placeholder"}} {{on "input" this.setDraftLabel}} />
                         </label>
                         <div class="orch-field">
                             <span>{{t "orchestrator.mode"}}</span>

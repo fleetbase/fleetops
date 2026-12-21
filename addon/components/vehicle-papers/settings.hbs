@@ -39,6 +39,7 @@
                                 type="text"
                                 class="form-input vehicle-papers-starter-name"
                                 value={{row.kind.name}}
+                                placeholder={{t "vehicle-papers.settings.field-name"}}
                                 disabled={{not this.canEdit}}
                                 aria-label={{t "vehicle-papers.settings.field-name"}}
                                 {{on "input" (fn this.renameStarter row)}}

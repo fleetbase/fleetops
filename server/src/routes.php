@@ -702,6 +702,9 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                 $router->get('{id}/eta', 'OrderController@waypointEtas');
                                 // Who could take the order, or with what (`for`: drivers, vehicles or offer).
                                 $router->get('{id}/candidates', $controller('candidates'));
+                                // What may be said to have happened to it, and putting a finished order back.
+                                $router->get('{id}/activity-steps', $controller('activitySteps'));
+                                $router->post('{id}/correct-activity', $controller('correctActivity'));
                                 $router->post('{id}/ping-driver', $controller('pingDriver'));
                                 $router->post('{id}/offer-again', $controller('offerAgain'));
                                 // The order's chats with its customer, its driver and both (Storefront's orders answer the same).
@@ -712,6 +715,15 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                 $router->post('{id}/capture-photo/{subjectId?}', $controller('capturePhoto'));
                                 $router->post('process-imports', $controller('importFromFiles'));
                                 $router->patch('route/{id}', $controller('editOrderRoute'));
+                                $router->post('{id}/best-route', $controller('bestRoute'));
+                                // Everything changed in the order's edit form, in one save.
+                                $router->get('{id}/edit', 'OrderEditController@show');
+                                $router->post('{id}/edit', 'OrderEditController@save');
+                                // The driver's round the order is on, or could be on.
+                                $router->get('{id}/manifest', 'OrderManifestController@show');
+                                $router->post('{id}/manifest', 'OrderManifestController@add');
+                                $router->post('{id}/manifest/undo', 'OrderManifestController@undo');
+                                $router->get('{id}/manifest-fit/{manifest}', 'OrderManifestController@fit');
                                 $router->patch('set-destination/{id}/{placeId}', $controller('setDestination'));
                                 $router->patch('update-activity/{id}', $controller('updateActivity'));
                                 $router->get('{id}/proofs/{subjectId?}', $controller('proofs'));
@@ -1237,6 +1249,7 @@ Route::prefix(config('fleetops.api.routing.internal_prefix', 'int') . '/v1')
         $router->get('delivery-attempts/summary', 'DeliveryAttemptController@summary');
         $router->get('delivery-attempts/export', 'DeliveryAttemptController@export');
         $router->get('orders/{id}/delivery-attempts', 'DeliveryAttemptController@index');
+        $router->post('orders/{id}/delivery-attempts', 'DeliveryAttemptController@record');
         $router->post('orders/{id}/delivery-attempts/instruct', 'DeliveryAttemptController@instruct');
         $router->get('vendors/{id}/personnels', 'VendorController@vendorPersonnels');
         $router->post('vendors/{id}/personnels', 'VendorController@addVendorPersonnel');

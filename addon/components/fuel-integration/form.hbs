@@ -90,6 +90,7 @@
                                             autocomplete="off"
                                             required={{field.required}}
                                             value={{get @resource.credentials field.name}}
+                                            placeholder={{field.label}}
                                             data-test-fuel-credential={{field.name}}
                                             {{on "input" (fn this.setCredential field)}}
                                         />
@@ -173,7 +174,7 @@
             {{else if (eq this.activeStepKey "sync")}}
                 <Settings::Section @title="Import">
                     <Settings::Row @label="Name" @sub="How this integration shows in lists" @for={{concat this.fieldId "-name"}}>
-                        <input id={{concat this.fieldId "-name"}} type="text" class="form-input" value={{@resource.name}} data-test-fuel-name-input {{on "input" this.setName}} />
+                        <input id={{concat this.fieldId "-name"}} type="text" class="form-input" value={{@resource.name}} placeholder={{or this.selectedProvider.label "Name this connection"}} data-test-fuel-name-input {{on "input" this.setName}} />
                     </Settings::Row>
                     <Settings::Row
                         @label="Default date range"
@@ -189,6 +190,7 @@
                                 max="90"
                                 class="form-input"
                                 value={{this.syncSettings.window_days}}
+                                placeholder="30"
                                 data-test-fuel-window-days
                                 {{on "input" (fn this.setSyncSetting "window_days")}}
                             />

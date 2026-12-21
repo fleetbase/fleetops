@@ -7,6 +7,7 @@ import isNotEmpty from '@fleetbase/ember-core/utils/is-not-empty';
 import { itemTotals } from '../../utils/item-quantity';
 import { setOrderCustomer } from '../../utils/order-customers';
 import { draftStops } from '../../utils/stop-items';
+import missingCustomFields from '../../utils/missing-custom-fields';
 import { draftAttributes, kindsFor } from '../../utils/create-draft';
 
 const ALWAYS_OPEN = ['order', 'route'];
@@ -91,35 +92,7 @@ export default class OrderNewFormComponent extends Component {
     }
 
     get missingCustomFields() {
-        const manager = this.customFields;
-        if (!manager || typeof manager.validateRequired !== 'function') {
-            return [];
-        }
-        try {
-            const { missing = [] } = manager.validateRequired() ?? {};
-            return missing.map((item) => item.label ?? item.name ?? item.field?.label ?? item.customField?.label ?? 'a required field');
-        } catch {
-            return [];
-        }
-    }
-
-    get customFieldGroups() {
-        return this.order?.order_config ? (this.customFields?.customFieldGroups ?? []) : [];
-    }
-
-    get customFieldsTitle() {
-        const [group, ...others] = this.customFieldGroups;
-        return others.length ? 'Custom fields' : (group?.name ?? 'Custom fields');
-    }
-
-    get customFieldsNeed() {
-        const count = this.missingCustomFields.length;
-        return count ? `${count} required` : null;
-    }
-
-    get customFieldsLine() {
-        const count = this.customFieldGroups.reduce((total, group) => total + (group.customFields?.length ?? 0), 0);
-        return `${count} ${count === 1 ? 'field' : 'fields'}`;
+        return missingCustomFields(this.customFields);
     }
 
     get selectedQuote() {

@@ -816,6 +816,8 @@ class Payload extends Model
         $this->loadMissing('waypointMarkers');
         $keptWaypointIds          = [];
         $availableWaypointMarkers = $this->waypointMarkers()->get();
+        // Stops named by their own id are those, whatever place they have now; the others are found by their place.
+        $namedWaypointIds = array_filter(array_map(fn ($attributes) => data_get($attributes, 'waypoint_public_id'), $waypoints));
 
         foreach ($waypoints as $index => $attributes) {
             $raw             = $attributes;
@@ -893,10 +895,13 @@ class Payload extends Model
                 ...static::stopAttributes($raw),
             ];
 
-            $existingWaypointMarker = $availableWaypointMarkers
-                ->first(fn ($waypointMarker) => $waypointMarker->place_uuid === $placeUuid && !in_array($waypointMarker->uuid, $keptWaypointIds));
+            $waypointId             = data_get($raw, 'waypoint_public_id');
+            $existingWaypointMarker = $waypointId ? $availableWaypointMarkers->first(fn ($waypointMarker) => $waypointMarker->public_id === $waypointId && !in_array($waypointMarker->uuid, $keptWaypointIds)) : null;
+            $existingWaypointMarker ??= $availableWaypointMarkers
+                ->first(fn ($waypointMarker) => $waypointMarker->place_uuid === $placeUuid && !in_array($waypointMarker->public_id, $namedWaypointIds) && !in_array($waypointMarker->uuid, $keptWaypointIds));
 
             if ($existingWaypointMarker) {
+                $this->moveEntities($existingWaypointMarker->place_uuid, $placeUuid);
                 $existingWaypointMarker->update($values);
                 $keptWaypointIds[] = $existingWaypointMarker->uuid;
                 continue;
@@ -913,6 +918,32 @@ class Payload extends Model
             ->delete();
 
         return $this->refresh()->load(['waypoints']);
+    }
+
+    /**
+     * Sends the items of one place to another: a stop was given another address.
+     */
+    public function moveEntities(?string $fromPlaceUuid, ?string $toPlaceUuid): void
+    {
+        if ($fromPlaceUuid && $toPlaceUuid && $fromPlaceUuid !== $toPlaceUuid) {
+            $this->entities()->where('destination_uuid', $fromPlaceUuid)->update(['destination_uuid' => $toPlaceUuid]);
+        }
+    }
+
+    /**
+     * Why these stops cannot replace the payload's, or null: a stop that is done stays, where it was.
+     */
+    public function doneStopsRefusal(array $waypoints): ?string
+    {
+        $ids = array_filter(array_map(fn ($attributes) => data_get($attributes, 'waypoint_public_id'), $waypoints));
+        if (!$ids) {
+            // Stops sent without their own ids are matched by place, as they always were.
+            return null;
+        }
+
+        $missing = $this->waypointMarkers()->with('place')->get()->first(fn ($waypointMarker) => $waypointMarker->complete && !in_array($waypointMarker->public_id, $ids));
+
+        return $missing ? ($missing->place?->name ?? 'A stop') . ' is done, so it cannot be taken off the route.' : null;
     }
 
     /**

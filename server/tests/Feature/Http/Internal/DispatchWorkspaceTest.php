@@ -6,6 +6,7 @@ use Fleetbase\FleetOps\Http\Controllers\Api\v1\ManifestController as DriverManif
 use Fleetbase\FleetOps\Http\Controllers\Internal\v1\ManifestController;
 use Fleetbase\FleetOps\Http\Controllers\Internal\v1\OrchestrationController;
 use Fleetbase\FleetOps\Http\Controllers\Internal\v1\OrderController;
+use Fleetbase\FleetOps\Http\Controllers\Internal\v1\OrderManifestController;
 use Fleetbase\FleetOps\Jobs\NotifyBulkAssignedDriver;
 use Fleetbase\FleetOps\Jobs\PublishScheduledManifest;
 use Fleetbase\FleetOps\Models\Driver;
@@ -457,4 +458,99 @@ test('an order put on one of the driver\'s routes that the builder did not pick 
     $revision = (int) Manifest::where('uuid', 'manifest-plan')->value('revision');
     app(RouteReassignment::class)->position(Order::where('uuid', 'o2')->first(), Manifest::where('uuid', 'manifest-plan')->first(), 0);
     expect((int) Manifest::where('uuid', 'manifest-plan')->value('revision'))->toBe($revision);
+});
+
+test('from its own sheet an order is put on a driver\'s manifest at a chosen place, and taken back', function () {
+    dispatchWs_order('o1', 51.51, -0.12, '2026-08-05 09:00:00');
+    dispatchWs_order('o2', 51.53, -0.12, '2026-08-05 09:00:00');
+    dispatchWs_route('manifest-a', 'driver-1', ['o1', 'o2']);
+    dispatchWs_order('late', 51.52, -0.12, '2026-08-05 12:00:00', [], true);
+
+    $controller = new OrderManifestController();
+    [, $shown]  = dispatchWs_body($controller->show('order_late', new Request(['suggest' => 1])));
+    expect($shown['manifest'])->toBeNull()
+        ->and($shown['suggestion'])->toMatchArray(['manifest_id' => 'manifest_a', 'driver_name' => 'Dana Driver'])
+        ->and(dispatchWs_body($controller->show('order_late', new Request()))[1]['suggestion'])->toBeNull();
+
+    // Its pickup and drop-off as one block, at every place.
+    [, $fit] = dispatchWs_body($controller->fit('order_late', 'manifest_a'));
+    expect(array_column($fit['own'], 'role'))->toBe(['pickup', 'dropoff'])
+        ->and($fit['stops'])->toHaveCount(2)
+        ->and(array_column($fit['runs'], 'position'))->toBe([0, 1, 2])
+        ->and($fit['position'])->toBe(1)
+        ->and($fit['runs'][1]['own_arrives'])->toHaveCount(2)
+        ->and($fit['runs'][2]['added_distance_m'])->toBeGreaterThan($fit['runs'][1]['added_distance_m']);
+
+    [$status, $added] = dispatchWs_body($controller->add('order_late', new Request(['manifest' => 'manifest_a', 'position' => 1])));
+    expect($status)->toBe(200)
+        ->and($added['stops'])->toBe([2, 3])
+        ->and($added['manifest']['stop_count'])->toBe(4)
+        ->and($added['before'])->toMatchArray(['driver' => null, 'manifest' => null, 'made' => null])
+        ->and(dispatchWs_stops('manifest-a'))->toBe(['o1', 'late:pickup', 'late', 'o2'])
+        ->and(Order::where('uuid', 'late')->value('driver_assigned_uuid'))->toBe('driver-1');
+
+    // Its own stops are not among the ones it is measured against.
+    expect(dispatchWs_body($controller->fit('order_late', 'manifest_a'))[1]['stops'])->toHaveCount(2);
+
+    [, $undone] = dispatchWs_body($controller->undo('order_late', new Request(['before' => $added['before']])));
+    expect($undone['manifest'])->toBeNull()
+        ->and(dispatchWs_stops('manifest-a'))->toBe(['o1', 'o2'])
+        ->and(Order::where('uuid', 'late')->first()->only(['driver_assigned_uuid', 'vehicle_assigned_uuid']))->toBe(['driver_assigned_uuid' => null, 'vehicle_assigned_uuid' => null]);
+});
+
+test('an order moved between manifests goes back to the place it had', function () {
+    foreach (['o1' => 51.51, 'o2' => 51.52, 'o3' => 51.53, 'o4' => 51.60] as $key => $lat) {
+        dispatchWs_order($key, $lat, -0.12, '2026-08-05 09:00:00');
+    }
+    dispatchWs_route('manifest-a', 'driver-1', ['o1', 'o2', 'o3']);
+    dispatchWs_route('manifest-b', 'driver-2', ['o4']);
+
+    $controller = new OrderManifestController();
+    [, $moved]  = dispatchWs_body($controller->add('order_o2', new Request(['manifest' => 'manifest_b', 'position' => 0])));
+    expect($moved['before'])->toMatchArray(['manifest' => 'manifest_a', 'position' => 1, 'driver' => 'driver-1'])
+        ->and(dispatchWs_stops('manifest-b'))->toBe(['o2', 'o4'])
+        ->and(dispatchWs_stops('manifest-a'))->toBe(['o1', 'o3']);
+
+    $controller->undo('order_o2', new Request(['before' => $moved['before']]));
+    expect(dispatchWs_stops('manifest-a'))->toBe(['o1', 'o2', 'o3'])
+        ->and(dispatchWs_stops('manifest-b'))->toBe(['o4'])
+        ->and(Order::where('uuid', 'o2')->value('driver_assigned_uuid'))->toBe('driver-1');
+});
+
+test('a new manifest is a draft with the order on it, gone again when it is taken back', function () {
+    dispatchWs_order('late', 51.52, -0.12, '2026-08-05 12:00:00');
+    $controller = new OrderManifestController();
+    $new        = ['driver' => 'driver_two', 'date' => '2026-08-06', 'starts_at' => '08:30'];
+
+    [$status, $made] = dispatchWs_body($controller->add('order_late', new Request($new)));
+    $manifest        = Manifest::where('public_id', $made['manifest']['id'])->first();
+    expect($status)->toBe(200)
+        ->and($made['manifest'])->toMatchArray(['status' => 'draft', 'date' => '2026-08-06', 'driver_id' => 'driver_two'])
+        ->and($made['before']['made'])->toBe($manifest->public_id)
+        ->and($manifest->vehicle_uuid)->toBe('v-2')
+        ->and($manifest->getMeta('starts_at'))->toBe('08:30')
+        ->and(dispatchWs_stops($manifest->uuid))->toBe(['late']);
+
+    $controller->undo('order_late', new Request(['before' => $made['before']]));
+    expect(Manifest::where('uuid', $manifest->uuid)->value('status'))->toBe('cancelled')
+        ->and(Order::where('uuid', 'late')->first()->only(['driver_assigned_uuid', 'manifest_uuid']))->toBe(['driver_assigned_uuid' => null, 'manifest_uuid' => null]);
+});
+
+test('an order that is over, a manifest that is finished and a day that is taken are refused', function () {
+    dispatchWs_order('o1', 51.51, -0.12, '2026-08-05 09:00:00');
+    dispatchWs_route('manifest-a', 'driver-1', ['o1']);
+    dispatchWs_order('late', 51.52, -0.12, '2026-08-05 12:00:00');
+    dispatchWs_order('over', 51.52, -0.12, '2026-08-05 12:00:00', ['status' => 'completed']);
+    covManifests_Db::manifest(['uuid' => 'manifest-done', 'public_id' => 'manifest_done', 'status' => 'completed']);
+
+    $controller = new OrderManifestController();
+    $refused    = fn (string $order, array $input) => $controller->add($order, new Request($input))->getStatusCode();
+    expect($refused('order_over', ['manifest' => 'manifest_a']))->toBe(422)
+        ->and($refused('order_late', ['manifest' => 'manifest_done']))->toBe(422)
+        ->and($refused('order_late', ['manifest' => 'manifest_nope']))->toBe(422)
+        ->and($refused('order_late', ['date' => '2026-08-06']))->toBe(422)
+        ->and($refused('order_late', ['driver' => 'driver_two', 'date' => '2026-08-01']))->toBe(422)
+        ->and($refused('order_late', ['driver' => 'driver_one', 'date' => '2026-08-05']))->toBe(422)
+        ->and($controller->fit('order_late', 'manifest_nope')->getStatusCode())->toBe(404)
+        ->and(dispatchWs_stops('manifest-a'))->toBe(['o1']);
 });

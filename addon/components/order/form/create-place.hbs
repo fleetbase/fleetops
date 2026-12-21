@@ -33,19 +33,19 @@
             <Input @value={{@place.street2}} class="form-input" placeholder="#01-12" aria-label="Unit or floor" />
         </InputGroup>
         <InputGroup @name="Building" @wrapperClass="fleetops-nof-field">
-            <Input @value={{@place.building}} class="form-input" aria-label="Building" />
+            <Input @value={{@place.building}} placeholder="Building name or number" class="form-input" aria-label="Building" />
         </InputGroup>
         <InputGroup @name="Neighborhood" @wrapperClass="fleetops-nof-field">
-            <Input @value={{@place.neighborhood}} class="form-input" aria-label="Neighborhood" />
+            <Input @value={{@place.neighborhood}} placeholder="Neighborhood" class="form-input" aria-label="Neighborhood" />
         </InputGroup>
         <InputGroup @name="City" @wrapperClass="fleetops-nof-field">
-            <Input @value={{@place.city}} class="form-input" aria-label="City" />
+            <Input @value={{@place.city}} placeholder="City" class="form-input" aria-label="City" />
         </InputGroup>
         <InputGroup @name="State or province" @wrapperClass="fleetops-nof-field">
-            <Input @value={{@place.province}} class="form-input" aria-label="State or province" />
+            <Input @value={{@place.province}} placeholder="State or province" class="form-input" aria-label="State or province" />
         </InputGroup>
         <InputGroup @name="Postal code" @wrapperClass="fleetops-nof-field">
-            <Input @value={{@place.postal_code}} class="form-input" aria-label="Postal code" />
+            <Input @value={{@place.postal_code}} placeholder="Postal code" class="form-input" aria-label="Postal code" />
         </InputGroup>
         <InputGroup @name="Country" @wrapperClass="fleetops-nof-field">
             <CountrySelect @value={{@place.country}} @onChange={{fn (mut @place.country)}} @placeholder="Choose a country" />

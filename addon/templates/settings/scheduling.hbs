@@ -2,12 +2,12 @@
     <Settings::Section @title={{t "settings.scheduling.materialisation"}} @tip={{t "settings.scheduling.shifts-help"}}>
         <Settings::Row @label={{t "settings.scheduling.horizon-days"}} @tip={{t "settings.scheduling.horizon-days-help"}}>
             <Settings::Unit @unit={{t "settings.units.days"}}>
-                <Input @type="number" @value={{this.horizonDays}} min="7" max="365" class="form-input" aria-label={{t "settings.scheduling.horizon-days"}} />
+                <Input @type="number" @value={{this.horizonDays}} placeholder="60" min="7" max="365" class="form-input" aria-label={{t "settings.scheduling.horizon-days"}} />
             </Settings::Unit>
         </Settings::Row>
         <Settings::Row @label={{t "settings.scheduling.default-shift-duration"}} @tip={{t "settings.scheduling.default-shift-duration-help"}}>
             <Settings::Unit @unit={{t "settings.units.hours"}}>
-                <Input @type="number" @value={{this.defaultShiftDuration}} min="1" max="24" class="form-input" aria-label={{t "settings.scheduling.default-shift-duration"}} />
+                <Input @type="number" @value={{this.defaultShiftDuration}} placeholder="8" min="1" max="24" class="form-input" aria-label={{t "settings.scheduling.default-shift-duration"}} />
             </Settings::Unit>
         </Settings::Row>
         <Settings::Row @label={{t "settings.scheduling.auto-activate-schedule"}} @sub={{t "settings.scheduling.auto-activate-schedule-sub"}}>
@@ -21,12 +21,12 @@
     <Settings::Section @title={{t "settings.scheduling.hours-of-service"}} @tip={{t "settings.scheduling.hours-of-service-help"}}>
         <Settings::Row @label={{t "settings.scheduling.hos-daily-limit"}} @tip={{t "settings.scheduling.hos-daily-limit-help"}}>
             <Settings::Unit @unit={{t "settings.units.hours"}}>
-                <Input @type="number" @value={{this.hosDailyLimit}} min="1" max="24" class="form-input" aria-label={{t "settings.scheduling.hos-daily-limit"}} />
+                <Input @type="number" @value={{this.hosDailyLimit}} placeholder="11" min="1" max="24" class="form-input" aria-label={{t "settings.scheduling.hos-daily-limit"}} />
             </Settings::Unit>
         </Settings::Row>
         <Settings::Row @label={{t "settings.scheduling.hos-weekly-limit"}} @tip={{t "settings.scheduling.hos-weekly-limit-help"}}>
             <Settings::Unit @unit={{t "settings.units.hours"}}>
-                <Input @type="number" @value={{this.hosWeeklyLimit}} min="1" max="168" class="form-input" aria-label={{t "settings.scheduling.hos-weekly-limit"}} />
+                <Input @type="number" @value={{this.hosWeeklyLimit}} placeholder="70" min="1" max="168" class="form-input" aria-label={{t "settings.scheduling.hos-weekly-limit"}} />
             </Settings::Unit>
         </Settings::Row>
     </Settings::Section>

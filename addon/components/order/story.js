@@ -3,25 +3,10 @@ import { tracked } from '@glimmer/tracking';
 import { feedItems, feedTime } from '@fleetbase/ember-ui/components/activity-feed';
 import { isArray } from '@ember/array';
 import { action } from '@ember/object';
-
-/** How a change reads on the story's rail: its icon and colour, from its activity code or title. */
-const CHANGE_KINDS = [
-    { match: /cancel|fail/, icon: 'ban', tone: 'critical' },
-    { match: /complete|deliver|drop/, icon: 'check', tone: 'ok' },
-    { match: /pick|scan|load/, icon: 'qrcode', tone: 'ok' },
-    { match: /arriv/, icon: 'location-dot', tone: 'violet' },
-    { match: /start|enroute|en_route|transit|driver/, icon: 'truck', tone: 'teal' },
-    { match: /dispatch|assign/, icon: 'paper-plane', tone: 'indigo' },
-    { match: /creat/, icon: 'plus', tone: 'neutral' },
-];
+import { changeKind } from '../../utils/activity-kinds';
 
 const PROOF_WINDOW_MS = 15 * 60 * 1000;
 const timeOf = (value) => new Date(value ?? 0).getTime() || 0;
-
-export function changeKind(status) {
-    const text = `${status?.code ?? ''} ${status?.status ?? ''}`.toLowerCase();
-    return CHANGE_KINDS.find((kind) => kind.match.test(text)) ?? { icon: 'circle', tone: 'neutral' };
-}
 
 /**
  * `Order::Story` — the order's activity (V1): what is next and what is happening

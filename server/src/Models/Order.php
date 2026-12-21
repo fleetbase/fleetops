@@ -1673,7 +1673,8 @@ class Order extends Model
     public function complete(?Proof $proof = null): self
     {
         $doesntHaveCompletedActivity = TrackingStatus::where(['tracking_number_uuid' => $this->tracking_number_uuid, 'code' => 'COMPLETED'])->doesntExist();
-        if ($doesntHaveCompletedActivity) {
+        // An order put back to an earlier step has one from the first time.
+        if ($doesntHaveCompletedActivity || !OrderEditPolicy::for($this)->isTerminal()) {
             $activity = $this->config()->getCompletedActivity();
 
             $this->updateActivity($activity, $proof);

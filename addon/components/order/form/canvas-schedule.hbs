@@ -7,7 +7,15 @@
         </div>
     </div>
 {{else if (or this.show.driver this.show.vehicle)}}
-    <Order::Form::CanvasSection @id="driver" @title="Driver and vehicle" @icon="user" @value={{this.driverLine}} @isOpen={{eq @section "driver"}} @onToggle={{@onToggle}}>
+    <Order::Form::CanvasSection
+        @id="driver"
+        @title="Driver and vehicle"
+        @icon="user"
+        @value={{this.driverLine}}
+        @was={{this.driverWas}}
+        @isOpen={{eq @section "driver"}}
+        @onToggle={{@onToggle}}
+    >
         {{#if this.show.driver}}
             <div class="fleetops-nof-drivers" role="group" aria-label="Driver" {{did-insert (perform this.findDrivers)}} {{did-update (perform this.findDrivers) this.searchKey}}>
                 {{#each this.candidates key="id" as |row|}}
@@ -25,7 +33,7 @@
                             <span>{{row.vehicleLine}}</span>
                             <span class="fleetops-nof-skills" title={{row.skillsLine}}>{{or row.skillsLine "No skills set"}}</span>
                         </span>
-                        <b class={{if row.isQuiet "is-quiet"}}>{{row.away}}</b>
+                        {{#if row.away}}<b class={{if row.isQuiet "is-quiet"}}>{{row.away}}</b>{{/if}}
                     </button>
                 {{else}}
                     <p class="fleetops-nof-note">{{if
@@ -35,6 +43,7 @@
                         }}</p>
                 {{/each}}
             </div>
+            {{#if (and this.candidates.length (not @startsAt))}}<p class="fleetops-nof-note">Set the first stop to see how far away each one is.</p>{{/if}}
             {{#if this.misfit}}<p class="fleetops-nof-note is-warn" data-test-driver-misfit>{{this.misfit}}</p>{{/if}}
             {{#if this.isChoosing}}
                 <ModelSelect
@@ -48,7 +57,7 @@
                     @renderInPlace={{true}}
                     @initiallyOpened={{true}}
                     @allowClear={{true}}
-                    @permission="fleet-ops create order"
+                    @permission={{if @resource.isNew "fleet-ops create order" "fleet-ops update order"}}
                     @onChange={{this.chooseDriver}}
                     as |model|
                 >
@@ -59,7 +68,7 @@
                 <Button @size="sm" @icon="magnifying-glass" @text="All drivers" @onClick={{this.toggleChoosing}} />
                 {{#if @resource.driver_assigned}}<Button @size="sm" @type="link" @text="No driver yet" @onClick={{this.clearDriver}} />{{/if}}
             </div>
-            <Order::Form::CanvasCarriers @resource={{@resource}} />
+            {{#if @resource.isNew}}<Order::Form::CanvasCarriers @resource={{@resource}} />{{/if}}
         {{/if}}
         {{#if (and this.show.vehicle (not this.carrier))}}
             <InputGroup @name="Vehicle" @wrapperClass="fleetops-nof-field">
@@ -72,7 +81,7 @@
                     @infiniteScroll={{false}}
                     @renderInPlace={{true}}
                     @allowClear={{true}}
-                    @permission="fleet-ops create order"
+                    @permission={{if @resource.isNew "fleet-ops create order" "fleet-ops update order"}}
                     @onChange={{this.setVehicle}}
                     as |model|
                 >
@@ -95,7 +104,17 @@
     </Order::Form::CanvasSection>
 {{/if}}
 
-<Order::Form::CanvasSection @id="schedule" @title="Schedule and rules" @icon="clock" @value={{this.scheduleLine}} @isOpen={{eq @section "schedule"}} @onToggle={{@onToggle}}>
+<Order::Form::CanvasSection
+    @id="schedule"
+    @title="Schedule and rules"
+    @icon="clock"
+    @value={{this.scheduleLine}}
+    @was={{this.scheduleWas}}
+    @lock={{@scheduleLock}}
+    @isOpen={{eq @section "schedule"}}
+    @onToggle={{@onToggle}}
+>
+    {{#if @scheduleLock}}<p class="fleetops-nof-note">{{@scheduleLock}}</p>{{/if}}
     {{#if this.show.schedule}}
         <InputGroup @name="Dispatch at" @wrapperClass="fleetops-nof-field">
             <DateTimeInput
@@ -103,7 +122,7 @@
                 @value={{@resource.scheduled_at}}
                 @minDate={{format-date-fns (now) "yyyy-MM-dd"}}
                 @onUpdate={{this.setScheduledAt}}
-                @disabled={{or @isDispatched (cannot-write @resource)}}
+                @disabled={{or @isDispatched @scheduleLock (cannot-write @resource)}}
             />
         </InputGroup>
         {{#if @isDispatched}}<p class="fleetops-nof-note">Dispatched as soon as it is created. Turn off “Dispatch on create” to choose a time.</p>{{/if}}
@@ -115,7 +134,7 @@
                 class="form-input"
                 value={{this.earliest}}
                 aria-label="Earliest delivery"
-                disabled={{cannot-write @resource}}
+                disabled={{or @scheduleLock (cannot-write @resource)}}
                 {{on "change" (fn this.setTimeWindow "time_window_start")}}
             />
         </InputGroup>
@@ -125,7 +144,7 @@
                 class="form-input"
                 value={{this.latest}}
                 aria-label="Latest delivery"
-                disabled={{cannot-write @resource}}
+                disabled={{or @scheduleLock (cannot-write @resource)}}
                 {{on "change" (fn this.setTimeWindow "time_window_end")}}
             />
         </InputGroup>

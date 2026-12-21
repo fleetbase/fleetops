@@ -46,7 +46,7 @@
                 {{#unless this.isGoogle}}
                     <Settings::Row @label="Request timeout" @sub="How long this provider may take to answer · 1 to 30" @for="fleetops-admin-geocoder-timeout">
                         <Settings::Unit @unit="s">
-                            <Input id="fleetops-admin-geocoder-timeout" @type="number" @value={{this.timeout}} min="1" max="30" class="form-input" data-test-geocoder-timeout />
+                            <Input id="fleetops-admin-geocoder-timeout" @type="number" @value={{this.timeout}} placeholder="2" min="1" max="30" class="form-input" data-test-geocoder-timeout />
                         </Settings::Unit>
                     </Settings::Row>
                     <Settings::Row @label="Fall back to Google" @sub={{this.fallbackSub}} data-test-geocoder-fallback>
@@ -123,7 +123,7 @@
             {{/each}}
             {{#unless this.isGoogle}}
                 <InputGroup @name="Request Timeout" @helpText="Seconds this provider may take to answer, 1 to 30.">
-                    <Input @type="number" @value={{this.timeout}} min="1" max="30" class="form-input w-full" data-test-geocoder-timeout />
+                    <Input @type="number" @value={{this.timeout}} placeholder="2" min="1" max="30" class="form-input w-full" data-test-geocoder-timeout />
                 </InputGroup>
                 <div data-test-geocoder-fallback>
                     <InputGroup @name="Fall Back to Google" @helpText={{this.fallbackSub}}>

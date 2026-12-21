@@ -8,7 +8,18 @@ import { guidFor } from '@ember/object/internals';
 import placeMarkerIcon from '../../utils/place-marker-icon';
 import { onConsoleThemeChange } from '@fleetbase/ember-ui/utils/map-theme';
 
-const TRANSIENT_PREFIXES = ['position-playback:', 'position-history:', 'route:', 'new-order-', 'order-replay:', 'order-driven:'];
+const TRANSIENT_PREFIXES = [
+    'position-playback:',
+    'position-history:',
+    'route:',
+    'new-order-',
+    'order-replay:',
+    'order-driven:',
+    'candidate:',
+    'candidate-line:',
+    'edit-route-',
+    'manifest-fit:',
+];
 
 export default class MapGoogleLiveMapComponent extends Component {
     @service mapManager;

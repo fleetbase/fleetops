@@ -2,6 +2,7 @@ import OrderFormDetailsComponent from './details';
 import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
+import { next } from '@ember/runloop';
 import { task } from 'ember-concurrency';
 import { format } from 'date-fns';
 import { podOptions } from '../../../utils/fleet-ops-options';
@@ -14,6 +15,8 @@ import { hasCustomerPerStop, setOrderCustomer, stopCustomers } from '../../../ut
  *
  * - `@onCustomFieldsReady(manager)`, `@onUseOrder(order, parts)`: copy another order's stops and items
  * - `@isDispatched`, `@onToggleDispatch`
+ * - of an order being edited: `@was`, its changes by their key; `@typeLock`, why its type stays;
+ *   `@loadCustomFields(orderConfig)`
  */
 export default class OrderFormCanvasOrderComponent extends OrderFormDetailsComponent {
     @service intl;
@@ -92,6 +95,16 @@ export default class OrderFormCanvasOrderComponent extends OrderFormDetailsCompo
         } catch (error) {
             this.notifications.serverError(error);
             return false;
+        }
+    }
+
+    /** Once the rest of the form is there to take its stops. */
+    @action start() {
+        const from = this.orderCreation.startFrom;
+        if (from && this.args.resource.isNew) {
+            this.orderCreation.startFrom = null;
+            // eslint-disable-next-line ember/no-runloop
+            next(() => !this.isDestroying && this.copyOrder(from, ALL_PARTS));
         }
     }
 

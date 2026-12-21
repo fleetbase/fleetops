@@ -15,13 +15,13 @@
                         <b>{{t "order-config-manager.details.name"}}</b>
                         <span>{{t "order-config-manager.details.name-help"}}</span>
                     </label>
-                    <Input id="oc-details-name" class="form-input fleetops-oc-input" @value={{@config.name}} disabled={{disabled}} data-test-oc-details-name />
+                    <Input id="oc-details-name" class="form-input fleetops-oc-input" @value={{@config.name}} placeholder="Same-day delivery" disabled={{disabled}} data-test-oc-details-name />
                 </div>
                 <div class="fleetops-oc-frow">
                     <label class="fleetops-oc-frow-label" for="oc-details-description">
                         <b>{{t "order-config-manager.details.description"}}</b>
                     </label>
-                    <Input id="oc-details-description" class="form-input fleetops-oc-input" @value={{@config.description}} disabled={{disabled}} data-test-oc-details-description />
+                    <Input id="oc-details-description" class="form-input fleetops-oc-input" @value={{@config.description}} placeholder="When to use this order type" disabled={{disabled}} data-test-oc-details-description />
                 </div>
                 <div class="fleetops-oc-frow">
                     <div class="fleetops-oc-frow-label">

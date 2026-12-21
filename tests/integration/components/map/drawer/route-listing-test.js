@@ -1,4 +1,5 @@
 import Service from '@ember/service';
+import Evented from '@ember/object/evented';
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
 import { render, click, fillIn, findAll, settled } from '@ember/test-helpers';
@@ -64,7 +65,8 @@ class MapManagerStub extends Service {
     }
 }
 
-class RouterStub extends Service {
+class RouterStub extends Service.extend(Evented) {
+    currentRouteName = 'console.fleet-ops.operations.orders.index.index';
     transitions = [];
     transitionTo(...args) {
         this.transitions.push(args);
@@ -125,6 +127,26 @@ module('Integration | Component | map/drawer/route-listing (#377)', function (ho
         this.owner.lookup('service:map-drawer').clearToolbarSlot();
         await settled();
         assert.dom('.fleetops-route-listing-toolbar [data-test-route-search]').exists('without a header, on its own row');
+    });
+
+    test('an open order has the map to itself; the day’s routes come back when it closes', async function (assert) {
+        const map = this.owner.lookup('service:map-manager');
+        const router = this.owner.lookup('service:host-router');
+        this.owner.lookup('service:map-drawer').isMinimized = false;
+        await render(hbs`<Map::Drawer::RouteListing />`);
+        const drawn = map.of('addMarker').length;
+        assert.strictEqual(drawn, 4, 'every stop of the day');
+
+        router.currentRouteName = 'console.fleet-ops.operations.orders.index.details.index';
+        router.trigger('routeDidChange');
+        await settled();
+        assert.strictEqual(map.of('removeMarker').filter(([, id]) => /:stop:/.test(id)).length, 4, 'all taken off');
+        assert.strictEqual(map.of('addMarker').length, drawn);
+
+        router.currentRouteName = 'console.fleet-ops.operations.orders.index.index';
+        router.trigger('routeDidChange');
+        await settled();
+        assert.strictEqual(map.of('addMarker').length, drawn * 2, 'and drawn again');
     });
 
     test('a filter and the search narrow the routes', async function (assert) {

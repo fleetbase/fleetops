@@ -26,6 +26,7 @@ export default class OperationsOrdersIndexDetailsRoute extends Route {
     @service intl;
     @service sidebar;
     @service canvasShell;
+    @service('universe/menu-service') menuService;
 
     /** Counts `setupController` runs, so one that waited knows a newer one took over. */
     #setups = 0;
@@ -81,7 +82,22 @@ export default class OperationsOrdersIndexDetailsRoute extends Route {
         }
     }
 
-    beforeModel() {
+    /**
+     * An extension's page in Fleet-Ops' menu (`/fleet-ops/settings/loconav`) reads as an order's page
+     * (`/:public_id/:slug`) when its URL is opened directly: the section and slug name the menu item.
+     */
+    extensionPageAt(transition) {
+        const { public_id: section } = transition?.to?.parent?.params ?? {};
+        const { slug } = transition?.to?.params ?? {};
+        return section && slug && !isOrderIdentifier(section) && this.menuService.lookupMenuItem('engine:fleet-ops', slug, null, section) ? { section, slug } : null;
+    }
+
+    beforeModel(transition) {
+        const page = this.extensionPageAt(transition);
+        if (page) {
+            return this.hostRouter.replaceWith('console.fleet-ops.virtual', page.section, page.slug, { queryParams: transition.to.queryParams ?? {} });
+        }
+
         if (this.abilities.cannot('fleet-ops view order')) {
             this.notifications.warning(this.intl.t('common.unauthorized-access'));
             return this.hostRouter.transitionTo('console.fleet-ops.operations.orders.index');

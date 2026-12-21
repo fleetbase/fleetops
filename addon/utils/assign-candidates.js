@@ -91,6 +91,9 @@ export function driverRow(driver, needs = {}, now = new Date()) {
     const met = [...(needs.skills ?? []).map(skillName), typesOf(needs).length && vehicle?.type ? one(typeName(vehicle.type)) : null].filter(Boolean);
     const when = !driver.online ? 'offline' : driver.on_break ? 'on a break' : freeAt ? `free at about ${clock(freeAt)}` : job ? `on ${job.tracking}` : 'free';
 
+    // No distance: they have not shared where they are, or there is no first stop to measure to yet.
+    const away = driver.location ? null : 'No location';
+
     return {
         id: driver.id,
         name: driver.name,
@@ -103,7 +106,7 @@ export function driverRow(driver, needs = {}, now = new Date()) {
         /** The vehicle first, where the driver is being picked for it. */
         vehicleLine: [vehicle ? [vehicle.plate ?? vehicle.name, vehicle.type ? typeName(vehicle.type) : null].filter(Boolean).join(', ') : 'No vehicle', when].join(' · '),
         skills: (driver.skills ?? []).map(skillName),
-        short: !driver.online ? 'Offline' : isTooLate ? 'Too late' : drive ? (drive.seconds > FAR_SECONDS ? kmLine(drive.metres) : minutesOf(drive)) : 'No location',
+        short: !driver.online ? 'Offline' : isTooLate ? 'Too late' : drive ? (drive.seconds > FAR_SECONDS ? kmLine(drive.metres) : minutesOf(drive)) : away,
         isQuiet: !driver.online || isTooLate || !drive,
         note: when,
         isFree: Boolean(driver.online && !driver.on_break && !job),
@@ -111,7 +114,7 @@ export function driverRow(driver, needs = {}, now = new Date()) {
         problems,
         fits: !problems.length && met.length ? `Has ${listed(met)}, as the order asks.` : null,
         facts: [
-            { label: 'To the first stop', value: driveLine(drive) ?? 'No location' },
+            { label: 'To the first stop', value: driveLine(drive) ?? away },
             { label: 'Free at', value: freeAt ? `about ${clock(freeAt)}` : null },
             { label: 'Reaches it', value: arrival?.line ?? null },
             { label: 'Orders in hand', value: driver.open_orders ? String(driver.open_orders) : null },

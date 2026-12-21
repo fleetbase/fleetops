@@ -11,8 +11,9 @@ import { buildRoutePointMarkerPresentation, buildRoutePointsFromPayload, describ
 import { orderStopCard } from '../../../../utils/marker-card-content';
 import { orderDetailsChips, orderDetailsCrumbs } from '../../../../utils/orders-canvas-context';
 import { exclusiveLayers } from '../../../../utils/canvas-shell';
-import { OrderDispatch } from '../../../../utils/order-dispatch';
+import { OrderDispatch, humanize } from '../../../../utils/order-dispatch';
 import { driverCaption, stopMarker, stopRows } from '../../../../utils/order-details';
+import { stopWords } from '../../../../utils/manifest-fit';
 import { drivenPart } from '../../../../utils/route-plan';
 import layoutMarkerCaptions from '../../../../utils/marker-captions';
 import { MAP_OBSTACLES } from '../../../../services/map-manager';
@@ -57,6 +58,16 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
     @tracked proofReloadToken = 0;
     /** What is open beside the order, `{ orderId, key }`; see `openFlyoutKey`. */
     @tracked flyout = null;
+    /** The route being edited in the stops list: `{ orderId, optimizes }`. */
+    @tracked routeEdit = null;
+    /** The order being edited in place of its details: its id. */
+    @tracked orderEdit = null;
+    /** What was just saved, and how to take it back: `{ orderId, title, text, undo }`. */
+    @tracked saved = null;
+    /** A fly-out has the map. */
+    @tracked isMapBorrowed = false;
+    /** What the driver has behind them, as it is drawn. */
+    @tracked driven = null;
     /** The map shows one stop rather than the whole route. */
     @tracked isZoomedToStop = false;
 
@@ -124,12 +135,151 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
     }
 
     get showsLiveBar() {
-        return this.canvasShell.usesBackdrop && !this.mapSuspended;
+        return this.canvasShell.usesBackdrop && !this.mapSuspended && !this.isEditingRoute && !this.isMapBorrowed;
     }
 
-    @action showFlyout(key) {
+    get isEditingRoute() {
+        return Boolean(this.routeEdit) && this.routeEdit.orderId === this.model?.id;
+    }
+
+    get isEditingOrder() {
+        return Boolean(this.orderEdit) && this.orderEdit === this.model?.id;
+    }
+
+    get notice() {
+        return this.saved?.orderId === this.model?.id ? this.saved : null;
+    }
+
+    /** The stops list becomes the editor, and the map shows the route being edited instead of the order's. */
+    @action editRoute({ optimizes = false } = {}) {
+        if (!this.canvasShell.isCanvas) {
+            this.orderActions.editRoute(this.model);
+            return;
+        }
+        if (this.openFlyoutKey?.startsWith('stop:')) {
+            this.closeFlyout();
+        }
+        const { driven } = this;
+        this.saved = null;
+        this.routeEdit = { orderId: this.model.id, optimizes: optimizes === true };
+        this.teardownRoutingControls();
+        this.driven = driven;
+        this.syncMapContext();
+    }
+
+    /** Its form takes the place of its details. An order type with a form of its own keeps that. */
+    @action editOrder() {
+        if (!this.canvasShell.isCanvas || this.orderPresentation.profileFor(this.model)) {
+            this.orderActions.editOrderDetails(this.model);
+            return;
+        }
+        if (this.openFlyoutKey) {
+            this.closeFlyout();
+        }
+        if (this.page) {
+            this.closePage();
+        }
+        this.saved = null;
+        this.routeEdit = null;
+        this.orderEdit = this.model.id;
+    }
+
+    @action endOrderEdit() {
+        this.orderEdit = null;
+    }
+
+    @action async orderSaved(told) {
+        await this.refreshDetails();
+        this.endOrderEdit();
+        this.say({ title: 'Changes saved.', text: told ?? null });
+    }
+
+    @action openNewOrder() {
+        this.hostRouter.transitionTo('console.fleet-ops.operations.orders.index.new');
+    }
+
+    @action optimizeRoute() {
+        this.editRoute({ optimizes: true });
+    }
+
+    @action endRouteEdit() {
+        this.routeEdit = null;
+        if (!this.mapSuspended && this.isDetailsRouteCurrent) {
+            this.syncRoutingControl();
+        }
+    }
+
+    /** `input` is the route as it was, for Undo. */
+    @action async routeSaved(input) {
+        const { model } = this;
+        await this.refreshDetails();
+        this.endRouteEdit();
+        const driver = model.driver_assigned?.name;
+        this.say({ title: 'Route saved.', text: driver ? `${driver} has the new route.` : null, undo: () => this.orderActions.putRoute(model, input) });
+    }
+
+    /** Says what was just done above the stops, with the way back from it. */
+    say(notice) {
+        this.saved = { orderId: this.model.id, ...notice };
+    }
+
+    @action dismissNotice() {
+        this.saved = null;
+    }
+
+    @task({ drop: true }) *undoLast() {
+        try {
+            yield this.notice.undo();
+            this.saved = null;
+            yield this.refreshDetails();
+        } catch (error) {
+            this.notifications.serverError(error);
+        }
+    }
+
+    /** A fly-out draws something of its own on the map: the order's route makes room. False when there is no map to have. */
+    @action borrowMap() {
+        if (!this.canvasShell.usesBackdrop || this.mapSuspended || this.isEditingRoute) {
+            return false;
+        }
+        if (!this.isMapBorrowed) {
+            this.isMapBorrowed = true;
+            this.teardownRoutingControls();
+            this.syncMapContext();
+        }
+        return true;
+    }
+
+    @action returnMap() {
+        if (this.isMapBorrowed && !this.isDestroying) {
+            next(() => {
+                this.isMapBorrowed = false;
+                if (!this.mapSuspended && this.isDetailsRouteCurrent) {
+                    this.syncRoutingControl();
+                }
+            });
+        }
+    }
+
+    @action async addedToManifest({ before, manifest, stops }) {
+        const { model } = this;
+        const isDraft = manifest.status === 'draft';
+        this.closeFlyout();
+        await this.refreshDetails();
+        this.say({
+            title: `${before.manifest ? 'Moved' : 'Added'} to ${manifest.driver_name ?? 'the'}${manifest.driver_name ? '’s' : ''} manifest.`,
+            text: `${humanize(stopWords(stops))}. ${isDraft ? 'It is a draft, so nobody is told yet.' : 'The driver is told.'}`,
+            undo: () => this.fetch.post(`orders/${model.id}/manifest/undo`, { before }),
+        });
+    }
+
+    @action openManifest(manifest) {
+        this.hostRouter.transitionTo('console.fleet-ops.operations.routes.index', { queryParams: { manifest: manifest.id, date: manifest.date } });
+    }
+
+    @action showFlyout(key, stopKey = null) {
         const wasStop = this.openFlyoutKey?.startsWith('stop:');
-        this.flyout = { orderId: this.model.id, key };
+        this.flyout = { orderId: this.model.id, key, stopKey: typeof stopKey === 'string' ? stopKey : null };
         if (this.page) {
             this.closePage();
         }
@@ -225,7 +375,19 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
         }, 220);
     }
 
+    /** The stop a fly-out was opened for. */
+    get flyoutStopKey() {
+        return this.openFlyoutKey ? (this.flyout.stopKey ?? null) : null;
+    }
+
+    @action updateStop(stop) {
+        this.showFlyout('update', stop?.key);
+    }
+
     @action updateActivity() {
+        if (this.canvasShell.isCanvas) {
+            return this.toggleFlyout('update');
+        }
         return this.orderActions.updateActivity(this.model, { onFinish: this.handleActivityModalFinish });
     }
 
@@ -370,6 +532,7 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
     get actionButtons() {
         const isHidden = (id) => this.orderPresentation.isHidden(this.model, 'actions', id);
         const canvasItems = this.canvasMenuItems;
+        const hasFirst = (this.needsDriver && !isHidden('assign-driver')) || (!this.needsDriver && this.orderActions.canQuickDispatch(this.model) && !isHidden('dispatch'));
 
         return [
             // Quick dispatch: a created order that has not been dispatched yet, after a confirmation.
@@ -399,11 +562,11 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
             this.canvasShell.isCanvas && !isHidden('update-activity')
                 ? {
                       id: 'update-activity',
-                      type: this.needsDriver || (this.orderActions.canQuickDispatch(this.model) && !isHidden('dispatch')) ? undefined : 'primary',
+                      type: hasFirst ? undefined : 'primary',
                       size: 'sm',
                       icon: 'wave-square',
                       text: 'Update activity',
-                      disabled: this.isClosed,
+                      disabled: this.model.status === 'canceled',
                       permission: 'fleet-ops update order',
                       onClick: () => this.updateActivity(),
                   }
@@ -414,12 +577,13 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
                       size: 'sm',
                       icon: 'pencil',
                       text: 'Edit',
-                      disabled: this.isClosed,
+                      disabled: this.isClosed && Boolean(this.orderPresentation.profileFor(this.model)),
                       permission: 'fleet-ops update order',
-                      onClick: () => this.orderActions.editOrderDetails(this.model),
+                      onClick: this.editOrder,
                   }
                 : null,
-            this.canvasShell.isCanvas && !isHidden('view-label')
+            // Beside a first button of its own there is no room for it: it is in the menu then.
+            this.canvasShell.isCanvas && !isHidden('view-label') && !hasFirst
                 ? {
                       id: 'view-label',
                       size: 'sm',
@@ -469,6 +633,7 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
                                   ? this.showFlyout('assign:driver')
                                   : this.orderActions.assignDriver(this.model),
                     },
+                    ...canvasItems.manifest,
                     ...canvasItems.ping,
                     this.orderActions.canOfferAgain(this.model)
                         ? {
@@ -480,7 +645,7 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
                           }
                         : null,
                     ...canvasItems.divider,
-                    this.canvasShell.isCanvas
+                    this.canvasShell.isCanvas && !hasFirst
                         ? null
                         : {
                               id: 'view-label',
@@ -564,14 +729,14 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
                     text: 'Edit route',
                     icon: 'route',
                     permission: 'fleet-ops update order',
-                    fn: () => this.orderActions.editRoute(order),
+                    fn: () => this.editRoute(),
                 }),
                 ...when(open && new OrderDispatch(order).stops.length > 2, {
                     id: 'optimize-route',
                     text: 'Optimize route',
                     icon: 'wand-magic-sparkles',
                     permission: 'fleet-ops optimize order',
-                    fn: () => this.orderActions.optimizeOrderRoutes([order]),
+                    fn: () => this.optimizeRoute(),
                 }),
                 { separator: true },
             ],
@@ -581,6 +746,13 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
                 icon: 'user-pen',
                 permission: 'fleet-ops assign-driver-for order',
                 fn: () => this.showFlyout('assign:driver'),
+            }),
+            manifest: when(open, {
+                id: 'manifest',
+                text: 'Add to a manifest',
+                icon: 'clipboard-list',
+                permission: 'fleet-ops assign-driver-for order',
+                fn: () => this.showFlyout('manifest'),
             }),
             ping: when(open && hasDriver, {
                 id: 'ping-driver',
@@ -701,6 +873,10 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
     }
 
     async syncRoutingControl() {
+        // The route being edited, or a fly-out, has the map.
+        if (this.isEditingRoute || this.isMapBorrowed) {
+            return;
+        }
         const signature = this.canvasShell.isCanvas ? this.#routeSignature() : null;
         const isDrawn = this.routingControl && this.mapManager.routeControls?.has?.(this.routingControl.id);
         if (signature && signature === this.#drawnRoute && isDrawn) {
@@ -745,6 +921,7 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
             this.mapManager.removeOverlay(this.#drivenLine);
             this.#drivenLine = null;
         }
+        this.driven = null;
         if (!this.canvasShell.isCanvas || !coordinates?.length || this.model.status === 'canceled') {
             return;
         }
@@ -753,6 +930,7 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
         const [longitude, latitude] = this.model.driver_assigned?.location?.coordinates ?? [];
         const driven = drivenPart(points, done, Number.isFinite(latitude) && done.length < this.stops.length ? [latitude, longitude] : null);
         if (driven.length > 1) {
+            this.driven = driven;
             this.#drivenLine = `order-driven:${this.model.public_id}`;
             this.mapManager.addPolyline(this.#drivenLine, driven, { color: DRIVEN_COLOR, weight: 5, zIndex: 50 });
         }
@@ -928,6 +1106,10 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
         this.#windowListeners = null;
         this.mapSuspended = false;
         this.flyout = null;
+        this.routeEdit = null;
+        this.orderEdit = null;
+        this.saved = null;
+        this.isMapBorrowed = false;
         this.isZoomedToStop = false;
     }
 

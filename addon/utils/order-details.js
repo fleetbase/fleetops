@@ -278,6 +278,8 @@ export function proofTile(proof) {
         image: image ?? null,
         href: image ?? proof.url ?? null,
         isSignature,
+        // Added after the stop was finished: said, with who did it.
+        late: proof.data?.added_late ? `Added later${proof.data.added_by ? ` by ${proof.data.added_by}` : ''}` : null,
         label: proof.remarks || { signature: 'Signature', photo: 'Photo', scan: 'Scan' }[proof.type] || 'Proof',
         time: clock(proof.created_at),
     };
@@ -285,7 +287,7 @@ export function proofTile(proof) {
 
 /** The proofs of one stop: its own, those of its items, and at the end of a one-drop order the order's. */
 export function proofsAt(stop, order, proofs) {
-    const ids = new Set([stop.waypoint?.waypoint_public_id, ...(isPickup(stop) ? [] : stop.items.map((entity) => entity.public_id))].filter(Boolean));
+    const ids = new Set([stop.waypoint ? stop.waypoint.waypoint_public_id : stop.place?.public_id, ...(isPickup(stop) ? [] : stop.items.map((entity) => entity.public_id))].filter(Boolean));
     const ownsOrders = stop.role === 'dropoff' && !hasStops(order);
     return (proofs ?? []).filter((proof) => ids.has(proof.subject_id) || (ownsOrders && proof.subject_type === 'order'));
 }
@@ -305,14 +307,45 @@ export function proofTiles(order, stops, proofs) {
     return [...tiles, ...(proofs ?? []).filter((proof) => !seen.has(proof)).map(proofTile)];
 }
 
+/**
+ * The proof of every stop: what was added, what is missing though the stop is done, and what is
+ * still to come.
+ */
+export function proofSections(order, stops, proofs, isClosed) {
+    const seen = new Set();
+    const sections = stops.map((stop) => {
+        const mine = proofsAt(stop, order, proofs).filter((proof) => !seen.has(proof));
+        mine.forEach((proof) => seen.add(proof));
+        const wanted = isPickup(stop) ? null : proofWanted(stop, order);
+        const isDone = stop.completed || isClosed;
+        const isMissing = Boolean(isDone && stop.completed && wanted && !mine.length);
+        const expected = stop.time && !stop.completed ? ` Expected ${stop.time}.` : '';
+        return {
+            stop,
+            tiles: mine.map(proofTile),
+            isMissing,
+            missing: isMissing ? (wanted === 'signature' ? 'No signature' : wanted === 'photo' ? 'No photo' : 'No proof') : null,
+            canAdd: stop.completed,
+            line: mine.length || isMissing ? null : isDone ? 'None was added.' : wanted ? `Needs a ${wanted}.${expected}` : 'Not asked for here.',
+        };
+    });
+    return { sections, rest: (proofs ?? []).filter((proof) => !seen.has(proof)).map(proofTile) };
+}
+
+/** What a new proof of a stop is of: the stop, or the whole order when it has one drop only. */
+export const proofSubject = (stop) => stop.waypoint?.waypoint_public_id ?? (stop.role === 'dropoff' ? null : (stop.place?.public_id ?? null));
+
 /** A QR code or barcode the server gives as bare base64. */
 export const codeImage = (code) => (code ? (String(code).startsWith('data:') ? code : `data:image/png;base64,${code}`) : null);
 
 /** The labels to print: the order's, one for each stop that has its own, one for each item. */
 export function labelsOf(order, stops) {
     const items = [...(order?.payload?.entities ?? [])].filter((entity) => entity?.public_id);
+    const own = stops.filter(({ waypoint }) => waypoint?.waypoint_public_id);
     return {
-        stops: stops.filter(({ waypoint }) => waypoint?.waypoint_public_id).map((stop) => ({ id: stop.waypoint.waypoint_public_id, label: `${stop.label} · ${stop.name}` })),
+        hasManyStops: own.length > 1,
+        hasManyItems: items.length > 1,
+        stops: own.map((stop) => ({ id: stop.waypoint.waypoint_public_id, label: `${stop.label} · ${stop.name}` })),
         items: items.map((entity) => ({ id: entity.public_id, label: entity.name || entity.type || 'Item', entity })),
     };
 }

@@ -109,7 +109,7 @@ export default class OrderDetailsStopFlyoutComponent extends Component {
 
     /** An activity goes to the stop the driver is at: only that one can be marked. */
     get canMark() {
-        return !this.args.isClosed && this.stop.isNext && Boolean(this.args.order.started);
+        return !this.args.isClosed && !this.stop.completed && Boolean(this.args.order.started);
     }
 
     get labelId() {
@@ -121,7 +121,7 @@ export default class OrderDetailsStopFlyoutComponent extends Component {
     }
 
     @action editRoute() {
-        this.orderActions.editRoute(this.args.order);
+        this.args.onEditRoute ? this.args.onEditRoute() : this.orderActions.editRoute(this.args.order);
     }
 
     @task *loadHistory() {

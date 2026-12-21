@@ -13,6 +13,7 @@ export default class OrderDetailsItemsFlyoutComponent extends Component {
     @service store;
     @service abilities;
     @service entityActions;
+    @service orderActions;
     @service notifications;
     @tracked opened = null;
 
@@ -78,6 +79,14 @@ export default class OrderDetailsItemsFlyoutComponent extends Component {
 
     @action edit() {
         this.entityActions.modal.edit(this.item.entity);
+    }
+
+    get hasManyItems() {
+        return this.groups.reduce((count, { items }) => count + items.length, 0) > 1;
+    }
+
+    @action printEvery() {
+        this.orderActions.viewEveryLabel(this.args.order, 'items');
     }
 
     @action viewLabel() {

@@ -30159,6 +30159,17 @@ body[data-theme='dark'] .fleetops-nof-ui {
     white-space: nowrap;
 }
 
+/* Reasons and the like: each on a line of its own length, as many beside each other as fit. */
+.fleetops-nof-tiles.is-lines {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+.fleetops-nof-tiles.is-lines > button {
+    flex: 1 1 auto;
+    white-space: nowrap;
+}
+
 .fleetops-nof-tiles.is-four {
     grid-template-columns: repeat(4, minmax(0, 1fr));
 }
@@ -30479,6 +30490,14 @@ button.fleetops-nof-fold-head:hover,
     display: flex;
     flex-direction: column;
     gap: 6px;
+}
+
+.fleetops-nof-drivers > .fleetops-od-card-head {
+    align-items: flex-start;
+}
+
+.fleetops-nof-drivers > .fleetops-od-card-head > .fleetops-od-radio {
+    margin-top: 2px;
 }
 
 .fleetops-nof-skills {
@@ -31568,10 +31587,14 @@ body[data-theme] .fleetops-live-ops .fleetops-live-ops-actions .btn-wrapper > .b
 
 .fleetops-od-qr {
     display: inline-flex;
-    width: 54px;
-    height: 54px;
+    width: 58px;
+    height: 58px;
+    box-sizing: border-box;
     flex: none;
-    border-radius: 6px;
+    overflow: hidden;
+    padding: 4px;
+    border: 1px solid var(--fb-border);
+    border-radius: 10px;
     background-color: #fff;
 }
 
@@ -31648,6 +31671,18 @@ body[data-theme] .fleetops-live-ops .fleetops-live-ops-actions .btn-wrapper > .b
     gap: 8px;
 }
 
+/* The ⋯ menu always stays in reach: with long labels the buttons give way, not it. */
+.fleetops-od-actions > *:not(:has(.ember-basic-dropdown-trigger), .ember-basic-dropdown-trigger) {
+    min-width: 0;
+    overflow: hidden;
+    flex: 0 1 auto;
+}
+
+.fleetops-od-actions > *:has(> .ember-basic-dropdown-trigger),
+.fleetops-od-actions > .ember-basic-dropdown-trigger {
+    flex: none;
+}
+
 /* The ⋯ menu goes to the far end. */
 .fleetops-od-actions > .ember-basic-dropdown-trigger,
 .fleetops-od-actions > *:has(> .ember-basic-dropdown-trigger),
@@ -31660,6 +31695,7 @@ body[data-theme] .fleetops-od-actions .btn,
 body[data-theme] .fleetops-od-person .btn,
 body[data-theme] .fleetops-od-section .btn,
 body[data-theme] .fleetops-od-alert .btn,
+body[data-theme] .fleetops-od-tip .btn,
 body[data-theme] .fleetops-od-flyout .fb-flyout-footer .btn,
 body[data-theme] .fleetops-od-flyout .fleetops-story-head .btn,
 body[data-theme] .fleetops-od-live .btn {
@@ -31672,7 +31708,8 @@ body[data-theme] .fleetops-od-live .btn {
     white-space: nowrap;
 }
 
-body[data-theme] .fleetops-od-alert .btn {
+body[data-theme] .fleetops-od-alert .btn,
+body[data-theme] .fleetops-od-tip .btn {
     background-color: var(--fb-surface);
 }
 
@@ -31905,6 +31942,12 @@ body[data-theme] .fleetops-od-alert .btn {
     border-color: #15803d;
     background-color: #15803d;
     color: #fff;
+}
+
+.fleetops-od-mark.is-pickup {
+    border-color: #15803d;
+    background-color: #15803d;
+    color: #ffffff;
 }
 
 .fleetops-od-mark.is-late {
@@ -32459,6 +32502,660 @@ body[data-theme] .fleetops-od-search input {
     margin: 0;
 }
 
+/* Update activity: where the order is, on one line. */
+.fleetops-od-line {
+    display: flex;
+    margin: 0;
+    padding: 14px 8px 11px;
+    list-style: none;
+}
+
+.fleetops-od-line > li {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    color: var(--fb-muted);
+    font-size: 11.5px;
+    letter-spacing: -0.01em;
+}
+
+.fleetops-od-line > li > span {
+    max-width: 100%;
+    line-height: 1.25;
+    text-align: center;
+}
+
+.fleetops-od-line > li + li::before {
+    position: absolute;
+    top: 6px;
+    right: calc(50% + 9px);
+    left: calc(-50% + 9px);
+    height: 2px;
+    background-color: var(--fb-border);
+    content: '';
+}
+
+.fleetops-od-line > li.is-done + li::before {
+    background-color: var(--fb-ok);
+}
+
+.fleetops-od-line > li > i {
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--fb-muted);
+    border-radius: 999px;
+    background-color: var(--fb-surface);
+}
+
+.fleetops-od-line > .is-done > i {
+    border-color: var(--fb-ok);
+    background-color: var(--fb-ok);
+}
+
+.fleetops-od-line > .is-now {
+    color: var(--fb-text);
+    font-weight: 700;
+}
+
+.fleetops-od-line > .is-now > i {
+    border: 4px solid var(--fb-accent);
+}
+
+.fleetops-od-stop-tiles {
+    display: grid;
+    overflow-y: auto;
+    max-height: 176px;
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: 6px;
+}
+
+.fleetops-od-stop-tiles > button {
+    display: flex;
+    min-width: 0;
+    height: 40px;
+    align-items: center;
+    gap: 7px;
+    padding: 0 9px;
+    border: 1px solid var(--fb-border);
+    border-radius: 9px;
+    background-color: var(--fb-surface);
+    color: var(--fb-text);
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.fleetops-od-stop-tiles > button:hover {
+    background-color: var(--fb-subtle);
+}
+
+.fleetops-od-stop-tiles > button.is-on {
+    border-color: var(--fb-accent);
+    background-color: var(--fb-info-subtle);
+    box-shadow: inset 0 0 0 1px var(--fb-accent);
+}
+
+.fleetops-od-stop-tiles > button:focus-visible {
+    outline: 2px solid var(--fb-focus);
+    outline-offset: 1px;
+}
+
+.fleetops-od-stop-tiles b {
+    flex: none;
+    color: var(--fb-accent);
+}
+
+.fleetops-od-stop-tiles b.is-late {
+    color: var(--fb-critical);
+}
+
+.fleetops-od-stop-tiles span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-od-cards.is-bare {
+    padding: 0;
+}
+
+.fleetops-od-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+}
+
+.fleetops-od-fields > .is-wide {
+    grid-column: 1 / -1;
+}
+
+.fleetops-od-field {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+}
+
+.fleetops-od-field > span {
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.fleetops-od-field em {
+    color: var(--fb-critical);
+    font-style: normal;
+}
+
+body[data-theme] .fleetops-od-field .form-input {
+    width: 100%;
+    min-height: 32px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+.fleetops-od-section > * + .fleetops-od-field,
+.fleetops-od-card-body > * + .fleetops-od-field {
+    margin-top: 10px;
+}
+
+.fleetops-od-between {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 8px;
+    color: var(--fb-muted);
+    font-size: 12.5px;
+}
+
+.fleetops-od-edit.is-start {
+    display: block;
+    margin: 8px 0 0;
+}
+
+.fleetops-od-between > .fleetops-od-edit {
+    flex: none;
+    margin: 0;
+}
+
+.fleetops-od-photos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.fleetops-od-photos figure {
+    position: relative;
+    width: 86px;
+    height: 74px;
+    margin: 0;
+}
+
+.fleetops-od-photos img {
+    width: 100%;
+    height: 100%;
+    border-radius: 9px;
+    object-fit: cover;
+}
+
+.fleetops-od-photos figure > button {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    display: grid;
+    width: 20px;
+    height: 20px;
+    border-radius: 999px;
+    background-color: rgba(15, 23, 42, 0.72);
+    color: #fff;
+    place-items: center;
+}
+
+.fleetops-od-photos > :last-child {
+    min-width: 110px;
+    flex: 1;
+}
+
+.fleetops-od-photo-add {
+    display: flex;
+    min-height: 74px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border: 1px dashed var(--fb-muted);
+    border-radius: 9px;
+    color: var(--fb-text);
+    cursor: pointer;
+    font-size: 12.5px;
+    text-align: center;
+}
+
+.fleetops-od-photo-add:hover,
+.fleetops-od-photo-add.is-over {
+    border-color: var(--fb-accent);
+    background-color: var(--fb-info-subtle);
+}
+
+/* The stops list while the route is edited. */
+.fleetops-od-route {
+    padding: 11px 0 12px;
+    border-top: 1px solid var(--fb-border);
+}
+
+.fleetops-od-route > h3 {
+    display: flex;
+    min-height: 28px;
+    align-items: center;
+    gap: 8px;
+    margin: 0 14px 5px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.fleetops-od-route > h3 > .is-note {
+    flex: 1;
+    color: var(--fb-muted);
+    font-size: 12.5px;
+    font-weight: 400;
+}
+
+.fleetops-od-route-row {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 9px;
+    padding: 4px 10px 4px 8px;
+    background-color: var(--fb-surface);
+}
+
+.fleetops-od-route-row .fleetops-od-stop-main {
+    flex: 1;
+}
+
+.fleetops-od-route-row .fleetops-od-stop-main > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-od-route-row .fleetops-od-icon {
+    margin: 0 -4px 0 0;
+}
+
+.fleetops-od-route-row .fleetops-od-icon:disabled {
+    opacity: 0.35;
+}
+
+.fleetops-od-route-grip {
+    display: grid;
+    width: 14px;
+    height: 32px;
+    flex: none;
+    color: var(--fb-muted);
+    place-items: center;
+}
+
+.fleetops-od-route-grip.can-drag {
+    cursor: grab;
+}
+
+.fleetops-od-route-row.is-locked {
+    padding-right: 14px;
+    color: var(--fb-muted);
+}
+
+.fleetops-od-route-row.is-locked + .fleetops-od-route-row:not(.is-locked),
+.fleetops-od-route-row.is-locked + .fleetops-od-route-rows {
+    border-top: 1px dashed var(--fb-border);
+}
+
+.fleetops-od-route .dragSortItem.-isDragged .fleetops-od-route-row {
+    border-radius: 9px;
+    box-shadow: inset 0 0 0 2px var(--fb-accent);
+}
+
+.fleetops-od-route-add {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 14px 0 31px;
+}
+
+.fleetops-od-route-add > div {
+    min-width: 0;
+    flex: 1;
+}
+
+.fleetops-od-route-warn {
+    margin: 9px 14px 0;
+    color: var(--fb-warn);
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.fleetops-od-route > .fleetops-od-none {
+    margin: 9px 14px 0;
+}
+
+.fleetops-od-route-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    order: 99;
+    padding: 9px 14px;
+    border-top: 1px solid var(--fb-border);
+    background-color: var(--fb-surface);
+}
+
+.fleetops-od-route-bar > .is-note {
+    min-width: 0;
+    flex: 1;
+    color: var(--fb-muted);
+    font-size: 12.5px;
+}
+
+.fleetops-od-route-bar > .is-changed {
+    color: var(--fb-text);
+    font-weight: 600;
+}
+
+.fleetops-od-saved {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 11px 14px;
+    padding: 6px 6px 6px 11px;
+    border: 1px solid color-mix(in srgb, var(--fb-ok) 35%, transparent);
+    border-radius: 9px;
+    background-color: var(--fb-ok-subtle);
+    font-size: 12.5px;
+}
+
+.fleetops-od-saved > svg {
+    color: var(--fb-ok);
+}
+
+.fleetops-od-saved > span {
+    min-width: 0;
+    flex: 1;
+}
+
+.fleetops-map-hud .is-critical {
+    color: var(--fb-critical);
+}
+
+.fleetops-map-hud p.is-warn {
+    color: var(--fb-warn);
+    font-weight: 600;
+}
+
+.fleetops-map-hud .fleetops-nof-line.is-apart {
+    justify-content: space-between;
+}
+
+.fleetops-map-hud.is-proposal {
+    width: 430px;
+    gap: 10px;
+}
+
+.fleetops-map-hud.is-proposal > header {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: -2px -14px 0;
+    padding: 0 8px 8px 14px;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.fleetops-map-hud.is-proposal > header > b {
+    flex: 1;
+    font-size: 13.5px;
+}
+
+.fleetops-map-hud.is-proposal > p {
+    margin: 0;
+    font-size: 12.5px;
+}
+
+.fleetops-map-hud.is-proposal table {
+    overflow: hidden;
+    width: 100%;
+    border: 1px solid var(--fb-border);
+    border-radius: 9px;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 12.5px;
+}
+
+.fleetops-map-hud.is-proposal :is(th, td) {
+    padding: 6px 10px;
+    text-align: right;
+    font-weight: 500;
+}
+
+.fleetops-map-hud.is-proposal thead th {
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.fleetops-map-hud.is-proposal tbody :is(th, td) {
+    border-top: 1px solid var(--fb-border);
+}
+
+.fleetops-map-hud.is-proposal th:first-child {
+    text-align: left;
+}
+
+.fleetops-map-hud.is-proposal .is-new th {
+    font-weight: 700;
+}
+
+.fleetops-map-hud.is-proposal th > i {
+    display: inline-block;
+    width: 16px;
+    margin-right: 7px;
+    border-top: 3px dotted var(--fb-muted);
+    vertical-align: middle;
+}
+
+.fleetops-map-hud.is-proposal .is-new th > i {
+    border-top: 3px solid var(--fb-accent);
+}
+
+.fleetops-map-hud.is-proposal td.is-critical {
+    font-weight: 700;
+}
+
+.fleetops-map-hud.is-proposal td.is-ok {
+    color: var(--fb-ok);
+    font-weight: 700;
+}
+
+.fleetops-od-misfit.is-first {
+    align-items: baseline;
+    margin: 0 0 9px;
+}
+
+.fleetops-od-misfit.is-first > p {
+    flex: 1;
+}
+
+.fleetops-od-stop-title > b {
+    overflow: hidden;
+    min-width: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-od-stop-title > .fleetops-sheet-pill {
+    margin-left: auto;
+}
+
+.fleetops-od-proof small {
+    display: block;
+    overflow: hidden;
+    color: var(--fb-warn);
+    font-size: 11.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-od-labels .is-every {
+    border-bottom: 1px solid var(--fb-border);
+    font-weight: 600;
+}
+
+.fleetops-od-tip {
+    display: flex;
+    gap: 9px;
+    padding: 9px 11px;
+    border: 1px solid color-mix(in srgb, var(--fb-info) 30%, transparent);
+    border-radius: 9px;
+    background-color: var(--fb-info-subtle);
+    color: var(--fb-info);
+    font-size: 12.5px;
+}
+
+.fleetops-od-tip > svg {
+    flex: none;
+    margin-top: 3px;
+}
+
+.fleetops-od-tip p {
+    margin: 0;
+}
+
+.fleetops-od-tip.is-offer {
+    align-items: center;
+    margin: 11px 14px;
+}
+
+.fleetops-od-tip.is-offer > svg {
+    margin-top: 0;
+}
+
+.fleetops-od-tip.is-offer > p {
+    flex: 1;
+}
+
+/* A driver's round with the order slotted in. */
+.fleetops-od-day {
+    margin-top: 8px;
+}
+
+.fleetops-nof-tiles.is-three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.fleetops-od-facts.is-three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.fleetops-od-round {
+    margin: 10px 0;
+    padding: 5px;
+    border: 1px solid var(--fb-border);
+    border-radius: 9px;
+}
+
+.fleetops-od-round ~ .fleetops-od-none,
+.fleetops-od-fields + .fleetops-od-none {
+    margin-top: 9px;
+}
+
+.fleetops-od-round > .fleetops-od-none {
+    margin: 3px 6px 5px;
+}
+
+.fleetops-od-round-stop {
+    display: flex;
+    min-height: 34px;
+    align-items: center;
+    gap: 9px;
+    padding: 3px 7px;
+    font-size: 13px;
+}
+
+.fleetops-od-round-stop > span:nth-child(2) {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-od-round-stop > s {
+    color: var(--fb-muted);
+}
+
+.fleetops-od-round-stop > b.is-critical {
+    color: var(--fb-critical);
+}
+
+.fleetops-od-round-lock {
+    color: var(--fb-muted);
+}
+
+.fleetops-od-round-own {
+    display: flex;
+    align-items: center;
+    border-radius: 8px;
+    background-color: var(--fb-info-subtle);
+    box-shadow: inset 0 0 0 1.5px var(--fb-accent);
+}
+
+.fleetops-od-round-own > div {
+    min-width: 0;
+    flex: 1;
+}
+
+.fleetops-od-round-grip {
+    display: grid;
+    width: 24px;
+    height: 32px;
+    flex: none;
+    color: var(--fb-muted);
+    place-items: center;
+}
+
+.fleetops-od-round-grip.can-drag {
+    cursor: grab;
+}
+
+.fleetops-od-effects ul {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fleetops-od-effects li {
+    display: flex;
+    gap: 9px;
+    font-size: 12.5px;
+}
+
+.fleetops-od-effects li > svg {
+    width: 14px;
+    flex: none;
+    margin-top: 3px;
+    color: var(--fb-muted);
+}
+
 .fleetops-od-waiting {
     display: flex;
     align-items: center;
@@ -32865,6 +33562,220 @@ body[data-theme] .fleetops-od-live .btn.is-on {
     .fleetops-od-live .fleetops-od-live-fact {
         display: none;
     }
+}
+
+/* An order being edited (Order::EditForm): the new order's form with what each field was */
+.fleetops-nof-was {
+    display: flex;
+    min-width: 0;
+    align-items: baseline;
+    gap: 7px;
+    margin: 0;
+    color: var(--fb-muted);
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.fleetops-nof-was > s,
+.fleetops-nof-was > span {
+    overflow: hidden;
+    min-width: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-nof-was > span {
+    flex: none;
+    color: var(--fb-text);
+}
+
+.fleetops-nof-was > button {
+    flex: none;
+    color: var(--fb-accent);
+}
+
+.fleetops-nof-was > button:hover {
+    text-decoration: underline;
+}
+
+.fleetops-nof-was.is-row {
+    padding: 0 14px 7px 41px;
+}
+
+.fleetops-nof-options > .fleetops-nof-was {
+    padding: 0 12px 8px;
+}
+
+.fleetops-nof-field:has(> .fleetops-nof-was),
+.fleetops-nof-fold.is-changed {
+    position: relative;
+}
+
+.fleetops-nof-field:has(> .fleetops-nof-was)::before,
+.fleetops-nof-fold.is-changed::before {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -7px;
+    width: 3px;
+    border-radius: 2px;
+    background: var(--fb-accent);
+    content: '';
+}
+
+.fleetops-nof-fold.is-changed::before {
+    left: 0;
+    border-radius: 0 2px 2px 0;
+}
+
+/* Locked: there to read, not to change */
+.fleetops-nof-field.is-locked {
+    position: relative;
+}
+
+.fleetops-nof-field.is-locked .ember-power-select-status-icon {
+    display: none;
+}
+
+.fleetops-nof-lock {
+    position: absolute;
+    right: 11px;
+    bottom: 10px;
+    color: var(--fb-muted);
+    pointer-events: none;
+}
+
+.fleetops-nof-kept {
+    opacity: 0.65;
+}
+
+.fleetops-oe .fleetops-nof-foot {
+    position: static;
+    flex: none;
+}
+
+.fleetops-oe .fleetops-od-route {
+    padding: 12px 0;
+    border-top: 1px solid var(--fb-border);
+}
+
+.fleetops-oe-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    margin: 12px 14px 0;
+    padding: 9px 11px;
+    border: 1px solid color-mix(in srgb, var(--fb-accent) 35%, transparent);
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--fb-accent) 9%, var(--fb-surface));
+    color: var(--fb-text);
+    font-size: 12.5px;
+    line-height: 18px;
+}
+
+.fleetops-oe-banner > svg {
+    margin-top: 3px;
+    color: var(--fb-accent);
+}
+
+.fleetops-oe-banner > p {
+    min-width: 0;
+    flex: 1;
+    margin: 0;
+}
+
+.fleetops-oe-wait {
+    padding: 24px 14px;
+}
+
+body[data-theme] .fleetops-oe.is-over [inert] .form-input,
+body[data-theme] .fleetops-oe.is-over [inert] .ember-power-select-trigger,
+body[data-theme] .fleetops-nof-field.is-locked .ember-power-select-trigger {
+    border-style: dashed;
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+}
+
+.fleetops-oe.is-over [inert] .fleetops-nof-fold-head > svg:last-child,
+.fleetops-oe.is-over [inert] .ember-power-select-clear-btn,
+.fleetops-oe.is-over [inert] .ember-power-select-status-icon {
+    visibility: hidden;
+}
+
+.fleetops-oe.is-over [inert] .fleetops-nof-option {
+    opacity: 0.7;
+}
+
+/* Everything changed so far, over the bar */
+.fleetops-oe-changes {
+    overflow: hidden auto;
+    max-height: 45%;
+    flex: none;
+    padding: 9px 14px 10px;
+    border-top: 1px solid var(--fb-border);
+    background: var(--fb-subtle);
+    font-size: 12.5px;
+}
+
+.fleetops-oe-changes > h4 {
+    justify-content: space-between;
+}
+
+.fleetops-oe-changes > ul {
+    margin: 3px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fleetops-oe-changes > ul > li {
+    display: grid;
+    min-height: 28px;
+    align-items: center;
+    gap: 10px;
+    grid-template-columns: 104px minmax(0, 1fr) auto;
+}
+
+.fleetops-oe-changes > ul > li > button {
+    align-self: center;
+}
+
+/* However long the old value is, the new one shows */
+.fleetops-oe-changes > ul > li > span:nth-child(2) {
+    display: flex;
+    gap: 6px;
+}
+
+.fleetops-oe-changes > ul > li > span:nth-child(2) > * {
+    min-width: 0;
+    flex: 0 1 auto;
+}
+
+.fleetops-oe-changes > ul > li > span:nth-child(2) > s {
+    max-width: 50%;
+}
+
+.fleetops-oe-changes > ul > li > span,
+.fleetops-oe-changes > ul > li > span > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-oe-changes > ul > li > span:first-child,
+.fleetops-oe-changes s {
+    color: var(--fb-muted);
+}
+
+.fleetops-oe-changes > p {
+    margin: 7px 0 0;
+    padding-top: 8px;
+    border-top: 1px solid var(--fb-border);
+    line-height: 18px;
+}
+
+.fleetops-oe-changes > p > svg {
+    margin-right: 5px;
+    color: var(--fb-muted);
 }
 
 /* ══ Carriers: the page, its forms, the prices in the order form and the booking in the order sheet ══ */

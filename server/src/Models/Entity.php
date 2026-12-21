@@ -161,7 +161,13 @@ class Entity extends Model
     {
         $this->load(['trackingNumber', 'company', 'destination']);
 
+        // An item without a tracking number has codes of its own; one that has neither is scanned by its id.
+        $codes = $this->trackingNumber ?? $this;
+        $id    = $this->public_id ?: $this->uuid;
+
         return view('fleetops::labels/entity-label', [
+            'qrCode'         => $codes->qr_code ?: DNS2D::getBarcodePNG($id, 'QRCODE'),
+            'barcode'        => $codes->barcode ?: DNS2D::getBarcodePNG($id, 'PDF417'),
             'dropoff'        => $this->destination,
             'trackingNumber' => $this->trackingNumber,
             'company'        => $this->company,

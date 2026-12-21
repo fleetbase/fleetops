@@ -1,5 +1,6 @@
 import ResourceActionService, { service } from '@fleetbase/ember-core/services/resource-action';
-import { action } from '@ember/object';
+import { action, get } from '@ember/object';
+import config from 'ember-get-config';
 import { isArray } from '@ember/array';
 import { debug } from '@ember/debug';
 import { task } from 'ember-concurrency';
@@ -133,6 +134,21 @@ export default class OrderActionsService extends ResourceActionService {
         } catch (error) {
             this.notifications.serverError(error);
         }
+    }
+
+    /** Saves a whole route, as `routeInput` gives it. */
+    /** What may be changed in an order at its status, and why not the rest. */
+    editRules(order) {
+        return this.fetch.get(`orders/${order.id}/edit`);
+    }
+
+    /** Everything changed in its form, in one save. */
+    saveEdit(order, input) {
+        return this.fetch.post(`orders/${order.id}/edit`, input);
+    }
+
+    putRoute(order, input) {
+        return this.fetch.patch(`orders/route/${order.id}`, input);
     }
 
     @action cancel(order, options = {}) {
@@ -587,10 +603,33 @@ export default class OrderActionsService extends ResourceActionService {
         });
     }
 
-    @action async viewLabel(order) {
+    /** Every stop's label, or every item's, in one file: `what` is `stops` or `items`. */
+    @action viewEveryLabel(order, what) {
+        return this.viewLabel(order, { title: what === 'stops' ? 'Labels of the stops' : 'Labels of the items', every: what });
+    }
+
+    /**
+     * Sends a photo as proof of a stop, or of the whole order when there is no `subject`.
+     *
+     * @returns {Promise<Object>} the proof
+     */
+    async uploadProof(order, subject, file, { receivedBy = '', remarks = 'Verified by Photo' } = {}) {
+        const headers = this.fetch.getHeaders();
+        delete headers['Content-Type'];
+        const url = [get(config, 'API.host'), get(config, 'API.namespace'), `orders/${order.id}/capture-photo`, subject].filter(Boolean).join('/');
+        const response = await file.upload(url, {
+            data: receivedBy ? { remarks: `Received by ${receivedBy}`, 'data[received_by]': receivedBy } : { remarks },
+            headers,
+            withCredentials: true,
+        });
+        const body = await response.json();
+        return body.proof ?? body.data ?? body;
+    }
+
+    @action async viewLabel(order, { title, every } = {}) {
         // render dialog to display label within
         this.modalsManager.show(`modals/order-label`, {
-            title: this.intl.t('order.fields.order-label'),
+            title: title ?? this.intl.t('order.fields.order-label'),
             modalClass: 'modal-xl',
             acceptButtonText: this.intl.t('common.done'),
             hideDeclineButton: true,
@@ -601,7 +640,7 @@ export default class OrderActionsService extends ResourceActionService {
             // load the pdf label from base64
             // eslint-disable-next-line no-undef
             const fileReader = new FileReader();
-            const { data: pdfStream } = await this.fetch.get(`orders/label/${order.public_id}?format=base64`);
+            const { data: pdfStream } = await this.fetch.get(`orders/label/${order.public_id}?format=base64${every ? `&every=${every}` : ''}`);
             // eslint-disable-next-line no-undef
             const base64 = await fetch(`data:application/pdf;base64,${pdfStream}`);
             const blob = await base64.blob();

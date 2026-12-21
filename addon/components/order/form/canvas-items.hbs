@@ -121,7 +121,7 @@
     {{#let this.opened as |entity|}}
         <div class="fleetops-nof-item-edit" data-test-item-edit>
             <div class="fleetops-nof-grid">
-                <InputGroup @name="Name" @wrapperClass="fleetops-nof-field"><Input @value={{entity.name}} class="form-input" aria-label="Name" /></InputGroup>
+                <InputGroup @name="Name" @wrapperClass="fleetops-nof-field"><Input @value={{entity.name}} placeholder="What is being moved" class="form-input" aria-label="Name" /></InputGroup>
                 <InputGroup @name="Goes to" @wrapperClass="fleetops-nof-field">
                     <select class="form-select form-input" aria-label="Goes to" {{on "change" (fn this.setStop entity)}}>
                         <option value="" selected={{eq this.openedStop ""}}>No stop yet</option>
@@ -131,7 +131,7 @@
                     </select>
                 </InputGroup>
                 <InputGroup @name="Quantity" @wrapperClass="fleetops-nof-field">
-                    <input type="number" min="1" class="form-input" value={{this.openedQuantity}} aria-label="Quantity" {{on "change" (fn this.setQuantity entity)}} />
+                    <input type="number" min="1" class="form-input" value={{this.openedQuantity}} placeholder="1" aria-label="Quantity" {{on "change" (fn this.setQuantity entity)}} />
                 </InputGroup>
                 <InputGroup @name="Type" @wrapperClass="fleetops-nof-field">
                     <select class="form-select form-input" aria-label="Type" {{on "change" (fn this.setField entity "type")}}>
@@ -148,6 +148,7 @@
                                 min="0"
                                 class="fleetops-nof-bare"
                                 value={{get entity side.key}}
+                                placeholder="0"
                                 aria-label={{side.label}}
                                 {{on "change" (fn this.setField entity side.key)}}
                             />
@@ -157,7 +158,7 @@
                 {{/each}}
                 <InputGroup @name="Weight" @wrapperClass="fleetops-nof-field">
                     <div class="fleetops-nof-suffixed">
-                        <input type="number" min="0" step="any" class="fleetops-nof-bare" value={{entity.weight}} aria-label="Weight" {{on "change" (fn this.setField entity "weight")}} />
+                        <input type="number" min="0" step="any" class="fleetops-nof-bare" value={{entity.weight}} placeholder="0" aria-label="Weight" {{on "change" (fn this.setField entity "weight")}} />
                         <span class="fleetops-nof-unit">{{or entity.weight_unit "kg"}}</span>
                     </div>
                 </InputGroup>
@@ -172,7 +173,7 @@
                         aria-label="Value"
                     />
                 </InputGroup>
-                <InputGroup @name="SKU" @wrapperClass="fleetops-nof-field"><Input @value={{entity.sku}} class="form-input" aria-label="SKU" /></InputGroup>
+                <InputGroup @name="SKU" @wrapperClass="fleetops-nof-field"><Input @value={{entity.sku}} placeholder="SKU-001" class="form-input" aria-label="SKU" /></InputGroup>
             </div>
             <RegistryYield @registry="fleet-ops:component:order:form:payload:entity:form" as |RegistryComponent|>
                 <RegistryComponent @entity={{entity}} @order={{@resource}} @controller={{this}} />

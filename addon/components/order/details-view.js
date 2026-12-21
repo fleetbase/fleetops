@@ -5,9 +5,10 @@ import { action, get } from '@ember/object';
 import { isArray } from '@ember/array';
 import { rawTimeout, task } from 'ember-concurrency';
 import { OrderDispatch, clock, humanize, initials } from '../../utils/order-dispatch';
+import { dayWord, distanceLine, statusWord, stopWords } from '../../utils/manifest-fit';
 import CommentSource from '@fleetbase/ember-ui/utils/comment-source';
 import { countComments } from '@fleetbase/ember-ui/utils/comment-list';
-import { ageLine, codeImage, customersOf, detailFacts, lateAlert, labelsOf, progressOf, proofTiles, proofsToCome, stopRows, stopsLine } from '../../utils/order-details';
+import { ageLine, codeImage, customersOf, detailFacts, lateAlert, labelsOf, progressOf, proofSections, proofTiles, proofsToCome, stopRows, stopsLine } from '../../utils/order-details';
 import { itemTotals } from '../../utils/item-quantity';
 import { trackingPath } from '../tracking-page';
 
@@ -63,6 +64,10 @@ export default class OrderDetailsViewComponent extends Component {
     @tracked notes = '';
     /** The metadata being edited, or null. */
     @tracked metaDraft = null;
+    /** `{ manifest, stops, suggestion }`: the manifest it is on. */
+    @tracked round = null;
+    /** Steps saved here so far. */
+    @tracked updates = 0;
 
     chat = this.orderChats.of(this.args.resource);
     comments = new CommentSource(this.store, this.args.resource, 'fleet-ops:order');
@@ -266,6 +271,22 @@ export default class OrderDetailsViewComponent extends Component {
         return Boolean(this.order?.adhoc && this.order?.dispatched);
     }
 
+    get manifest() {
+        const { manifest, stops = [] } = this.round ?? {};
+        return manifest
+            ? {
+                  ...manifest,
+                  title: [manifest.number, dayWord(manifest.date)?.replace(/^To|^Yes/, (start) => start.toLowerCase())].filter(Boolean).join(', '),
+                  line: `Manifest · ${statusWord(manifest.status).toLowerCase()}, ${stopWords(stops)} of ${manifest.stop_count}`,
+              }
+            : null;
+    }
+
+    get suggestion() {
+        const suggestion = this.round?.suggestion;
+        return suggestion && !this.driver && this.flyout !== 'manifest' ? { name: suggestion.driver_name, extra: distanceLine(suggestion.added_distance_m) } : null;
+    }
+
     get facilitator() {
         const facilitator = this.order?.facilitator;
         const name = facilitator?.name ?? this.order?.facilitator_name;
@@ -310,7 +331,7 @@ export default class OrderDetailsViewComponent extends Component {
     }
 
     @action editDetails() {
-        this.orderActions.editOrderDetails(this.order);
+        this.args.controller?.editOrder();
     }
 
     // -------------------------------------------------------------------------
@@ -326,22 +347,25 @@ export default class OrderDetailsViewComponent extends Component {
     }
 
     @action editRoute() {
-        this.orderActions.editRoute(this.order);
+        this.args.controller?.editRoute();
     }
 
     @action optimizeRoute() {
-        this.orderActions.optimizeOrderRoutes([this.order]);
+        this.args.controller?.optimizeRoute();
     }
 
     /** At a glance; the fly-out has them all. */
     get proof() {
         const tiles = proofTiles(this.order, this.stops, this.proofs);
         const toCome = this.isClosed ? null : proofsToCome(this.order, this.stops);
+        const { sections } = proofSections(this.order, this.stops, this.proofs, this.isClosed);
+        const missing = sections.filter(({ isMissing }) => isMissing).map(({ stop }) => stop.label);
         return {
+            missing: missing.length ? (this.stops.length > 2 ? `${stopsLine(missing)} ${missing.length > 1 ? 'have' : 'has'} no proof.` : 'There is no proof.') : null,
             tiles: tiles.slice(0, PROOF_TILES),
             more: Math.max(0, tiles.length - PROOF_TILES),
             toCome,
-            none: tiles.length || toCome ? null : this.isClosed ? 'None was added.' : 'Not asked for on this order.',
+            none: tiles.length || toCome || missing.length ? null : this.isClosed ? 'None was added.' : 'Not asked for on this order.',
         };
     }
 
@@ -359,6 +383,10 @@ export default class OrderDetailsViewComponent extends Component {
 
     @action printOrderLabel() {
         this.orderActions.viewLabel(this.order);
+    }
+
+    @action printEvery(what) {
+        this.orderActions.viewEveryLabel(this.order, what);
     }
 
     @action printStopLabel(id) {
@@ -485,11 +513,19 @@ export default class OrderDetailsViewComponent extends Component {
         return { id: this.order?.id, status: this.order?.status, history: this.order?.tracking_statuses?.length ?? 0 };
     }
 
+    /** A step was saved: a stop's may leave the order's own status and history as they were. */
+    @action activityUpdated(options) {
+        this.updates++;
+        this.args.controller?.handleActivityModalFinish(options);
+        this.load();
+    }
+
     @action load() {
         this.#loadedFor = this.#now();
         this.loadTracker.perform();
         this.loadProofs.perform();
         this.loadNextActivity.perform();
+        this.loadManifest.perform();
     }
 
     @task({ restartable: true }) *loadTracker() {
@@ -521,6 +557,19 @@ export default class OrderDetailsViewComponent extends Component {
             this.proofs = isArray(proofs) ? proofs : [];
         } catch {
             this.proofs = [];
+        }
+    }
+
+    /** The driver's round it is on; for an order nobody has, the one it would fit best. */
+    @task({ restartable: true }) *loadManifest() {
+        if (!this.order?.id || !this.args.controller?.canvasShell?.isCanvas) {
+            return;
+        }
+        try {
+            const suggest = !this.isClosed && !this.driver && !this.isOffered && this.abilities.can('fleet-ops assign-driver-for order');
+            this.round = yield this.fetch.get(`orders/${this.order.id}/manifest`, suggest ? { suggest: 1 } : {});
+        } catch {
+            this.round = null;
         }
     }
 

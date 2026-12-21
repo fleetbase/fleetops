@@ -35,7 +35,7 @@
             <div class="space-y-2">
                 {{#each this.options as |option index|}}
                     <div class="flex flex-row items-center space-x-2">
-                        <input type="text" value={{option}} class="w-full form-input" disabled={{this.isDisabled}} {{on "input" (fn this.updateOption index)}} />
+                        <input type="text" value={{option}} placeholder={{t "inspection.field.option-placeholder"}} class="w-full form-input" disabled={{this.isDisabled}} {{on "input" (fn this.updateOption index)}} />
                         <Button @type="danger" @icon="trash" @size="xs" @disabled={{this.isDisabled}} @onClick={{fn this.removeOption index}} />
                     </div>
                 {{else}}

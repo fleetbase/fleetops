@@ -119,22 +119,22 @@
                     {{#if this.showTrackingAdvancedSettings}}
                         <Settings::Row @label="Summary cache TTL" @sub="How long a live summary is reused · 15 to 300" @indent={{true}} @for="fleetops-admin-tracking-cache-ttl">
                             <Settings::Unit @unit="s">
-                                <Input id="fleetops-admin-tracking-cache-ttl" @type="number" @value={{this.trackingCacheTtlSeconds}} min="15" max="300" class="form-input" />
+                                <Input id="fleetops-admin-tracking-cache-ttl" @type="number" @value={{this.trackingCacheTtlSeconds}} placeholder="60" min="15" max="300" class="form-input" />
                             </Settings::Unit>
                         </Settings::Row>
                         <Settings::Row @label="Route cache TTL" @sub="How long a route line is reused · 60 to 1800" @indent={{true}} @for="fleetops-admin-tracking-route-cache-ttl">
                             <Settings::Unit @unit="s">
-                                <Input id="fleetops-admin-tracking-route-cache-ttl" @type="number" @value={{this.trackingRouteCacheTtlSeconds}} min="60" max="1800" class="form-input" />
+                                <Input id="fleetops-admin-tracking-route-cache-ttl" @type="number" @value={{this.trackingRouteCacheTtlSeconds}} placeholder="600" min="60" max="1800" class="form-input" />
                             </Settings::Unit>
                         </Settings::Row>
                         <Settings::Row @label="Stale location threshold" @sub="A location older than this is stale · 30 to 3600" @indent={{true}} @for="fleetops-admin-tracking-stale">
                             <Settings::Unit @unit="s">
-                                <Input id="fleetops-admin-tracking-stale" @type="number" @value={{this.trackingStaleLocationThresholdSeconds}} min="30" max="3600" class="form-input" />
+                                <Input id="fleetops-admin-tracking-stale" @type="number" @value={{this.trackingStaleLocationThresholdSeconds}} placeholder="300" min="30" max="3600" class="form-input" />
                             </Settings::Unit>
                         </Settings::Row>
                         <Settings::Row @label="Fallback speed" @sub="Used when no better speed is known · 1 to 160" @indent={{true}} @for="fleetops-admin-tracking-speed">
                             <Settings::Unit @unit="km/h">
-                                <Input id="fleetops-admin-tracking-speed" @type="number" @value={{this.trackingDefaultVehicleSpeedKph}} min="1" max="160" class="form-input" />
+                                <Input id="fleetops-admin-tracking-speed" @type="number" @value={{this.trackingDefaultVehicleSpeedKph}} placeholder="35" min="1" max="160" class="form-input" />
                             </Settings::Unit>
                         </Settings::Row>
                     {{/if}}
@@ -283,16 +283,16 @@
                     </InputGroup>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <InputGroup @name="Summary Cache TTL">
-                            <Input @type="number" @value={{this.trackingCacheTtlSeconds}} min="15" max="300" class="form-input w-full" />
+                            <Input @type="number" @value={{this.trackingCacheTtlSeconds}} placeholder="60" min="15" max="300" class="form-input w-full" />
                         </InputGroup>
                         <InputGroup @name="Route Cache TTL">
-                            <Input @type="number" @value={{this.trackingRouteCacheTtlSeconds}} min="60" max="1800" class="form-input w-full" />
+                            <Input @type="number" @value={{this.trackingRouteCacheTtlSeconds}} placeholder="600" min="60" max="1800" class="form-input w-full" />
                         </InputGroup>
                         <InputGroup @name="Stale Location Threshold">
-                            <Input @type="number" @value={{this.trackingStaleLocationThresholdSeconds}} min="30" max="3600" class="form-input w-full" />
+                            <Input @type="number" @value={{this.trackingStaleLocationThresholdSeconds}} placeholder="300" min="30" max="3600" class="form-input w-full" />
                         </InputGroup>
                         <InputGroup @name="Fallback Speed">
-                            <Input @type="number" @value={{this.trackingDefaultVehicleSpeedKph}} min="1" max="160" class="form-input w-full" />
+                            <Input @type="number" @value={{this.trackingDefaultVehicleSpeedKph}} placeholder="35" min="1" max="160" class="form-input w-full" />
                         </InputGroup>
                     </div>
                 </div>

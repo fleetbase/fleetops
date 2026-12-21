@@ -95,7 +95,7 @@
     </:body>
     <:footer>
         {{#if this.canMark}}
-            <Button @size="sm" @icon="check" @text="Mark as done" @permission="fleet-ops update order" @onClick={{@onUpdateActivity}} />
+            <Button @size="sm" @icon="check" @text="Update" @permission="fleet-ops update order" @onClick={{fn @onUpdateActivity this.stop}} />
         {{/if}}
         <Button @size="sm" @icon="pencil" @text="Edit stop" @disabled={{@isClosed}} @permission="fleet-ops update order" @onClick={{this.editRoute}} />
         {{#if this.labelId}}

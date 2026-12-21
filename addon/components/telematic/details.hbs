@@ -64,7 +64,7 @@
                     <dd>
                         {{#if this.hasWebhookUrl}}
                             <ClickToCopy @value={{this.webhookUrl}} class="fleetops-tm-copy">
-                                <Input @value={{this.webhookUrl}} class="form-input fleetops-tm-mono fleetops-tm-url" readonly />
+                                <Input @value={{this.webhookUrl}} placeholder="https://" class="form-input fleetops-tm-mono fleetops-tm-url" readonly />
                             </ClickToCopy>
                         {{else}}
                             <span class="fleetops-tm-warn">Webhook URL unavailable until this integration has a public ID.</span>

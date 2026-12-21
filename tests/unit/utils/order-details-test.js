@@ -12,6 +12,8 @@ import {
     liveBar,
     minutesLine,
     progressOf,
+    proofSections,
+    proofSubject,
     proofTiles,
     proofsAt,
     proofsToCome,
@@ -276,5 +278,26 @@ module('Unit | Utility | order-details', function () {
                 ['b', null],
             ]
         );
+    });
+
+    test('a done stop without its proof is missing it, one to come says what it needs', function (assert) {
+        const order = { payload: { waypoints: [{}] }, pod_required: true, pod_method: 'signature' };
+        const stop = (label, completed) => ({ key: label, role: 'waypoint', label, name: label, completed, time: '10:24', items: [], waypoint: { waypoint_public_id: `waypoint_${label}` } });
+        const proofs = [{ id: 'a', subject_id: 'waypoint_1', subject_type: 'waypoint', type: 'photo', data: { added_late: true, added_by: 'Aisha' } }];
+        const { sections, rest } = proofSections(order, [stop('1', true), stop('2', true), stop('3', false)], proofs, false);
+
+        assert.deepEqual(
+            sections.map(({ missing, line, canAdd }) => [missing, line, canAdd]),
+            [
+                [null, null, true],
+                ['No signature', null, true],
+                [null, 'Needs a signature. Expected 10:24.', false],
+            ]
+        );
+        assert.strictEqual(sections[0].tiles[0].late, 'Added later by Aisha');
+        assert.deepEqual(rest, []);
+        assert.strictEqual(proofSubject(stop('2', true)), 'waypoint_2');
+        assert.strictEqual(proofSubject({ role: 'dropoff', place: { public_id: 'place_1' } }), null);
+        assert.strictEqual(proofSubject({ role: 'pickup', place: { public_id: 'place_1' } }), 'place_1');
     });
 });

@@ -1,4 +1,4 @@
-<Order::Form::CanvasSection @id="quote" @title="Service Quote" @icon="coins" @value={{@value}} @isOpen={{eq @section "quote"}} @onToggle={{@onToggle}}>
+<Order::Form::CanvasSection @id="quote" @title="Service Quote" @icon="coins" @value={{@value}} @was={{@was}} @isOpen={{eq @section "quote"}} @onToggle={{@onToggle}}>
     {{#if this.carrierQuote}}
         <dl class="fleetops-nof-breakdown" data-test-order-form-carrier-quote>
             <div><dt>{{this.carrierQuote.name}}</dt><dd>{{this.carrierQuote.cost}}</dd></div>

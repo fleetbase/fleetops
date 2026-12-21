@@ -1,0 +1,16 @@
+{{#let (file-queue name=@name onFileAdded=@onAdd accept=@types) as |queue|}}
+    <FileDropzone @queue={{queue}} class="fleetops-od-photos" data-test-photo-picker as |dropzone|>
+        {{#each @photos key="url" as |photo|}}
+            <figure>
+                <img src={{photo.url}} alt={{photo.name}} />
+                <button type="button" aria-label="Remove {{photo.name}}" title="Remove" {{on "click" (fn @onRemove photo)}}><FaIcon @icon="xmark" @size="xs" aria-hidden="true" /></button>
+            </figure>
+        {{/each}}
+        <FileUpload @name={{@name}} @for={{@name}} @accept={{@types}} @multiple={{true}} @onFileAdded={{@onAdd}}>
+            <a tabindex={{0}} class="fleetops-od-photo-add {{if dropzone.active 'is-over'}}">
+                <FaIcon @icon={{if @photos.length "plus" "camera"}} aria-hidden="true" />
+                <span>{{#if @photos.length}}Another{{else}}<b>Add a photo</b>, or drop it here{{/if}}</span>
+            </a>
+        </FileUpload>
+    </FileDropzone>
+{{/let}}

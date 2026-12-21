@@ -269,6 +269,7 @@
                                                                     type="text"
                                                                     class="orch-input"
                                                                     value={{get failure.row field.field}}
+                                                                    placeholder={{field.field}}
                                                                     title={{field.message}}
                                                                     {{on "change" (fn this.fixField failure.index field.field)}}
                                                                 />
