@@ -34,7 +34,7 @@ import { centerPlacing, pointOf, visibleMapStretch } from '../utils/map-in-view'
 const BACKDROP_MAP = '.fleetops-backdrop-live-map-inner';
 // The Orders map page is a window too, but one the map shows through.
 const MAP_OBSTACLES =
-    '.fb-canvas .fb-window:not(:has(.next-map-container-layout-map)), .fb-canvas .fb-sheet, .fb-canvas .fb-split-pane, .fleetops-map-controls-column, .fleetops-active-orders-panel';
+    '.fb-canvas .fb-window:not(:has(.next-map-container-layout-map)), .fb-canvas .fb-sheet, .fb-canvas .fb-flyout:not(.is-away), .fb-canvas .fb-split-pane, .fleetops-map-controls-column, .fleetops-active-orders-panel';
 const PULSE_MS = 2600;
 
 export default class MapManagerService extends Service {

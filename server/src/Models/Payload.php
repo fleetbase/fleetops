@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -547,6 +548,69 @@ class Payload extends Model
     }
 
     /**
+     * What a stop says about itself: its time window, how long it takes, its proof of
+     * delivery and its note. Only what was sent is returned, so an update that leaves one
+     * out keeps it. Dates are formatted for the database, as stops may be inserted without
+     * the model's casts.
+     */
+    protected static function stopAttributes(mixed $attributes): array
+    {
+        if (!is_array($attributes)) {
+            return [];
+        }
+
+        $values = [];
+        foreach (['time_window_start', 'time_window_end'] as $key) {
+            if (array_key_exists($key, $attributes)) {
+                $values[$key] = static::stopDate($attributes[$key]);
+            }
+        }
+
+        if (array_key_exists('service_time', $attributes)) {
+            $values['service_time'] = is_numeric($attributes['service_time']) ? max(0, (int) $attributes['service_time']) : null;
+        }
+
+        foreach (['notes', 'pod_method'] as $key) {
+            if (array_key_exists($key, $attributes)) {
+                $value        = $attributes[$key];
+                $values[$key] = is_string($value) && trim($value) !== '' ? $value : null;
+            }
+        }
+
+        if (isset($attributes['pod_required'])) {
+            $values['pod_required'] = filter_var($attributes['pod_required'], FILTER_VALIDATE_BOOLEAN);
+        }
+
+        return $values;
+    }
+
+    /**
+     * The model of a stop's customer. The console names it `customer-vendor` once it is loaded,
+     * and `fleetops:` is not the namespace's own spelling, which matters where files are case sensitive.
+     */
+    protected static function stopCustomerClass(string $type): string
+    {
+        return match (Str::of($type)->afterLast(':')->after('customer-')->lower()->toString()) {
+            'contact', 'customer' => Contact::class,
+            'vendor'              => Vendor::class,
+            default               => Utils::getMutationType($type),
+        };
+    }
+
+    private static function stopDate(mixed $value): ?string
+    {
+        if (blank($value)) {
+            return null;
+        }
+
+        try {
+            return Carbon::parse($value)->setTimezone(config('app.timezone', 'UTC'))->toDateTimeString();
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
      * Set waypoints for the current entity by resolving or creating Places and
      * upserting Waypoint records in order.
      *
@@ -639,7 +703,7 @@ class Payload extends Model
             $customerTypeNamespace = null;
 
             if ($customerType) {
-                $customerTypeNamespace = Utils::getMutationType($customerType);
+                $customerTypeNamespace = static::stopCustomerClass($customerType);
                 $customerModel         = app($customerTypeNamespace);
 
                 // Try by UUID first (preferred)
@@ -676,6 +740,7 @@ class Payload extends Model
                 'type'           => $type,
                 'customer_uuid'  => $customerUuid,
                 'customer_type'  => $customerTypeNamespace,
+                ...static::stopAttributes($raw),
             ], fn ($v) => !is_null($v));
 
             $waypointRecord = Waypoint::updateOrCreate($unique, $values);
@@ -694,7 +759,11 @@ class Payload extends Model
         }
 
         foreach ($waypoints as $index => $attributes) {
-            $waypoint = ['payload_uuid' => $this->uuid, 'order' => $index, 'type' => data_get($attributes, 'type', 'dropoff')];
+            // Read before the place is merged over them: a place has a type and notes of its own.
+            $stopAttributes = static::stopAttributes($attributes);
+            $customerId     = data_get($attributes, 'customer_uuid') ?? data_get($attributes, 'customer.uuid');
+            $customerType   = data_get($attributes, 'customer_type') ?? 'fleetops:contact';
+            $waypoint       = ['payload_uuid' => $this->uuid, 'order' => $index, 'type' => data_get($attributes, 'type', 'dropoff'), ...$stopAttributes];
 
             if (Utils::isset($attributes, 'place') && is_array(Utils::get($attributes, 'place'))) {
                 $placeAttributes = Utils::get($attributes, 'place');
@@ -723,10 +792,8 @@ class Payload extends Model
             }
 
             // Handle customer assosciation for waypoint
-            $customerId   = data_get($attributes, 'customer_uuid');
-            $customerType = data_get($attributes, 'customer_type', 'fleetops:contact');
             if ($customerId && $customerType) {
-                $customerTypeNamespace = Utils::getMutationType($customerType);
+                $customerTypeNamespace = static::stopCustomerClass($customerType);
                 $customerExists        = app($customerTypeNamespace)->where('uuid', $customerId)->exists();
                 if ($customerExists) {
                     $waypoint['customer_uuid'] = $customerId;
@@ -795,7 +862,7 @@ class Payload extends Model
             $customerTypeNamespace = null;
 
             if ($customerType) {
-                $customerTypeNamespace = Utils::getMutationType($customerType);
+                $customerTypeNamespace = static::stopCustomerClass($customerType);
                 $customerModel         = app($customerTypeNamespace);
 
                 if ($customerUuidIn && $customerModel->where('uuid', $customerUuidIn)->exists()) {
@@ -823,6 +890,7 @@ class Payload extends Model
                 'type'           => $type,
                 'customer_uuid'  => $customerUuid,
                 'customer_type'  => $customerTypeNamespace,
+                ...static::stopAttributes($raw),
             ];
 
             $existingWaypointMarker = $availableWaypointMarkers
