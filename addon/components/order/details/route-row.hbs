@@ -1,0 +1,24 @@
+<div class="fleetops-od-route-row" data-test-route-row={{@row.label}}>
+    <span class="fleetops-od-route-grip {{if @row.canDrag 'can-drag'}}" title={{if @row.canDrag "Drag to another place in the route"}} draggable={{if @row.canDrag "true"}}>
+        {{#if @row.canDrag}}<FaIcon @icon="grip-vertical" @size="sm" aria-hidden="true" />{{/if}}
+    </span>
+    <span class="fleetops-od-mark is-{{@row.mark}}">{{@row.label}}</span>
+    <span class="fleetops-od-stop-main"><strong title={{@row.name}}>{{@row.name}}</strong><span>{{@row.window}}</span></span>
+    <span class="fleetops-od-stop-time">
+        {{#if @row.time}}<strong>{{@row.time}}</strong>{{/if}}
+        {{#if @row.note}}<span class="is-{{@row.note.tone}}">{{@row.note.text}}</span>{{/if}}
+    </span>
+    <button type="button" class="fleetops-od-icon" aria-label="Move {{@row.name}} on the map" title="Move it on the map" {{on "click" (fn @onPick @row)}}><FaIcon
+            @icon="location-dot"
+            @size="sm"
+        /></button>
+    <button
+        type="button"
+        class="fleetops-od-icon"
+        aria-label="Take {{@row.name}} off the route"
+        title={{if @row.canRemove "Take it off the route" "A route needs two stops"}}
+        disabled={{not @row.canRemove}}
+        data-test-route-remove
+        {{on "click" (fn @onRemove @row)}}
+    ><FaIcon @icon="xmark" @size="sm" /></button>
+</div>

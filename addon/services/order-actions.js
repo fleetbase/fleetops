@@ -136,6 +136,11 @@ export default class OrderActionsService extends ResourceActionService {
         }
     }
 
+    /** Saves a whole route, as `routeInput` gives it. */
+    putRoute(order, input) {
+        return this.fetch.patch(`orders/route/${order.id}`, input);
+    }
+
     @action cancel(order, options = {}) {
         this.modalsManager.confirm({
             title: this.intl.t('order.prompts.cancel-title'),

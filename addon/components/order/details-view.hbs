@@ -69,7 +69,7 @@
             {{/let}}
         {{/if}}
 
-        {{#if this.late}}
+        {{#if (and this.late (not @controller.isEditingRoute))}}
             <div class="fleetops-od-alert" role="status" data-test-order-late>
                 <FaIcon @icon="triangle-exclamation" aria-hidden="true" />
                 <div>
@@ -89,7 +89,19 @@
             </div>
         </RegistryYield>
 
-        {{#if this.stops.length}}
+        {{#if @controller.isEditingRoute}}
+            <Order::Details::RouteEdit
+                @resource={{this.order}}
+                @stops={{this.stops}}
+                @driven={{@controller.driven}}
+                @optimizes={{@controller.routeEdit.optimizes}}
+                @isAway={{@controller.mapSuspended}}
+                @flyout={{@controller.openFlyoutKey}}
+                @onClose={{(noop)}}
+                @onSaved={{@controller.routeSaved}}
+                @onCancel={{@controller.endRouteEdit}}
+            />
+        {{else if this.stops.length}}
             <ol class="fleetops-od-stops" aria-label="Stops" data-test-order-stops>
                 {{#each this.stops key="key" as |stop|}}
                     <li class="fleetops-od-stop is-{{stop.mark}}">
@@ -119,6 +131,20 @@
                     </li>
                 {{/each}}
             </ol>
+            {{#if @controller.undoRoute}}
+                <div class="fleetops-od-saved" role="status" data-test-route-saved>
+                    <FaIcon @icon="check" @size="sm" aria-hidden="true" />
+                    <span><b>Route saved.</b> {{if this.driver (concat this.driver.name " has the new route.")}}</span>
+                    <button
+                        type="button"
+                        class="fleetops-od-edit"
+                        disabled={{@controller.putRouteBack.isRunning}}
+                        {{on "click" (perform @controller.putRouteBack)}}
+                        data-test-route-put-back
+                    >Undo</button>
+                    <button type="button" class="fleetops-od-icon" aria-label="Close" {{on "click" @controller.forgetUndo}}><FaIcon @icon="xmark" @size="xs" /></button>
+                </div>
+            {{/if}}
             {{#if (or this.canChangeRoute this.canOptimize)}}
                 <div class="fleetops-od-route-actions" data-test-order-route-actions>
                     {{#if this.canChangeRoute}}<Button @size="sm" @icon="route" @text="Edit route" @onClick={{this.editRoute}} />{{/if}}
@@ -450,6 +476,7 @@
                 @onViewCustomer={{this.viewCustomer}}
                 @onCopyLink={{this.copyTrackingLink}}
                 @onUpdateActivity={{@controller.updateStop}}
+                @onEditRoute={{@controller.editRoute}}
                 @onClose={{@controller.closeFlyout}}
             />
         {{/each}}

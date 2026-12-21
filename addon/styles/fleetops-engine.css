@@ -32711,6 +32711,246 @@ body[data-theme] .fleetops-od-field .form-input {
     background-color: var(--fb-info-subtle);
 }
 
+/* The stops list while the route is edited. */
+.fleetops-od-route {
+    padding: 11px 0 12px;
+    border-top: 1px solid var(--fb-border);
+}
+
+.fleetops-od-route > h3 {
+    display: flex;
+    min-height: 28px;
+    align-items: center;
+    gap: 8px;
+    margin: 0 14px 5px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.fleetops-od-route > h3 > .is-note {
+    flex: 1;
+    color: var(--fb-muted);
+    font-size: 12.5px;
+    font-weight: 400;
+}
+
+.fleetops-od-route-row {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 9px;
+    padding: 4px 10px 4px 8px;
+    background-color: var(--fb-surface);
+}
+
+.fleetops-od-route-row .fleetops-od-stop-main {
+    flex: 1;
+}
+
+.fleetops-od-route-row .fleetops-od-stop-main > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-od-route-row .fleetops-od-icon {
+    margin: 0 -4px 0 0;
+}
+
+.fleetops-od-route-row .fleetops-od-icon:disabled {
+    opacity: 0.35;
+}
+
+.fleetops-od-route-grip {
+    display: grid;
+    width: 14px;
+    height: 32px;
+    flex: none;
+    color: var(--fb-muted);
+    place-items: center;
+}
+
+.fleetops-od-route-grip.can-drag {
+    cursor: grab;
+}
+
+.fleetops-od-route-row.is-locked {
+    padding-right: 14px;
+    color: var(--fb-muted);
+}
+
+.fleetops-od-route-row.is-locked + .fleetops-od-route-row:not(.is-locked),
+.fleetops-od-route-row.is-locked + .fleetops-od-route-rows {
+    border-top: 1px dashed var(--fb-border);
+}
+
+.fleetops-od-route .dragSortItem.-isDragged .fleetops-od-route-row {
+    border-radius: 9px;
+    box-shadow: inset 0 0 0 2px var(--fb-accent);
+}
+
+.fleetops-od-route-add {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 14px 0 31px;
+}
+
+.fleetops-od-route-add > div {
+    min-width: 0;
+    flex: 1;
+}
+
+.fleetops-od-route-warn {
+    margin: 9px 14px 0;
+    color: var(--fb-warn);
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.fleetops-od-route > .fleetops-od-none {
+    margin: 9px 14px 0;
+}
+
+.fleetops-od-route-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    order: 99;
+    padding: 9px 14px;
+    border-top: 1px solid var(--fb-border);
+    background-color: var(--fb-surface);
+}
+
+.fleetops-od-route-bar > .is-note {
+    min-width: 0;
+    flex: 1;
+    color: var(--fb-muted);
+    font-size: 12.5px;
+}
+
+.fleetops-od-route-bar > .is-changed {
+    color: var(--fb-text);
+    font-weight: 600;
+}
+
+.fleetops-od-saved {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 6px 14px 9px;
+    padding: 6px 6px 6px 11px;
+    border: 1px solid color-mix(in srgb, var(--fb-ok) 35%, transparent);
+    border-radius: 9px;
+    background-color: var(--fb-ok-subtle);
+    font-size: 12.5px;
+}
+
+.fleetops-od-saved > svg {
+    color: var(--fb-ok);
+}
+
+.fleetops-od-saved > span {
+    min-width: 0;
+    flex: 1;
+}
+
+.fleetops-map-hud .is-critical {
+    color: var(--fb-critical);
+}
+
+.fleetops-map-hud p.is-warn {
+    color: var(--fb-warn);
+    font-weight: 600;
+}
+
+.fleetops-map-hud .fleetops-nof-line.is-apart {
+    justify-content: space-between;
+}
+
+.fleetops-map-hud.is-proposal {
+    width: 430px;
+    gap: 10px;
+}
+
+.fleetops-map-hud.is-proposal > header {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: -2px -14px 0;
+    padding: 0 8px 8px 14px;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.fleetops-map-hud.is-proposal > header > b {
+    flex: 1;
+    font-size: 13.5px;
+}
+
+.fleetops-map-hud.is-proposal > p {
+    margin: 0;
+    font-size: 12.5px;
+}
+
+.fleetops-map-hud.is-proposal table {
+    overflow: hidden;
+    width: 100%;
+    border: 1px solid var(--fb-border);
+    border-radius: 9px;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 12.5px;
+}
+
+.fleetops-map-hud.is-proposal :is(th, td) {
+    padding: 6px 10px;
+    text-align: right;
+    font-weight: 500;
+}
+
+.fleetops-map-hud.is-proposal thead th {
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.fleetops-map-hud.is-proposal tbody :is(th, td) {
+    border-top: 1px solid var(--fb-border);
+}
+
+.fleetops-map-hud.is-proposal th:first-child {
+    text-align: left;
+}
+
+.fleetops-map-hud.is-proposal .is-new th {
+    font-weight: 700;
+}
+
+.fleetops-map-hud.is-proposal th > i {
+    display: inline-block;
+    width: 16px;
+    margin-right: 7px;
+    border-top: 3px dotted var(--fb-muted);
+    vertical-align: middle;
+}
+
+.fleetops-map-hud.is-proposal .is-new th > i {
+    border-top: 3px solid var(--fb-accent);
+}
+
+.fleetops-map-hud.is-proposal td.is-critical {
+    font-weight: 700;
+}
+
+.fleetops-map-hud.is-proposal td.is-ok {
+    color: var(--fb-ok);
+    font-weight: 700;
+}
+
 .fleetops-od-misfit.is-first {
     align-items: baseline;
     margin: 0 0 9px;

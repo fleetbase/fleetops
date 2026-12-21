@@ -33,8 +33,8 @@ const SAVED_PLACE_KM = 0.1;
 const ITEM_FIELDS = ['name', 'type', 'description', 'weight', 'weight_unit', 'length', 'width', 'height', 'dimensions_unit', 'declared_value', 'currency', 'sku'];
 const CARRIED_FIELDS = ['type', 'service_time', 'notes', 'pod_method', 'pod_required'];
 
-const kmLine = (km) => `${km.toFixed(1)} km`;
-const minuteLine = (minutes) => (minutes >= 90 ? `${Math.floor(minutes / 60)} h ${Math.round(minutes % 60)} min` : `${Math.max(1, Math.round(minutes))} min`);
+export const kmLine = (km) => `${km.toFixed(1)} km`;
+export const minuteLine = (minutes) => (minutes >= 90 ? `${Math.floor(minutes / 60)} h ${Math.round(minutes % 60)} min` : `${Math.max(1, Math.round(minutes))} min`);
 const initialsOf = (name) =>
     String(name ?? '')
         .split(/\s+/)
@@ -71,11 +71,17 @@ export default class OrderFormCanvasRouteComponent extends OrderFormRouteCompone
 
     constructor() {
         super(...arguments);
-        const payload = this.args.resource?.payload;
-        this.multipleWaypoints = (payload?.waypoints?.length ?? 0) > 0;
-        this.returnsToStart = this.multipleWaypoints && Boolean(payload.return) && payload.return === payload.waypoints[0]?.place;
+        this.readShape();
         this.args.onReady?.(this);
         window.addEventListener('resize', this.refit);
+    }
+
+    /** Whether it is a pickup and a drop-off or a list of stops, and whether it ends where it began. */
+    readShape() {
+        const payload = this.args.resource?.payload;
+        const hasStops = (payload?.waypoints?.length ?? 0) > 0;
+        this.multipleWaypoints = hasStops;
+        this.returnsToStart = hasStops && Boolean(payload.return) && payload.return === payload.waypoints[0]?.place;
     }
 
     willDestroy() {
@@ -839,7 +845,7 @@ export default class OrderFormCanvasRouteComponent extends OrderFormRouteCompone
         if (request !== this.#pickRequest || this.isDestroying) {
             return;
         }
-        const index = kind === 'add' ? bestInsertIndex(this.coordinates.slice(0, this.stops.length), [point.lat, point.lng]) : null;
+        const index = kind === 'add' ? this.insertIndexAt([point.lat, point.lng]) : null;
         this.pick = {
             kind,
             stop,
@@ -851,6 +857,17 @@ export default class OrderFormCanvasRouteComponent extends OrderFormRouteCompone
             isFirst: kind === 'add' && !this.stops.length,
             fits: index ? `Fits best after stop ${index}` : null,
         };
+        this.weighPick?.(request);
+    }
+
+    /** Where a new stop at this point goes. */
+    insertIndexAt(point) {
+        return bestInsertIndex(this.coordinates.slice(0, this.stops.length), point);
+    }
+
+    /** Whether this is still the point being looked at. */
+    isPicking(request) {
+        return request === this.#pickRequest && Boolean(this.pick) && !this.isDestroying;
     }
 
     /** A saved place within a hundred metres, so the same address is not saved twice. */

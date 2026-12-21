@@ -46,8 +46,11 @@ use Fleetbase\FleetOps\Support\ListPreload;
 use Fleetbase\FleetOps\Support\Manifests\ManifestSequencer;
 use Fleetbase\FleetOps\Support\OrderEdit;
 use Fleetbase\FleetOps\Support\ResolvesOrderServiceStops;
+use Fleetbase\FleetOps\Support\Routing\MatrixProvider;
+use Fleetbase\FleetOps\Support\Routing\StopOrder;
 use Fleetbase\FleetOps\Support\Utils;
 use Fleetbase\Http\Requests\ExportRequest;
+use Fleetbase\LaravelMysqlSpatial\Types\Point;
 use Fleetbase\Models\File;
 use Fleetbase\Models\Type;
 use Fleetbase\Models\User;
@@ -58,6 +61,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -352,6 +356,11 @@ class OrderController extends FleetOpsController
             return $this->errorResponse($exception->getMessage(), 422, $exception->toResponseData());
         }
 
+        if ($hasWaypointsInput && ($refusal = $order->payload->doneStopsRefusal($waypoints))) {
+            return $this->errorResponse($refusal, 422);
+        }
+        $places = [$order->payload->pickup_uuid, $order->payload->dropoff_uuid];
+
         if ($hasPickupInput) {
             if ($pickup) {
                 $order->payload->setPickup($pickup, ['save' => true]);
@@ -386,6 +395,10 @@ class OrderController extends FleetOpsController
             $order->payload->removeWaypoints();
         }
 
+        // An address given another place takes its items with it (a stop's follow in updateWaypoints).
+        $order->payload->moveEntities($places[0], $order->payload->pickup_uuid);
+        $order->payload->moveEntities($places[1], $order->payload->dropoff_uuid);
+
         // Only a changed route moves the current waypoint, and an order under way keeps
         // the driver's stop; distance, time, tracking and `order.changed` follow the change
         $this->commitOrderEdit($edit);
@@ -393,6 +406,55 @@ class OrderController extends FleetOpsController
         $order->load(['payload.pickup', 'payload.dropoff', 'payload.return', 'payload.waypoints']);
 
         return $this->orderResponse($order);
+    }
+
+    /**
+     * The best order for the stops of a route that is being edited: nothing is saved. The stops
+     * are given as they are on the screen, those already done left out.
+     *
+     * `keep_windows` puts being on time before the driving; `from` is where the driver is, and
+     * `starts_at` when they leave it.
+     */
+    public function bestRoute(string $id, Request $request)
+    {
+        $order = $this->findOrderRouteForEdit($id);
+        if (!$order) {
+            return $this->errorResponse('Unable to find the order.', 404);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'stops'             => 'required|array|min:2|max:60',
+            'stops.*.id'        => 'required|string',
+            'stops.*.latitude'  => 'required|numeric|between:-90,90',
+            'stops.*.longitude' => 'required|numeric|between:-180,180',
+            'from.latitude'     => 'nullable|numeric|between:-90,90',
+            'from.longitude'    => 'nullable|numeric|between:-180,180',
+            'starts_at'         => 'nullable|date',
+        ]);
+        if ($validator->fails()) {
+            return $this->errorResponse($validator->errors()->first(), 422);
+        }
+
+        $stops  = array_values($request->input('stops'));
+        $start  = Carbon::parse($request->input('starts_at', 'now'));
+        $point  = fn (array $at) => new Point((float) $at['latitude'], (float) $at['longitude']);
+        $from   = $request->filled('from.latitude') && $request->filled('from.longitude') ? $point($request->input('from')) : null;
+        $matrix = MatrixProvider::matrix([$from ?? $point($stops[0]), ...array_map($point, $stops)], $order->company_uuid);
+        if (!$from) {
+            // Wherever it starts, there is nothing to drive first.
+            $matrix['durations'][0] = array_fill(0, count($stops) + 1, 0.0);
+        }
+
+        $seconds = fn ($value) => $value ? (int) $start->diffInSeconds(Carbon::parse($value), false) : null;
+        $best    = (new StopOrder(array_map(fn (array $stop) => [
+            'pickup'  => ($stop['type'] ?? null) === 'pickup',
+            'hold'    => $stop['hold'] ?? null,
+            'opens'   => $seconds($stop['time_window_start'] ?? null),
+            'closes'  => $seconds($stop['time_window_end'] ?? null),
+            'service' => max(0, (int) ($stop['service_time'] ?? 0)),
+        ], $stops), $matrix['durations'], $request->boolean('keep_windows', true)))->best();
+
+        return response()->json(['order' => array_map(fn (int $index) => $stops[$index]['id'], $best), 'engine' => $matrix['engine']]);
     }
 
     /**
@@ -1073,7 +1135,7 @@ class OrderController extends FleetOpsController
         }
 
         /**
-         * @var \Fleetbase\LaravelMysqlSpatial\Types\Point
+         * @var Point
          */
         $location                = $order->getLastLocation();
         $usesServiceStopActivity = $this->payloadUsesServiceStopActivity($order->payload);

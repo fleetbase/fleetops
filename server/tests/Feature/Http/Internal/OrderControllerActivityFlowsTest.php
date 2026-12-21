@@ -793,3 +793,71 @@ test('activity steps say where the order is, and a finished one can be put back'
     expect($correct(['code' => 'started'])->getStatusCode())->toBe(422)
         ->and($correct(['code' => 'dispatched', 'reason' => 'By mistake'])->getStatusCode())->toBe(422);
 });
+
+test('a stop that is done cannot be taken off the route', function () {
+    $connection = fleetopsInternalActivityBoot();
+    fleetopsInternalActivitySeedOrder($connection);
+    fleetopsInternalActivitySeedWaypoints($connection);
+    $connection->table('tracking_statuses')->insert(['uuid' => 'ts-w1', 'company_uuid' => 'company-1', 'tracking_number_uuid' => 'tn-w1', 'code' => 'COMPLETED', 'status' => 'Completed', 'complete' => 1]);
+    $connection->table('tracking_numbers')->where('uuid', 'tn-w1')->update(['status_uuid' => 'ts-w1']);
+
+    $refused = (new OrderController())->editOrderRoute('order-1', Request::create('/x', 'PATCH', [
+        'waypoints' => [['place_uuid' => 'place-w2', 'waypoint_public_id' => 'waypoint_stoptwo']],
+    ]));
+
+    expect($refused->getStatusCode())->toBe(422)
+        ->and($refused->getData(true)['error'] ?? '')->toContain('Stop One is done')
+        ->and($connection->table('waypoints')->whereNull('deleted_at')->count())->toBe(2);
+});
+
+test('the best route puts the stops in order without saving anything', function () {
+    $connection = fleetopsInternalActivityBoot();
+    fleetopsInternalActivitySeedOrder($connection);
+    app()->instance('validator', new class {
+        private array $data = [];
+
+        public function make($data)
+        {
+            $this->data = $data;
+
+            return $this;
+        }
+
+        public function fails(): bool
+        {
+            return count($this->data['stops'] ?? []) < 2;
+        }
+
+        public function errors(): self
+        {
+            return $this;
+        }
+
+        public function first(): string
+        {
+            return 'The stops field must have at least 2 items.';
+        }
+    });
+    Illuminate\Support\Facades\Validator::clearResolvedInstance('validator');
+    // No road engine answers here, so the distances are straight lines.
+    app()->instance(Illuminate\Http\Client\Factory::class, (new Illuminate\Http\Client\Factory())->fake(['*' => Illuminate\Http\Client\Factory::response('', 500)]));
+    Illuminate\Support\Facades\Http::clearResolvedInstance(Illuminate\Http\Client\Factory::class);
+    $controller = new OrderController();
+    $stop       = fn (string $id, float $longitude, array $more = []) => ['id' => $id, 'latitude' => 1.3, 'longitude' => $longitude, ...$more];
+
+    $answer = $controller->bestRoute('order-1', Request::create('/x', 'POST', [
+        'from'         => ['latitude' => 1.3, 'longitude' => 103.70],
+        'keep_windows' => false,
+        'stops'        => [$stop('far', 103.90), $stop('near', 103.72), $stop('middle', 103.80)],
+    ]))->getData(true);
+    expect($answer['order'])->toBe(['near', 'middle', 'far']);
+
+    // Without a driver under way the route may begin anywhere, and a pickup still goes first.
+    $answer = $controller->bestRoute('order-1', Request::create('/x', 'POST', [
+        'stops' => [$stop('far', 103.90, ['type' => 'pickup']), $stop('near', 103.72), $stop('middle', 103.80)],
+    ]))->getData(true);
+    expect($answer['order'])->toBe(['far', 'middle', 'near']);
+
+    expect($controller->bestRoute('order-1', Request::create('/x', 'POST', ['stops' => [$stop('one', 103.8)]]))->getStatusCode())->toBe(422)
+        ->and($controller->bestRoute('order-unknown', Request::create('/x', 'POST', []))->getStatusCode())->toBe(404);
+});

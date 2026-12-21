@@ -121,7 +121,7 @@ export default class OrderDetailsStopFlyoutComponent extends Component {
     }
 
     @action editRoute() {
-        this.orderActions.editRoute(this.args.order);
+        this.args.onEditRoute ? this.args.onEditRoute() : this.orderActions.editRoute(this.args.order);
     }
 
     @task *loadHistory() {

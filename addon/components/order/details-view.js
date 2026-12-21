@@ -328,11 +328,11 @@ export default class OrderDetailsViewComponent extends Component {
     }
 
     @action editRoute() {
-        this.orderActions.editRoute(this.order);
+        this.args.controller?.editRoute();
     }
 
     @action optimizeRoute() {
-        this.orderActions.optimizeOrderRoutes([this.order]);
+        this.args.controller?.optimizeRoute();
     }
 
     /** At a glance; the fly-out has them all. */

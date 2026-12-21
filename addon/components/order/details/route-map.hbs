@@ -1,0 +1,99 @@
+<span hidden {{did-insert this.setup}}></span>
+{{#if (and this.host (not this.isAway))}}
+    {{#in-element this.host insertBefore=null}}
+        {{#if this.prompt}}
+            <div class="fleetops-map-hud is-top" role="status" data-test-pick-prompt>
+                <FaIcon @icon="crosshairs" class="fleetops-nof-accent" aria-hidden="true" />
+                <b>{{this.prompt}}</b>
+                <button type="button" class="fleetops-nof-quiet" {{on "click" @onCancelPick}}>Cancel</button>
+            </div>
+        {{/if}}
+
+        {{#if (and @pick (or @pick.point @pick.to))}}
+            <Order::Form::PickPanel
+                @pick={{@pick}}
+                @canMoveSavedPlace={{@canMoveSavedPlace}}
+                @isMovingSavedPlace={{@isMovingSavedPlace}}
+                @onUse={{@onUse}}
+                @onCancelPick={{@onCancelPick}}
+                @onMoveForOrder={{@onMoveForOrder}}
+                @onMoveSavedPlace={{@onMoveSavedPlace}}
+            />
+        {{else if @proposal}}
+            <section class="fleetops-map-hud is-panel is-proposal" aria-label="Optimize the rest of the route" data-test-route-proposal>
+                <header>
+                    <FaIcon @icon="wand-magic-sparkles" @size="sm" aria-hidden="true" />
+                    <b>Optimize the rest of the route</b>
+                    <button type="button" class="fleetops-od-icon" aria-label="Close" title="Close" {{on "click" @onKeep}}><FaIcon @icon="xmark" @size="sm" /></button>
+                </header>
+                <div class="fleetops-nof-line">
+                    <div class="fleetops-nof-segmented" role="group" aria-label="What counts">
+                        <button
+                            type="button"
+                            class={{if (eq @proposal.mode "windows") "is-on"}}
+                            aria-pressed={{if (eq @proposal.mode "windows") "true" "false"}}
+                            {{on "click" (fn @onPropose "windows" null)}}
+                        >Keep to the windows</button>
+                        <button
+                            type="button"
+                            class={{if (eq @proposal.mode "shortest") "is-on"}}
+                            aria-pressed={{if (eq @proposal.mode "shortest") "true" "false"}}
+                            data-test-route-shortest
+                            {{on "click" (fn @onPropose "shortest" null)}}
+                        >Shortest</button>
+                    </div>
+                    {{#if this.choosesEngine}}
+                        <DropdownButton @size="sm" @text={{this.engine.name}} @renderInPlace={{true}} as |dd|>
+                            <div class="next-dd-menu" role="menu">
+                                {{#each @engines key="key" as |engine|}}
+                                    <button type="button" role="menuitem" class="next-dd-item" {{on "click" (dropdown-fn dd @onPropose "shortest" engine.key)}}>{{engine.name}}</button>
+                                {{/each}}
+                            </div>
+                        </DropdownButton>
+                    {{/if}}
+                </div>
+                {{#if @proposal.isWorking}}
+                    <Spinner class="text-sm flex flex-row items-center" @iconClass="mr-2" @loadingMessage="Trying the other orders…" />
+                {{else if @proposal.isBest}}
+                    <p>{{if (eq @proposal.mode "windows") "The stops are in the best order already to be on time." "This is the shortest order already."}}</p>
+                {{else}}
+                    <table>
+                        <thead><tr><th></th><th>To go</th><th>Driving</th><th>Late stops</th><th>Done by</th></tr></thead>
+                        <tbody>
+                            {{#each @proposal.rows key="key" as |row|}}
+                                <tr class={{if row.isNew "is-new"}}>
+                                    <th scope="row"><i aria-hidden="true"></i>{{row.label}}</th>
+                                    <td>{{row.km}}</td>
+                                    <td>{{row.minutes}}</td>
+                                    <td class={{if row.late "is-critical" (if (eq row.late 0) "is-ok")}}>{{row.late}}</td>
+                                    <td>{{row.done}}</td>
+                                </tr>
+                            {{/each}}
+                        </tbody>
+                    </table>
+                    <p>{{@proposal.line}}</p>
+                    <div class="fleetops-nof-line">
+                        <Button @size="sm" @type="primary" @icon="check" @text="Use this route" @onClick={{@onApply}} data-test-route-use />
+                        <button type="button" class="fleetops-nof-quiet" {{on "click" @onKeep}}>Keep mine</button>
+                    </div>
+                {{/if}}
+            </section>
+        {{else if (and @bar (not @pick))}}
+            <div class="fleetops-map-hud" data-test-route-edit-bar>
+                <div><small>To go</small><b>{{@bar.toGo}}</b></div>
+                <span class="fleetops-map-hud-sep"></span>
+                <div><small>Late stops</small><b class={{if @bar.late "is-critical"}}>{{or @bar.late "None"}}</b></div>
+                {{#if @bar.done}}
+                    <span class="fleetops-map-hud-sep"></span>
+                    <div><small>Done by</small><b>{{@bar.done}}</b></div>
+                {{/if}}
+                {{#if @bar.isOptimized}}
+                    <span class="fleetops-map-hud-sep"></span>
+                    <FaIcon @icon="check" class="fleetops-nof-ok" aria-hidden="true" />
+                    <b>Optimized</b>
+                    <button type="button" class="fleetops-nof-quiet" {{on "click" @onUndo}} data-test-route-undo>Undo</button>
+                {{/if}}
+            </div>
+        {{/if}}
+    {{/in-element}}
+{{/if}}

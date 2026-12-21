@@ -387,3 +387,32 @@ test('waypoint setters ignore non array input and exhausted destinations', funct
     expect($payload->setNextWaypointDestination())->toBe($payload)
         ->and($connection->table('payloads')->where('uuid', 'payload-guard-1')->value('current_waypoint_uuid'))->toBeNull();
 });
+
+test('a stop named by its own id keeps it with another address, and its items follow', function () {
+    $connection = fleetopsPayloadWaypointBoot();
+    $connection->table('payloads')->insert(['uuid' => 'payload-1', 'company_uuid' => 'company-1']);
+    $connection->table('places')->insert([
+        ['uuid' => '11111111-1111-4111-8111-111111111111', 'public_id' => 'place_moved01', 'company_uuid' => 'company-1', 'name' => 'Stop A'],
+        ['uuid' => '22222222-2222-4222-8222-222222222222', 'public_id' => 'place_moved02', 'company_uuid' => 'company-1', 'name' => 'Stop B'],
+        ['uuid' => '33333333-3333-4333-8333-333333333333', 'public_id' => 'place_moved03', 'company_uuid' => 'company-1', 'name' => 'Stop C'],
+    ]);
+    $connection->table('waypoints')->insert([
+        ['uuid' => 'wp-1', 'public_id' => 'waypoint_moved01', 'company_uuid' => 'company-1', 'payload_uuid' => 'payload-1', 'place_uuid' => '11111111-1111-4111-8111-111111111111', 'order' => 0],
+        ['uuid' => 'wp-2', 'public_id' => 'waypoint_moved02', 'company_uuid' => 'company-1', 'payload_uuid' => 'payload-1', 'place_uuid' => '22222222-2222-4222-8222-222222222222', 'order' => 1],
+    ]);
+    $connection->table('entities')->insert([
+        ['uuid' => 'entity-1', 'company_uuid' => 'company-1', 'payload_uuid' => 'payload-1', 'destination_uuid' => '11111111-1111-4111-8111-111111111111'],
+        ['uuid' => 'entity-2', 'company_uuid' => 'company-1', 'payload_uuid' => 'payload-1', 'destination_uuid' => '22222222-2222-4222-8222-222222222222'],
+    ]);
+
+    // The second stop first, and the first one now at the address the second had no claim to.
+    fleetopsPayloadWaypointFetch('payload-1')->updateWaypoints([
+        ['place_uuid' => '22222222-2222-4222-8222-222222222222', 'waypoint_public_id' => 'waypoint_moved02'],
+        ['place_uuid' => '33333333-3333-4333-8333-333333333333', 'waypoint_public_id' => 'waypoint_moved01'],
+    ]);
+
+    $stops = $connection->table('waypoints')->whereNull('deleted_at')->orderBy('order')->pluck('place_uuid', 'uuid')->all();
+    expect($stops)->toBe(['wp-2' => '22222222-2222-4222-8222-222222222222', 'wp-1' => '33333333-3333-4333-8333-333333333333'])
+        ->and($connection->table('entities')->where('uuid', 'entity-1')->value('destination_uuid'))->toBe('33333333-3333-4333-8333-333333333333')
+        ->and($connection->table('entities')->where('uuid', 'entity-2')->value('destination_uuid'))->toBe('22222222-2222-4222-8222-222222222222');
+});

@@ -57,6 +57,12 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
     @tracked proofReloadToken = 0;
     /** What is open beside the order, `{ orderId, key }`; see `openFlyoutKey`. */
     @tracked flyout = null;
+    /** The route being edited in the stops list: `{ orderId, optimizes }`. */
+    @tracked routeEdit = null;
+    /** What puts the route back that was saved over: `{ orderId, input }`. */
+    @tracked routeUndo = null;
+    /** What the driver has behind them, as it is drawn. */
+    @tracked driven = null;
     /** The map shows one stop rather than the whole route. */
     @tracked isZoomedToStop = false;
 
@@ -124,7 +130,66 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
     }
 
     get showsLiveBar() {
-        return this.canvasShell.usesBackdrop && !this.mapSuspended;
+        return this.canvasShell.usesBackdrop && !this.mapSuspended && !this.isEditingRoute;
+    }
+
+    get isEditingRoute() {
+        return Boolean(this.routeEdit) && this.routeEdit.orderId === this.model?.id;
+    }
+
+    get undoRoute() {
+        return this.routeUndo?.orderId === this.model?.id ? this.routeUndo : null;
+    }
+
+    /** The stops list becomes the editor, and the map shows the route being edited instead of the order's. */
+    @action editRoute({ optimizes = false } = {}) {
+        if (!this.canvasShell.isCanvas) {
+            this.orderActions.editRoute(this.model);
+            return;
+        }
+        if (this.openFlyoutKey?.startsWith('stop:')) {
+            this.closeFlyout();
+        }
+        const { driven } = this;
+        this.routeUndo = null;
+        this.routeEdit = { orderId: this.model.id, optimizes: optimizes === true };
+        this.teardownRoutingControls();
+        this.driven = driven;
+        this.syncMapContext();
+    }
+
+    @action optimizeRoute() {
+        this.editRoute({ optimizes: true });
+    }
+
+    @action endRouteEdit() {
+        this.routeEdit = null;
+        if (!this.mapSuspended && this.isDetailsRouteCurrent) {
+            this.syncRoutingControl();
+        }
+    }
+
+    /** `input` is the route as it was, for Undo. */
+    @action async routeSaved(input) {
+        const orderId = this.model.id;
+        await this.refreshDetails();
+        this.endRouteEdit();
+        this.routeUndo = input ? { orderId, input } : null;
+    }
+
+    @action forgetUndo() {
+        this.routeUndo = null;
+    }
+
+    @task({ drop: true }) *putRouteBack() {
+        try {
+            yield this.orderActions.putRoute(this.model, this.undoRoute.input);
+            this.routeUndo = null;
+            yield this.refreshDetails();
+            this.notifications.success('The route is as it was.');
+        } catch (error) {
+            this.notifications.serverError(error);
+        }
     }
 
     @action showFlyout(key, stopKey = null) {
@@ -578,14 +643,14 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
                     text: 'Edit route',
                     icon: 'route',
                     permission: 'fleet-ops update order',
-                    fn: () => this.orderActions.editRoute(order),
+                    fn: () => this.editRoute(),
                 }),
                 ...when(open && new OrderDispatch(order).stops.length > 2, {
                     id: 'optimize-route',
                     text: 'Optimize route',
                     icon: 'wand-magic-sparkles',
                     permission: 'fleet-ops optimize order',
-                    fn: () => this.orderActions.optimizeOrderRoutes([order]),
+                    fn: () => this.optimizeRoute(),
                 }),
                 { separator: true },
             ],
@@ -715,6 +780,10 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
     }
 
     async syncRoutingControl() {
+        // The route being edited has the map.
+        if (this.isEditingRoute) {
+            return;
+        }
         const signature = this.canvasShell.isCanvas ? this.#routeSignature() : null;
         const isDrawn = this.routingControl && this.mapManager.routeControls?.has?.(this.routingControl.id);
         if (signature && signature === this.#drawnRoute && isDrawn) {
@@ -759,6 +828,7 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
             this.mapManager.removeOverlay(this.#drivenLine);
             this.#drivenLine = null;
         }
+        this.driven = null;
         if (!this.canvasShell.isCanvas || !coordinates?.length || this.model.status === 'canceled') {
             return;
         }
@@ -767,6 +837,7 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
         const [longitude, latitude] = this.model.driver_assigned?.location?.coordinates ?? [];
         const driven = drivenPart(points, done, Number.isFinite(latitude) && done.length < this.stops.length ? [latitude, longitude] : null);
         if (driven.length > 1) {
+            this.driven = driven;
             this.#drivenLine = `order-driven:${this.model.public_id}`;
             this.mapManager.addPolyline(this.#drivenLine, driven, { color: DRIVEN_COLOR, weight: 5, zIndex: 50 });
         }
@@ -942,6 +1013,8 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
         this.#windowListeners = null;
         this.mapSuspended = false;
         this.flyout = null;
+        this.routeEdit = null;
+        this.routeUndo = null;
         this.isZoomedToStop = false;
     }
 
