@@ -1,30 +1,6 @@
 <?php
 
-if (!function_exists('Fleetbase\Support\session')) {
-    eval('namespace Fleetbase\Support; function session($key = null, $default = null) { if ($key === null) { return new class { public function has($k) { return \session($k) !== null; } public function get($k, $d = null) { return \session($k, $d); } }; } return \session($key, $default); }');
-}
-
-if (!function_exists('Fleetbase\Observers\event')) {
-    eval('namespace Fleetbase\Observers; function event(...$arguments) { return null; }');
-}
-
-if (!function_exists('report')) {
-    function report($exception)
-    {
-        $GLOBALS['fleetopsCarrierReported'][] = $exception;
-    }
-}
-
-if (!function_exists('rescue')) {
-    function rescue(callable $callback, $rescue = null, $report = true)
-    {
-        try {
-            return $callback();
-        } catch (Throwable $e) {
-            return value($rescue, $e);
-        }
-    }
-}
+require_once __DIR__ . '/../../Support/CarrierLab.php';
 
 use Fleetbase\Carriers\Account;
 use Fleetbase\Carriers\Accounts;
@@ -54,252 +30,6 @@ use Illuminate\Database\Eloquent\Model as EloquentModel;
 use Illuminate\Database\SQLiteConnection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-
-/*
- * Orders sent to carriers. Fleet-Ops has no carrier of its own, so these
- * tests bring one that exists only here: a courier that answers from what
- * the test tells it and calls nobody.
- */
-class FleetOpsFakeCourier extends BaseCarrier
-{
-    public static array $capabilities = [];
-    public static array $countries    = [];
-    /** @var array<int, Rate>|\Throwable */
-    public static mixed $rates = [];
-    /** @var Booking|\Throwable|null */
-    public static mixed $books = null;
-    /** @var Booking|\Throwable|null */
-    public static mixed $finds = null;
-    /** @var Tracking|\Throwable|null */
-    public static mixed $tracks = null;
-    public static ?\Throwable $cancels = null;
-    public static array $calls         = [];
-    public static ?ShipmentRequest $asked = null;
-
-    public static function reset(): void
-    {
-        self::$capabilities = [Capability::RATES, Capability::BOOK, Capability::CANCEL, Capability::TRACK, Capability::MULTI_STOP, Capability::LIVE_POSITION];
-        self::$countries    = [];
-        self::$rates        = [new Rate('car', 'Car', 1980, 'SGD', 'q-1', Carbon::parse('2026-12-21T15:02:00+08:00'))];
-        self::$books        = new Booking('LM-88213046', null, 'https://track.test/LM-88213046', [], null, 'SGD', 'car', null, TrackingStatus::PENDING, null, ['quotation' => 'q-1']);
-        self::$finds        = null;
-        self::$tracks       = new Tracking(TrackingStatus::IN_TRANSIT);
-        self::$cancels      = null;
-        self::$calls        = [];
-        self::$asked        = null;
-    }
-
-    public function profile(): CarrierProfile
-    {
-        return new CarrierProfile('fakecourier', 'Fake Courier', CarrierProfile::COURIER, self::$capabilities, countries: self::$countries, logo: 'https://logo.test/fake.svg');
-    }
-
-    protected static function give(mixed $answer): mixed
-    {
-        if ($answer instanceof \Throwable) {
-            throw $answer;
-        }
-
-        return $answer;
-    }
-
-    public function rates(Account $account, ShipmentRequest $request): array
-    {
-        self::$calls[] = 'rates';
-        self::$asked   = $request;
-
-        return self::give(self::$rates);
-    }
-
-    public function book(Account $account, ShipmentRequest $request, Rate $rate): Booking
-    {
-        self::$calls[] = 'book:' . $request->reference;
-        self::$asked   = $request;
-
-        return self::give(self::$books);
-    }
-
-    public function find(Account $account, string $reference): ?Booking
-    {
-        self::$calls[] = 'find:' . $reference;
-
-        return self::give(self::$finds);
-    }
-
-    public function cancel(Account $account, Booking $booking): void
-    {
-        self::$calls[] = 'cancel:' . $booking->reference;
-        self::give(self::$cancels);
-    }
-
-    public function track(Account $account, Booking $booking): Tracking
-    {
-        self::$calls[] = 'track:' . $booking->reference;
-
-        return self::give(self::$tracks);
-    }
-}
-
-/** An order whose side effects on the rest of Fleet-Ops are written down instead of run. */
-class FleetOpsCarrierOrder extends Order
-{
-    public static array $log = [];
-    protected $table         = 'orders';
-
-    public function getMorphClass()
-    {
-        return Order::class;
-    }
-
-    public function insertActivity($activity, $location = [], $proof = null): string
-    {
-        self::$log[] = $activity->get('code') . ': ' . $activity->get('status') . ($activity->get('details') ? ' (' . $activity->get('details') . ')' : '');
-
-        return 'activity';
-    }
-
-    public function getLastLocation()
-    {
-        return null;
-    }
-
-    public function complete($proof = null): self
-    {
-        self::$log[] = 'completed';
-        $this->forceFill(['status' => 'completed'])->saveQuietly();
-
-        return $this;
-    }
-
-    public function purchaseServiceQuote($serviceQuote, $meta = [])
-    {
-        self::$log[] = 'priced: ' . $serviceQuote->amount . ' ' . $serviceQuote->currency;
-        $this->forceFill(['purchase_rate_uuid' => 'rate-1'])->saveQuietly();
-
-        return $this;
-    }
-}
-
-/** A place whose point is given as it is, without the spatial column the test database does not have. */
-class FleetOpsCarrierPlace extends Place
-{
-    public ?Point $point = null;
-
-    public function getAttribute($key)
-    {
-        return $key === 'location' ? $this->point : parent::getAttribute($key);
-    }
-}
-
-function fleetopsCarrierBoot(): SQLiteConnection
-{
-    $connection = new SQLiteConnection(new PDO('sqlite::memory:'));
-    $resolver   = new ConnectionResolver(['default' => $connection, 'mysql' => $connection]);
-    $resolver->setDefaultConnection('mysql');
-    EloquentModel::setConnectionResolver($resolver);
-    if (!EloquentModel::getEventDispatcher()) {
-        EloquentModel::setEventDispatcher(new Illuminate\Events\Dispatcher());
-    }
-    app()->instance('db', new class($connection) {
-        public function __construct(public SQLiteConnection $c)
-        {
-        }
-
-        public function connection($name = null): SQLiteConnection
-        {
-            return $this->c;
-        }
-
-        public function __call($method, $arguments)
-        {
-            return $this->c->{$method}(...$arguments);
-        }
-    });
-    app()->instance('db.schema', $connection->getSchemaBuilder());
-    Illuminate\Support\Facades\DB::clearResolvedInstance('db');
-    app()->instance('responsecache', new class {
-        public function __call($method, $arguments)
-        {
-            return $this;
-        }
-    });
-    Illuminate\Support\Facades\Facade::clearResolvedInstance('responsecache');
-    Illuminate\Support\Facades\Schema::clearResolvedInstance('db.schema');
-
-    $schema = $connection->getSchemaBuilder();
-    $tables = [
-        'orders'              => ['uuid', 'public_id', 'company_uuid', 'payload_uuid', 'order_config_uuid', 'tracking_number_uuid', 'purchase_rate_uuid', 'driver_assigned_uuid', 'status', 'type', 'adhoc', 'dispatched', 'dispatched_at', 'started', 'started_at', 'scheduled_at', 'time_window_end', 'orchestrator_priority', 'pod_required', 'pod_method', 'notes', 'meta', '_key'],
-        'carrier_accounts'    => ['uuid', 'public_id', 'company_uuid', 'carrier', 'name', 'credentials', 'credentials_source', 'options', 'modules', 'is_sandbox', 'is_enabled', 'status', 'status_message', 'tested_at', 'created_by_uuid', 'meta'],
-        'carrier_bookings'    => ['uuid', 'public_id', 'company_uuid', 'order_uuid', 'carrier_account_uuid', 'carrier', 'carrier_name', 'request_reference', 'reference', 'tracking_number', 'tracking_url', 'service', 'service_name', 'status', 'status_note', 'cost', 'customer_price', 'currency', 'booked_by', 'booked_by_uuid', 'driver', 'position', 'events', 'meta', 'arrives_at', 'status_at', 'checked_at', 'closed_at'],
-        'service_quotes'      => ['uuid', 'public_id', 'company_uuid', 'request_id', 'service_rate_uuid', 'payload_uuid', 'amount', 'currency', 'meta', 'expired_at', '_key'],
-        'companies'           => ['uuid', 'public_id', 'name', 'currency', 'country'],
-        'service_quote_items' => ['uuid', 'public_id', 'service_quote_uuid', 'amount', 'currency', 'details', 'code', '_key'],
-    ];
-    foreach ($tables as $table => $columns) {
-        $schema->create($table, function ($blueprint) use ($columns) {
-            $blueprint->increments('id');
-            foreach ($columns as $column) {
-                $blueprint->string($column)->nullable();
-            }
-            $blueprint->timestamps();
-            $blueprint->timestamp('deleted_at')->nullable();
-        });
-    }
-
-    $connection->table('companies')->insert(['uuid' => 'company-1', 'name' => 'Harbour Foods', 'currency' => 'myr']);
-    config(['app.key' => 'base64:' . base64_encode(str_repeat('k', 32))]);
-    session(['company' => 'company-1', 'user' => 'user-1']);
-    Carriers::forget();
-    CarrierDispatch::flush();
-    FleetOpsFakeCourier::reset();
-    FleetOpsCarrierOrder::$log = [];
-    $GLOBALS['fleetopsCarrierReported'] = [];
-    CarrierDispatch::$orders   = FleetOpsCarrierOrder::class;
-    Carriers::register(new FleetOpsFakeCourier());
-    Carbon::setTestNow(Carbon::parse('2026-12-21T14:10:00+08:00'));
-    Illuminate\Support\Str::hasMacro('humanize') || Illuminate\Support\Str::macro('humanize', fn ($value) => (string) $value);
-
-    return $connection;
-}
-
-function fleetopsCarrierAccount(array $with = []): CarrierAccount
-{
-    return CarrierAccount::create($with + ['company_uuid' => 'company-1', 'carrier' => 'fakecourier', 'name' => 'Fake Courier', 'is_enabled' => true, 'status' => 'connected']);
-}
-
-function fleetopsCarrierPlace(string $name, ?float $lat, ?float $lng, array $with = []): Place
-{
-    $place = new FleetOpsCarrierPlace();
-    $place->setRawAttributes($with + ['uuid' => 'place-' . strtolower($name), 'name' => $name, 'street1' => "1 {$name} Road", 'city' => 'Singapore', 'postal_code' => '608838', 'country' => 'sg', 'phone' => '+6560000000']);
-    $place->point = $lat === null ? null : new Point($lat, $lng);
-
-    return $place;
-}
-
-/** An order from the depot to one customer, or to several when `$stops` names more. */
-function fleetopsCarrierOrder(array $with = [], int $stops = 1, array $entities = []): FleetOpsCarrierOrder
-{
-    $order = FleetOpsCarrierOrder::withoutEvents(fn () => (new FleetOpsCarrierOrder())->forceFill($with + ['uuid' => 'order-1', 'public_id' => 'order_20431', 'company_uuid' => 'company-1', 'payload_uuid' => 'payload-1', 'tracking_number_uuid' => 'tn-1', 'status' => 'created']));
-    $order->saveQuietly();
-    $payload = new Payload();
-    $payload->setRawAttributes(['uuid' => 'payload-1']);
-    $payload->setRelation('pickup', fleetopsCarrierPlace('Depot', 1.3521, 103.8198));
-    $drops = collect(range(1, $stops))->map(fn ($n) => fleetopsCarrierPlace("Customer{$n}", 1.28 + $n / 100, 103.85));
-    $payload->setRelation('dropoff', $drops->pop());
-    $payload->setRelation('waypoints', $drops);
-    $payload->setRelation('entities', collect($entities));
-    $order->setRelation('payload', $payload);
-
-    return $order;
-}
-
-function fleetopsCarrierEntity(array $with): Entity
-{
-    $entity = new Entity();
-    $entity->setRawAttributes($with);
-
-    return $entity;
-}
 
 beforeEach(fn () => fleetopsCarrierBoot());
 afterEach(fn () => Carbon::setTestNow());
@@ -679,4 +409,34 @@ test('the Carriers page lists the accounts with what Fleet-Ops keeps about each'
     expect($page['is_ready'])->toBeTrue()->and($page['carriers'][0]['key'])->toBe('fakecourier')->and($page['accounts'])->toHaveCount(2)
         ->and($mine['fleetops'])->toBe(['is_on' => true, 'markup_percent' => 20.0, 'markup_min' => 300])->and($mine['is_usable'])->toBeTrue()->and($mine['open'])->toBe(1)->and($mine['capabilities'])->toContain('book')
         ->and(collect($page['accounts'])->firstWhere('id', $gone->public_id))->toMatchArray(['is_usable' => false, 'is_missing' => true, 'capabilities' => []]);
+});
+
+test('what goes wrong beside a booking is reported and does not undo it', function () {
+    $account = fleetopsCarrierAccount();
+    $order   = fleetopsCarrierOrder();
+    FleetOpsCarrierOrder::$broken = true;
+    $booking = CarrierDispatch::book($order, $account->public_id, CarrierDispatch::quotes($order)[0]['rates'][0]);
+    CarrierDispatch::apply($booking, new Tracking(TrackingStatus::DELIVERED));
+    expect($booking->refresh()->status)->toBe('delivered')->and(array_map(fn ($failed) => $failed->getMessage(), $GLOBALS['fleetopsCarrierReported']))->toBe(['no activity', 'no completion']);
+
+    // a booking whose carrier's extension was uninstalled: the command says so and goes on to the next
+    CarrierBooking::create(['company_uuid' => 'company-1', 'order_uuid' => 'order-1', 'carrier_account_uuid' => fleetopsCarrierAccount(['carrier' => 'uninstalled', 'name' => 'Gone'])->uuid, 'carrier' => 'uninstalled', 'carrier_name' => 'Gone', 'request_reference' => 'gone', 'reference' => 'G-1', 'status' => 'pending']);
+    $GLOBALS['fleetopsCarrierReported'] = [];
+    $command                            = new class extends FollowCarrierBookings {
+        public function option($key = null)
+        {
+            return ['stale' => 0, 'limit' => 0][$key];
+        }
+
+        public function info($string, $verbosity = null)
+        {
+        }
+    };
+    expect($command->handle())->toBe(0)->and($GLOBALS['fleetopsCarrierReported'][0]->getMessage())->toContain('not installed any more');
+
+    // the order ends while the bookings cannot be read: that is reported, and the order still ends
+    $GLOBALS['fleetopsCarrierReported'] = [];
+    Illuminate\Support\Facades\Schema::drop('carrier_bookings');
+    CarrierDispatch::orderEnded($order);
+    expect($GLOBALS['fleetopsCarrierReported'])->toHaveCount(1);
 });

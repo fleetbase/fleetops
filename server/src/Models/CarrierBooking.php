@@ -80,9 +80,4 @@ class CarrierBooking extends Model
     {
         return $this->cost === null || $this->customer_price === null ? null : $this->customer_price - $this->cost;
     }
-
-    public function scopeOpen($query)
-    {
-        return $query->whereNull('closed_at');
-    }
 }

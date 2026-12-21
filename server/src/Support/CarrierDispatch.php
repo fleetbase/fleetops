@@ -60,11 +60,7 @@ class CarrierDispatch
     public static function ready(): bool
     {
         if (static::$ready === null) {
-            try {
-                static::$ready = Accounts::ready() && Schema::hasTable('carrier_bookings');
-            } catch (\Throwable) {
-                return false;
-            }
+            static::$ready = Accounts::ready() && Schema::hasTable('carrier_bookings');
         }
 
         return static::$ready;
