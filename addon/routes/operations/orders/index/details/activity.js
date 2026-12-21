@@ -11,4 +11,10 @@ export default class OperationsOrdersIndexDetailsActivityRoute extends Route {
             return order.loadTrackingActivity().catch(() => null);
         }
     }
+
+    setupController() {
+        super.setupController(...arguments);
+        // Beside the order: the breadcrumb and the window still say which order.
+        this.controllerFor('operations.orders.index.details').syncCanvasContext?.();
+    }
 }

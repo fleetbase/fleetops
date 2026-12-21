@@ -39,7 +39,7 @@ export default class OperationsOrdersIndexNewController extends Controller {
             {
                 text: this.intl.t('common.import'),
                 icon: 'upload',
-                type: 'magic',
+                type: this.canvasShell.isCanvas ? undefined : 'magic',
                 onClick: () => this.orderImport.promptImport(this.order),
             },
             {

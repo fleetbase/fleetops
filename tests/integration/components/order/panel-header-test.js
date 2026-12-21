@@ -23,40 +23,37 @@ module('Integration | Component | order/panel-header', function (hooks) {
         this.owner.register('component:badge', setComponentTemplate(hbs`<span class="badge">{{@status}}</span>`, class extends Component {}));
     });
 
-    test('on the canvas: tracking number, meta line, status and driver pills', async function (assert) {
+    test('on the canvas: the QR code, the number and status, then what it is and when it went out', async function (assert) {
         this.owner.register('service:canvas-shell', CanvasShellStub);
         this.order = {
             tracking: 'FLE8980852752SG',
             type: 'transport',
-            createdAt: 'Nov 26, 2026 15:54',
             status: 'driver_enroute',
-            driver_assigned: { name: 'Amara Chen' },
-            dispatched_at: '2026-11-26 16:00',
-            dispatchedAt: 'Nov 26, 16:00',
+            customer: { id: 'c1', name: 'Meridian Foods' },
+            dispatched_at: new Date(2024, 10, 26, 16, 0),
+            tracking_number: { qr_code: 'AAAA' },
         };
         await render(hbs`<Order::PanelHeader @resource={{this.order}} />`);
 
         assert.dom('[data-test-sheet-title]').hasText('FLE8980852752SG');
-        assert.dom('[data-test-sheet-meta]').hasText('Transport · Nov 26, 2026 15:54');
         assert.dom('[data-test-sheet-pill="status"]').hasText('● Driver Enroute').hasClass('is-info');
-        assert.dom('[data-test-sheet-pill="driver"]').hasText('Driver · Amara Chen').hasClass('is-info');
-        assert.dom('[data-test-sheet-pill="dispatched"]').hasText('Dispatched Nov 26, 16:00');
-        assert.dom('img').doesNotExist('no QR code on the canvas');
-        assert.dom('[data-test-sheet-head] [data-test-header-actions]').exists('the actions sit in the header row');
+        assert.dom('[data-test-order-type]').hasText('Transport · Meridian Foods');
+        assert.dom('[data-test-order-time]').hasText('Dispatched 26 Nov 2024, 16:00');
+        assert.dom('[data-test-order-qr] img').hasAttribute('src', 'data:image/png;base64,AAAA');
     });
 
-    test('canvas status tones, driver name fallback and no driver', async function (assert) {
+    test('canvas status tones, several customers and what is not known', async function (assert) {
         this.owner.register('service:canvas-shell', CanvasShellStub);
-        this.order = { tracking: 'FLE1', status: 'completed', driver_name: 'Ben Ong' };
+        this.order = { tracking: 'FLE1', status: 'completed', payload: { waypoints: [{ customer: { id: 'a' } }, { customer: { id: 'b' } }] } };
         await render(hbs`<Order::PanelHeader @resource={{this.order}} />`);
 
         assert.dom('[data-test-sheet-pill="status"]').hasClass('is-ok');
-        assert.dom('[data-test-sheet-pill="driver"]').hasText('Driver · Ben Ong');
-        assert.dom('[data-test-sheet-meta]').doesNotExist('no meta line without a type or date');
+        assert.dom('[data-test-order-type]').includesText('2 customers');
+        assert.dom('[data-test-order-time]').doesNotExist();
+        assert.dom('[data-test-order-qr]').doesNotExist();
 
         this.set('order', { tracking: 'FLE2', status: 'canceled' });
         assert.dom('[data-test-sheet-pill="status"]').hasClass('is-critical');
-        assert.dom('[data-test-sheet-pill="driver"]').hasText('No driver').hasClass('is-warn');
 
         this.set('order', { tracking: 'FLE3', status: 'created' });
         assert.dom('[data-test-sheet-pill="status"]').hasClass('is-neutral');

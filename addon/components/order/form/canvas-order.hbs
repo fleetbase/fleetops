@@ -1,11 +1,37 @@
-<Order::Form::CanvasSection @section={{@section}} @title="Order" @help="The type picks the order config: its flow, custom fields and item templates.">
+<section class="fleetops-nof-part" id="new-order-order" data-test-new-order-section="order">
     <RegistryYield @registry="fleet-ops:component:order:form:start" as |RegistryComponent|>
         <div class="fleetops-nof-slot">
             <RegistryComponent @order={{@resource}} @resource={{@resource}} @controller={{@controller}} />
         </div>
     </RegistryYield>
     <div class="fleetops-nof-grid">
-        <InputGroup @name={{t "order.fields.order-type"}} @helpText={{t "order.fields.order-type-help-text"}} @required={{true}} @wrapperClass="fleetops-nof-field">
+        {{#if this.show.customer}}
+            <InputGroup @name={{t "order.fields.customer"}} @wrapperClass="fleetops-nof-field">
+                {{#if this.hasCustomerPerStop}}
+                    <div class="fleetops-nof-off" data-test-customers-per-stop>
+                        <FaIcon @icon="users" @size="sm" aria-hidden="true" />
+                        <span>{{this.customers.length}} customers, set per stop</span>
+                    </div>
+                {{else}}
+                    <ModelSelect
+                        @modelName="customer"
+                        @selectedItemComponent={{component "select-option/customer" compact=true}}
+                        @selectedModel={{@resource.customer}}
+                        @placeholder={{t "order.fields.customer-placeholder"}}
+                        @triggerClass="form-select form-input"
+                        @infiniteScroll={{false}}
+                        @renderInPlace={{true}}
+                        @allowClear={{true}}
+                        @disabled={{cannot-write @resource}}
+                        @onChange={{this.selectCustomer}}
+                        as |model|
+                    >
+                        <SelectOption::Customer @option={{model}} />
+                    </ModelSelect>
+                {{/if}}
+            </InputGroup>
+        {{/if}}
+        <InputGroup @name={{t "order.fields.order-type"}} @required={{true}} @wrapperClass="fleetops-nof-field">
             <div class="fleetbase-model-select fleetbase-power-select ember-model-select">
                 <PowerSelect
                     @options={{this.orderConfigActions.allOrderConfigs}}
@@ -21,39 +47,8 @@
                 </PowerSelect>
             </div>
         </InputGroup>
-
-        {{#if this.show.internalId}}
-            <InputGroup
-                @name={{t "order.fields.internal-id"}}
-                @value={{@resource.internal_id}}
-                @helpText={{t "order.fields.internal-id-help-text"}}
-                @disabled={{cannot-write @resource}}
-                @wrapperClass="fleetops-nof-field"
-            />
-        {{/if}}
-
-        {{#if this.show.customer}}
-            <InputGroup @name="Bill-to customer" @helpText={{t "order.fields.customer-help-text"}} @wrapperClass="fleetops-nof-field">
-                <ModelSelect
-                    @modelName="customer"
-                    @selectedItemComponent={{component "select-option/customer" compact=true}}
-                    @selectedModel={{@resource.customer}}
-                    @placeholder={{t "order.fields.customer-placeholder"}}
-                    @triggerClass="form-select form-input"
-                    @infiniteScroll={{false}}
-                    @renderInPlace={{true}}
-                    @allowClear={{true}}
-                    @disabled={{cannot-write @resource}}
-                    @onChange={{this.selectCustomer}}
-                    as |model|
-                >
-                    <SelectOption::Customer @option={{model}} />
-                </ModelSelect>
-            </InputGroup>
-        {{/if}}
-
         {{#if this.show.facilitator}}
-            <InputGroup @name={{t "order.fields.facilitator"}} @helpText={{t "order.fields.facilitator-help-text"}} @wrapperClass="fleetops-nof-field">
+            <InputGroup @name={{t "order.fields.facilitator"}} @wrapperClass="fleetops-nof-field">
                 <ModelSelect
                     @modelName="facilitator"
                     @selectedItemComponent={{component "select-option/facilitator" compact=true}}
@@ -71,13 +66,17 @@
                 </ModelSelect>
             </InputGroup>
         {{/if}}
-
-        {{#if (and this.show.serviceType @resource.facilitator.isIntegratedVendor @resource.facilitator.service_types.length)}}
+        {{#if this.show.internalId}}
             <InputGroup
-                @name={{t "order.fields.service-type"}}
-                @helpText={{concat (t "order.fields.service-type-help-text") @resource.facilitator.name "."}}
+                @name={{t "order.fields.internal-id"}}
+                @value={{@resource.internal_id}}
+                @placeholder="Your own number"
+                @disabled={{cannot-write @resource}}
                 @wrapperClass="fleetops-nof-field"
-            >
+            />
+        {{/if}}
+        {{#if (and this.show.serviceType @resource.facilitator.isIntegratedVendor @resource.facilitator.service_types.length)}}
+            <InputGroup @name={{t "order.fields.service-type"}} @wrapperClass="fleetops-nof-field">
                 <Select
                     class="w-full"
                     @options={{@resource.facilitator.service_types}}
@@ -90,18 +89,103 @@
                 />
             </InputGroup>
         {{/if}}
+    </div>
 
-        {{#if this.profileDetailFields}}
-            <div class="contents">
-                <LazyEngineComponent @component={{this.profileDetailFields}} as |ProfileDetailFields|>
-                    <ProfileDetailFields @resource={{@resource}} @order={{@resource}} @profile={{this.profile}} />
-                </LazyEngineComponent>
+    {{#if this.hasCustomerPerStop}}
+        <div class="fleetops-nof-line" data-test-customer-counts>
+            {{#each this.customers as |entry|}}
+                <span class="fleetops-nof-customer is-tone-{{entry.tone}}"><span>{{entry.name}}</span> {{entry.count}}</span>
+            {{/each}}
+            <span class="fleetops-nof-grow"></span>
+            <button type="button" class="fleetops-nof-link" {{on "click" this.useOneCustomer}} data-test-use-one-customer>Use one customer</button>
+        </div>
+    {{else if this.lastOrder}}
+        <div class="fleetops-nof-line">
+            <Button @size="sm" @icon="rotate" @text="Use last order’s stops and items" @onClick={{fn @onUseOrder this.lastOrder}} data-test-use-last-order />
+            <span class="fleetops-nof-muted">{{this.lastOrderLine}}</span>
+        </div>
+    {{/if}}
+
+    <div class="fleetops-nof-switches">
+        {{#if this.show.adhoc}}
+            <div class="fleetops-nof-switch" data-test-switch="adhoc">
+                <span>Ad hoc order</span>
+                <Toggle
+                    @label={{if @resource.adhoc "On" "Off"}}
+                    @isToggled={{@resource.adhoc}}
+                    @onToggle={{this.toggleAdhoc}}
+                    @disabled={{or (cannot-write @resource) @resource.facilitator.isIntegratedVendor}}
+                    aria-label="Ad hoc order"
+                />
+            </div>
+        {{/if}}
+        {{#if this.show.pod}}
+            <div class="fleetops-nof-switch" data-test-switch="proof">
+                <span>{{t "order.fields.proof-delivery"}}</span>
+                <div class="fleetops-nof-switch-row">
+                    <Toggle
+                        @label={{unless @resource.pod_required "Off"}}
+                        @isToggled={{@resource.pod_required}}
+                        @onToggle={{this.toggleProofOfDelivery}}
+                        @disabled={{cannot-write @resource}}
+                        aria-label={{t "order.fields.proof-delivery"}}
+                    />
+                    {{#if @resource.pod_required}}
+                        <select class="fleetops-nof-method" aria-label="Proof method" {{on "change" this.setProofMethod}}>
+                            {{#each (get-fleet-ops-options "podOptions") as |method|}}
+                                <option value={{method.value}} selected={{eq method.value @resource.pod_method}}>{{method.label}}</option>
+                            {{/each}}
+                        </select>
+                    {{/if}}
+                </div>
+            </div>
+        {{/if}}
+        {{#if this.show.dispatch}}
+            <div class="fleetops-nof-switch" data-test-switch="dispatch">
+                <span>Dispatch on create</span>
+                <Toggle
+                    @label={{if @isDispatched "On" "Off"}}
+                    @isToggled={{@isDispatched}}
+                    @onToggle={{@onToggleDispatch}}
+                    @disabled={{or (cannot-write @resource) @resource.facilitator.isIntegratedVendor}}
+                    aria-label="Dispatch on create"
+                />
             </div>
         {{/if}}
     </div>
+
+    {{#if (and this.show.adhoc @resource.adhoc)}}
+        <div class="fleetops-nof-grid is-three">
+            <InputGroup @name="Ping distance" @wrapperClass="fleetops-nof-field">
+                <div class="fleetops-nof-suffixed">
+                    <Input @type="number" @value={{@resource.adhoc_distance}} min="100" step="100" class="fleetops-nof-bare" aria-label="Ping distance in metres" />
+                    <span class="fleetops-nof-unit">m</span>
+                </div>
+            </InputGroup>
+            <InputGroup @name="How to offer it" @wrapperClass="fleetops-nof-field">
+                <Select
+                    @value={{this.adhocStrategy}}
+                    @options={{this.adhocStrategyOptions}}
+                    @optionLabel="label"
+                    @optionValue="name"
+                    @onSelect={{this.setAdhocStrategy}}
+                    class="w-full"
+                    data-test-order-adhoc-strategy
+                />
+            </InputGroup>
+            <InputGroup @name="Vehicle type" @value={{@resource.required_vehicle_type}} @placeholder="Any" @wrapperClass="fleetops-nof-field" data-test-order-required-vehicle-type />
+        </div>
+        <p class="fleetops-nof-note">Offered to drivers near the pickup. The first to accept gets it.</p>
+    {{/if}}
+
+    {{#if this.profileDetailFields}}
+        <LazyEngineComponent @component={{this.profileDetailFields}} as |ProfileDetailFields|>
+            <ProfileDetailFields @resource={{@resource}} @order={{@resource}} @profile={{this.profile}} />
+        </LazyEngineComponent>
+    {{/if}}
     <RegistryYield @registry="fleet-ops:component:order:form:details" as |RegistryComponent|>
         <div class="fleetops-nof-slot">
             <RegistryComponent @order={{@resource}} @resource={{@resource}} />
         </div>
     </RegistryYield>
-</Order::Form::CanvasSection>
+</section>

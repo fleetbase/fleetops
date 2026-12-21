@@ -1,7 +1,7 @@
 import { module, test } from 'qunit';
-import { isNewActivity } from '@fleetbase/fleetops-engine/components/order/story-view';
+import { isNewActivity } from '@fleetbase/fleetops-engine/components/order/details-view';
 
-module('Unit | Component | order/story-view', function () {
+module('Unit | Component | order/details-view', function () {
     test('it loads again when the order moves on, not when its history arrives', function (assert) {
         const opened = { id: 'a', status: 'created', history: 0 };
         assert.false(isNewActivity(opened, { ...opened, history: 2 }), 'the history it opened without');

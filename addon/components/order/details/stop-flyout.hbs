@@ -1,0 +1,105 @@
+<SheetFlyout @title={{this.stop.name}} @onClose={{@onClose}} class="fleetops-od-flyout" data-test-order-stop-flyout>
+    <:lead>
+        <span class="fleetops-od-mark is-{{this.stop.mark}}">{{#if this.stop.completed}}<FaIcon @icon="check" @size="xs" />{{else}}{{this.stop.label}}{{/if}}</span>
+    </:lead>
+    <:body>
+        <section class="fleetops-od-section">
+            <h3>Time {{#if this.badge}}<span class="fleetops-sheet-pill is-{{this.badge.tone}}">● {{this.badge.label}}</span>{{/if}}</h3>
+            {{#if this.times.length}}
+                <dl class="fleetops-od-facts">
+                    {{#each this.times key="key" as |fact|}}
+                        <div data-test-stop-time={{fact.key}}><dt>{{fact.label}}</dt><dd>{{fact.value}}</dd></div>
+                    {{/each}}
+                </dl>
+            {{else}}
+                <p class="fleetops-od-none">No times yet.</p>
+            {{/if}}
+        </section>
+
+        <section class="fleetops-od-section">
+            <h3>People</h3>
+            {{#if this.customer}}
+                <div class="fleetops-od-person">
+                    <span class="fleetops-od-tile" aria-hidden="true">{{this.customer.initials}}</span>
+                    <span class="fleetops-od-person-main">
+                        <span class="fleetops-od-name-line">
+                            {{#if this.stop.customerTone}}<i class="fleetops-od-dot is-{{this.stop.customerTone}}" aria-hidden="true"></i>{{/if}}
+                            {{#if this.customer.record}}
+                                <button type="button" class="fleetops-od-name" {{on "click" (fn @onViewCustomer this.customer.record)}}>{{this.customer.name}}</button>
+                            {{else}}
+                                <strong>{{this.customer.name}}</strong>
+                            {{/if}}
+                        </span>
+                        <span>{{if this.isOwnCustomer "Customer at this stop" "Customer of the order"}}</span>
+                    </span>
+                    {{#if (and this.isOwnCustomer @trackingUrl)}}
+                        <button type="button" class="fleetops-od-icon" aria-label="Copy tracking link" title="Copy tracking link" {{on "click" @onCopyLink}}><FaIcon
+                                @icon="link"
+                                @size="sm"
+                            /></button>
+                    {{/if}}
+                    <button type="button" class="fleetops-od-icon" aria-label="Message {{this.customer.name}}" title="Message" {{on "click" (fn @onMessage this.customer.record)}}><FaIcon
+                            @icon="message"
+                            @size="sm"
+                        /></button>
+                </div>
+            {{/if}}
+            {{#if this.phone}}
+                <div class="fleetops-od-person">
+                    <span class="fleetops-od-tile" aria-hidden="true"><FaIcon @icon="user" /></span>
+                    <span class="fleetops-od-person-main"><strong>{{this.phone}}</strong><span>Phone at this address</span></span>
+                    <a href="tel:{{this.phone}}" class="fleetops-od-icon" aria-label="Call {{this.phone}}" title="Call"><FaIcon @icon="phone" @size="sm" /></a>
+                </div>
+            {{/if}}
+            {{#if this.address}}<p class="fleetops-od-address">{{this.address}}</p>{{/if}}
+        </section>
+
+        {{#if this.items.length}}
+            <section class="fleetops-od-section">
+                <h3>Items <span>{{this.itemsLine}}</span></h3>
+                <div class="fleetops-od-table">
+                    <table>
+                        <tbody>
+                            {{#each this.items key="entity.id" as |item|}}
+                                <tr data-test-stop-item>
+                                    <td title={{item.name}}>{{item.name}}</td>
+                                    <td class="is-number">×{{item.quantity}}</td>
+                                    <td class="is-number">{{item.weight}}</td>
+                                    {{#if item.state}}<td class="is-state"><span class="fleetops-sheet-pill is-{{item.state.tone}}">{{item.state.label}}</span></td>{{/if}}
+                                </tr>
+                            {{/each}}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        {{/if}}
+
+        <section class="fleetops-od-section">
+            <h3>Proof of delivery</h3>
+            {{#if this.proofs.length}}
+                <Order::Details::ProofTiles @proofs={{this.proofs}} />
+            {{else}}
+                <p class="fleetops-od-none">{{this.proofLine}}</p>
+            {{/if}}
+        </section>
+
+        {{#if (or this.trackingNumber this.note)}}
+            <section class="fleetops-od-section">
+                <h3>Tracking and note</h3>
+                <dl class="fleetops-od-facts">
+                    {{#if this.trackingNumber}}<div><dt>Tracking number</dt><dd class="is-mono" title={{this.trackingNumber}}>{{this.trackingNumber}}</dd></div>{{/if}}
+                    {{#if this.note}}<div class="is-wide"><dt>Note for the driver</dt><dd class="is-text">{{this.note}}</dd></div>{{/if}}
+                </dl>
+            </section>
+        {{/if}}
+    </:body>
+    <:footer>
+        {{#if this.canMark}}
+            <Button @size="sm" @icon="check" @text="Mark as done" @permission="fleet-ops update order" @onClick={{@onUpdateActivity}} />
+        {{/if}}
+        <Button @size="sm" @icon="pencil" @text="Edit stop" @disabled={{@isClosed}} @permission="fleet-ops update order" @onClick={{this.editRoute}} />
+        {{#if this.labelId}}
+            <Button @size="sm" @icon="print" @text="Label" @permission="fleet-ops view order" @onClick={{this.viewLabel}} />
+        {{/if}}
+    </:footer>
+</SheetFlyout>

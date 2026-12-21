@@ -1,31 +1,14 @@
-import { inject as service } from '@ember/service';
-import { action } from '@ember/object';
 import SheetPanelHeaderComponent from '../../utils/sheet-panel-header';
 import { humanizeStatus } from '../../utils/orders-canvas-context';
-import { pills, relationPill } from '../../utils/sheet-pills';
+import { dayTime } from '../../utils/order-details';
+import { stopCustomers } from '../../utils/order-customers';
 
 /**
- * The order panel's header. On the canvas it follows the B2 detail sheet: the
- * order tile, the tracking number with a muted meta line, then status, driver
- * and dispatch pills.
- * The classic layout keeps the QR code header.
+ * The order panel's header. On the canvas (V1) the order's QR code leads its tracking number and
+ * status, then its type and customer, then when it was dispatched; the actions are below it, in
+ * `Order::DetailsView`. The classic layout keeps its own.
  */
 export default class OrderPanelHeaderComponent extends SheetPanelHeaderComponent {
-    @service hostRouter;
-
-    /** The messages are beside the order's story: go there from one of its extension pages. */
-    @action showOverview() {
-        const overview = 'console.fleet-ops.operations.orders.index.details.index';
-        if (!this.hostRouter.isActive(overview)) {
-            this.hostRouter.transitionTo(overview, this.args.resource.public_id);
-        }
-    }
-
-    get driverName() {
-        const order = this.args.resource;
-        return order?.driver_assigned?.name || order?.driver_name || null;
-    }
-
     get statusTone() {
         const status = String(this.args.resource?.status ?? '').toLowerCase();
         if (status === 'completed') {
@@ -56,17 +39,21 @@ export default class OrderPanelHeaderComponent extends SheetPanelHeaderComponent
         return order?.order_config?.name ?? humanizeStatus(order?.type) ?? null;
     }
 
-    get meta() {
+    /** Whose order it is: the customer, or how many there are when the stops have their own. */
+    get customerLine() {
         const order = this.args.resource;
-        return [humanizeStatus(order?.type), order?.createdAt].filter(Boolean).join(' · ');
+        const customers = stopCustomers(order);
+        return customers.length > 1 ? `${customers.length} customers` : (order?.customer?.name ?? order?.customer_name ?? null);
     }
 
-    get sheetPills() {
+    get typeLine() {
+        return [this.typeName, this.customerLine].filter(Boolean).join(' · ');
+    }
+
+    /** When it went out, else when it is meant to, else when it was made. */
+    get timeLine() {
         const order = this.args.resource;
-        return pills(
-            order?.status ? { key: 'status', label: `● ${this.statusLabel}`, tone: this.statusTone } : null,
-            relationPill('driver', 'Driver', this.driverName),
-            order?.dispatched_at ? { key: 'dispatched', label: `Dispatched ${order.dispatchedAt}`, tone: 'neutral' } : null
-        );
+        const line = (label, value) => (dayTime(value) ? `${label} ${dayTime(value)}` : null);
+        return line('Dispatched', order?.dispatched_at) ?? line('Scheduled', order?.scheduled_at) ?? line('Created', order?.created_at);
     }
 }

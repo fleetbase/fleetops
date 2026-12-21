@@ -116,17 +116,33 @@ export function routeStyleForStatus(status, fallbackColor = null) {
  *
  * @param {string|number} label    - The label to display inside the circle (e.g. "P", "D", "2")
  * @param {string}        bgColor  - CSS background color for the circle
+ * @param {Object}        [options]
+ * @param {{title: string, line?: string, note?: string, tone?: string}} [options.caption] - Said beside the marker; see utils/marker-captions
+ * @param {boolean}       [options.isOn] - A ring around the marker that is open or being placed
+ * @param {boolean}       [options.isOutlined] - The colour as a ring on white: a stop further ahead
  * @returns {string} HTML string suitable for use in `L.divIcon({ html: ... })`
  */
-export function waypointIconHtml(label, bgColor) {
+export function waypointIconHtml(label, bgColor, { caption = null, isOn = false, isOutlined = false } = {}) {
+    const [fill, ink] = isOutlined ? ['#fff', bgColor] : [bgColor, '#fff'];
     return `<div style="
         width:32px;height:32px;
-        background:${bgColor};
-        border:2.5px solid #fff;
+        background:${fill};
+        border:${isOutlined ? 3 : 2.5}px solid ${ink};
         border-radius:50%;
         display:flex;align-items:center;justify-content:center;
-        color:#fff;font-weight:700;font-size:13px;
+        color:${ink};font-weight:700;font-size:13px;
         box-shadow:0 2px 8px rgba(0,0,0,0.45);
-        font-family:ui-sans-serif,system-ui,sans-serif;
-    ">${escapeHtml(label)}</div>`;
+        font-family:ui-sans-serif,system-ui,sans-serif;${isOn ? '\n        outline:5px solid rgba(37,99,235,0.38);' : ''}
+    ">${escapeHtml(label)}</div>${waypointCaptionHtml(caption)}`;
+}
+
+/** What a marker says beside it; empty without a title. */
+export function waypointCaptionHtml(caption) {
+    if (!caption?.title) {
+        return '';
+    }
+    const line = [caption.line ? escapeHtml(caption.line) : null, caption.note ? `<b class="is-${escapeHtml(caption.tone ?? 'muted')}">${escapeHtml(caption.note)}</b>` : null]
+        .filter(Boolean)
+        .join(' · ');
+    return `<div class="fleetops-marker-caption" data-marker-caption>${escapeHtml(caption.title)}${line ? `<span>${line}</span>` : ''}</div>`;
 }

@@ -25,7 +25,8 @@ import MapAdapterInterface from '../map-adapter-interface';
 import { getOwner } from '@ember/application';
 import { isArray } from '@ember/array';
 import { debug } from '@ember/debug';
-import { waypointIconHtml } from '../../utils/route-colors';
+import { captionAdded } from '../../utils/marker-captions';
+import { waypointCaptionHtml, waypointIconHtml } from '../../utils/route-colors';
 import escapeHtml from '../../utils/escape-html';
 import { markerBoxAt } from '../../utils/marker-card-placement';
 import GoogleMapsDrawTool from '../../utils/google-maps-draw-tool';
@@ -76,19 +77,20 @@ export function buildGoogleMapStyles({ showTransitLayer = false, googleOptions =
     return [...baseStyles, ...googleOptions.styles];
 }
 
-function buildWaypointMarkerContent(label, color) {
+function buildWaypointMarkerContent(label, color, options = {}) {
     const wrapper = document.createElement('div');
     wrapper.className = 'fleetops-map-marker';
     wrapper.style.cssText = 'transform-origin: center center; display: block;';
-    wrapper.innerHTML = waypointIconHtml(label, color);
+    wrapper.innerHTML = waypointIconHtml(label, color, options);
     return wrapper;
 }
 
-function buildWaypointMarkerSvg(label, color) {
+function buildWaypointMarkerSvg(label, color, { isOutlined = false } = {}) {
+    const [fill, ink] = isOutlined ? ['white', color] : [color, 'white'];
     const svg = `
         <svg xmlns="http://www.w3.org/2000/svg" width="34" height="34" viewBox="0 0 34 34">
-            <circle cx="17" cy="17" r="15" fill="${color}" stroke="white" stroke-width="2" />
-            <text x="17" y="21" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="white">${escapeHtml(label)}</text>
+            <circle cx="17" cy="17" r="15" fill="${fill}" stroke="${ink}" stroke-width="${isOutlined ? 3 : 2}" />
+            <text x="17" y="21" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="${ink}">${escapeHtml(label)}</text>
         </svg>
     `;
 
@@ -477,7 +479,7 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
             const classicMarker = this.#createClassicMarker(lat, lng, options);
             if (!classicMarker) return null;
 
-            this._markers.set(id, classicMarker);
+            this.registerMarker(id, classicMarker);
             return classicMarker;
         }
 
@@ -516,7 +518,9 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
             content,
             title: options.title ?? '',
             zIndex: options.zIndexOffset ?? 0,
+            gmpDraggable: options.draggable === true,
         });
+        this.#bindDragEnd(marker, options);
 
         // Apply initial rotation
         if (options.rotationAngle && content) {
@@ -537,7 +541,7 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
             content.addEventListener('mouseleave', () => options.onHover(false));
         }
 
-        this._markers.set(id, marker);
+        this.registerMarker(id, marker);
         return marker;
     }
 
@@ -658,6 +662,7 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         this.markerCards?.remove(id);
         const marker = this._markers.get(id);
         if (marker) {
+            marker.__caption?.setMap(null);
             // Cancel animation
             const cancel = this._animations.get(id);
             if (cancel) {
@@ -1225,6 +1230,16 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         this._map?.panBy?.(x, y);
     }
 
+    pinOptions(options) {
+        return {
+            ...options,
+            content: buildWaypointMarkerContent(options.waypointLabel, options.waypointColor ?? '#2563eb', options),
+            iconSize: options.iconSize ?? [32, 32],
+            iconAnchor: options.iconAnchor ?? [16, 16],
+            zIndexOffset: options.zIndexOffset ?? 100000,
+        };
+    }
+
     #buildRouteMarkerOptions(waypoint, index, route, options) {
         if (typeof options.createMarker === 'function') {
             const customOptions = options.createMarker(waypoint, index, route);
@@ -1234,13 +1249,7 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
 
             if (customOptions && typeof customOptions === 'object') {
                 if (customOptions.waypointLabel) {
-                    return {
-                        ...customOptions,
-                        content: buildWaypointMarkerContent(customOptions.waypointLabel, customOptions.waypointColor ?? '#2563eb'),
-                        iconSize: customOptions.iconSize ?? [32, 32],
-                        iconAnchor: customOptions.iconAnchor ?? [16, 16],
-                        zIndexOffset: customOptions.zIndexOffset ?? 100000,
-                    };
+                    return this.pinOptions(customOptions);
                 }
 
                 return customOptions;
@@ -2052,10 +2061,20 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
                 marker.setPosition(position);
             } else {
                 marker.position = position;
+                marker.__caption?.draw();
             }
         } catch (error) {
             debug(`[GoogleMapsAdapter] Failed to set marker position: ${error.message}`);
         }
+    }
+
+    #bindDragEnd(marker, { onDragEnd }) {
+        if (typeof onDragEnd !== 'function') return;
+
+        marker.addListener('dragend', (event) => {
+            const { lat, lng } = event.latLng;
+            onDragEnd({ lat: typeof lat === 'function' ? event.latLng.lat() : lat, lng: typeof lng === 'function' ? event.latLng.lng() : lng });
+        });
     }
 
     #createClassicMarker(lat, lng, options = {}) {
@@ -2069,7 +2088,7 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
 
         if (options.waypointLabel) {
             markerOptions.icon = {
-                url: buildWaypointMarkerSvg(options.waypointLabel, options.waypointColor ?? '#2563eb'),
+                url: buildWaypointMarkerSvg(options.waypointLabel, options.waypointColor ?? '#2563eb', options),
                 scaledSize: new google.maps.Size(34, 34),
                 anchor: new google.maps.Point(17, 17),
             };
@@ -2086,7 +2105,11 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
             markerOptions.optimized = false;
         }
 
-        const marker = new google.maps.Marker(markerOptions);
+        const marker = new google.maps.Marker({ ...markerOptions, draggable: options.draggable === true });
+        this.#bindDragEnd(marker, options);
+        if (options.waypointLabel && (options.caption || options.isOn)) {
+            this.#attachPinOverlay(marker, options);
+        }
         if (typeof options.iconSvg === 'function') {
             marker.__iconSvg = options.iconSvg;
         }
@@ -2105,6 +2128,48 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         }
 
         return marker;
+    }
+
+    /**
+     * A classic marker is an image, so its caption and ring are drawn over it: an overlay that
+     * follows the marker and goes with it.
+     */
+    #attachPinOverlay(marker, { caption, isOn }) {
+        const overlay = new google.maps.OverlayView();
+        const element = document.createElement('div');
+        element.className = 'fleetops-marker-overlay';
+        element.innerHTML = `<i class="${isOn ? 'is-on' : ''}"></i>${waypointCaptionHtml(caption)}`;
+
+        overlay.onRemove = () => element.remove();
+        overlay.onAdd = () => {
+            overlay.getPanes().floatPane.appendChild(element);
+            captionAdded();
+        };
+        overlay.draw = () => {
+            const point = overlay.getProjection()?.fromLatLngToDivPixel(marker.getPosition?.() ?? new google.maps.LatLng(this.#extractMarkerPosition(marker)));
+            if (point) {
+                element.style.left = `${point.x}px`;
+                element.style.top = `${point.y}px`;
+            }
+        };
+        overlay.setMap(this._map);
+        if (typeof marker.getPosition !== 'function') {
+            return overlay;
+        }
+        marker.addListener('position_changed', () => overlay.draw());
+        marker.addListener('map_changed', () => overlay.setMap(marker.getMap()));
+        marker.addListener('visible_changed', () => (element.hidden = !marker.getVisible()));
+        return overlay;
+    }
+
+    drawMarkerCaption(marker, caption) {
+        const html = waypointCaptionHtml(caption);
+        if (marker.__captionHtml === html) {
+            return;
+        }
+        marker.__caption?.setMap(null);
+        marker.__captionHtml = html;
+        marker.__caption = html ? this.#attachPinOverlay(marker, { caption }) : null;
     }
 
     #ensureProjectionOverlay() {

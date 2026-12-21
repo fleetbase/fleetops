@@ -1,8 +1,21 @@
 import { tracked } from '@glimmer/tracking';
 import { format, isSameDay, isSameYear, isValid, subDays } from 'date-fns';
 
-/** An order's threads: the organisation with its customer, with its driver, and all three. */
+/**
+ * An order's threads: the organisation with its customer, with its driver, and all three. When its
+ * stops are for other customers too, each of those has one more; the summary lists them.
+ */
 export const CHAT_KINDS = ['customer', 'dispatch', 'group'];
+
+/** Every thread an order has, by its summary: `customers` are those of its stops. */
+export function chatKinds(summary) {
+    return [...CHAT_KINDS, ...(summary?.customers ?? []).map(({ kind }) => kind)];
+}
+
+/** What a thread is about: a stop's customer is a customer. */
+export function chatRole(kind) {
+    return CHAT_KINDS.includes(kind) ? kind : 'customer';
+}
 
 /** The server refuses anything longer. */
 export const MAX_MESSAGE_LENGTH = 2000;
@@ -52,20 +65,19 @@ export function chatItems(messages, { now = new Date(), today, yesterday, kind }
 export function firstThread(summary, { hasDriver = false, hasCustomer = true } = {}) {
     const lastAt = (kind) => timeOf(summary?.last_messages?.[kind])?.getTime() ?? 0;
     const newest = (kinds) => [...kinds].sort((a, b) => lastAt(b) - lastAt(a))[0];
-    const unread = CHAT_KINDS.filter((kind) => summary?.unread?.[kind]);
-    const written = CHAT_KINDS.filter(lastAt);
+    const unread = chatKinds(summary).filter((kind) => summary?.unread?.[kind]);
+    const written = chatKinds(summary).filter(lastAt);
 
     return newest(unread) ?? newest(written) ?? (hasCustomer || !hasDriver ? 'customer' : 'dispatch');
 }
 
 /**
- * One order's chats, shared by everything that shows them: the Messages button and the chat
+ * One order's chats, shared by everything that shows them: the order's Chat button and the chat
  * itself, wherever each is. It counts what is unread and hears of new messages while anything
  * holds it (`hold`/`letGo`), and loads and reads the thread on screen while a chat is
  * (`show`/`hide`). Drafts stay for as long as the page does.
  */
 export default class OrderChat {
-    @tracked isOpen = false;
     @tracked kind = 'customer';
     @tracked summary = null;
     @tracked threads = {};
@@ -126,7 +138,6 @@ export default class OrderChat {
         clearTimeout(this.#settling);
         this.#channels.forEach((consumer) => consumer?.kill?.());
         this.#channels.clear();
-        this.isOpen = false;
         this.#picked = false;
     }
 
@@ -148,13 +159,10 @@ export default class OrderChat {
         this.letGo();
     }
 
-    open() {
-        this.isOpen = true;
+    /** The thread with a customer: the order's own, else the one for the customer of a stop. */
+    kindFor(customerId) {
+        return (this.summary?.customers ?? []).find(({ id }) => id === customerId)?.kind ?? 'customer';
     }
-
-    close = () => {
-        this.isOpen = false;
-    };
 
     pick = (kind) => {
         this.#picked = true;
@@ -174,7 +182,7 @@ export default class OrderChat {
     async refresh() {
         try {
             this.summary = await this.#fetch.get(this.#path());
-            for (const kind of CHAT_KINDS) {
+            for (const kind of chatKinds(this.summary)) {
                 const uuid = this.summary?.channels?.[kind]?.uuid;
                 if (uuid && this.#holders > 0) {
                     this.#listen(`chat.${uuid}`, this.#threadEvent);

@@ -22,7 +22,7 @@ export function changeKind(status) {
 }
 
 /**
- * `Order::Story` — the order's story (X3): what is next and what is happening
+ * `Order::Story` — the order's activity (V1): what is next and what is happening
  * now, then every change and comment, newest first, on one rail. A change
  * carries the proof captured with it (signature, photo, scan). Filtered to All,
  * Changes or Comments, with the comment box at the bottom; replies and deletes
@@ -32,6 +32,8 @@ export function changeKind(status) {
  * - `@order`: the order (its tracking statuses are the changes)
  * - `@lead`: `{ key, kind, title, time, detail }` shown above the history
  * - `@proofs`: the order's proofs of delivery
+ *
+ * The block goes beside the filter.
  */
 export default class OrderStoryComponent extends ActivityFeedComponent {
     get storyFilters() {

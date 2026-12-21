@@ -1,0 +1,89 @@
+<Order::Form::CanvasSection @id="quote" @title="Service Quote" @icon="coins" @value={{@value}} @isOpen={{eq @section "quote"}} @onToggle={{@onToggle}}>
+    {{#if this.hasServiceQuoteOverride}}
+        <strong>{{this.serviceQuoteOverride.title}}</strong>
+        {{#if this.serviceQuoteOverride.description}}<p class="fleetops-nof-note">{{this.serviceQuoteOverride.description}}</p>{{/if}}
+        {{#if this.serviceQuoteOverride.isLoading}}
+            <Spinner class="text-sm flex flex-row items-center" @iconClass="mr-2" @loadingMessage="Generating contract quote..." />
+        {{else if this.overrideQuote}}
+            <dl class="fleetops-nof-breakdown">
+                {{#each this.overrideQuoteItems as |item|}}
+                    <div><dt>{{item.details}}</dt><dd>{{format-currency item.amount this.overrideCurrency}}</dd></div>
+                {{/each}}
+                <div class="is-total"><dt>{{t "common.total"}}</dt><dd>{{format-currency this.overrideQuote.amount this.overrideCurrency}}</dd></div>
+            </dl>
+        {{/if}}
+    {{else}}
+        <Toggle
+            @label="Use a service rate"
+            @isToggled={{@resource.servicable}}
+            @onToggle={{perform this.queryServiceRates}}
+            @disabled={{or (cannot-write @resource) (not this.isServicable)}}
+            aria-label="Use a service rate"
+        />
+        {{#unless this.isServicable}}<p class="fleetops-nof-note">Choose the order type and two places first.</p>{{/unless}}
+        {{#if (and @resource.servicable (not @resource.facilitator.isIntegratedVendor))}}
+            <InputGroup @name="Service rate" @wrapperClass="fleetops-nof-field">
+                <div class="fleetbase-model-select fleetbase-power-select ember-model-select">
+                    <PowerSelect
+                        @options={{this.serviceRates}}
+                        @selected={{this.selectedRate}}
+                        @onChange={{perform this.getServiceQuotes}}
+                        @searchEnabled={{true}}
+                        @searchField="service_name"
+                        @selectedItemComponent={{component "select-option/service-rate" compact=true}}
+                        @placeholder={{t "order.fields.select-service-rate"}}
+                        @triggerClass="form-select form-input"
+                        @renderInPlace={{true}}
+                        @disabled={{cannot-write @resource}}
+                        as |serviceRate|
+                    >
+                        <SelectOption::ServiceRate @option={{serviceRate}} />
+                    </PowerSelect>
+                </div>
+            </InputGroup>
+        {{/if}}
+    {{/if}}
+
+    {{#if this.hasCustomerPerStop}}
+        <InputGroup @name="Bill to" @required={{true}} @wrapperClass="fleetops-nof-field">
+            <select class="form-select form-input" aria-label="Bill to" {{on "change" this.billTo}} data-test-bill-to>
+                {{#each this.customers key="id" as |entry|}}
+                    <option value={{entry.id}} selected={{eq entry.id this.billToId}}>{{entry.customer.name}}</option>
+                {{/each}}
+            </select>
+        </InputGroup>
+        <p class="fleetops-nof-note">Needed because stops have different customers. One invoice, to this customer.</p>
+    {{/if}}
+
+    {{#if (and @resource.servicable (not this.hasServiceQuoteOverride))}}
+        {{#if this.shouldShowServiceQuotesLoader}}
+            <Spinner class="text-sm flex flex-row items-center py-3" @iconClass="mr-2" @loadingMessage={{t "order.fields.loading-message"}} />
+        {{else}}
+            {{#each this.serviceQuotes as |quote|}}
+                <div class="fleetops-nof-quote {{if (and this.hasSeveralQuotes (eq @resource.service_quote_uuid quote.uuid)) 'is-checked'}}">
+                    {{#if this.hasSeveralQuotes}}
+                        <label class="fleetops-nof-quote-head">
+                            <RadioButton
+                                @radioClass="focus:ring-accent h-4 w-4 text-accent"
+                                @radioId={{quote.uuid}}
+                                @value={{quote.uuid}}
+                                @groupValue={{@resource.service_quote_uuid}}
+                                @name="serviceQuote"
+                                @changed={{fn (mut @resource.service_quote_uuid)}}
+                            />
+                            <strong>{{or quote.service_rate_name quote.public_id}}</strong>
+                        </label>
+                    {{/if}}
+                    <dl class="fleetops-nof-breakdown">
+                        {{#each quote.items as |item|}}
+                            <div><dt>{{item.details}}</dt><dd>{{format-currency item.amount quote.currency}}</dd></div>
+                        {{/each}}
+                        <div class="is-total"><dt>{{t "common.total"}}</dt><dd>{{format-currency quote.amount quote.currency}}</dd></div>
+                    </dl>
+                </div>
+            {{else}}
+                {{#if this.selectedRate}}<p class="fleetops-nof-note is-warn">{{t "order.fields.no-service-quotes"}}</p>{{/if}}
+            {{/each}}
+        {{/if}}
+    {{/if}}
+</Order::Form::CanvasSection>

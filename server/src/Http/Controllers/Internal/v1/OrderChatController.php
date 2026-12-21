@@ -11,7 +11,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * An order's chats in the console: with its customer, with its driver, and with both. Answers as
+ * An order's chats in the console: with its customer, with its driver, and with both, and with
+ * each other customer its stops are for. Answers as
  * Storefront's order chat does, for the same channels; see OrderThreads.
  *
  * fleet-ops/int/v1/orders/{id}/chat
@@ -49,6 +50,11 @@ class OrderChatController extends Controller
             return $message ? OrderThreads::presentMessage($order, $message, $viewer) : null;
         }, $channels);
 
+        $customers = [];
+        foreach (OrderThreads::stopCustomers($order) as $kind => $customer) {
+            $customers[] = ['kind' => $kind, 'id' => $customer['id'], 'name' => $customer['name']];
+        }
+
         return response()->json([
             'unread'        => $unread,
             'unread_total'  => array_sum($unread),
@@ -56,13 +62,15 @@ class OrderChatController extends Controller
             // Core broadcasts a thread's messages on `chat.{uuid}`, which the order window listens on.
             'channels'      => array_map(fn ($channel) => $channel ? ['uuid' => $channel->uuid, 'public_id' => $channel->public_id] : null, $channels),
             'last_messages' => $last,
+            // Only when stops are for other customers than the order's: each has a thread of its own.
+            ...($customers ? ['customers' => $customers] : []),
         ]);
     }
 
     public function show(string $id, string $kind): JsonResponse
     {
         $order = $this->findOrder($id);
-        if (!$order || !in_array($kind, OrderThreads::KINDS, true)) {
+        if (!$order || !in_array($kind, OrderThreads::kinds($order), true)) {
             return $this->notFound();
         }
 
@@ -87,7 +95,7 @@ class OrderChatController extends Controller
 
         $order = $this->findOrder($id);
         $user  = session('user');
-        if (!$order || !$user || !in_array($kind, OrderThreads::KINDS, true)) {
+        if (!$order || !$user || !in_array($kind, OrderThreads::kinds($order), true)) {
             return $this->notFound();
         }
 

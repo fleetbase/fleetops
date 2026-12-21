@@ -1,54 +1,46 @@
-<Order::Form::CanvasSection @section={{@section}} @title="Notes, documents and metadata" @help="For the driver and dispatch. Files travel with the order.">
-    <div class="fleetops-nof-grid">
-        <div class="fleetops-nof-field">
-            <label class="fleetops-nof-label">Notes</label>
-            <Textarea
-                @value={{@resource.notes}}
-                class="form-input w-full fleetops-nof-notes"
-                placeholder={{t "order.fields.notes-placeholder"}}
-                disabled={{cannot-write @resource}}
-                rows="4"
-                aria-label={{t "order.fields.notes-title"}}
-            />
-        </div>
-        <div class="fleetops-nof-field">
-            <label class="fleetops-nof-label">Documents</label>
+<Order::Form::CanvasSection @id="notes" @title="Notes" @icon="message" @value={{this.notesLine}} @isOpen={{eq @section "notes"}} @onToggle={{@onToggle}}>
+    <Textarea
+        @value={{@resource.notes}}
+        class="form-input"
+        placeholder={{t "order.fields.notes-placeholder"}}
+        disabled={{cannot-write @resource}}
+        rows="3"
+        aria-label={{t "order.fields.notes-title"}}
+    />
+</Order::Form::CanvasSection>
 
-            {{#let (file-queue name="files" onFileAdded=(perform this.queueFile) accept=(join "," this.acceptedFileTypes)) as |queue|}}
-                <FileDropzone @queue={{queue}} class="fleetops-nof-drop" @disabled={{cannot-write @resource}} as |dropzone|>
-                    {{#if dropzone.active}}
-                        {{if dropzone.valid (t "dropzone.drop-to-upload") (t "dropzone.invalid")}}
-                    {{else if this.queueFile.isRunning}}
-                        <Spinner class="inline-flex" />
-                        {{t "common.uploading"}}…
-                    {{else}}
-                        <FaIcon @icon="arrow-up-from-bracket" @size="sm" />
-                        <span><strong>Drop files</strong> or</span>
-                        <FileUpload
-                            @name="files"
-                            @for="files"
-                            @accept={{join "," this.acceptedFileTypes}}
-                            @multiple={{true}}
-                            @onFileAdded={{perform this.queueFile}}
-                            @disabled={{cannot-write @resource}}
-                        >
-                            <a tabindex={{0}} class="fleetops-nof-link">browse</a>
-                        </FileUpload>
-                    {{/if}}
-                </FileDropzone>
-            {{/let}}
-            <div class="fleetops-nof-files">
-                {{#each @resource.files as |file|}}
-                    <File @file={{file}} @onDelete={{perform this.removeFile}} />
-                {{/each}}
-                {{#each this.uploadQueue as |file|}}
-                    <span class="fleetops-nof-chip"><Spinner class="inline-flex" /> {{truncate-filename file.name 30}} · {{round file.progress}}%</span>
-                {{/each}}
-            </div>
+<Order::Form::CanvasSection @id="files" @title="Files" @icon="file" @value={{this.filesLine}} @isOpen={{eq @section "files"}} @onToggle={{@onToggle}}>
+    {{#let (file-queue name="files" onFileAdded=(perform this.queueFile) accept=(join "," this.acceptedFileTypes)) as |queue|}}
+        <FileDropzone @queue={{queue}} class="fleetops-nof-drop" @disabled={{cannot-write @resource}} as |dropzone|>
+            {{#if dropzone.active}}
+                {{if dropzone.valid (t "dropzone.drop-to-upload") (t "dropzone.invalid")}}
+            {{else if this.queueFile.isRunning}}
+                <Spinner class="inline-flex" />
+                {{t "common.uploading"}}…
+            {{else}}
+                <FaIcon @icon="arrow-up-from-bracket" @size="sm" aria-hidden="true" />
+                <span>Drop files here or</span>
+                <FileUpload
+                    @name="files"
+                    @for="files"
+                    @accept={{join "," this.acceptedFileTypes}}
+                    @multiple={{true}}
+                    @onFileAdded={{perform this.queueFile}}
+                    @disabled={{cannot-write @resource}}
+                >
+                    <a tabindex={{0}} class="fleetops-nof-link">browse</a>
+                </FileUpload>
+            {{/if}}
+        </FileDropzone>
+    {{/let}}
+    {{#if (or @resource.files.length this.uploadQueue.length)}}
+        <div class="fleetops-nof-files">
+            {{#each @resource.files as |file|}}<File @file={{file}} @onDelete={{perform this.removeFile}} />{{/each}}
+            {{#each this.uploadQueue as |file|}}<span class="fleetops-nof-muted">{{truncate-filename file.name 30}} · {{round file.progress}}%</span>{{/each}}
         </div>
-    </div>
+    {{/if}}
+</Order::Form::CanvasSection>
 
-    <div class="fleetops-nof-metadata">
-        <MetadataEditor @value={{@resource.meta}} @onChange={{fn (mut @resource.meta)}} />
-    </div>
+<Order::Form::CanvasSection @id="meta" @title="Metadata" @icon="code" @value={{this.metaLine}} @isOpen={{eq @section "meta"}} @onToggle={{@onToggle}}>
+    <MetadataEditor @value={{@resource.meta}} @onChange={{fn (mut @resource.meta)}} />
 </Order::Form::CanvasSection>

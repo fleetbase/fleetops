@@ -1,0 +1,164 @@
+{{#if this.groups.length}}
+    <table class="fleetops-nof-items" data-test-order-items>
+        <thead>
+            <tr>
+                <th>Item</th>
+                <th class="is-number">Qty</th>
+                {{#if this.isWhole}}
+                    <th>Size</th>
+                    <th class="is-number">Each</th>
+                    <th class="is-number">{{this.currency}}</th>
+                {{else}}
+                    <th class="is-number">Each</th>
+                    <th>Barcode</th>
+                {{/if}}
+                <th><span class="sr-only">More</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#each this.groups key="key" as |group|}}
+                {{#if group.title}}<tr class="is-group"><td colspan={{this.columnCount}}>{{group.title}}</td></tr>{{/if}}
+                {{#each group.rows key="entity" as |row|}}
+                    <tr class={{if row.isOpen "is-open"}} data-test-order-item>
+                        <td><button type="button" title={{row.name}} aria-expanded={{if row.isOpen "true" "false"}} {{on "click" (fn this.open row.entity)}}>{{row.name}}</button></td>
+                        <td class="is-number">{{row.quantity}}</td>
+                        {{#if this.isWhole}}
+                            <td>{{row.size}}</td>
+                            <td class="is-number">{{row.each}}</td>
+                            <td class="is-number">{{#if row.value}}{{format-currency row.value row.currency}}{{else}}—{{/if}}</td>
+                        {{else}}
+                            <td class="is-number">{{row.each}}</td>
+                            <td class="is-code" title={{row.barcode}}>{{row.barcode}}</td>
+                        {{/if}}
+                        <td class="is-menu">
+                            <DropdownButton
+                                @icon="ellipsis"
+                                @size="xs"
+                                @triggerClass="fleetops-nof-dots"
+                                @contentClass="fleetops-nof-menu"
+                                @horizontalPosition="right"
+                                @renderInPlace={{false}}
+                                as |dd|
+                            >
+                                <div class="next-dd-menu" role="menu">
+                                    <div class="px-1">
+                                        <button type="button" class="next-dd-item" {{on "click" (dropdown-fn dd this.open row.entity)}}>{{if row.isOpen "Close" "Edit here"}}</button>
+                                        <button type="button" class="next-dd-item" {{on "click" (dropdown-fn dd this.editEntity row.entity)}}>All fields</button>
+                                        <button type="button" class="next-dd-item text-danger" {{on "click" (dropdown-fn dd this.removeEntity row.entity)}}>Remove</button>
+                                    </div>
+                                </div>
+                            </DropdownButton>
+                        </td>
+                    </tr>
+                {{/each}}
+            {{/each}}
+        </tbody>
+    </table>
+{{else}}
+    <p class="fleetops-nof-note">{{if this.isWhole "No items yet." "Nothing goes to this stop yet."}}</p>
+{{/if}}
+
+<div class="fleetops-nof-line">
+    <Button @size="sm" @icon="plus" @text="Item" @onClick={{this.addItem}} @permission="fleet-ops create order" data-test-add-item />
+    {{#if this.templates.length}}
+        <DropdownButton @size="sm" @icon="cube" @text="From a template" @permission="fleet-ops create order" @renderInPlace={{false}} as |dd|>
+            <div class="next-dd-menu" role="menu">
+                <div class="px-1">
+                    {{#each this.templates as |template|}}
+                        <button type="button" class="next-dd-item" title={{template.description}} {{on "click" (dropdown-fn dd this.addTemplate template)}}>{{template.name}}</button>
+                    {{/each}}
+                </div>
+            </div>
+        </DropdownButton>
+    {{/if}}
+    {{#if this.isWhole}}
+        <Button @size="sm" @type="link" @icon="paste" @text="Paste a list" @onClick={{fn this.toggleAdding "paste"}} />
+    {{else}}
+        <Button @size="sm" @type="link" @icon="barcode" @text="Scan" @onClick={{fn this.toggleAdding "scan"}} />
+    {{/if}}
+    <RegistryYield @registry="fleet-ops:component:order:form:payload:entity" as |RegistryComponent|>
+        <RegistryComponent @order={{@resource}} @controller={{@controller}} />
+    </RegistryYield>
+</div>
+
+{{#if (eq this.adding "scan")}}
+    {{! template-lint-disable no-autofocus-attribute }}
+    <input type="text" class="form-input" placeholder="Scan or type a barcode, then Enter" aria-label="Barcode" autofocus {{on "keydown" this.scan}} />
+{{else if (eq this.adding "paste")}}
+    <textarea
+        class="form-input"
+        rows="4"
+        placeholder="Chilled crate, 3, 18"
+        aria-label="Items, one per line: name, quantity, weight in kg"
+        value={{this.pasted}}
+        {{on "input" this.setPasted}}
+    ></textarea>
+    <div class="fleetops-nof-line">
+        <Button @size="sm" @type="primary" @text={{concat "Add " this.pastedItems.length " items"}} @disabled={{not this.pastedItems.length}} @onClick={{this.addPasted}} />
+        <span class="fleetops-nof-muted">One per line: name, quantity, kg</span>
+    </div>
+{{/if}}
+
+{{#if this.opened}}
+    {{#let this.opened as |entity|}}
+        <div class="fleetops-nof-item-edit" data-test-item-edit>
+            <div class="fleetops-nof-grid">
+                <InputGroup @name="Name" @wrapperClass="fleetops-nof-field"><Input @value={{entity.name}} class="form-input" aria-label="Name" /></InputGroup>
+                <InputGroup @name="Goes to" @wrapperClass="fleetops-nof-field">
+                    <select class="form-select form-input" aria-label="Goes to" {{on "change" (fn this.setStop entity)}}>
+                        <option value="" selected={{eq this.openedStop ""}}>No stop yet</option>
+                        {{#each @stops as |stop|}}
+                            {{#if stop.place}}<option value={{stop.index}} selected={{eq stop.index this.openedStop}}>{{stop.label}} · {{stop.name}}</option>{{/if}}
+                        {{/each}}
+                    </select>
+                </InputGroup>
+                <InputGroup @name="Quantity" @wrapperClass="fleetops-nof-field">
+                    <input type="number" min="1" class="form-input" value={{this.openedQuantity}} aria-label="Quantity" {{on "change" (fn this.setQuantity entity)}} />
+                </InputGroup>
+                <InputGroup @name="Type" @wrapperClass="fleetops-nof-field">
+                    <select class="form-select form-input" aria-label="Type" {{on "change" (fn this.setField entity "type")}}>
+                        {{#each (get-fleet-ops-options "entityTypes") as |type|}}<option value={{type.value}} selected={{eq type.value entity.type}}>{{type.label}}</option>{{/each}}
+                    </select>
+                </InputGroup>
+            </div>
+            <div class="fleetops-nof-grid is-three">
+                {{#each (array (hash key="length" label="Length") (hash key="width" label="Width") (hash key="height" label="Height")) as |side|}}
+                    <InputGroup @name={{side.label}} @wrapperClass="fleetops-nof-field">
+                        <div class="fleetops-nof-suffixed">
+                            <input
+                                type="number"
+                                min="0"
+                                class="fleetops-nof-bare"
+                                value={{get entity side.key}}
+                                aria-label={{side.label}}
+                                {{on "change" (fn this.setField entity side.key)}}
+                            />
+                            <span class="fleetops-nof-unit">{{or entity.dimensions_unit "cm"}}</span>
+                        </div>
+                    </InputGroup>
+                {{/each}}
+                <InputGroup @name="Weight" @wrapperClass="fleetops-nof-field">
+                    <div class="fleetops-nof-suffixed">
+                        <input type="number" min="0" step="any" class="fleetops-nof-bare" value={{entity.weight}} aria-label="Weight" {{on "change" (fn this.setField entity "weight")}} />
+                        <span class="fleetops-nof-unit">{{or entity.weight_unit "kg"}}</span>
+                    </div>
+                </InputGroup>
+                <InputGroup @name="Value" @wrapperClass="fleetops-nof-field">
+                    <MoneyInput
+                        class="w-full"
+                        @value={{entity.declared_value}}
+                        @currency={{entity.currency}}
+                        @canSelectCurrency={{true}}
+                        @onChange={{fn this.setField entity "declared_value"}}
+                        @onCurrencyChange={{fn (mut entity.currency)}}
+                        aria-label="Value"
+                    />
+                </InputGroup>
+                <InputGroup @name="SKU" @wrapperClass="fleetops-nof-field"><Input @value={{entity.sku}} class="form-input" aria-label="SKU" /></InputGroup>
+            </div>
+            <RegistryYield @registry="fleet-ops:component:order:form:payload:entity:form" as |RegistryComponent|>
+                <RegistryComponent @entity={{entity}} @order={{@resource}} @controller={{this}} />
+            </RegistryYield>
+        </div>
+    {{/let}}
+{{/if}}

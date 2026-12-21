@@ -9,18 +9,20 @@
     <div class="fleetops-order-chat-head">
         <div class="fleetops-order-chat-tabs" role="group" aria-label={{t "order.chat.messages"}}>
             {{#each this.tabs key="kind" as |tab|}}
-                <button type="button" class="fleetops-order-chat-tab {{if tab.isOn 'is-on'}}" aria-pressed={{if tab.isOn "true" "false"}} data-test-order-chat-tab={{tab.kind}} {{on "click" (fn this.chat.pick tab.kind)}}>
+                <button
+                    type="button"
+                    class="fleetops-order-chat-tab {{if tab.isOn 'is-on'}}"
+                    aria-pressed={{if tab.isOn "true" "false"}}
+                    title={{tab.label}}
+                    data-test-order-chat-tab={{tab.kind}}
+                    {{on "click" (fn this.chat.pick tab.kind)}}
+                >
                     <FaIcon @icon={{tab.icon}} @size="xs" aria-hidden="true" />
-                    {{tab.label}}
+                    <span class="fleetops-order-chat-tab-name">{{tab.label}}</span>
                     {{#if tab.unread}}<span class="fleetops-order-chat-count">{{tab.unread}}</span>{{/if}}
                 </button>
             {{/each}}
         </div>
-        {{#if @onClose}}
-            <button type="button" class="fleetops-order-chat-close" aria-label={{t "order.chat.close"}} title={{t "order.chat.close"}} data-test-order-chat-close {{on "click" @onClose}}>
-                <FaIcon @icon="xmark" />
-            </button>
-        {{/if}}
     </div>
     <div class="fleetops-order-chat-audience" title={{this.audience}}>{{this.audience}}</div>
 
@@ -95,7 +97,14 @@
                     {{on "input" this.write}}
                     {{on "keydown" this.onKeydown}}
                 ></textarea>
-                <button type="submit" class="fleetops-story-send" aria-label={{t "order.chat.send"}} title={{t "order.chat.send-hint"}} disabled={{this.cannotSend}} data-test-order-chat-send>
+                <button
+                    type="submit"
+                    class="fleetops-story-send"
+                    aria-label={{t "order.chat.send"}}
+                    title={{t "order.chat.send-hint"}}
+                    disabled={{this.cannotSend}}
+                    data-test-order-chat-send
+                >
                     {{#if this.isSending}}<Spinner @size="sm" />{{else}}<FaIcon @icon="paper-plane" @size="sm" />{{/if}}
                 </button>
             </div>

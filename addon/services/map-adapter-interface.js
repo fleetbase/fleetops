@@ -552,8 +552,31 @@ export default class MapAdapterInterface extends Service {
         // Optional — providers that don't support custom tiles can no-op this.
     }
 
+    /**
+     * Says something beside a marker (`{ title, line, note, tone }`), or nothing with null. It
+     * stays with the marker: when that is drawn again later, so is what it says.
+     */
+    setMarkerCaption(id, caption) {
+        this._markerCaptions ??= new Map();
+        if (caption) {
+            this._markerCaptions.set(id, caption);
+        } else {
+            this._markerCaptions.delete(id);
+        }
+        const marker = this._markers.get(id);
+        if (marker) {
+            this.drawMarkerCaption(marker, caption);
+        }
+    }
+
+    /** Draws a caption beside a marker, or takes it off with null. */
+    drawMarkerCaption() {}
+
     registerMarker(id, markerObject) {
         this._markers.set(id, markerObject);
+        if (this._markerCaptions?.has(id)) {
+            this.drawMarkerCaption(markerObject, this._markerCaptions.get(id));
+        }
         return markerObject;
     }
 

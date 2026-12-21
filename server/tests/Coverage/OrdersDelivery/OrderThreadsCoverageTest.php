@@ -207,3 +207,37 @@ test('another organisation\'s order, an unknown thread and an empty or overlong 
     session(['company' => null]);
     expect(covOrders_otAsk('summary', 'order_one')[0])->toBe(404);
 });
+
+test('each other customer the stops are for has a thread of their own', function () {
+    covOrders_otWorld(['payload_uuid' => 'payload-1']);
+    covOrders_insert('users', ['uuid' => 'user-second', 'public_id' => 'user_second', 'company_uuid' => 'company-1', 'name' => 'Second', 'type' => 'customer']);
+    covOrders_insert('contacts', ['uuid' => 'contact-2', 'public_id' => 'contact_two', 'company_uuid' => 'company-1', 'user_uuid' => 'user-second', 'name' => 'Sam Second']);
+    covOrders_insert('contacts', ['uuid' => 'contact-3', 'public_id' => 'contact_three', 'company_uuid' => 'company-1', 'user_uuid' => null, 'name' => 'Noor Noaccount']);
+    foreach (['contact-1', 'contact-2', 'contact-3', 'contact-2', null] as $index => $customer) {
+        covOrders_insert('waypoints', ['uuid' => 'waypoint-' . $index, 'public_id' => 'waypoint_' . $index, 'company_uuid' => 'company-1', 'payload_uuid' => 'payload-1', 'customer_uuid' => $customer, 'order' => $index]);
+    }
+
+    [, $summary] = covOrders_otAsk('summary', 'order_one');
+    expect($summary['customers'])->toBe([
+        ['kind' => 'customer-contact-2', 'id' => 'contact-2', 'name' => 'Sam Second'],
+        ['kind' => 'customer-contact-3', 'id' => 'contact-3', 'name' => 'Noor Noaccount'],
+    ])->and($summary['threads'])->toBe(['customer' => false, 'dispatch' => false, 'group' => false, 'customer-contact-2' => false, 'customer-contact-3' => false]);
+
+    expect(covOrders_otAsk('send', 'order_one', 'customer-contact-2', ['content' => 'Your stop is next'])[0])->toBe(200)
+        ->and(covOrders_otAsk('send', 'order_one', 'customer-contact-3', ['content' => 'Hi'])[0])->toBe(409)
+        ->and(covOrders_otAsk('send', 'order_one', 'customer-contact-9', ['content' => 'Hi'])[0])->toBe(404);
+
+    // Nobody else's thread: not the order's customer's, nor the one the driver is in.
+    $channel = ChatChannel::first();
+    $in      = ChatParticipant::where('chat_channel_uuid', $channel->uuid)->pluck('user_uuid')->sort()->values()->all();
+    expect(ChatChannel::query()->count())->toBe(1)
+        ->and($in)->toBe(['user-dispatch', 'user-second'])
+        ->and($channel->meta)->not->toHaveKey('storefront_order_uuid')
+        ->and(covOrders_otAsk('show', 'order_one', 'customer')[1]['chat'])->toBeNull()
+        ->and(covOrders_otAsk('show', 'order_one', 'group')[1]['chat'])->toBeNull();
+
+    covOrders_otSays($channel, 'user-second', 'Thanks');
+    expect(covOrders_otAsk('summary', 'order_one')[1]['unread']['customer-contact-2'])->toBe(1)
+        ->and(covOrders_otAsk('read', 'order_one', 'customer-contact-2'))->toBe([200, ['read' => 1]])
+        ->and(covOrders_otAsk('summary', 'order_one')[1]['unread_total'])->toBe(0);
+});

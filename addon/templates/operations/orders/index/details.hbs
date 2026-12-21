@@ -10,12 +10,22 @@
     @bodyClass="no-scroll"
     @width="530px"
     @layout={{this.canvasShell.layout}}
-    @sheetWidth="720px"
-    class={{if this.canvasShell.isCanvas "fleetops-order-story-sheet"}}
+    @sheetWidth={{this.sheetWidth}}
+    class={{if this.canvasShell.isCanvas "fleetops-od-sheet"}}
 >
     {{#if this.canvasShell.isCanvas}}
-        {{! X3: the order beside the live map, its story and its facts; extension pages link from the top. }}
-        {{outlet}}
+        {{! V1: the order in one scroll, with a fly-out beside it. Keyed by order: another one starts afresh. }}
+        {{#each (array @model) key="id" as |order|}}
+            <Order::DetailsView @resource={{order}} @controller={{this}} @isClosed={{this.isFinished}} />
+        {{/each}}
+        {{! An extension's page (or the activity's) opens beside the order, which stays as it is. }}
+        {{#if this.page}}
+            <SheetFlyout @title={{this.page.label}} @onClose={{this.closePage}} class="fleetops-od-flyout is-page" data-test-order-page={{this.page.key}}>
+                <:body>{{outlet}}</:body>
+            </SheetFlyout>
+        {{else}}
+            {{outlet}}
+        {{/if}}
     {{else}}
         <TabNavigation @tabs={{this.tabs}} @contentClass="scrollable" @tablistClass="pl-2">
             {{outlet}}

@@ -43,6 +43,7 @@ export default class PositionPlaybackService extends Service {
     @tracked map = null;
     @tracked callback = null;
     @tracked lastLatLng = null;
+    follow = true;
 
     /**
      * Initialize replay session with positions and marker
@@ -54,9 +55,10 @@ export default class PositionPlaybackService extends Service {
      * @param {Number} options.speed - Initial playback speed multiplier (default: 1)
      * @param {Function} options.callback - Callback function called after each position update
      * @param {Object} options.map - Optional Leaflet map instance for auto-panning
+     * @param {Boolean} options.follow - Keep the map on the marker as it moves (default: true)
      */
     initialize(options = {}) {
-        const { subject, leafletLayer, positions = [], speed = 1, callback = null, map = null } = options;
+        const { subject, leafletLayer, positions = [], speed = 1, callback = null, map = null, follow = true } = options;
         const subjectId = subject?.id ?? null;
         const existingLeafletMarker = leafletLayer || subject?.leafletLayer || subject?._layer || subject?._marker;
 
@@ -76,6 +78,7 @@ export default class PositionPlaybackService extends Service {
         this.speed = speed;
         this.callback = callback;
         this.map = map;
+        this.follow = follow;
         this.currentIndex = 0;
         this.isPlaying = false;
         this.isPaused = false;
@@ -209,7 +212,9 @@ export default class PositionPlaybackService extends Service {
                     this.mapManager.setMarkerRotation(this.markerId, position.heading);
                 }
                 this.mapManager.updateMarkerPosition(this.markerId, latLng[0], latLng[1], true, 100);
-                this.mapManager.panTo(latLng[0], latLng[1]);
+                if (this.follow) {
+                    this.mapManager.panTo(latLng[0], latLng[1]);
+                }
             } else {
                 // Leaflet backward-compat path
                 if (typeof this.marker.setRotationAngle === 'function' && Number.isFinite(position.heading) && position.heading !== -1) {
@@ -267,6 +272,7 @@ export default class PositionPlaybackService extends Service {
         this.markerId = null;
         this.map = null;
         this.callback = null;
+        this.follow = true;
         this.speed = 1;
         this.lastLatLng = null;
 
@@ -318,7 +324,7 @@ export default class PositionPlaybackService extends Service {
                         this.mapManager.setMarkerRotation(this.markerId, position.heading);
                     }
                     this.mapManager.updateMarkerPosition(this.markerId, latLng[0], latLng[1], true, animationDuration);
-                    if (this.map || this.mapManager.isReady) {
+                    if (this.follow && (this.map || this.mapManager.isReady)) {
                         this.mapManager.panTo(latLng[0], latLng[1]);
                     }
                     this.lastLatLng = latLng;

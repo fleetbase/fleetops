@@ -2,7 +2,10 @@
 
 namespace Fleetbase\FleetOps\Support;
 
+use Fleetbase\FleetOps\Models\Contact;
 use Fleetbase\FleetOps\Models\Order;
+use Fleetbase\FleetOps\Models\Vendor;
+use Fleetbase\FleetOps\Models\Waypoint;
 use Fleetbase\Models\ChatChannel;
 use Fleetbase\Models\ChatMessage;
 use Fleetbase\Models\ChatParticipant;
@@ -18,6 +21,10 @@ use Illuminate\Support\Facades\Cache;
  *   `dispatch`  the driver and the organisation, Navigator's "Message dispatch" (`meta.kind: driver`)
  *   `group`     the customer and the driver, and whoever from the console writes there (`meta.kind: group`)
  *
+ * An order whose stops are for other customers too has one more thread for each of those: the
+ * customer and the organisation (`customer-<uuid>`, `meta.kind: stop_customer`). Storefront and
+ * Navigator look for their own kinds only, so nobody else is shown it.
+ *
  * An order has one channel of each, whichever of Fleet-Ops, Storefront and Navigator made it:
  * `channels()` finds them all. Looking never makes one; the first message does.
  */
@@ -28,6 +35,10 @@ class OrderThreads
     public const GROUP    = 'group';
     public const KINDS    = [self::CUSTOMER, self::DISPATCH, self::GROUP];
 
+    /** A thread with the customer of a stop is of the kind `customer-<their uuid>`. */
+    protected const STOP_CUSTOMER      = 'customer-';
+    protected const STOP_CUSTOMER_MARK = 'stop_customer';
+
     /** How many of a thread's latest messages are shown. */
     public const PAGE_SIZE = 50;
 
@@ -35,9 +46,10 @@ class OrderThreads
     protected const STOREFRONT_ORDER = 'storefront_order_uuid';
 
     /**
-     * The order's channels by kind, null where there is none.
+     * The order's channels by kind, null where there is none. The customers of its stops come
+     * after the three every order has.
      *
-     * @return array{customer: ?ChatChannel, dispatch: ?ChatChannel, group: ?ChatChannel}
+     * @return array<string, ?ChatChannel>
      */
     public static function channels(Order $order): array
     {
@@ -54,7 +66,58 @@ class OrderThreads
             ->sortByDesc(fn (ChatChannel $channel) => $channel->uuid === $order->chat_channel_uuid)
             ->groupBy(fn (ChatChannel $channel) => static::kindOf($channel));
 
-        return array_combine(self::KINDS, array_map(fn (string $kind) => $channels->get($kind)?->first(), self::KINDS));
+        $kinds = static::kinds($order);
+
+        return array_combine($kinds, array_map(fn (string $kind) => $channels->get($kind)?->first(), $kinds));
+    }
+
+    /**
+     * The threads an order can have.
+     *
+     * @return array<int, string>
+     */
+    public static function kinds(Order $order): array
+    {
+        return [...self::KINDS, ...array_keys(static::stopCustomers($order))];
+    }
+
+    /**
+     * The customers its stops are for, other than the order's own, by the kind of their thread.
+     *
+     * @return array<string, array{id: string, name: ?string, user: ?string}>
+     */
+    public static function stopCustomers(Order $order): array
+    {
+        if (!$order->payload_uuid) {
+            return [];
+        }
+
+        $ids = Waypoint::where('payload_uuid', $order->payload_uuid)
+            ->whereNotNull('customer_uuid')
+            ->orderBy('order')
+            ->pluck('customer_uuid')
+            ->unique()
+            ->reject(fn (string $id) => $id === $order->customer_uuid);
+        if ($ids->isEmpty()) {
+            return [];
+        }
+
+        $contacts = Contact::whereIn('uuid', $ids)->get()->keyBy('uuid');
+        $vendors  = Vendor::whereIn('uuid', $ids->diff($contacts->keys()))->get()->keyBy('uuid');
+
+        return $ids->filter(fn (string $id) => $contacts->has($id) || $vendors->has($id))
+            ->mapWithKeys(fn (string $id) => [self::STOP_CUSTOMER . $id => [
+                'id'   => $id,
+                'name' => ($contacts->get($id) ?? $vendors->get($id))->name,
+                'user' => data_get($contacts->get($id), 'user_uuid'),
+            ]])
+            ->all();
+    }
+
+    /** Who a thread's customer signs in as, if they do. */
+    protected static function threadCustomer(Order $order, string $kind): ?string
+    {
+        return str_starts_with($kind, self::STOP_CUSTOMER) ? data_get(static::stopCustomers($order), [$kind, 'user']) : static::customerUser($order);
     }
 
     public static function find(Order $order, string $kind): ?ChatChannel
@@ -68,6 +131,7 @@ class OrderThreads
         return match (data_get($channel->meta, 'kind')) {
             'customer'                => self::CUSTOMER,
             OrderChat::KIND_DISPATCH  => self::DISPATCH,
+            self::STOP_CUSTOMER_MARK  => self::STOP_CUSTOMER . data_get($channel->meta, 'customer_uuid'),
             default                   => self::GROUP,
         };
     }
@@ -102,6 +166,9 @@ class OrderThreads
         if ($kind === self::GROUP && $channel) {
             return null;
         }
+        if (str_starts_with($kind, self::STOP_CUSTOMER)) {
+            return static::threadCustomer($order, $kind) ? null : 'customer_without_account';
+        }
         if ($kind !== self::CUSTOMER && !static::driverUser($order)) {
             return 'driver_not_assigned';
         }
@@ -118,8 +185,13 @@ class OrderThreads
      */
     public static function open(Order $order, string $kind, string $user): ChatChannel
     {
+        if (str_starts_with($kind, self::STOP_CUSTOMER)) {
+            // Never marked as the store's: Storefront would show it to the order's own customer.
+            return static::openCustomer($order, $kind, $user);
+        }
+
         $channel = match ($kind) {
-            self::CUSTOMER => static::openCustomer($order, $user),
+            self::CUSTOMER => static::openCustomer($order, $kind, $user),
             self::DISPATCH => OrderChat::openDispatch($order, static::driverUser($order)),
             // Opening it puts the current driver in too; without both people, the one there is.
             default        => OrderChat::open($order) ?? static::find($order, self::GROUP),
@@ -141,28 +213,30 @@ class OrderThreads
         return $order->getMeta('storefront_id') ? [self::STOREFRONT_ORDER => $order->uuid, 'storefront_order_id' => $order->public_id] : [];
     }
 
-    /** The thread between the customer and the organisation. Two messages at once must not make two. */
-    protected static function openCustomer(Order $order, string $user): ChatChannel
+    /** The thread between a customer and the organisation. Two messages at once must not make two. */
+    protected static function openCustomer(Order $order, string $kind, string $user): ChatChannel
     {
-        $open = function () use ($order, $user) {
-            $customer = static::customerUser($order);
-            $channel  = static::find($order, self::CUSTOMER) ?? ChatChannel::create([
+        $stop = $kind === self::CUSTOMER ? null : static::stopCustomers($order)[$kind];
+        $open = function () use ($order, $kind, $user, $stop) {
+            $channel = static::find($order, $kind) ?? ChatChannel::create([
                 'company_uuid'    => $order->company_uuid,
                 'created_by_uuid' => $user,
-                'name'            => 'Order ' . $order->public_id . ' · Customer',
+                'name'            => 'Order ' . $order->public_id . ' · ' . ($stop['name'] ?? 'Customer'),
                 'meta'            => [
                     'order_public_id' => $order->public_id,
                     'order_uuid'      => $order->uuid,
-                    'kind'            => self::CUSTOMER,
+                    'kind'            => $stop ? self::STOP_CUSTOMER_MARK : self::CUSTOMER,
+                    ...($stop ? ['customer_uuid' => $stop['id']] : []),
                 ],
             ]);
-            static::join($channel, $customer, 'customer');
+            static::join($channel, $stop['user'] ?? static::customerUser($order), 'customer');
+            static::join($channel, $user, 'store');
 
             return $channel;
         };
 
         try {
-            return Cache::lock('fleetops:order-customer-chat:' . $order->uuid, 15)->block(5, $open);
+            return Cache::lock('fleetops:order-customer-chat:' . $order->uuid . ($stop ? ':' . $stop['id'] : ''), 15)->block(5, $open);
         } catch (LockTimeoutException $e) {
             return $open();
         }
@@ -220,8 +294,11 @@ class OrderThreads
      */
     public static function unread(Order $order, ?ChatChannel $channel, ?string $viewer): int
     {
-        $people = array_values(array_diff(array_filter([static::customerUser($order), static::driverUser($order)]), [$viewer]));
-        if (!$channel || !$people) {
+        if (!$channel) {
+            return 0;
+        }
+        $people = array_values(array_diff(array_filter([static::threadCustomer($order, static::kindOf($channel)), static::driverUser($order)]), [$viewer]));
+        if (!$people) {
             return 0;
         }
 

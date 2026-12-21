@@ -1,0 +1,79 @@
+<SheetFlyout @title="Items" @onClose={{@onClose}} class="fleetops-od-flyout" data-test-order-items-flyout>
+    <:body>
+        <section class="fleetops-od-section">
+            {{#if this.groups.length}}
+                <div class="fleetops-od-table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th class="is-number">Qty</th>
+                                <th class="is-number">Each</th>
+                                {{#if this.hasValues}}<th class="is-number">Value</th>{{/if}}
+                                {{#if this.hasStates}}<th>State</th>{{/if}}
+                            </tr>
+                        </thead>
+                        {{#each this.groups key="key" as |group|}}
+                            <tbody>
+                                {{#if group.title}}<tr class="is-group"><th colspan={{this.columns}} scope="rowgroup" title={{group.title}}>{{group.title}}</th></tr>{{/if}}
+                                {{#each group.items key="entity.id" as |item|}}
+                                    <tr class={{if (eq item.entity this.opened) "is-on"}} data-test-order-item={{item.entity.id}}>
+                                        <td><button type="button" class="fleetops-od-name" title={{item.name}} {{on "click" (fn this.open item.entity)}}>{{item.name}}</button></td>
+                                        <td class="is-number">×{{item.quantity}}</td>
+                                        <td class="is-number">{{item.weight}}</td>
+                                        {{#if this.hasValues}}
+                                            <td class="is-number">{{#if item.value}}{{format-currency item.value item.currency}}{{/if}}</td>
+                                        {{/if}}
+                                        {{#if this.hasStates}}
+                                            <td class="is-state">{{#if item.state}}<span class="fleetops-sheet-pill is-{{item.state.tone}}">{{item.state.label}}</span>{{/if}}</td>
+                                        {{/if}}
+                                    </tr>
+                                {{/each}}
+                            </tbody>
+                        {{/each}}
+                    </table>
+                </div>
+            {{else}}
+                <p class="fleetops-od-none">No items on this order.</p>
+            {{/if}}
+            <div class="fleetops-od-row">
+                {{#if this.canUpdate}}
+                    {{#if this.destinations.length}}
+                        <DropdownButton @text="Item" @icon="plus" @size="sm" @isLoading={{this.add.isRunning}} @permission="fleet-ops update order" as |dd|>
+                            <div class="next-dd-menu mt-1">
+                                {{#each this.destinations key="id" as |destination|}}
+                                    <div class="px-1">
+                                        <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd (fn (perform this.add) destination.id))}}>{{destination.label}}</a>
+                                    </div>
+                                {{/each}}
+                            </div>
+                        </DropdownButton>
+                    {{else}}
+                        <Button @size="sm" @icon="plus" @text="Item" @isLoading={{this.add.isRunning}} @permission="fleet-ops update order" @onClick={{fn (perform this.add) null}} />
+                    {{/if}}
+                {{/if}}
+                {{#if this.groups.length}}
+                    <span class="fleetops-od-total" data-test-order-items-total>
+                        {{this.totals.line}}{{#if (and this.hasValues this.currency)}} · {{format-currency this.totals.value this.currency}}{{/if}}
+                    </span>
+                {{/if}}
+            </div>
+        </section>
+
+        {{#if this.item}}
+            <section class="fleetops-od-section" data-test-order-item-opened>
+                <h3>{{this.item.name}}</h3>
+                <div class="fleetops-od-code">
+                    {{#if this.barcode}}<img src={{this.barcode}} alt="Barcode of {{this.item.name}}" />{{/if}}
+                    {{#if this.reference}}<span class="is-mono">{{this.reference}}</span>{{/if}}
+                </div>
+                <div class="fleetops-od-row">
+                    {{#unless @isClosed}}
+                        <Button @size="sm" @icon="pencil" @text="Edit" @permission="fleet-ops update order" @onClick={{this.edit}} />
+                    {{/unless}}
+                    <Button @size="sm" @icon="print" @text="Label" @permission="fleet-ops view entity" @onClick={{this.viewLabel}} />
+                </div>
+            </section>
+        {{/if}}
+    </:body>
+</SheetFlyout>

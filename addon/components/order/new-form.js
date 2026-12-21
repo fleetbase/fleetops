@@ -2,29 +2,40 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
+import { schedule } from '@ember/runloop';
 import isNotEmpty from '@fleetbase/ember-core/utils/is-not-empty';
+import { itemTotals } from '../../utils/item-quantity';
+import { draftStops } from '../../utils/stop-items';
+
+const ALWAYS_OPEN = ['order', 'route'];
 
 /**
- * `Order::NewForm` — the new order on the canvas (W1): one sheet beside the live
- * map with every section open, a section index at the top that says what is
- * done, what needs attention and what is optional, and a footer with the price,
- * what is left to fill in, and Create / Create & dispatch.
+ * `Order::NewForm` — the new order on the canvas (F1): who, the route and how it is handled in
+ * view; the rest on one line each. A stop and the items open beside the sheet, and the map
+ * behind it draws the route and is where places are picked and moved.
  *
- * Sections reuse the classic form's components (same data, same actions); they
- * only render the W1 way. An order type with an extension presentation profile
- * keeps the profile's own form layout.
+ * Sections reuse the classic form's components: same data, same actions, same registries. An
+ * order type with an extension presentation profile keeps the profile's own form layout.
  *
  * - `@resource`: the draft order
  * - `@controller`: the new order controller
- * - `@onCreate(order)`: create the order (Create & dispatch sets `dispatched` first)
+ * - `@onCreate(order)`: create the order
  * - `@isCreating`
  */
 export default class OrderNewFormComponent extends Component {
     @service orderPresentation;
     @service orderValidation;
     @service orderCreation;
+    @service notifications;
     @service store;
     @tracked customFields;
+    /** Beside the sheet: `{ kind: 'stop', stop }` or `{ kind: 'items' }`, one at a time. */
+    @tracked flyout = null;
+    /** The one section that is open. */
+    @tracked section = null;
+    /** Multiple stops, rather than a pickup and a drop-off. */
+    @tracked isMultiple = this.waypoints.length > 0;
+    routeForm = null;
 
     get order() {
         return this.args.resource;
@@ -32,10 +43,6 @@ export default class OrderNewFormComponent extends Component {
 
     get profile() {
         return this.orderPresentation.profileFor(this.order);
-    }
-
-    get hiddenFields() {
-        return this.orderPresentation.hiddenFieldsFor(this.order);
     }
 
     get payload() {
@@ -46,19 +53,24 @@ export default class OrderNewFormComponent extends Component {
         return this.payload?.waypoints ?? [];
     }
 
-    // -------------------------------------------------------------------------
-    // Section state
-    // -------------------------------------------------------------------------
-
-    get hasOrderType() {
-        return isNotEmpty(this.order?.order_config_uuid) && isNotEmpty(this.order?.type);
+    get stops() {
+        return draftStops(this.order, this.isMultiple);
     }
 
-    get hasRoute() {
-        if (this.waypoints.length) {
-            return this.waypoints.length >= 2 && this.waypoints.every((waypoint) => waypoint.place);
-        }
-        return isNotEmpty(this.payload?.pickup) && isNotEmpty(this.payload?.dropoff);
+    get startsAt() {
+        return this.stops[0]?.place ?? null;
+    }
+
+    get items() {
+        return itemTotals(this.payload?.entities);
+    }
+
+    get itemsLine() {
+        return this.items.count ? this.items.line : 'None';
+    }
+
+    get isItemsOpen() {
+        return this.flyout?.kind === 'items';
     }
 
     get missingCustomFields() {
@@ -74,12 +86,23 @@ export default class OrderNewFormComponent extends Component {
         }
     }
 
-    get hasCustomFieldGroups() {
-        return Boolean(this.order?.order_config) && (this.customFields?.customFieldGroups?.length ?? 0) > 0;
+    get customFieldGroups() {
+        return this.order?.order_config ? (this.customFields?.customFieldGroups ?? []) : [];
     }
 
-    get entities() {
-        return this.payload?.entities ?? [];
+    get customFieldsTitle() {
+        const [group, ...others] = this.customFieldGroups;
+        return others.length ? 'Custom fields' : (group?.name ?? 'Custom fields');
+    }
+
+    get customFieldsNeed() {
+        const count = this.missingCustomFields.length;
+        return count ? `${count} required` : null;
+    }
+
+    get customFieldsLine() {
+        const count = this.customFieldGroups.reduce((total, group) => total + (group.customFields?.length ?? 0), 0);
+        return `${count} ${count === 1 ? 'field' : 'fields'}`;
     }
 
     get selectedQuote() {
@@ -88,150 +111,104 @@ export default class OrderNewFormComponent extends Component {
             return override.quote;
         }
         const uuid = this.order?.service_quote_uuid;
-        if (!uuid) {
-            return null;
-        }
-        return this.store.peekAll('service-quote').find((quote) => quote.uuid === uuid || quote.id === uuid) ?? null;
+        return uuid ? (this.store.peekAll('service-quote').find((quote) => quote.uuid === uuid || quote.id === uuid) ?? null) : null;
     }
 
-    /**
-     * The section index (W1): ok when done, attention when something required
-     * is missing, optional otherwise. `anchor` is the section's element id.
-     */
-    get sections() {
-        const order = this.order;
-        const cfMissing = this.missingCustomFields.length > 0;
-        const list = [
-            { id: 'order', label: 'Order', state: this.hasOrderType ? 'ok' : 'attention' },
-            { id: 'route', label: 'Route', state: this.hasRoute ? 'ok' : 'attention' },
-            { id: 'payload', label: 'Payload', state: this.entities.length ? 'ok' : 'optional' },
-            this.hasCustomFieldGroups ? { id: 'fields', label: 'Fields', state: cfMissing ? 'attention' : 'ok' } : null,
-            { id: 'driver', label: 'Driver', state: order?.driver_assigned || order?.adhoc ? 'ok' : 'optional' },
-            { id: 'price', label: 'Price', state: this.selectedQuote ? 'ok' : 'optional' },
-            { id: 'notes', label: 'Notes', state: order?.notes || order?.files?.length ? 'ok' : 'optional' },
-            { id: 'proof', label: 'Proof', state: order?.pod_required ? (order.pod_method ? 'ok' : 'attention') : 'optional' },
-        ].filter(Boolean);
-
-        return list.map((section, index) => ({ ...section, number: index + 1, anchor: `new-order-${section.id}` }));
-    }
-
-    get sectionsById() {
-        return Object.fromEntries(this.sections.map((section) => [section.id, section]));
-    }
-
-    // -------------------------------------------------------------------------
-    // Footer
-    // -------------------------------------------------------------------------
-
-    /** What still has to be filled in before the order can be created, each pointing at its section. */
+    /** What still has to be filled in before the order can be created, each with where it is. */
     get required() {
         const items = [];
-        if (!this.hasOrderType) {
-            items.push({ key: 'type', label: 'Order type', section: 'order' });
+        if (!isNotEmpty(this.order?.order_config_uuid) || !isNotEmpty(this.order?.type)) {
+            items.push({ label: 'Order type', section: 'order' });
         }
-        if (!this.hasRoute) {
-            items.push({ key: 'route', label: this.waypoints.length ? 'A place for every stop' : 'Pickup and dropoff', section: 'route' });
+        if (this.isMultiple && this.waypoints.length < 2) {
+            items.push({ label: this.waypoints.length ? 'A second stop' : 'The first stop', section: 'route' });
+        }
+        for (const stop of this.stops) {
+            if (!isNotEmpty(stop.place)) {
+                items.push({ label: stop.slot ? stop.name : `A place for stop ${stop.label}`, section: 'route' });
+            }
         }
         for (const label of this.missingCustomFields) {
-            items.push({ key: `cf-${label}`, label, section: 'fields' });
+            items.push({ label, section: 'custom' });
         }
         if (this.order?.pod_required && !this.order?.pod_method) {
-            items.push({ key: 'pod', label: 'Proof method', section: 'proof' });
+            items.push({ label: 'Proof method', section: 'order' });
         }
         return items;
     }
 
-    get firstRequiredSection() {
-        return this.required[0]?.section ?? 'order';
-    }
-
     get requiredLine() {
-        const items = this.required;
-        if (!items.length) {
-            return null;
-        }
-        return `${items.length} required: ${items.map((item) => item.label).join(', ')}`;
-    }
-
-    get warnings() {
-        const warnings = [];
-        for (const [index, waypoint] of this.waypoints.entries()) {
-            if (waypoint.place?.hasInvalidCoordinates) {
-                warnings.push({ key: `coords-${index}`, label: `stop ${index + 1} has no valid coordinates`, section: 'route' });
-            }
-        }
-        for (const key of ['pickup', 'dropoff', 'return']) {
-            if (this.payload?.[key]?.hasInvalidCoordinates) {
-                warnings.push({ key: `coords-${key}`, label: `the ${key} has no valid coordinates`, section: 'route' });
-            }
-        }
-        return warnings;
+        const { required } = this;
+        return required.length ? `${required.length} left: ${required.map(({ label }, index) => (index ? label.charAt(0).toLowerCase() + label.slice(1) : label)).join(', ')}` : null;
     }
 
     get warningLine() {
-        const items = this.warnings;
-        if (!items.length) {
-            return null;
-        }
-        return `${items.length} ${items.length === 1 ? 'warning' : 'warnings'}: ${items.map((item) => item.label).join(', ')}`;
+        const stop = this.stops.find(({ place }) => place?.hasInvalidCoordinates);
+        return stop ? `${stop.name} is not on the map yet` : null;
     }
 
     get canCreate() {
-        return this.orderValidation.validate(this.order, this.customFields) && !this.args.isCreating;
+        return !this.required.length && this.orderValidation.validate(this.order, this.customFields) && !this.args.isCreating;
     }
 
-    get stopCount() {
-        if (this.waypoints.length) {
-            return this.waypoints.length;
-        }
-        return ['pickup', 'dropoff', 'return'].filter((key) => this.payload?.[key]).length;
+    /** A carrier dispatches its own orders. */
+    get isDispatched() {
+        return Boolean(this.order?.dispatched) && !this.order?.facilitator?.isIntegratedVendor;
     }
-
-    get priceLine() {
-        const quote = this.selectedQuote;
-        const parts = [];
-        if (quote?.public_id) {
-            parts.push(quote.public_id);
-        }
-        if (this.stopCount) {
-            parts.push(`${this.stopCount} ${this.stopCount === 1 ? 'stop' : 'stops'}`);
-        }
-        return parts.join(' · ');
-    }
-
-    get dispatchLine() {
-        const driver = this.order?.driver_assigned;
-        if (this.order?.adhoc) {
-            return 'Offered to nearby drivers';
-        }
-        return driver ? `To ${driver.name}` : 'No driver yet: it waits in Dispatch';
-    }
-
-    // -------------------------------------------------------------------------
-    // Actions
-    // -------------------------------------------------------------------------
 
     @action setCustomFields(manager) {
         this.customFields = manager;
     }
 
-    @action jumpTo(sectionId, event) {
-        event?.preventDefault?.();
-        const section = this.sectionsById[sectionId];
-        const element = section ? document.getElementById(section.anchor) : null;
-        element?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    @action setRouteForm(form) {
+        this.routeForm = form;
     }
 
-    @action create(dispatch = false) {
-        if (dispatch) {
-            this.order.dispatched = true;
-        }
-        if (typeof this.args.onCreate === 'function') {
-            this.args.onCreate(this.order);
+    @action setMode(isMultiple) {
+        this.isMultiple = isMultiple;
+    }
+
+    @action async useOrder(order) {
+        try {
+            await this.routeForm?.copyFrom(order);
+        } catch (error) {
+            this.notifications.serverError(error);
         }
     }
 
-    @action toggleDispatch(toggled) {
-        this.order.dispatched = toggled;
+    @action openStop(stop) {
+        this.flyout = this.flyout?.kind === 'stop' && this.flyout.stop === stop ? null : { kind: 'stop', stop };
+    }
+
+    @action toggleItems() {
+        this.flyout = this.isItemsOpen ? null : { kind: 'items' };
+    }
+
+    @action closeFlyout() {
+        this.flyout = null;
+    }
+
+    @action toggleSection(id) {
+        this.section = this.section === id ? null : id;
+    }
+
+    @action goToRequired() {
+        const id = this.required[0]?.section;
+        if (!id) {
+            return;
+        }
+        if (!ALWAYS_OPEN.includes(id)) {
+            this.section = id;
+        }
+        // eslint-disable-next-line ember/no-incorrect-calls-with-inline-anonymous-functions
+        schedule('afterRender', () => document.getElementById(`new-order-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    }
+
+    @action toggleDispatch(isOn) {
+        this.order.dispatched = isOn;
+    }
+
+    @action create() {
+        this.args.onCreate?.(this.order);
     }
 }

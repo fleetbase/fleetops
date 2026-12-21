@@ -1,22 +1,12 @@
-{{! W1: a section of the new order sheet: its state badge (✓ done, its number otherwise), title, one-line help, and what sits on the right of its header. }}
-<section id={{@section.anchor}} class="fleetops-nof-section" data-test-new-order-section={{@section.id}} ...attributes>
-    <header class="fleetops-nof-section-head">
-        <span class="fleetops-nof-badge is-{{or @section.state 'optional'}}" aria-hidden="true">
-            {{#if (eq @section.state "ok")}}
-                <FaIcon @icon="check" @size="xs" />
-            {{else}}
-                {{@section.number}}
-            {{/if}}
-        </span>
-        <div class="fleetops-nof-section-title">
-            <h3>{{@title}}</h3>
-            {{#if @help}}<p>{{@help}}</p>{{/if}}
-        </div>
-        {{#if (has-block "aside")}}
-            <div class="fleetops-nof-section-aside">{{yield to="aside"}}</div>
-        {{/if}}
-    </header>
-    <div class="fleetops-nof-section-body">
-        {{yield}}
-    </div>
+{{! A section of the new order that is one line until it is opened: what it is, what it says, and what is left to fill in. }}
+<section id={{concat "new-order-" @id}} class="fleetops-nof-fold {{if @isOpen 'is-open'}}" data-test-new-order-section={{@id}} ...attributes>
+    <button type="button" class="fleetops-nof-fold-head" aria-expanded={{if @isOpen "true" "false"}} {{on "click" (fn @onToggle @id)}}>
+        <FaIcon @icon={{@icon}} @fixedWidth={{true}} class="fleetops-nof-muted" aria-hidden="true" />
+        <b>{{@title}}</b>
+        <span class="fleetops-nof-fold-value {{if @needs 'needs-attention'}}">{{or @needs @value}}</span>
+        <FaIcon @icon={{or @chevron (if @isOpen "chevron-up" "chevron-down")}} @size="xs" class="fleetops-nof-muted" aria-hidden="true" />
+    </button>
+    {{#if (and @isOpen (has-block))}}
+        <div class="fleetops-nof-fold-body">{{yield}}</div>
+    {{/if}}
 </section>

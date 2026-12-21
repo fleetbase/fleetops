@@ -1,90 +1,113 @@
-{{! W1: the new order, one sheet beside the live map. Sections are always open; the index says what is done and jumps to a section; the footer creates. }}
-<div class="fleetops-nof" data-test-new-order-form ...attributes>
+{{! F1: the new order beside the live map. Who, the route and how it is handled are in view; everything else is one line until it is opened. }}
+<div class="fleetops-nof fleetops-nof-ui" data-test-new-order-form ...attributes>
     {{#if this.profile}}
         {{! An order type with an extension presentation profile keeps its own form layout. }}
         <Order::Form @resource={{@resource}} @controller={{@controller}} />
     {{else}}
-        <nav class="fleetops-nof-index" aria-label="Sections">
-            {{#each this.sections key="id" as |entry|}}
-                <a href="#{{entry.anchor}}" class="fleetops-nof-index-chip is-{{entry.state}}" {{on "click" (fn this.jumpTo entry.id)}} data-test-new-order-index={{entry.id}}>
-                    <span class="fleetops-nof-dot" aria-hidden="true"></span>
-                    {{entry.label}}
-                </a>
-            {{/each}}
-        </nav>
-
         <div class="fleetops-nof-body">
-            <Order::Form::CanvasOrder @resource={{@resource}} @controller={{@controller}} @section={{this.sectionsById.order}} @onCustomFieldsReady={{this.setCustomFields}} />
-            <Order::Form::CanvasRoute @resource={{@resource}} @controller={{@controller}} @section={{this.sectionsById.route}} />
-            <Order::Form::CanvasPayload @resource={{@resource}} @controller={{@controller}} @section={{this.sectionsById.payload}} />
-
-            {{#if this.hasCustomFieldGroups}}
+            <Order::Form::CanvasOrder
+                @resource={{@resource}}
+                @controller={{@controller}}
+                @isDispatched={{this.isDispatched}}
+                @onToggleDispatch={{this.toggleDispatch}}
+                @onCustomFieldsReady={{this.setCustomFields}}
+                @onUseOrder={{this.useOrder}}
+            />
+            <Order::Form::CanvasRoute
+                @resource={{@resource}}
+                @controller={{@controller}}
+                @flyout={{this.flyout}}
+                @onOpenStop={{this.openStop}}
+                @onClose={{this.closeFlyout}}
+                @onReady={{this.setRouteForm}}
+                @onMode={{this.setMode}}
+            />
+            <Order::Form::CanvasSection
+                @id="items"
+                @title="Items"
+                @icon="box"
+                @chevron="chevron-right"
+                @value={{this.itemsLine}}
+                @isOpen={{this.isItemsOpen}}
+                @onToggle={{this.toggleItems}}
+            />
+            <Order::Form::CanvasSchedule
+                @resource={{@resource}}
+                @controller={{@controller}}
+                @section={{this.section}}
+                @onToggle={{this.toggleSection}}
+                @startsAt={{this.startsAt}}
+                @isDispatched={{this.isDispatched}}
+            />
+            <Order::Form::CanvasQuote
+                @resource={{@resource}}
+                @controller={{@controller}}
+                @section={{this.section}}
+                @onToggle={{this.toggleSection}}
+                @value={{if this.selectedQuote (format-currency this.selectedQuote.amount this.selectedQuote.currency) "None"}}
+            />
+            {{#if this.customFieldGroups.length}}
                 <Order::Form::CanvasSection
-                    @section={{this.sectionsById.fields}}
-                    @title="Custom fields"
-                    @help={{concat "From the " (or @resource.order_config.name "order") " config, each at its set width."}}
+                    @id="custom"
+                    @title={{this.customFieldsTitle}}
+                    @icon="list-check"
+                    @value={{this.customFieldsLine}}
+                    @needs={{this.customFieldsNeed}}
+                    @isOpen={{eq this.section "custom"}}
+                    @onToggle={{this.toggleSection}}
                 >
-                    {{#each this.customFields.customFieldGroups as |group|}}
-                        <div class="fleetops-nof-group">
-                            <div class="fleetops-nof-group-head">
-                                <strong>{{group.name}}</strong>
-                                <span class="fleetops-nof-chip">{{or group.meta.grid_size 2}} columns</span>
-                            </div>
-                            <div class="fleetops-nof-grid" style={{html-safe (concat "--nof-cols:" (or group.meta.grid_size 2))}}>
-                                {{#each group.customFields as |customField|}}
-                                    <CustomField::Input @customField={{customField}} @subject={{@resource.order_config}} @onChange={{this.customFields.setFieldValue}} />
-                                {{/each}}
-                            </div>
+                    {{#each this.customFieldGroups as |group|}}
+                        {{#if (gt this.customFieldGroups.length 1)}}<h4>{{group.name}}</h4>{{/if}}
+                        <div class="fleetops-nof-grid" style={{html-safe (concat "--nof-cols:" (or group.meta.grid_size 2))}}>
+                            {{#each group.customFields as |customField|}}
+                                <CustomField::Input @customField={{customField}} @subject={{@resource.order_config}} @onChange={{this.customFields.setFieldValue}} />
+                            {{/each}}
                         </div>
                     {{/each}}
                 </Order::Form::CanvasSection>
             {{/if}}
-
-            <Order::Form::CanvasSchedule @resource={{@resource}} @controller={{@controller}} @section={{this.sectionsById.driver}} />
-            <Order::Form::CanvasPrice @resource={{@resource}} @controller={{@controller}} @section={{this.sectionsById.price}} />
-            <Order::Form::CanvasDocuments @resource={{@resource}} @controller={{@controller}} @section={{this.sectionsById.notes}} />
-            <Order::Form::CanvasProof @resource={{@resource}} @controller={{@controller}} @section={{this.sectionsById.proof}} @dispatchLine={{this.dispatchLine}} />
+            <Order::Form::CanvasDocuments @resource={{@resource}} @controller={{@controller}} @section={{this.section}} @onToggle={{this.toggleSection}} />
+            <RegistryYield @registry="fleet-ops:component:order:form:end" as |RegistryComponent|>
+                <div class="fleetops-nof-slot is-end">
+                    <RegistryComponent @order={{@resource}} @resource={{@resource}} />
+                </div>
+            </RegistryYield>
         </div>
+
+        {{#if this.isItemsOpen}}
+            <SheetFlyout @title="Items" @width={{420}} @onClose={{this.closeFlyout}} @bodyClass="fleetops-nof-ui" data-test-items-flyout>
+                <:badge><span class="fleetops-nof-muted">whole order</span></:badge>
+                <:body>
+                    <div class="fleetops-nof-part">
+                        <Order::Form::CanvasItems @resource={{@resource}} @controller={{@controller}} @stops={{this.stops}} />
+                    </div>
+                </:body>
+                <:footer>
+                    <b>{{this.items.countLine}}</b>
+                    <span class="fleetops-nof-muted">{{this.items.kgLine}}</span>
+                </:footer>
+            </SheetFlyout>
+        {{/if}}
     {{/if}}
 
     <footer class="fleetops-nof-foot">
-        <div class="fleetops-nof-foot-price">
-            <div class="fleetops-nof-foot-line">
-                {{#if this.selectedQuote}}
-                    <strong>{{format-currency this.selectedQuote.amount this.selectedQuote.currency}}</strong>
-                {{else}}
-                    <strong>No price</strong>
-                {{/if}}
-                {{#if this.priceLine}}<span class="fleetops-nof-muted">{{this.priceLine}}</span>{{/if}}
-            </div>
+        <div class="fleetops-nof-grow">
+            <b class="fleetops-nof-total">{{if this.selectedQuote (format-currency this.selectedQuote.amount this.selectedQuote.currency) "No Service Quote"}}</b>
             {{#if this.requiredLine}}
-                <a href="#new-order-{{this.firstRequiredSection}}" class="fleetops-nof-required" {{on "click" (fn this.jumpTo this.firstRequiredSection)}}>{{this.requiredLine}}</a>
-            {{/if}}
-            {{#if this.warningLine}}
-                <a href="#new-order-route" class="fleetops-nof-warn" {{on "click" (fn this.jumpTo "route")}}>{{this.warningLine}}</a>
+                <button type="button" class="fleetops-nof-link is-critical" {{on "click" this.goToRequired}} data-test-new-order-required>{{this.requiredLine}}</button>
+            {{else if this.warningLine}}
+                <span class="fleetops-nof-warn">{{this.warningLine}}</span>
             {{/if}}
         </div>
-        <div class="fleetops-nof-foot-actions">
-            <Button
-                @text="Create"
-                @disabled={{not this.canCreate}}
-                @isLoading={{@isCreating}}
-                @onClick={{fn this.create false}}
-                @permission="fleet-ops create order"
-                data-test-new-order-create
-            />
-            {{#unless @resource.facilitator.isIntegratedVendor}}
-                <Button
-                    @type="primary"
-                    @icon="paper-plane"
-                    @text="Create & dispatch"
-                    @disabled={{not this.canCreate}}
-                    @isLoading={{@isCreating}}
-                    @onClick={{fn this.create true}}
-                    @permission="fleet-ops create order"
-                    data-test-new-order-create-dispatch
-                />
-            {{/unless}}
-        </div>
+        <Button
+            @type="primary"
+            @icon={{if this.isDispatched "paper-plane" "check"}}
+            @text={{if this.isDispatched "Create and dispatch" "Create order"}}
+            @disabled={{not this.canCreate}}
+            @isLoading={{@isCreating}}
+            @onClick={{this.create}}
+            @permission="fleet-ops create order"
+            data-test-new-order-create
+        />
     </footer>
 </div>

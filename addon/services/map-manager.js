@@ -33,7 +33,7 @@ import { centerPlacing, pointOf, visibleMapStretch } from '../utils/map-in-view'
 /** The live map behind the canvas's windows, and what is drawn over it. */
 const BACKDROP_MAP = '.fleetops-backdrop-live-map-inner';
 // The Orders map page is a window too, but one the map shows through.
-const MAP_OBSTACLES =
+export const MAP_OBSTACLES =
     '.fb-canvas .fb-window:not(:has(.next-map-container-layout-map)), .fb-canvas .fb-sheet, .fb-canvas .fb-flyout:not(.is-away), .fb-canvas .fb-split-pane, .fleetops-map-controls-column, .fleetops-active-orders-panel';
 const PULSE_MS = 2600;
 
@@ -337,6 +337,11 @@ export default class MapManagerService extends Service {
         return this.adapter?.addMarker(id, lat, lng, options);
     }
 
+    /** Options for `addMarker` that draw a numbered pin, as a route's stops are: `waypointLabel`, `waypointColor`, `caption`, `isOn`. */
+    pinOptions(options) {
+        return this.adapter?.pinOptions?.(options) ?? options;
+    }
+
     updateMarkerPosition(id, lat, lng, animated = true, duration = 500) {
         return this.adapter?.updateMarkerPosition(id, lat, lng, animated, duration);
     }
@@ -355,6 +360,11 @@ export default class MapManagerService extends Service {
 
     setMarkerVisible(id, visible) {
         return this.adapter?.setMarkerVisible?.(id, visible);
+    }
+
+    /** Says something beside a marker, `{ title, line, note, tone }`, until told null. */
+    setMarkerCaption(id, caption) {
+        return this.adapter?.setMarkerCaption?.(id, caption);
     }
 
     hasMarker(id) {
@@ -399,8 +409,10 @@ export default class MapManagerService extends Service {
         try {
             await this.ensureInteractive({ timeoutMs: options.timeoutMs ?? 8000 });
             const engine = options.engine ?? this.routeEngine.getDisplayEngine('osrm');
+            // `options.route`: a route computed already, to draw again without asking the engine.
             const route =
-                waypoints.length === 1
+                options.route ??
+                (waypoints.length === 1
                     ? {
                           engine: typeof engine === 'string' ? engine : this.routeEngine.getDisplayEngine('osrm'),
                           waypoints,
@@ -410,7 +422,7 @@ export default class MapManagerService extends Service {
                           legs: [],
                           raw: null,
                       }
-                    : await this.routeEngine.compute(engine, waypoints, options);
+                    : await this.routeEngine.compute(engine, waypoints, options));
             const routeControl = await this.adapter?.addRoutingControl?.(route, {
                 ...options,
                 engine,

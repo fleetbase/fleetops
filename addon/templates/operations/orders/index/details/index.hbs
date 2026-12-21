@@ -1,9 +1,10 @@
-{{#if this.parent.canvasShell.isCanvas}}
-    {{! Keyed by order: opening another one starts its story, comments and proofs afresh. }}
-    {{#each (array @model) key="id" as |order|}}
-        <Order::StoryView @resource={{order}} @controller={{this.parent}} @isClosed={{this.parent.isClosed}} @onActivityChanged={{this.parent.handleActivityModalFinish}} />
-    {{/each}}
-{{else}}
-    <Order::Details @resource={{@model}} @onActivityChanged={{perform this.parent.refresh}} @proofReloadToken={{this.parent.proofReloadToken}} @isLoadingActivity={{this.parent.refresh.isRunning}} />
+{{! On the canvas the order itself is in the details template, so that it stays while a page opens beside it. }}
+{{#unless this.parent.canvasShell.isCanvas}}
+    <Order::Details
+        @resource={{@model}}
+        @onActivityChanged={{perform this.parent.refresh}}
+        @proofReloadToken={{this.parent.proofReloadToken}}
+        @isLoadingActivity={{this.parent.refresh.isRunning}}
+    />
     <Spacer @height="300px" />
-{{/if}}
+{{/unless}}

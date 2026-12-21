@@ -8,6 +8,8 @@ import { guidFor } from '@ember/object/internals';
 import placeMarkerIcon from '../../utils/place-marker-icon';
 import { onConsoleThemeChange } from '@fleetbase/ember-ui/utils/map-theme';
 
+const TRANSIENT_PREFIXES = ['position-playback:', 'position-history:', 'route:', 'new-order-', 'order-replay:', 'order-driven:'];
+
 export default class MapGoogleLiveMapComponent extends Component {
     @service mapManager;
     @service mapSettings;
@@ -230,17 +232,14 @@ export default class MapGoogleLiveMapComponent extends Component {
         }
     }
 
+    /** Drawn by something other than this map's own records, which also takes it away. */
     #isTransientMarker(markerId) {
-        return typeof markerId === 'string' && (markerId.startsWith('position-playback:') || markerId.startsWith('position-history:') || markerId.startsWith('route:'));
+        return typeof markerId === 'string' && TRANSIENT_PREFIXES.some((prefix) => markerId.startsWith(prefix));
     }
 
     #removeStaleOverlays(activeIds) {
         for (const [overlayId, overlay] of this.mapManager.adapter?._overlays ?? []) {
-            if (overlay?.__pinnedByFocus) {
-                continue;
-            }
-
-            if (typeof overlayId === 'string' && overlayId.startsWith('route:')) {
+            if (overlay?.__pinnedByFocus || this.#isTransientMarker(overlayId)) {
                 continue;
             }
 

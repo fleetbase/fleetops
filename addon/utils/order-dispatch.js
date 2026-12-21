@@ -85,8 +85,10 @@ export class OrderDispatch {
             const tracked = this.trackerStopFor(place);
             const status = String(waypoint?.status_code ?? tracked?.status ?? '').toLowerCase();
             const completed = tracked?.completed === true || waypoint?.complete === true || COMPLETED_STATUSES.includes(status);
-            const windowStart = waypoint?.time_window_start ?? tracked?.time_window_start;
-            const windowEnd = waypoint?.time_window_end ?? tracked?.time_window_end;
+            // The order's own window is the dropoff's, as the server's tracking has it.
+            const own = point.role === 'dropoff' ? this.order : null;
+            const windowStart = waypoint?.time_window_start ?? tracked?.time_window_start ?? own?.time_window_start;
+            const windowEnd = waypoint?.time_window_end ?? tracked?.time_window_end ?? own?.time_window_end;
             const eta = this.etaFor(place);
             const isNext = !completed && this.nextStopKey !== null && [place?.id, place?.public_id].includes(this.nextStopKey);
             const spare = eta && toDate(windowEnd) ? Math.round((toDate(windowEnd).getTime() - eta.getTime()) / 60000) : null;
@@ -113,6 +115,10 @@ export class OrderDispatch {
                 place,
                 waypoint,
                 customer: waypoint?.customer ?? null,
+                trackingNumberUuid: tracked?.tracking_number_uuid ?? point.trackingNumberUuid ?? null,
+                serviceSeconds: Number(waypoint?.service_time ?? tracked?.service_time) || null,
+                windowEnd: toDate(windowEnd),
+                doneAt: completed ? toDate(tracked?.status_at) : null,
                 window: windowStart || windowEnd ? `${clock(windowStart) ?? '…'}–${clock(windowEnd) ?? '…'}` : null,
                 time: completed ? null : clock(eta),
                 eta,
@@ -125,8 +131,19 @@ export class OrderDispatch {
         });
     }
 
-    /** A place's ETA: the order's ETA map gives seconds from now. */
+    /**
+     * A place's ETA: the tracker's, which stays the same time as the minutes pass, else the order's
+     * ETA map, in seconds from now. None while the server says there is no live estimate.
+     */
     etaFor(place) {
+        const legs = isArray(this.tracker?.route?.legs) ? this.tracker.route.legs : [];
+        const leg = legs.find(({ stop }) => stop && ((place?.id && stop.uuid === place.id) || (place?.public_id && stop.public_id === place.public_id)));
+        if (leg?.eta_at) {
+            return toDate(leg.eta_at);
+        }
+        if (this.tracker?.lifecycle?.show_live_eta === false) {
+            return null;
+        }
         const seconds = Number(this.order?.eta?.[place?.id]);
         return Number.isFinite(seconds) && seconds >= 0 ? new Date(Date.now() + seconds * 1000) : null;
     }

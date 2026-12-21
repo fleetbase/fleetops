@@ -1,5 +1,5 @@
 {{#if this.canvasShell.isCanvas}}
-    {{! W1: on the canvas the form creates from its own footer (Create / Create & dispatch), so the panel has no save button. }}
+    {{! F1: on the canvas the form creates from its own footer, so the panel has no save button. }}
     <Layout::Resource::Panel
         @resource={{this.order}}
         @controller={{this}}
@@ -7,7 +7,7 @@
         @headerTitle="New order"
         @onPressCancel={{transition-to "operations.orders.index"}}
         @onOverlayReady={{fn (mut this.overlay)}}
-        @width="560px"
+        @width="460px"
         @onOpen={{this.setup}}
         class="new-order-panel fleetops-new-order-sheet"
     >

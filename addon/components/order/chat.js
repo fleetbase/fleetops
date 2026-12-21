@@ -1,16 +1,16 @@
 import Component from '@glimmer/component';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
-import { CHAT_KINDS, MAX_MESSAGE_LENGTH, chatItems } from '../../utils/order-chat';
+import { MAX_MESSAGE_LENGTH, chatItems, chatRole } from '../../utils/order-chat';
 
 const ICONS = { customer: 'user', dispatch: 'truck', group: 'users' };
 
 /**
- * `Order::Chat`: an order's messages with its customer, with its driver and with both. It fills
- * whatever it is put in, and reads the thread on screen while it is there.
+ * `Order::Chat`: an order's messages with its customer, with its driver and with both, and with
+ * each other customer its stops are for. It fills whatever it is put in, and reads the thread on
+ * screen while it is there.
  *
  * @arg order
- * @arg onClose Shows a close button
  */
 export default class OrderChatComponent extends Component {
     @service orderChats;
@@ -36,26 +36,42 @@ export default class OrderChatComponent extends Component {
         return order.driver_assigned?.name || order.driver_name || null;
     }
 
-    get customerName() {
-        const { order } = this.args;
-        return order.customer?.name || order.customer_name || null;
+    /** The other customers its stops are for. */
+    get stopCustomers() {
+        return this.chat.summary?.customers ?? [];
     }
 
+    /** The customer of the thread on screen; the order's own unless it is a stop's. */
+    get customerName() {
+        const { order } = this.args;
+        const other = this.stopCustomers.find(({ kind }) => kind === this.chat.kind);
+        return (other ? other.name : order.customer?.name || order.customer_name) || null;
+    }
+
+    /** The driver, the customers, then everyone. With several customers each is named. */
     get tabs() {
-        return CHAT_KINDS.map((kind) => ({
+        const { order } = this.args;
+        const tab = (kind, name = null) => ({
             kind,
-            icon: ICONS[kind],
-            label: this.intl.t(`order.chat.${kind}`),
+            icon: ICONS[chatRole(kind)],
+            label: name || this.intl.t(`order.chat.${chatRole(kind)}`),
             unread: this.chat.summary?.unread?.[kind] || null,
             isOn: this.chat.kind === kind,
-        }));
+        });
+        const others = this.stopCustomers;
+        const own = others.length ? order.customer?.name || order.customer_name : null;
+        return [tab('dispatch'), tab('customer', own), ...others.map(({ kind, name }) => tab(kind, name)), tab('group')];
+    }
+
+    get role() {
+        return chatRole(this.chat.kind);
     }
 
     /** Who reads the thread on screen. */
     get audience() {
         const customer = this.customerName ?? this.intl.t('order.chat.the-customer');
         const driver = this.driverName ?? this.intl.t('order.chat.the-driver');
-        return this.intl.t(`order.chat.${this.chat.kind}-audience`, { customer, driver });
+        return this.intl.t(`order.chat.${this.role}-audience`, { customer, driver });
     }
 
     get items() {
@@ -115,7 +131,7 @@ export default class OrderChatComponent extends Component {
     }
 
     get placeholder() {
-        return this.intl.t(`order.chat.${this.chat.kind}-placeholder`, {
+        return this.intl.t(`order.chat.${this.role}-placeholder`, {
             customer: this.customerName ?? this.intl.t('order.chat.the-customer'),
             driver: this.driverName ?? this.intl.t('order.chat.the-driver'),
         });

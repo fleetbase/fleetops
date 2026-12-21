@@ -1,6 +1,5 @@
-<section class="fleetops-story" aria-label="Story" data-test-order-story ...attributes>
+<section class="fleetops-story" aria-label="Activity" data-test-order-story ...attributes>
     <div class="fleetops-story-head">
-        <strong>Story</strong>
         <div class="fb-segmented fleetops-story-seg" role="radiogroup" aria-label="Show">
             {{#each this.storyFilters as |filter|}}
                 <button
@@ -12,6 +11,7 @@
                 >{{filter.label}}</button>
             {{/each}}
         </div>
+        {{yield}}
     </div>
 
     <ol class="fleetops-story-list" role="feed" aria-busy={{if this.loadComments.isRunning "true" "false"}} data-test-activity-list>

@@ -1,28 +1,20 @@
 {{#if this.isCanvas}}
-    {{! X3: the order's QR code leads its tracking number, then its status and order type on one line. }}
-    <SheetHead @icon="box" @title={{@resource.tracking}} @header={{this.args}} class="fleetops-order-story-head">
+    {{! The window's own controls are in the header's row: the order's actions are in the body. }}
+    <SheetHead @icon="box" @title={{@resource.tracking}} @header={{hash resource=@resource}} class="fleetops-od-head">
         <:lead>
             {{#if this.qrCode}}
-                <span class="fleetops-order-story-qr" data-test-order-qr>
+                <span class="fleetops-od-qr" data-test-order-qr>
                     <img src={{this.qrCode}} alt="QR code for {{@resource.tracking}}" />
                 </span>
             {{/if}}
         </:lead>
         <:facts>
-            <span class="fleetops-sheet-pill is-{{this.statusTone}}" data-test-sheet-pill="status">● {{this.statusLabel}}</span>
-            {{#if this.typeName}}
-                <span class="fleetops-order-story-type" data-test-order-type>{{this.typeName}}</span>
+            {{#if @resource.status}}
+                <span class="fleetops-sheet-pill is-{{this.statusTone}}" data-test-sheet-pill="status">● {{this.statusLabel}}</span>
             {{/if}}
-            <RegistryYield @registry="fleet-ops:component:order:details:actions" as |RegistryComponent|>
-                <RegistryComponent @resource={{@resource}} @order={{@resource}} />
-            </RegistryYield>
+            {{#if this.typeLine}}<span class="fleetops-od-head-line" title={{this.typeLine}} data-test-order-type>{{this.typeLine}}</span>{{/if}}
+            {{#if this.timeLine}}<span class="fleetops-od-head-line" data-test-order-time>{{this.timeLine}}</span>{{/if}}
         </:facts>
-        <:default>
-            {{! Keyed by order: another one has its own messages. }}
-            {{#each (array @resource) key="id" as |order|}}
-                <Order::ChatButton @order={{order}} @onOpen={{this.showOverview}} />
-            {{/each}}
-        </:default>
     </SheetHead>
 {{else}}
     <div class="px-4 py-2">

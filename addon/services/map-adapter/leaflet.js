@@ -22,7 +22,8 @@ import escapeHtml from '../../utils/escape-html';
 import { markerBoxAt } from '../../utils/marker-card-placement';
 import { next } from '@ember/runloop';
 import { createGeoJsonFromLayer } from '../../utils/leaflet-to-geojson';
-import { waypointIconHtml } from '../../utils/route-colors';
+import { waypointCaptionHtml, waypointIconHtml } from '../../utils/route-colors';
+import { captionAdded } from '../../utils/marker-captions';
 import ensureLeafletDrawEditNamespace from '../../utils/leaflet-draw-namespace-guard';
 import ensureLeafletPluginsReady from '../../utils/leaflet-plugin-loader';
 
@@ -240,6 +241,13 @@ export default class LeafletAdapter extends MapAdapterInterface {
             marker.on('mouseout', () => onHover(false));
         }
 
+        if (typeof options.onDragEnd === 'function') {
+            marker.on('dragend', () => {
+                const { lat: toLat, lng: toLng } = marker.getLatLng();
+                options.onDragEnd({ lat: toLat, lng: toLng });
+            });
+        }
+
         this._markers.set(id, marker);
         return marker;
     }
@@ -259,6 +267,7 @@ export default class LeafletAdapter extends MapAdapterInterface {
     setMarkerVisible(id, visible) {
         const marker = this._markers.get(id);
         marker?.setOpacity?.(visible ? 1 : 0);
+        marker?.__caption?.setOpacity(visible ? 1 : 0);
         const element = marker?.getElement?.();
         if (element) element.style.pointerEvents = visible ? '' : 'none';
     }
@@ -839,6 +848,43 @@ export default class LeafletAdapter extends MapAdapterInterface {
         this._map?.panBy?.([x, y]);
     }
 
+    pinOptions(options) {
+        return {
+            ...options,
+            icon: L.divIcon({
+                className: 'fleetops-waypoint-marker',
+                html: waypointIconHtml(options.waypointLabel, options.waypointColor ?? '#2563eb', options),
+                iconSize: options.iconSize ?? [32, 32],
+                iconAnchor: options.iconAnchor ?? [16, 16],
+                popupAnchor: options.popupAnchor ?? [0, -20],
+            }),
+        };
+    }
+
+    /** A pin of its own that shows only the caption, and goes where the marker goes. */
+    drawMarkerCaption(marker, caption) {
+        const html = waypointCaptionHtml(caption);
+        if (marker.__captionHtml === html || !this._map) {
+            return;
+        }
+        marker.__captionHtml = html;
+        marker.__caption?.remove();
+        marker.__caption = null;
+        if (!html) {
+            return;
+        }
+
+        const pin = L.marker(marker.getLatLng(), {
+            interactive: false,
+            keyboard: false,
+            icon: L.divIcon({ className: 'fleetops-marker-caption-pin', html: `<i></i>${html}`, iconSize: [32, 32], iconAnchor: [16, 16] }),
+        }).addTo(this._map);
+        marker.__caption = pin;
+        marker.on('move', () => marker.__caption === pin && pin.setLatLng(marker.getLatLng()));
+        marker.on('remove', () => pin.remove());
+        captionAdded();
+    }
+
     #buildRouteMarkerOptions(waypoint, index, route, options) {
         if (typeof options.createMarker === 'function') {
             const customOptions = options.createMarker(waypoint, index, route);
@@ -848,16 +894,7 @@ export default class LeafletAdapter extends MapAdapterInterface {
 
             if (customOptions && typeof customOptions === 'object') {
                 if (customOptions.waypointLabel) {
-                    return {
-                        ...customOptions,
-                        icon: L.divIcon({
-                            className: 'fleetops-waypoint-marker',
-                            html: waypointIconHtml(customOptions.waypointLabel, customOptions.waypointColor ?? '#2563eb'),
-                            iconSize: customOptions.iconSize ?? [32, 32],
-                            iconAnchor: customOptions.iconAnchor ?? [16, 16],
-                            popupAnchor: customOptions.popupAnchor ?? [0, -20],
-                        }),
-                    };
+                    return this.pinOptions(customOptions);
                 }
 
                 return customOptions;

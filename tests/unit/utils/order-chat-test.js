@@ -1,6 +1,6 @@
 import { module, test } from 'qunit';
 import { settled } from '@ember/test-helpers';
-import OrderChat, { chatItems, firstThread } from '@fleetbase/fleetops-engine/utils/order-chat';
+import OrderChat, { chatItems, chatRole, firstThread } from '@fleetbase/fleetops-engine/utils/order-chat';
 
 const NOW = new Date(2026, 11, 20, 15, 0);
 const at = (day, hour, month = 11) => new Date(2026, month, day, hour, 5).toISOString();
@@ -50,6 +50,21 @@ module('Unit | Utility | order-chat', function () {
         assert.strictEqual(firstThread({ unread: {}, last_messages: last }), 'group');
         assert.strictEqual(firstThread(null, { hasDriver: true, hasCustomer: true }), 'customer');
         assert.strictEqual(firstThread(null, { hasDriver: true, hasCustomer: false }), 'dispatch');
+    });
+
+    test('each other customer the stops are for has a thread', async function (assert) {
+        const summary = { unread: { 'customer-b': 2 }, unread_total: 2, channels: {}, customers: [{ kind: 'customer-b', id: 'b', name: 'Bea' }] };
+        const { chat, asked } = chatWith({ 'GET orders/order_1/chat': summary, 'GET orders/order_1/chat/customer-b': { can_write: true, chat: null } });
+        assert.strictEqual(firstThread(summary), 'customer-b');
+        assert.strictEqual(chatRole('customer-b'), 'customer');
+
+        await chat.show();
+        assert.strictEqual(chat.kind, 'customer-b');
+        assert.strictEqual(chat.kindFor('b'), 'customer-b');
+        assert.strictEqual(chat.kindFor('contact-1'), 'customer', 'the one of the order');
+        await tick();
+        assert.true(asked.includes('GET orders/order_1/chat/customer-b'));
+        chat.hide();
     });
 
     test('a thread is read only while it is on screen', async function (assert) {
@@ -146,7 +161,7 @@ module('Unit | Utility | order-chat', function () {
         await tick();
         assert.strictEqual(asked.filter((call) => call === 'GET orders/order_1/chat').length, 1);
 
-        // Held already, by the Messages button: what it knows may be old.
+        // Held already, by the Chat button: what it knows may be old.
         chat.hide();
         chat.hold();
         await tick();

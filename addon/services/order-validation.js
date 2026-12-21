@@ -20,7 +20,7 @@ export default class OrderValidationService extends Service {
         cfManager = cfManager ?? order?.cfManager ?? this.orderCreation.getContext('cfManager');
         const hasOrderConfig = isNotEmpty(order.order_config_uuid);
         const hasOrderType = isNotEmpty(order.type);
-        const hasWaypoints = order.payload.waypoints.length >= 2;
+        const hasWaypoints = order.payload.waypoints.length >= 2 && order.payload.waypoints.every(({ place }) => isNotEmpty(place));
         const hasPickup = isNotEmpty(order.payload.pickup);
         const hasDropoff = isNotEmpty(order.payload.dropoff);
         const hasValidCustomFields = cfManager ? this.isCustomFieldsValid(cfManager) : true;

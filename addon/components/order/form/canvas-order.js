@@ -1,4 +1,67 @@
 import OrderFormDetailsComponent from './details';
+import { tracked } from '@glimmer/tracking';
+import { inject as service } from '@ember/service';
+import { action } from '@ember/object';
+import { task } from 'ember-concurrency';
+import { format } from 'date-fns';
+import { hasCustomerPerStop, setOrderCustomer, stopCustomers } from '../../../utils/order-customers';
 
-/** W1 · Order: the order type, internal ID, bill-to customer and facilitator. */
-export default class OrderFormCanvasOrderComponent extends OrderFormDetailsComponent {}
+/**
+ * F1 · Who the order is for and how it is handled: customer, type, facilitator, the ad hoc,
+ * proof and dispatch switches.
+ *
+ * - `@onCustomFieldsReady(manager)`, `@onUseOrder(order)`: copy another order's stops and items
+ * - `@isDispatched`, `@onToggleDispatch`
+ */
+export default class OrderFormCanvasOrderComponent extends OrderFormDetailsComponent {
+    @service intl;
+    @tracked lastOrder = null;
+
+    get customers() {
+        return stopCustomers(this.args.resource).map((entry, index) => ({ ...entry, name: entry.customer?.name ?? 'Customer', count: entry.stops.length, tone: index % 5 }));
+    }
+
+    get hasCustomerPerStop() {
+        return hasCustomerPerStop(this.args.resource);
+    }
+
+    get lastOrderLine() {
+        const order = this.lastOrder;
+        const created = order?.scheduled_at ?? order?.created_at;
+        return created ? format(new Date(created), 'EEE d MMM') : null;
+    }
+
+    @action selectCustomer(model) {
+        setOrderCustomer(this.args.resource, model);
+        this.lastOrder = null;
+        if (model) {
+            this.findLastOrder.perform(model);
+        }
+    }
+
+    @action useOneCustomer() {
+        setOrderCustomer(this.args.resource, this.args.resource.customer);
+    }
+
+    /** An order offered to the drivers nearby has no driver of its own yet. */
+    @action toggleAdhoc(isOn) {
+        super.toggleAdhoc(isOn);
+        if (isOn) {
+            this.args.resource.setProperties({ driver_assigned: null, vehicle_assigned: null });
+        }
+    }
+
+    @action setProofMethod({ target }) {
+        this.args.resource.pod_method = target.value;
+    }
+
+    /** What the customer had last, to start from. Nothing is said when it cannot be read. */
+    @task({ restartable: true }) *findLastOrder(customer) {
+        try {
+            const orders = yield this.store.query('order', { customer: customer.uuid ?? customer.id, sort: '-created_at', limit: 1 });
+            this.lastOrder = orders?.[0] ?? orders?.objectAt?.(0) ?? null;
+        } catch {
+            this.lastOrder = null;
+        }
+    }
+}
