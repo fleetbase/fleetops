@@ -119,6 +119,10 @@ export default class OrderFormDetailsComponent extends Component {
         this.requestServiceQuoteRefresh('details.order_config.changed');
 
         try {
+            if (this.args.loadCustomFields) {
+                yield this.args.loadCustomFields(orderConfig);
+                return;
+            }
             const customFieldsManager = yield this.customFieldsRegistry.loadSubjectCustomFields.perform(orderConfig);
             this.orderCreation.addContext('cfManager', customFieldsManager);
             this.customFields = customFieldsManager;
@@ -141,6 +145,10 @@ export default class OrderFormDetailsComponent extends Component {
             }
         } catch (err) {
             debug('Unable to load and set driver vehicle: ' + err.message);
+        }
+
+        if (this.args.resource.isNew === false) {
+            return;
         }
 
         // Show & track driver assigned

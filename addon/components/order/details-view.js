@@ -331,7 +331,7 @@ export default class OrderDetailsViewComponent extends Component {
     }
 
     @action editDetails() {
-        this.orderActions.editOrderDetails(this.order);
+        this.args.controller?.editOrder();
     }
 
     // -------------------------------------------------------------------------

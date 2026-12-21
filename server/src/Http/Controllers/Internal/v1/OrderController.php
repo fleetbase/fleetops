@@ -45,6 +45,7 @@ use Fleetbase\FleetOps\Support\LabelPdf;
 use Fleetbase\FleetOps\Support\ListPreload;
 use Fleetbase\FleetOps\Support\Manifests\ManifestSequencer;
 use Fleetbase\FleetOps\Support\OrderEdit;
+use Fleetbase\FleetOps\Support\OrderEditor;
 use Fleetbase\FleetOps\Support\ResolvesOrderServiceStops;
 use Fleetbase\FleetOps\Support\Routing\MatrixProvider;
 use Fleetbase\FleetOps\Support\Routing\StopOrder;
@@ -359,45 +360,13 @@ class OrderController extends FleetOpsController
         if ($hasWaypointsInput && ($refusal = $order->payload->doneStopsRefusal($waypoints))) {
             return $this->errorResponse($refusal, 422);
         }
-        $places = [$order->payload->pickup_uuid, $order->payload->dropoff_uuid];
 
-        if ($hasPickupInput) {
-            if ($pickup) {
-                $order->payload->setPickup($pickup, ['save' => true]);
-            } else {
-                $order->payload->removePlace('pickup', ['save' => true]);
-            }
-        }
-
-        if ($hasDropoffInput) {
-            if ($dropoff) {
-                $order->payload->setDropoff($dropoff, ['save' => true]);
-            } else {
-                $order->payload->removePlace('dropoff', ['save' => true]);
-            }
-        }
-
-        if ($hasReturnInput) {
-            if ($return) {
-                $order->payload->setReturn($return, ['save' => true]);
-            } else {
-                $order->payload->removePlace('return', ['save' => true]);
-            }
-        }
-
-        if ($hasWaypointsInput) {
-            if (!empty($waypoints)) {
-                $order->payload->updateWaypoints($waypoints);
-            } else {
-                $order->payload->removeWaypoints();
-            }
-        } elseif ($hasPickupInput || $hasDropoffInput || $hasReturnInput) {
-            $order->payload->removeWaypoints();
-        }
-
-        // An address given another place takes its items with it (a stop's follow in updateWaypoints).
-        $order->payload->moveEntities($places[0], $order->payload->pickup_uuid);
-        $order->payload->moveEntities($places[1], $order->payload->dropoff_uuid);
+        OrderEditor::applyRoute($order->payload, array_merge(
+            $hasPickupInput ? ['pickup' => $pickup] : [],
+            $hasDropoffInput ? ['dropoff' => $dropoff] : [],
+            $hasReturnInput ? ['return' => $return] : [],
+            $hasWaypointsInput ? ['waypoints' => $waypoints] : []
+        ));
 
         // Only a changed route moves the current waypoint, and an order under way keeps
         // the driver's stop; distance, time, tracking and `order.changed` follow the change

@@ -26,6 +26,7 @@ export function clock(value) {
  * then the dispatch time, the delivery window and the rules a driver must meet.
  *
  * `@section`, `@onToggle(section)`: which of its two sections is open. `@startsAt`: the first stop.
+ * Of an order being edited: `@was`, its changes by their key, and `@scheduleLock`, why its times stay.
  */
 export default class OrderFormCanvasScheduleComponent extends OrderFormDetailsComponent {
     @service store;
@@ -33,6 +34,19 @@ export default class OrderFormCanvasScheduleComponent extends OrderFormDetailsCo
     @tracked rows = [];
     @tracked capacity = null;
     @tracked isChoosing = false;
+
+    wasOf(keys) {
+        const { was } = this.args;
+        return was ? keys.map((key) => was[key]).filter(Boolean) : [];
+    }
+
+    get driverWas() {
+        return this.wasOf(['driver', 'vehicle']);
+    }
+
+    get scheduleWas() {
+        return this.wasOf(['schedule', 'window', 'skills', 'vehicle_type', 'priority']);
+    }
 
     get driver() {
         return this.args.resource.driver_assigned ?? null;

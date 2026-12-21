@@ -15,6 +15,7 @@ import { clock } from './canvas-schedule';
  *
  * - `@stop`, `@stops`: from `draftStops`; `@resource`: the order
  * - `@onPlace(stop, place)`, `@onPick(stop)`, `@onEditPlace(place)`, `@onChanged()`: a time changed
+ * - `@itemsLock`: why the items stay; `@isFixed`: it cannot be taken off; `@was`, `@wasKey`: changes, and its part of their keys
  * - `@onType(stop, type)`, `@onDuplicate(stop)`, `@onRemove(stop)`, `@onClose`
  */
 export default class OrderFormCanvasStopComponent extends Component {
@@ -28,6 +29,8 @@ export default class OrderFormCanvasStopComponent extends Component {
     get record() {
         return this.args.stop.record;
     }
+
+    wasKey = (field) => `${this.args.wasKey}:${field}`;
 
     get addressLine() {
         const place = this.args.stop.place;

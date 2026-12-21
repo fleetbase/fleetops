@@ -1,8 +1,8 @@
 {{#if this.isCanvas}}
     {{! The window's own controls are in the header's row: the order's actions are in the body. }}
-    <SheetHead @icon="box" @title={{@resource.tracking}} @header={{hash resource=@resource}} class="fleetops-od-head">
+    <SheetHead @icon="box" @title={{if @isEditing (concat "Edit " @resource.tracking) @resource.tracking}} @header={{hash resource=@resource}} class="fleetops-od-head">
         <:lead>
-            {{#if this.qrCode}}
+            {{#if (and this.qrCode (not @isEditing))}}
                 <span class="fleetops-od-qr" data-test-order-qr>
                     <img src={{this.qrCode}} alt="QR code for {{@resource.tracking}}" />
                 </span>
@@ -12,8 +12,8 @@
             {{#if @resource.status}}
                 <span class="fleetops-sheet-pill is-{{this.statusTone}}" data-test-sheet-pill="status">● {{this.statusLabel}}</span>
             {{/if}}
-            {{#if this.typeLine}}<span class="fleetops-od-head-line" title={{this.typeLine}} data-test-order-type>{{this.typeLine}}</span>{{/if}}
-            {{#if this.timeLine}}<span class="fleetops-od-head-line" data-test-order-time>{{this.timeLine}}</span>{{/if}}
+            {{#if (and this.typeLine (not @isEditing))}}<span class="fleetops-od-head-line" title={{this.typeLine}} data-test-order-type>{{this.typeLine}}</span>{{/if}}
+            {{#if (and this.timeLine (not @isEditing))}}<span class="fleetops-od-head-line" data-test-order-time>{{this.timeLine}}</span>{{/if}}
         </:facts>
     </SheetHead>
 {{else}}

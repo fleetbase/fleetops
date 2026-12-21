@@ -722,6 +722,9 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                 $router->post('process-imports', $controller('importFromFiles'));
                                 $router->patch('route/{id}', $controller('editOrderRoute'));
                                 $router->post('{id}/best-route', $controller('bestRoute'));
+                                // Everything changed in the order's edit form, in one save.
+                                $router->get('{id}/edit', 'OrderEditController@show');
+                                $router->post('{id}/edit', 'OrderEditController@save');
                                 // The driver's round the order is on, or could be on.
                                 $router->get('{id}/manifest', 'OrderManifestController@show');
                                 $router->post('{id}/manifest', 'OrderManifestController@add');

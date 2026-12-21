@@ -51,25 +51,8 @@
                 @onToggle={{this.toggleSection}}
                 @value={{if this.selectedQuote (format-currency this.selectedQuote.amount this.selectedQuote.currency) "None"}}
             />
-            {{#if this.customFieldGroups.length}}
-                <Order::Form::CanvasSection
-                    @id="custom"
-                    @title={{this.customFieldsTitle}}
-                    @icon="list-check"
-                    @value={{this.customFieldsLine}}
-                    @needs={{this.customFieldsNeed}}
-                    @isOpen={{eq this.section "custom"}}
-                    @onToggle={{this.toggleSection}}
-                >
-                    {{#each this.customFieldGroups as |group|}}
-                        {{#if (gt this.customFieldGroups.length 1)}}<h4>{{group.name}}</h4>{{/if}}
-                        <div class="fleetops-nof-grid" style={{html-safe (concat "--nof-cols:" (or group.meta.grid_size 2))}}>
-                            {{#each group.customFields as |customField|}}
-                                <CustomField::Input @customField={{customField}} @subject={{@resource.order_config}} @onChange={{this.customFields.setFieldValue}} />
-                            {{/each}}
-                        </div>
-                    {{/each}}
-                </Order::Form::CanvasSection>
+            {{#if @resource.order_config}}
+                <Order::Form::CanvasCustom @manager={{this.customFields}} @subject={{@resource.order_config}} @section={{this.section}} @onToggle={{this.toggleSection}} />
             {{/if}}
             <Order::Form::CanvasDocuments @resource={{@resource}} @controller={{@controller}} @section={{this.section}} @onToggle={{this.toggleSection}} />
             <RegistryYield @registry="fleet-ops:component:order:form:end" as |RegistryComponent|>

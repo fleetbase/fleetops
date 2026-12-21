@@ -1,570 +1,589 @@
-{{! V1: the actions and the fly-outs' buttons stay on top; the rest is one scroll. }}
-<div
-    class="fleetops-od"
-    data-test-order-details-view
-    {{did-update this.loadChanges this.order.status this.order.tracking_statuses.length}}
-    {{did-update (perform this.loadProofs) @controller.proofReloadToken}}
-    ...attributes
->
-    <div class="fleetops-od-top">
-        <div class="fleetops-od-actions">
-            <Layout::Resource::ActionButtons @buttons={{@controller.actionButtons}} @dropdownIcon="ellipsis" @dropdownSize="sm" @horizontalPosition="right" />
-            <RegistryYield @registry="fleet-ops:component:order:details:actions" as |RegistryComponent|>
-                <RegistryComponent @resource={{this.order}} @order={{this.order}} />
-            </RegistryYield>
+{{#if @controller.isEditingOrder}}
+    <Order::EditForm @resource={{this.order}} @stops={{this.stops}} @details={{@controller}} />
+{{else}}
+    {{! V1: the actions and the fly-outs' buttons stay on top; the rest is one scroll. }}
+    <div
+        class="fleetops-od"
+        data-test-order-details-view
+        {{did-update this.loadChanges this.order.status this.order.tracking_statuses.length}}
+        {{did-update (perform this.loadProofs) @controller.proofReloadToken}}
+        ...attributes
+    >
+        <div class="fleetops-od-top">
+            <div class="fleetops-od-actions">
+                <Layout::Resource::ActionButtons @buttons={{@controller.actionButtons}} @dropdownIcon="ellipsis" @dropdownSize="sm" @horizontalPosition="right" />
+                <RegistryYield @registry="fleet-ops:component:order:details:actions" as |RegistryComponent|>
+                    <RegistryComponent @resource={{this.order}} @order={{this.order}} />
+                </RegistryYield>
+            </div>
+
+            {{#let this.launchers as |launchers|}}
+                <nav class="fleetops-od-launch" aria-label="Open beside the order">
+                    {{#each launchers.buttons key="key" as |launch|}}
+                        <button
+                            type="button"
+                            class="fleetops-od-launcher {{if launch.isOn 'is-on'}}"
+                            aria-expanded={{if launch.isOn "true" "false"}}
+                            title={{launch.label}}
+                            data-test-order-launch={{launch.key}}
+                            {{on "click" launch.open}}
+                        >
+                            <FaIcon @icon={{launch.icon}} aria-hidden="true" />
+                            <span>{{launch.label}}</span>
+                            {{#if launch.count}}<b class="fleetops-od-launcher-count {{if launch.isLoud 'is-loud'}}">{{launch.count}}</b>{{/if}}
+                        </button>
+                    {{/each}}
+                    {{#if launchers.more.length}}
+                        <BasicDropdown class="fleetops-od-more" @horizontalPosition="right" as |dd|>
+                            <dd.Trigger class="fleetops-od-launcher {{if this.isMoreOn 'is-on'}}" title="More" data-test-order-launch="more">
+                                <FaIcon @icon="puzzle-piece" aria-hidden="true" />
+                                <span>More</span>
+                            </dd.Trigger>
+                            <dd.Content class="fleetops-od-more-content">
+                                <div class="next-dd-menu mt-1">
+                                    {{#each launchers.more key="key" as |launch|}}
+                                        <div class="px-1">
+                                            <a href="javascript:;" class="next-dd-item" data-test-order-launch={{launch.key}} {{on "click" (dropdown-fn dd launch.open)}}>
+                                                <div class="w-7 flex-grow-0 flex-shrink-0"><FaIcon @icon={{launch.icon}} /></div>
+                                                <span>{{launch.label}}</span>
+                                            </a>
+                                        </div>
+                                    {{/each}}
+                                </div>
+                            </dd.Content>
+                        </BasicDropdown>
+                    {{/if}}
+                </nav>
+            {{/let}}
         </div>
 
-        {{#let this.launchers as |launchers|}}
-            <nav class="fleetops-od-launch" aria-label="Open beside the order">
-                {{#each launchers.buttons key="key" as |launch|}}
-                    <button
-                        type="button"
-                        class="fleetops-od-launcher {{if launch.isOn 'is-on'}}"
-                        aria-expanded={{if launch.isOn "true" "false"}}
-                        title={{launch.label}}
-                        data-test-order-launch={{launch.key}}
-                        {{on "click" launch.open}}
-                    >
-                        <FaIcon @icon={{launch.icon}} aria-hidden="true" />
-                        <span>{{launch.label}}</span>
-                        {{#if launch.count}}<b class="fleetops-od-launcher-count {{if launch.isLoud 'is-loud'}}">{{launch.count}}</b>{{/if}}
-                    </button>
-                {{/each}}
-                {{#if launchers.more.length}}
-                    <BasicDropdown class="fleetops-od-more" @horizontalPosition="right" as |dd|>
-                        <dd.Trigger class="fleetops-od-launcher {{if this.isMoreOn 'is-on'}}" title="More" data-test-order-launch="more">
-                            <FaIcon @icon="puzzle-piece" aria-hidden="true" />
-                            <span>More</span>
-                        </dd.Trigger>
-                        <dd.Content class="fleetops-od-more-content">
-                            <div class="next-dd-menu mt-1">
-                                {{#each launchers.more key="key" as |launch|}}
-                                    <div class="px-1">
-                                        <a href="javascript:;" class="next-dd-item" data-test-order-launch={{launch.key}} {{on "click" (dropdown-fn dd launch.open)}}>
-                                            <div class="w-7 flex-grow-0 flex-shrink-0"><FaIcon @icon={{launch.icon}} /></div>
-                                            <span>{{launch.label}}</span>
-                                        </a>
-                                    </div>
-                                {{/each}}
-                            </div>
-                        </dd.Content>
-                    </BasicDropdown>
-                {{/if}}
-            </nav>
-        {{/let}}
-    </div>
+        <div class="fleetops-od-scroll">
+            {{#if this.stops.length}}
+                {{#let this.progress as |progress|}}
+                    <section class="fleetops-od-progress" aria-label="Progress" data-test-order-progress>
+                        <div class="fleetops-od-progress-line">
+                            <strong>{{progress.done}} of {{progress.total}} {{if (eq progress.total 1) "stop" "stops"}} done</strong>
+                            {{#if progress.ends}}<span>{{progress.endsLabel}} <b>{{progress.ends}}</b></span>{{/if}}
+                        </div>
+                        <div class="fleetops-od-segments" aria-hidden="true">
+                            {{#each progress.segments key="key" as |segment|}}<i class="is-{{segment.state}}"></i>{{/each}}
+                        </div>
+                    </section>
+                {{/let}}
+            {{/if}}
 
-    <div class="fleetops-od-scroll">
-        {{#if this.stops.length}}
-            {{#let this.progress as |progress|}}
-                <section class="fleetops-od-progress" aria-label="Progress" data-test-order-progress>
-                    <div class="fleetops-od-progress-line">
-                        <strong>{{progress.done}} of {{progress.total}} {{if (eq progress.total 1) "stop" "stops"}} done</strong>
-                        {{#if progress.ends}}<span>{{progress.endsLabel}} <b>{{progress.ends}}</b></span>{{/if}}
+            {{#if (and this.late (not @controller.isEditingRoute))}}
+                <div class="fleetops-od-alert" role="status" data-test-order-late>
+                    <FaIcon @icon="triangle-exclamation" aria-hidden="true" />
+                    <div>
+                        <strong>{{this.late.title}}</strong>
+                        <p>{{this.late.detail}}</p>
+                        <Button @size="sm" @icon="route" @text="Show on map" @onClick={{this.showLateStop}} />
                     </div>
-                    <div class="fleetops-od-segments" aria-hidden="true">
-                        {{#each progress.segments key="key" as |segment|}}<i class="is-{{segment.state}}"></i>{{/each}}
-                    </div>
-                </section>
-            {{/let}}
-        {{/if}}
-
-        {{#if (and this.late (not @controller.isEditingRoute))}}
-            <div class="fleetops-od-alert" role="status" data-test-order-late>
-                <FaIcon @icon="triangle-exclamation" aria-hidden="true" />
-                <div>
-                    <strong>{{this.late.title}}</strong>
-                    <p>{{this.late.detail}}</p>
-                    <Button @size="sm" @icon="route" @text="Show on map" @onClick={{this.showLateStop}} />
-                </div>
-            </div>
-        {{/if}}
-
-        {{#if @controller.notice}}
-            <div class="fleetops-od-saved" role="status" data-test-order-saved>
-                <FaIcon @icon="check" @size="sm" aria-hidden="true" />
-                <span><b>{{@controller.notice.title}}</b> {{@controller.notice.text}}</span>
-                <button type="button" class="fleetops-od-edit" disabled={{@controller.undoLast.isRunning}} {{on "click" (perform @controller.undoLast)}} data-test-order-undo>Undo</button>
-                <button type="button" class="fleetops-od-icon" aria-label="Close" {{on "click" @controller.dismissNotice}}><FaIcon @icon="xmark" @size="xs" /></button>
-            </div>
-        {{else if this.suggestion}}
-            <div class="fleetops-od-tip is-offer" data-test-manifest-suggestion>
-                <FaIcon @icon="clipboard-list" @size="sm" aria-hidden="true" />
-                <p><b>Not on a manifest.</b> It fits {{this.suggestion.name}}’s round at {{this.suggestion.extra}} extra.</p>
-                <Button @size="sm" @text="See" @onClick={{fn this.open "manifest"}} />
-            </div>
-        {{/if}}
-
-        {{! A failed delivery waits for an answer: before the stops. }}
-        <div class="fleetops-od-slot"><Order::Details::DeliveryAttempts @resource={{this.order}} @reloadToken={{this.updates}} @onChange={{@controller.handleActivityModalFinish}} /></div>
-
-        <RegistryYield @registry="fleet-ops:component:order:details:start" as |RegistryComponent|>
-            <div class="fleetops-od-slot">
-                <RegistryComponent @resource={{this.order}} @controller={{@controller}} @permission={{get-write-permission this.order}} />
-            </div>
-        </RegistryYield>
-
-        {{#if @controller.isEditingRoute}}
-            <Order::Details::RouteEdit
-                @resource={{this.order}}
-                @stops={{this.stops}}
-                @driven={{@controller.driven}}
-                @optimizes={{@controller.routeEdit.optimizes}}
-                @isAway={{@controller.mapSuspended}}
-                @flyout={{@controller.openFlyoutKey}}
-                @onClose={{(noop)}}
-                @onSaved={{@controller.routeSaved}}
-                @onCancel={{@controller.endRouteEdit}}
-            />
-        {{else if this.stops.length}}
-            <ol class="fleetops-od-stops" aria-label="Stops" data-test-order-stops>
-                {{#each this.stops key="key" as |stop|}}
-                    <li class="fleetops-od-stop is-{{stop.mark}}">
-                        <button
-                            type="button"
-                            class="fleetops-od-stop-button {{if (eq stop.key this.openStop.key) 'is-on'}}"
-                            aria-expanded={{if (eq stop.key this.openStop.key) "true" "false"}}
-                            data-test-order-stop={{stop.label}}
-                            {{on "click" (fn this.openStopRow stop)}}
-                        >
-                            <span class="fleetops-od-mark is-{{stop.mark}}" title={{stop.markLabel}}>
-                                {{#if stop.completed}}<FaIcon @icon="check" @size="xs" />{{else}}{{stop.label}}{{/if}}
-                            </span>
-                            <span class="fleetops-od-stop-main">
-                                <strong>{{stop.name}}</strong>
-                                <span>
-                                    {{#if stop.customerTone}}<i class="fleetops-od-dot is-{{stop.customerTone}}" aria-hidden="true"></i>{{/if}}
-                                    {{stop.sub}}
-                                </span>
-                            </span>
-                            <span class="fleetops-od-stop-time">
-                                {{#if stop.time}}<strong>{{stop.time}}</strong>{{/if}}
-                                {{#if stop.note}}<span class="is-{{stop.noteTone}}">{{stop.note}}</span>{{/if}}
-                            </span>
-                            <FaIcon @icon="chevron-right" @size="xs" class="fleetops-od-stop-chevron" aria-hidden="true" />
-                        </button>
-                    </li>
-                {{/each}}
-            </ol>
-            {{#if (or this.canChangeRoute this.canOptimize)}}
-                <div class="fleetops-od-route-actions" data-test-order-route-actions>
-                    {{#if this.canChangeRoute}}<Button @size="sm" @icon="route" @text="Edit route" @onClick={{this.editRoute}} />{{/if}}
-                    {{#if this.canOptimize}}<Button @size="sm" @icon="wand-magic-sparkles" @text="Optimize" @onClick={{this.optimizeRoute}} data-test-order-optimize />{{/if}}
                 </div>
             {{/if}}
-        {{/if}}
 
-        <section class="fleetops-od-section" data-test-order-assigned>
-            <h3>Assigned to</h3>
-            <div class="fleetops-od-person" data-test-order-driver>
-                {{#if this.driver}}
-                    <span class="fleetops-od-tile is-accent" aria-hidden="true">{{this.driver.initials}}</span>
-                    <span class="fleetops-od-person-main">
-                        {{#if this.driver.record}}
-                            <button type="button" class="fleetops-od-name" {{on "click" (fn this.driverActions.panel.view this.driver.record)}}>{{this.driver.name}}</button>
-                        {{else}}
-                            <strong>{{this.driver.name}}</strong>
-                        {{/if}}
-                        <span>{{this.driver.line}}</span>
-                    </span>
-                    {{#if this.driver.phone}}
-                        <a href="tel:{{this.driver.phone}}" class="fleetops-od-icon" aria-label="Call {{this.driver.name}}" title="Call {{this.driver.phone}}"><FaIcon
-                                @icon="phone"
-                                @size="sm"
-                            /></a>
-                    {{/if}}
-                    <button type="button" class="fleetops-od-icon" aria-label="Message {{this.driver.name}}" title="Message" {{on "click" (fn this.message "dispatch")}}><FaIcon
-                            @icon="message"
-                            @size="sm"
-                        /></button>
-                {{else}}
-                    <span class="fleetops-od-tile" aria-hidden="true"><FaIcon @icon="user" /></span>
-                    <span class="fleetops-od-person-main"><strong>No driver yet</strong><span>{{if
-                                this.isOffered
-                                "Driver · offered to drivers nearby"
-                                "Driver · needed before dispatch"
-                            }}</span></span>
+            {{#if @controller.notice}}
+                <div class="fleetops-od-saved" role="status" data-test-order-saved>
+                    <FaIcon @icon="check" @size="sm" aria-hidden="true" />
+                    <span><b>{{@controller.notice.title}}</b> {{@controller.notice.text}}</span>
+                    {{#if @controller.notice.undo}}<button
+                            type="button"
+                            class="fleetops-od-edit"
+                            disabled={{@controller.undoLast.isRunning}}
+                            {{on "click" (perform @controller.undoLast)}}
+                            data-test-order-undo
+                        >Undo</button>{{/if}}
+                    <button type="button" class="fleetops-od-icon" aria-label="Close" {{on "click" @controller.dismissNotice}}><FaIcon @icon="xmark" @size="xs" /></button>
+                </div>
+            {{else if this.suggestion}}
+                <div class="fleetops-od-tip is-offer" data-test-manifest-suggestion>
+                    <FaIcon @icon="clipboard-list" @size="sm" aria-hidden="true" />
+                    <p><b>Not on a manifest.</b> It fits {{this.suggestion.name}}’s round at {{this.suggestion.extra}} extra.</p>
+                    <Button @size="sm" @text="See" @onClick={{fn this.open "manifest"}} />
+                </div>
+            {{/if}}
+
+            {{! A failed delivery waits for an answer: before the stops. }}
+            <div class="fleetops-od-slot"><Order::Details::DeliveryAttempts
+                    @resource={{this.order}}
+                    @reloadToken={{this.updates}}
+                    @onChange={{@controller.handleActivityModalFinish}}
+                /></div>
+
+            <RegistryYield @registry="fleet-ops:component:order:details:start" as |RegistryComponent|>
+                <div class="fleetops-od-slot">
+                    <RegistryComponent @resource={{this.order}} @controller={{@controller}} @permission={{get-write-permission this.order}} />
+                </div>
+            </RegistryYield>
+
+            {{#if @controller.isEditingRoute}}
+                <Order::Details::RouteEdit
+                    @resource={{this.order}}
+                    @stops={{this.stops}}
+                    @driven={{@controller.driven}}
+                    @optimizes={{@controller.routeEdit.optimizes}}
+                    @isAway={{@controller.mapSuspended}}
+                    @flyout={{@controller.openFlyoutKey}}
+                    @onClose={{(noop)}}
+                    @onSaved={{@controller.routeSaved}}
+                    @onCancel={{@controller.endRouteEdit}}
+                />
+            {{else if this.stops.length}}
+                <ol class="fleetops-od-stops" aria-label="Stops" data-test-order-stops>
+                    {{#each this.stops key="key" as |stop|}}
+                        <li class="fleetops-od-stop is-{{stop.mark}}">
+                            <button
+                                type="button"
+                                class="fleetops-od-stop-button {{if (eq stop.key this.openStop.key) 'is-on'}}"
+                                aria-expanded={{if (eq stop.key this.openStop.key) "true" "false"}}
+                                data-test-order-stop={{stop.label}}
+                                {{on "click" (fn this.openStopRow stop)}}
+                            >
+                                <span class="fleetops-od-mark is-{{stop.mark}}" title={{stop.markLabel}}>
+                                    {{#if stop.completed}}<FaIcon @icon="check" @size="xs" />{{else}}{{stop.label}}{{/if}}
+                                </span>
+                                <span class="fleetops-od-stop-main">
+                                    <strong>{{stop.name}}</strong>
+                                    <span>
+                                        {{#if stop.customerTone}}<i class="fleetops-od-dot is-{{stop.customerTone}}" aria-hidden="true"></i>{{/if}}
+                                        {{stop.sub}}
+                                    </span>
+                                </span>
+                                <span class="fleetops-od-stop-time">
+                                    {{#if stop.time}}<strong>{{stop.time}}</strong>{{/if}}
+                                    {{#if stop.note}}<span class="is-{{stop.noteTone}}">{{stop.note}}</span>{{/if}}
+                                </span>
+                                <FaIcon @icon="chevron-right" @size="xs" class="fleetops-od-stop-chevron" aria-hidden="true" />
+                            </button>
+                        </li>
+                    {{/each}}
+                </ol>
+                {{#if (or this.canChangeRoute this.canOptimize)}}
+                    <div class="fleetops-od-route-actions" data-test-order-route-actions>
+                        {{#if this.canChangeRoute}}<Button @size="sm" @icon="route" @text="Edit route" @onClick={{this.editRoute}} />{{/if}}
+                        {{#if this.canOptimize}}<Button @size="sm" @icon="wand-magic-sparkles" @text="Optimize" @onClick={{this.optimizeRoute}} data-test-order-optimize />{{/if}}
+                    </div>
                 {{/if}}
-                {{#unless @isClosed}}
-                    <Button
-                        @size="sm"
-                        @text={{if this.driver "Change" "Assign"}}
-                        @type={{unless this.driver "primary"}}
-                        @permission="fleet-ops assign-driver-for order"
-                        @onClick={{fn this.open "assign:driver"}}
-                    />
-                {{/unless}}
-            </div>
-            <div class="fleetops-od-person" data-test-order-vehicle>
-                <span class="fleetops-od-tile" aria-hidden="true"><FaIcon @icon="truck" /></span>
-                <span class="fleetops-od-person-main">
-                    {{#if this.vehicle.record}}
-                        <button type="button" class="fleetops-od-name" {{on "click" (fn this.vehicleActions.panel.view this.vehicle.record)}}>{{this.vehicle.name}}</button>
-                    {{else}}
-                        <strong>{{or this.vehicle.name "No vehicle yet"}}</strong>
-                    {{/if}}
-                    <span>{{this.vehicleLine}}</span>
-                </span>
-                {{#unless @isClosed}}
-                    <Button @size="sm" @text={{if this.vehicle "Change" "Assign"}} @permission="fleet-ops update order" @onClick={{fn this.open "assign:vehicle"}} />
-                {{/unless}}
-            </div>
-            {{#if this.round}}
-                <div class="fleetops-od-person" data-test-order-manifest>
-                    <span class="fleetops-od-tile" aria-hidden="true"><FaIcon @icon="clipboard-list" /></span>
-                    <span class="fleetops-od-person-main">
-                        {{#if this.manifest}}
-                            <button type="button" class="fleetops-od-name" {{on "click" (fn @controller.openManifest this.manifest)}}>{{this.manifest.title}}</button>
-                            <span>{{this.manifest.line}}</span>
-                        {{else}}
-                            <strong>No manifest</strong><span>Manifest · a driver’s round for a day</span>
+            {{/if}}
+
+            <section class="fleetops-od-section" data-test-order-assigned>
+                <h3>Assigned to</h3>
+                <div class="fleetops-od-person" data-test-order-driver>
+                    {{#if this.driver}}
+                        <span class="fleetops-od-tile is-accent" aria-hidden="true">{{this.driver.initials}}</span>
+                        <span class="fleetops-od-person-main">
+                            {{#if this.driver.record}}
+                                <button type="button" class="fleetops-od-name" {{on "click" (fn this.driverActions.panel.view this.driver.record)}}>{{this.driver.name}}</button>
+                            {{else}}
+                                <strong>{{this.driver.name}}</strong>
+                            {{/if}}
+                            <span>{{this.driver.line}}</span>
+                        </span>
+                        {{#if this.driver.phone}}
+                            <a href="tel:{{this.driver.phone}}" class="fleetops-od-icon" aria-label="Call {{this.driver.name}}" title="Call {{this.driver.phone}}"><FaIcon
+                                    @icon="phone"
+                                    @size="sm"
+                                /></a>
                         {{/if}}
-                    </span>
+                        <button type="button" class="fleetops-od-icon" aria-label="Message {{this.driver.name}}" title="Message" {{on "click" (fn this.message "dispatch")}}><FaIcon
+                                @icon="message"
+                                @size="sm"
+                            /></button>
+                    {{else}}
+                        <span class="fleetops-od-tile" aria-hidden="true"><FaIcon @icon="user" /></span>
+                        <span class="fleetops-od-person-main"><strong>No driver yet</strong><span>{{if
+                                    this.isOffered
+                                    "Driver · offered to drivers nearby"
+                                    "Driver · needed before dispatch"
+                                }}</span></span>
+                    {{/if}}
                     {{#unless @isClosed}}
-                        <Button @size="sm" @text={{if this.manifest "Move" "Add"}} @permission="fleet-ops assign-driver-for order" @onClick={{fn this.open "manifest"}} />
+                        <Button
+                            @size="sm"
+                            @text={{if this.driver "Change" "Assign"}}
+                            @type={{unless this.driver "primary"}}
+                            @permission="fleet-ops assign-driver-for order"
+                            @onClick={{fn this.open "assign:driver"}}
+                        />
                     {{/unless}}
                 </div>
-            {{/if}}
-            <div class="fleetops-od-person" data-test-order-facilitator>
-                <span class="fleetops-od-tile" aria-hidden="true">{{or this.facilitator.initials "–"}}</span>
-                <span class="fleetops-od-person-main">
-                    <strong>{{or this.facilitator.name "Our own fleet"}}</strong>
-                    <span>{{if this.facilitator "Facilitator" "Facilitator · no outside carrier"}}</span>
-                </span>
-                {{#unless @isClosed}}
-                    <Button @size="sm" @text={{if this.facilitator "Change" "Assign"}} @permission="fleet-ops update order" @onClick={{fn this.open "assign:facilitator"}} />
-                {{/unless}}
-            </div>
-        </section>
-
-        <section class="fleetops-od-section" data-test-order-customers>
-            <h3>
-                {{if this.hasSeveralCustomers "Customers" "Customer"}}
-                {{#if this.hasSeveralCustomers}}<span>{{this.customers.length}}, by stop</span>{{/if}}
-            </h3>
-            {{#each this.customers key="id" as |entry|}}
-                <div class="fleetops-od-person" data-test-order-customer={{entry.id}}>
-                    <span class="fleetops-od-tile" aria-hidden="true">{{entry.initials}}</span>
+                <div class="fleetops-od-person" data-test-order-vehicle>
+                    <span class="fleetops-od-tile" aria-hidden="true"><FaIcon @icon="truck" /></span>
                     <span class="fleetops-od-person-main">
-                        <span class="fleetops-od-name-line">
-                            {{#if entry.tone}}<i class="fleetops-od-dot is-{{entry.tone}}" aria-hidden="true"></i>{{/if}}
-                            <button type="button" class="fleetops-od-name" {{on "click" (fn this.viewCustomer entry.customer)}}>{{entry.name}}</button>
-                        </span>
-                        <span>{{entry.line}}</span>
+                        {{#if this.vehicle.record}}
+                            <button type="button" class="fleetops-od-name" {{on "click" (fn this.vehicleActions.panel.view this.vehicle.record)}}>{{this.vehicle.name}}</button>
+                        {{else}}
+                            <strong>{{or this.vehicle.name "No vehicle yet"}}</strong>
+                        {{/if}}
+                        <span>{{this.vehicleLine}}</span>
                     </span>
-                    {{#if entry.phone}}
-                        <a href="tel:{{entry.phone}}" class="fleetops-od-icon" aria-label="Call {{entry.name}}" title="Call {{entry.phone}}"><FaIcon @icon="phone" @size="sm" /></a>
-                    {{/if}}
-                    <button type="button" class="fleetops-od-icon" aria-label="Message {{entry.name}}" title="Message" {{on "click" (fn this.messageCustomer entry.customer)}}><FaIcon
-                            @icon="message"
-                            @size="sm"
-                        /></button>
-                    {{#if this.trackingUrl}}
-                        <button
-                            type="button"
-                            class="fleetops-od-icon"
-                            aria-label="Copy the tracking link for {{entry.name}}"
-                            title="Copy tracking link"
-                            {{on "click" this.copyTrackingLink}}
-                        ><FaIcon @icon="link" @size="sm" /></button>
-                    {{/if}}
+                    {{#unless @isClosed}}
+                        <Button @size="sm" @text={{if this.vehicle "Change" "Assign"}} @permission="fleet-ops update order" @onClick={{fn this.open "assign:vehicle"}} />
+                    {{/unless}}
                 </div>
-            {{else}}
-                <p class="fleetops-od-none">No customer on this order.</p>
-            {{/each}}
-        </section>
-
-        <section class="fleetops-od-section" data-test-order-facts>
-            <h3>
-                Details
-                {{#if this.canUpdate}}<button type="button" class="fleetops-od-edit" {{on "click" this.editDetails}}>Edit</button>{{/if}}
-            </h3>
-            <dl class="fleetops-od-facts">
-                {{#each this.facts key="key" as |fact|}}
-                    <div data-test-order-fact={{fact.key}}>
-                        <dt>{{fact.label}}</dt>
-                        <dd class={{if fact.mono "is-mono"}} title={{fact.value}}>{{fact.value}}</dd>
-                    </div>
-                {{/each}}
-                {{#if this.collect}}
-                    <div data-test-order-fact="collect">
-                        <dt>Collect on delivery</dt>
-                        <dd>{{format-currency this.collect.amount this.collect.currency}}{{#if this.collect.method}}, {{this.collect.method}}{{/if}}</dd>
+                {{#if this.round}}
+                    <div class="fleetops-od-person" data-test-order-manifest>
+                        <span class="fleetops-od-tile" aria-hidden="true"><FaIcon @icon="clipboard-list" /></span>
+                        <span class="fleetops-od-person-main">
+                            {{#if this.manifest}}
+                                <button type="button" class="fleetops-od-name" {{on "click" (fn @controller.openManifest this.manifest)}}>{{this.manifest.title}}</button>
+                                <span>{{this.manifest.line}}</span>
+                            {{else}}
+                                <strong>No manifest</strong><span>Manifest · a driver’s round for a day</span>
+                            {{/if}}
+                        </span>
+                        {{#unless @isClosed}}
+                            <Button @size="sm" @text={{if this.manifest "Move" "Add"}} @permission="fleet-ops assign-driver-for order" @onClick={{fn this.open "manifest"}} />
+                        {{/unless}}
                     </div>
                 {{/if}}
-            </dl>
-        </section>
-
-        <section class="fleetops-od-section" data-test-order-codes>
-            <h3>Codes and labels</h3>
-            {{#if (or this.qrCode this.barcode)}}
-                <div class="fleetops-od-codes">
-                    {{#if this.qrCode}}<img src={{this.qrCode}} class="is-qr" alt="QR code for {{this.order.tracking}}" />{{/if}}
-                    {{#if this.barcode}}
-                        <figure>
-                            <img src={{this.barcode}} alt="Barcode for {{this.order.tracking}}" />
-                            <figcaption>{{this.order.tracking}}</figcaption>
-                        </figure>
-                    {{/if}}
+                <div class="fleetops-od-person" data-test-order-facilitator>
+                    <span class="fleetops-od-tile" aria-hidden="true">{{or this.facilitator.initials "–"}}</span>
+                    <span class="fleetops-od-person-main">
+                        <strong>{{or this.facilitator.name "Our own fleet"}}</strong>
+                        <span>{{if this.facilitator "Facilitator" "Facilitator · no outside carrier"}}</span>
+                    </span>
+                    {{#unless @isClosed}}
+                        <Button @size="sm" @text={{if this.facilitator "Change" "Assign"}} @permission="fleet-ops update order" @onClick={{fn this.open "assign:facilitator"}} />
+                    {{/unless}}
                 </div>
-            {{/if}}
-            <div class="fleetops-od-row">
-                <Button @size="sm" @icon="print" @text="Order label" @permission="fleet-ops view order" @onClick={{this.printOrderLabel}} />
-                {{#if this.labels.stops.length}}
-                    <DropdownButton @size="sm" @icon="location-dot" @text="Stop labels" @permission="fleet-ops view order" @renderInPlace={{false}} data-test-stop-labels as |dd|>
-                        <div class="next-dd-menu fleetops-od-labels" role="menu">
-                            {{#if this.labels.hasManyStops}}
-                                <button type="button" role="menuitem" class="next-dd-item is-every" data-test-every-stop-label {{on "click" (dropdown-fn dd this.printEvery "stops")}}>All
-                                    {{this.labels.stops.length}}
-                                    stops, one file</button>
-                            {{/if}}
-                            {{#each this.labels.stops key="id" as |stop|}}
-                                <button type="button" role="menuitem" class="next-dd-item" {{on "click" (dropdown-fn dd this.printStopLabel stop.id)}}>{{stop.label}}</button>
-                            {{/each}}
-                        </div>
-                    </DropdownButton>
-                {{/if}}
-                {{#if this.labels.items.length}}
-                    <DropdownButton @size="sm" @icon="box" @text="Item labels" @permission="fleet-ops view entity" @renderInPlace={{false}} data-test-item-labels as |dd|>
-                        <div class="next-dd-menu fleetops-od-labels" role="menu">
-                            {{#if this.labels.hasManyItems}}
-                                <button type="button" role="menuitem" class="next-dd-item is-every" data-test-every-item-label {{on "click" (dropdown-fn dd this.printEvery "items")}}>All
-                                    {{this.labels.items.length}}
-                                    items, one file</button>
-                            {{/if}}
-                            {{#each this.labels.items key="id" as |item|}}
-                                <button type="button" role="menuitem" class="next-dd-item" {{on "click" (dropdown-fn dd this.entityActions.viewLabel item.entity)}}>{{item.label}}</button>
-                            {{/each}}
-                        </div>
-                    </DropdownButton>
-                {{/if}}
-            </div>
-        </section>
-
-        <section class="fleetops-od-section" data-test-order-proof-glance>
-            <h3>Proof of delivery
-                <button type="button" class="fleetops-od-edit" {{on "click" (fn this.open "proof")}}>{{if
-                        this.proof.more
-                        (concat "See all, " this.proof.more " more")
-                        "Proof and files"
-                    }}</button></h3>
-            {{#if this.proof.missing}}
-                <div class="fleetops-od-misfit is-first" data-test-proof-missing>
-                    <FaIcon @icon="triangle-exclamation" @size="sm" aria-hidden="true" />
-                    <p><b>{{this.proof.missing}}</b> The driver carried on without.</p>
-                    {{#if this.canUpdate}}<button type="button" class="fleetops-od-edit" {{on "click" (fn this.open "proof")}}>Add it</button>{{/if}}
-                </div>
-            {{/if}}
-            {{#if this.proof.tiles.length}}<Order::Details::ProofTiles @proofs={{this.proof.tiles}} class="is-glance" />{{/if}}
-            {{#if this.proof.toCome}}<p class="fleetops-od-none">{{this.proof.toCome}}</p>{{/if}}
-            {{#if this.proof.none}}<p class="fleetops-od-none">{{this.proof.none}}</p>{{/if}}
-        </section>
-
-        {{#if this.order.order_config}}
-            <div class="fleetops-od-section fleetops-facts-custom" data-test-order-custom-fields>
-                <Order::Details::CustomFields @resource={{this.order}} />
-            </div>
-        {{/if}}
-
-        <RegistryYield @registry="fleet-ops:component:order:details:after-details" as |RegistryComponent|>
-            <div class="fleetops-od-slot">
-                <RegistryComponent @resource={{this.order}} @controller={{@controller}} @permission={{get-write-permission this.order}} />
-            </div>
-        </RegistryYield>
-        <RegistryYield @registry="fleet-ops:component:order:details" as |RegistryComponent|>
-            <div class="fleetops-od-slot">
-                <RegistryComponent @resource={{this.order}} @controller={{@controller}} @permission={{get-write-permission this.order}} />
-            </div>
-        </RegistryYield>
-        <div class="fleetops-od-slot"><Order::Details::IntegratedVendorDetails @resource={{this.order}} /></div>
-
-        {{#if this.tracking}}
-            <section class="fleetops-od-section" data-test-order-tracking>
-                <h3>Tracking</h3>
-                <div class="fleetops-od-tracking">
-                    {{#if this.tracking.confidence}}<span class="fleetops-sheet-pill is-{{this.tracking.confidence.tone}}">● {{this.tracking.confidence.label}}</span>{{/if}}
-                    {{#if this.tracking.age}}<span>{{this.tracking.age}}</span>{{/if}}
-                    <Button @size="sm" @icon="arrows-rotate" @text="Recalculate" @isLoading={{this.loadTracker.isRunning}} @onClick={{perform this.loadTracker}} />
-                </div>
-                {{#if this.tracking.facts.length}}
-                    <dl class="fleetops-od-facts">
-                        {{#each this.tracking.facts key="key" as |fact|}}
-                            <div class="{{if fact.isWide 'is-wide'}}">
-                                <dt>{{fact.label}}</dt>
-                                <dd class="{{if fact.tone (concat 'is-' fact.tone)}}" title={{fact.value}}>{{fact.value}}</dd>
-                            </div>
-                        {{/each}}
-                    </dl>
-                {{/if}}
             </section>
-        {{/if}}
 
-        <section class="fleetops-od-section" data-test-order-notes>
-            <h3>
-                Notes
-                {{#if (and this.canUpdate (not this.isEditingNotes))}}<button type="button" class="fleetops-od-edit" {{on "click" this.editNotes}}>{{if
-                            this.order.notes
-                            "Edit"
-                            "Add"
-                        }}</button>{{/if}}
-            </h3>
-            {{#if this.isEditingNotes}}
-                <textarea class="form-input fleetops-od-notes-input" rows="4" aria-label="Notes" value={{this.notes}} {{on "input" this.writeNotes}}></textarea>
-                <div class="fleetops-od-row">
-                    <Button @type="primary" @size="sm" @text="Save" @isLoading={{this.saveNotes.isRunning}} @permission="fleet-ops update order" @onClick={{perform this.saveNotes}} />
-                    <Button @size="sm" @text="Cancel" @onClick={{this.cancelNotes}} />
-                </div>
-            {{else if this.order.notes}}
-                <p class="fleetops-od-notes">{{this.order.notes}}</p>
-            {{else}}
-                <p class="fleetops-od-none">No notes.</p>
-            {{/if}}
-        </section>
-
-        <section class="fleetops-od-section" data-test-order-comments>
-            <h3>
-                {{t "order.fields.comments-title"}}
-                {{#if this.commentCount}}
-                    <span>{{this.commentCount}}</span>
-                    <button type="button" class="fleetops-od-edit" {{on "click" (fn this.open "comments")}}>Open</button>
-                {{/if}}
-            </h3>
-            <Comments::Glance @source={{this.comments}} @isTeamOnly={{true}} @onOpen={{fn this.open "comments"}} />
-        </section>
-
-        {{#if (or this.metadata.length this.canUpdate)}}
-            <section class="fleetops-od-section" data-test-order-metadata>
+            <section class="fleetops-od-section" data-test-order-customers>
                 <h3>
-                    Metadata
-                    {{#if (and this.canUpdate (not this.metaDraft))}}<button type="button" class="fleetops-od-edit" {{on "click" this.editMetadata}}>{{if
-                                this.metadata.length
+                    {{if this.hasSeveralCustomers "Customers" "Customer"}}
+                    {{#if this.hasSeveralCustomers}}<span>{{this.customers.length}}, by stop</span>{{/if}}
+                </h3>
+                {{#each this.customers key="id" as |entry|}}
+                    <div class="fleetops-od-person" data-test-order-customer={{entry.id}}>
+                        <span class="fleetops-od-tile" aria-hidden="true">{{entry.initials}}</span>
+                        <span class="fleetops-od-person-main">
+                            <span class="fleetops-od-name-line">
+                                {{#if entry.tone}}<i class="fleetops-od-dot is-{{entry.tone}}" aria-hidden="true"></i>{{/if}}
+                                <button type="button" class="fleetops-od-name" {{on "click" (fn this.viewCustomer entry.customer)}}>{{entry.name}}</button>
+                            </span>
+                            <span>{{entry.line}}</span>
+                        </span>
+                        {{#if entry.phone}}
+                            <a href="tel:{{entry.phone}}" class="fleetops-od-icon" aria-label="Call {{entry.name}}" title="Call {{entry.phone}}"><FaIcon @icon="phone" @size="sm" /></a>
+                        {{/if}}
+                        <button type="button" class="fleetops-od-icon" aria-label="Message {{entry.name}}" title="Message" {{on "click" (fn this.messageCustomer entry.customer)}}><FaIcon
+                                @icon="message"
+                                @size="sm"
+                            /></button>
+                        {{#if this.trackingUrl}}
+                            <button
+                                type="button"
+                                class="fleetops-od-icon"
+                                aria-label="Copy the tracking link for {{entry.name}}"
+                                title="Copy tracking link"
+                                {{on "click" this.copyTrackingLink}}
+                            ><FaIcon @icon="link" @size="sm" /></button>
+                        {{/if}}
+                    </div>
+                {{else}}
+                    <p class="fleetops-od-none">No customer on this order.</p>
+                {{/each}}
+            </section>
+
+            <section class="fleetops-od-section" data-test-order-facts>
+                <h3>
+                    Details
+                    {{#if this.canUpdate}}<button type="button" class="fleetops-od-edit" {{on "click" this.editDetails}}>Edit</button>{{/if}}
+                </h3>
+                <dl class="fleetops-od-facts">
+                    {{#each this.facts key="key" as |fact|}}
+                        <div data-test-order-fact={{fact.key}}>
+                            <dt>{{fact.label}}</dt>
+                            <dd class={{if fact.mono "is-mono"}} title={{fact.value}}>{{fact.value}}</dd>
+                        </div>
+                    {{/each}}
+                    {{#if this.collect}}
+                        <div data-test-order-fact="collect">
+                            <dt>Collect on delivery</dt>
+                            <dd>{{format-currency this.collect.amount this.collect.currency}}{{#if this.collect.method}}, {{this.collect.method}}{{/if}}</dd>
+                        </div>
+                    {{/if}}
+                </dl>
+            </section>
+
+            <section class="fleetops-od-section" data-test-order-codes>
+                <h3>Codes and labels</h3>
+                {{#if (or this.qrCode this.barcode)}}
+                    <div class="fleetops-od-codes">
+                        {{#if this.qrCode}}<img src={{this.qrCode}} class="is-qr" alt="QR code for {{this.order.tracking}}" />{{/if}}
+                        {{#if this.barcode}}
+                            <figure>
+                                <img src={{this.barcode}} alt="Barcode for {{this.order.tracking}}" />
+                                <figcaption>{{this.order.tracking}}</figcaption>
+                            </figure>
+                        {{/if}}
+                    </div>
+                {{/if}}
+                <div class="fleetops-od-row">
+                    <Button @size="sm" @icon="print" @text="Order label" @permission="fleet-ops view order" @onClick={{this.printOrderLabel}} />
+                    {{#if this.labels.stops.length}}
+                        <DropdownButton @size="sm" @icon="location-dot" @text="Stop labels" @permission="fleet-ops view order" @renderInPlace={{false}} data-test-stop-labels as |dd|>
+                            <div class="next-dd-menu fleetops-od-labels" role="menu">
+                                {{#if this.labels.hasManyStops}}
+                                    <button type="button" role="menuitem" class="next-dd-item is-every" data-test-every-stop-label {{on "click" (dropdown-fn dd this.printEvery "stops")}}>All
+                                        {{this.labels.stops.length}}
+                                        stops, one file</button>
+                                {{/if}}
+                                {{#each this.labels.stops key="id" as |stop|}}
+                                    <button type="button" role="menuitem" class="next-dd-item" {{on "click" (dropdown-fn dd this.printStopLabel stop.id)}}>{{stop.label}}</button>
+                                {{/each}}
+                            </div>
+                        </DropdownButton>
+                    {{/if}}
+                    {{#if this.labels.items.length}}
+                        <DropdownButton @size="sm" @icon="box" @text="Item labels" @permission="fleet-ops view entity" @renderInPlace={{false}} data-test-item-labels as |dd|>
+                            <div class="next-dd-menu fleetops-od-labels" role="menu">
+                                {{#if this.labels.hasManyItems}}
+                                    <button type="button" role="menuitem" class="next-dd-item is-every" data-test-every-item-label {{on "click" (dropdown-fn dd this.printEvery "items")}}>All
+                                        {{this.labels.items.length}}
+                                        items, one file</button>
+                                {{/if}}
+                                {{#each this.labels.items key="id" as |item|}}
+                                    <button
+                                        type="button"
+                                        role="menuitem"
+                                        class="next-dd-item"
+                                        {{on "click" (dropdown-fn dd this.entityActions.viewLabel item.entity)}}
+                                    >{{item.label}}</button>
+                                {{/each}}
+                            </div>
+                        </DropdownButton>
+                    {{/if}}
+                </div>
+            </section>
+
+            <section class="fleetops-od-section" data-test-order-proof-glance>
+                <h3>Proof of delivery
+                    <button type="button" class="fleetops-od-edit" {{on "click" (fn this.open "proof")}}>{{if
+                            this.proof.more
+                            (concat "See all, " this.proof.more " more")
+                            "Proof and files"
+                        }}</button></h3>
+                {{#if this.proof.missing}}
+                    <div class="fleetops-od-misfit is-first" data-test-proof-missing>
+                        <FaIcon @icon="triangle-exclamation" @size="sm" aria-hidden="true" />
+                        <p><b>{{this.proof.missing}}</b> The driver carried on without.</p>
+                        {{#if this.canUpdate}}<button type="button" class="fleetops-od-edit" {{on "click" (fn this.open "proof")}}>Add it</button>{{/if}}
+                    </div>
+                {{/if}}
+                {{#if this.proof.tiles.length}}<Order::Details::ProofTiles @proofs={{this.proof.tiles}} class="is-glance" />{{/if}}
+                {{#if this.proof.toCome}}<p class="fleetops-od-none">{{this.proof.toCome}}</p>{{/if}}
+                {{#if this.proof.none}}<p class="fleetops-od-none">{{this.proof.none}}</p>{{/if}}
+            </section>
+
+            {{#if this.order.order_config}}
+                <div class="fleetops-od-section fleetops-facts-custom" data-test-order-custom-fields>
+                    <Order::Details::CustomFields @resource={{this.order}} />
+                </div>
+            {{/if}}
+
+            <RegistryYield @registry="fleet-ops:component:order:details:after-details" as |RegistryComponent|>
+                <div class="fleetops-od-slot">
+                    <RegistryComponent @resource={{this.order}} @controller={{@controller}} @permission={{get-write-permission this.order}} />
+                </div>
+            </RegistryYield>
+            <RegistryYield @registry="fleet-ops:component:order:details" as |RegistryComponent|>
+                <div class="fleetops-od-slot">
+                    <RegistryComponent @resource={{this.order}} @controller={{@controller}} @permission={{get-write-permission this.order}} />
+                </div>
+            </RegistryYield>
+            <div class="fleetops-od-slot"><Order::Details::IntegratedVendorDetails @resource={{this.order}} /></div>
+
+            {{#if this.tracking}}
+                <section class="fleetops-od-section" data-test-order-tracking>
+                    <h3>Tracking</h3>
+                    <div class="fleetops-od-tracking">
+                        {{#if this.tracking.confidence}}<span class="fleetops-sheet-pill is-{{this.tracking.confidence.tone}}">● {{this.tracking.confidence.label}}</span>{{/if}}
+                        {{#if this.tracking.age}}<span>{{this.tracking.age}}</span>{{/if}}
+                        <Button @size="sm" @icon="arrows-rotate" @text="Recalculate" @isLoading={{this.loadTracker.isRunning}} @onClick={{perform this.loadTracker}} />
+                    </div>
+                    {{#if this.tracking.facts.length}}
+                        <dl class="fleetops-od-facts">
+                            {{#each this.tracking.facts key="key" as |fact|}}
+                                <div class="{{if fact.isWide 'is-wide'}}">
+                                    <dt>{{fact.label}}</dt>
+                                    <dd class="{{if fact.tone (concat 'is-' fact.tone)}}" title={{fact.value}}>{{fact.value}}</dd>
+                                </div>
+                            {{/each}}
+                        </dl>
+                    {{/if}}
+                </section>
+            {{/if}}
+
+            <section class="fleetops-od-section" data-test-order-notes>
+                <h3>
+                    Notes
+                    {{#if (and this.canUpdate (not this.isEditingNotes))}}<button type="button" class="fleetops-od-edit" {{on "click" this.editNotes}}>{{if
+                                this.order.notes
                                 "Edit"
                                 "Add"
                             }}</button>{{/if}}
                 </h3>
-                {{#if this.metaDraft}}
-                    <MetadataTable @value={{this.metaDraft}} @onChange={{this.writeMetadata}}>
-                        <span class="fleetops-od-push"></span>
-                        <Button @size="sm" @text="Cancel" @onClick={{this.cancelMetadata}} />
-                        <Button
-                            @type="primary"
-                            @size="sm"
-                            @text="Save"
-                            @isLoading={{this.saveMetadata.isRunning}}
-                            @permission="fleet-ops update order"
-                            @onClick={{perform this.saveMetadata}}
-                        />
-                    </MetadataTable>
-                {{else if this.metadata.length}}
-                    <div class="fleetops-od-table is-meta">
-                        <table>
-                            <tbody>
-                                {{#each this.metadata key="key" as |row|}}
-                                    <tr><td class="is-mono" title={{row.key}}>{{row.key}}</td><td title={{row.value}}>{{row.value}}</td></tr>
-                                {{/each}}
-                            </tbody>
-                        </table>
+                {{#if this.isEditingNotes}}
+                    <textarea class="form-input fleetops-od-notes-input" rows="4" aria-label="Notes" value={{this.notes}} {{on "input" this.writeNotes}}></textarea>
+                    <div class="fleetops-od-row">
+                        <Button @type="primary" @size="sm" @text="Save" @isLoading={{this.saveNotes.isRunning}} @permission="fleet-ops update order" @onClick={{perform this.saveNotes}} />
+                        <Button @size="sm" @text="Cancel" @onClick={{this.cancelNotes}} />
                     </div>
+                {{else if this.order.notes}}
+                    <p class="fleetops-od-notes">{{this.order.notes}}</p>
                 {{else}}
-                    <p class="fleetops-od-none">No metadata.</p>
+                    <p class="fleetops-od-none">No notes.</p>
                 {{/if}}
             </section>
-        {{/if}}
 
-        <RegistryYield @registry="fleet-ops:component:order:details:end" as |RegistryComponent|>
-            <div class="fleetops-od-slot">
-                <RegistryComponent @resource={{this.order}} @controller={{@controller}} @permission={{get-write-permission this.order}} />
-            </div>
-        </RegistryYield>
-    </div>
+            <section class="fleetops-od-section" data-test-order-comments>
+                <h3>
+                    {{t "order.fields.comments-title"}}
+                    {{#if this.commentCount}}
+                        <span>{{this.commentCount}}</span>
+                        <button type="button" class="fleetops-od-edit" {{on "click" (fn this.open "comments")}}>Open</button>
+                    {{/if}}
+                </h3>
+                <Comments::Glance @source={{this.comments}} @isTeamOnly={{true}} @onOpen={{fn this.open "comments"}} />
+            </section>
 
-    {{#if this.openStop}}
-        {{! Keyed: another stop is another fly-out, with its own times. }}
-        {{#each (array this.openStop.key) key="@identity"}}
-            <Order::Details::StopFlyout
+            {{#if (or this.metadata.length this.canUpdate)}}
+                <section class="fleetops-od-section" data-test-order-metadata>
+                    <h3>
+                        Metadata
+                        {{#if (and this.canUpdate (not this.metaDraft))}}<button type="button" class="fleetops-od-edit" {{on "click" this.editMetadata}}>{{if
+                                    this.metadata.length
+                                    "Edit"
+                                    "Add"
+                                }}</button>{{/if}}
+                    </h3>
+                    {{#if this.metaDraft}}
+                        <MetadataTable @value={{this.metaDraft}} @onChange={{this.writeMetadata}}>
+                            <span class="fleetops-od-push"></span>
+                            <Button @size="sm" @text="Cancel" @onClick={{this.cancelMetadata}} />
+                            <Button
+                                @type="primary"
+                                @size="sm"
+                                @text="Save"
+                                @isLoading={{this.saveMetadata.isRunning}}
+                                @permission="fleet-ops update order"
+                                @onClick={{perform this.saveMetadata}}
+                            />
+                        </MetadataTable>
+                    {{else if this.metadata.length}}
+                        <div class="fleetops-od-table is-meta">
+                            <table>
+                                <tbody>
+                                    {{#each this.metadata key="key" as |row|}}
+                                        <tr><td class="is-mono" title={{row.key}}>{{row.key}}</td><td title={{row.value}}>{{row.value}}</td></tr>
+                                    {{/each}}
+                                </tbody>
+                            </table>
+                        </div>
+                    {{else}}
+                        <p class="fleetops-od-none">No metadata.</p>
+                    {{/if}}
+                </section>
+            {{/if}}
+
+            <RegistryYield @registry="fleet-ops:component:order:details:end" as |RegistryComponent|>
+                <div class="fleetops-od-slot">
+                    <RegistryComponent @resource={{this.order}} @controller={{@controller}} @permission={{get-write-permission this.order}} />
+                </div>
+            </RegistryYield>
+        </div>
+
+        {{#if this.openStop}}
+            {{! Keyed: another stop is another fly-out, with its own times. }}
+            {{#each (array this.openStop.key) key="@identity"}}
+                <Order::Details::StopFlyout
+                    @order={{this.order}}
+                    @stop={{this.openStop}}
+                    @stops={{this.stops}}
+                    @proofs={{this.proofs}}
+                    @now={{this.now}}
+                    @isClosed={{@isClosed}}
+                    @trackingUrl={{this.trackingUrl}}
+                    @onMessage={{this.messageCustomer}}
+                    @onViewCustomer={{this.viewCustomer}}
+                    @onCopyLink={{this.copyTrackingLink}}
+                    @onUpdateActivity={{@controller.updateStop}}
+                    @onEditRoute={{@controller.editRoute}}
+                    @onClose={{@controller.closeFlyout}}
+                />
+            {{/each}}
+        {{else if (eq this.flyout "chat")}}
+            <Order::Details::ChatFlyout @order={{this.order}} @driver={{this.driver}} @customers={{this.customers}} @onClose={{@controller.closeFlyout}} />
+        {{else if (eq this.flyout "activity")}}
+            <Order::Details::ActivityFlyout
                 @order={{this.order}}
-                @stop={{this.openStop}}
-                @stops={{this.stops}}
+                @lead={{this.lead}}
                 @proofs={{this.proofs}}
-                @now={{this.now}}
+                @comments={{this.comments}}
                 @isClosed={{@isClosed}}
-                @trackingUrl={{this.trackingUrl}}
-                @onMessage={{this.messageCustomer}}
-                @onViewCustomer={{this.viewCustomer}}
-                @onCopyLink={{this.copyTrackingLink}}
-                @onUpdateActivity={{@controller.updateStop}}
-                @onEditRoute={{@controller.editRoute}}
+                @onUpdateActivity={{@controller.updateActivity}}
                 @onClose={{@controller.closeFlyout}}
             />
-        {{/each}}
-    {{else if (eq this.flyout "chat")}}
-        <Order::Details::ChatFlyout @order={{this.order}} @driver={{this.driver}} @customers={{this.customers}} @onClose={{@controller.closeFlyout}} />
-    {{else if (eq this.flyout "activity")}}
-        <Order::Details::ActivityFlyout
-            @order={{this.order}}
-            @lead={{this.lead}}
-            @proofs={{this.proofs}}
-            @comments={{this.comments}}
-            @isClosed={{@isClosed}}
-            @onUpdateActivity={{@controller.updateActivity}}
-            @onClose={{@controller.closeFlyout}}
-        />
-    {{else if (eq this.flyout "update")}}
-        <Order::Details::UpdateFlyout
-            @order={{this.order}}
-            @stops={{this.stops}}
-            @stop={{@controller.flyoutStopKey}}
-            @onSaved={{this.activityUpdated}}
-            @onClose={{@controller.closeFlyout}}
-        />
-    {{else if (eq this.flyout "comments")}}
-        <Order::Details::CommentsFlyout @comments={{this.comments}} @onClose={{@controller.closeFlyout}} />
-    {{else if (eq this.flyout "items")}}
-        <Order::Details::ItemsFlyout @order={{this.order}} @stops={{this.stops}} @isClosed={{@isClosed}} @onClose={{@controller.closeFlyout}} />
-    {{else if (eq this.flyout "proof")}}
-        <Order::Details::ProofFlyout
-            @order={{this.order}}
-            @stops={{this.stops}}
-            @proofs={{this.proofs}}
-            @isClosed={{@isClosed}}
-            @onChange={{perform this.loadProofs}}
-            @onClose={{@controller.closeFlyout}}
-        />
-    {{else if (eq this.flyout "manifest")}}
-        <Order::Details::ManifestFlyout
-            @order={{this.order}}
-            @manifest={{this.manifest}}
-            @controller={{@controller}}
-            @onAdded={{@controller.addedToManifest}}
-            @onClose={{@controller.closeFlyout}}
-        />
-    {{else if (eq this.flyout "assign:driver")}}
-        <Order::Details::AssignFlyout
-            @what="driver"
-            @order={{this.order}}
-            @controller={{@controller}}
-            @onOffer={{fn @controller.showFlyout "assign:offer"}}
-            @onClose={{@controller.closeFlyout}}
-        />
-    {{else if (eq this.flyout "assign:vehicle")}}
-        <Order::Details::AssignFlyout @what="vehicle" @order={{this.order}} @controller={{@controller}} @onClose={{@controller.closeFlyout}} />
-    {{else if (eq this.flyout "assign:facilitator")}}
-        <Order::Details::AssignFacilitator @order={{this.order}} @controller={{@controller}} @onClose={{@controller.closeFlyout}} />
-    {{else if (eq this.flyout "assign:offer")}}
-        <Order::Details::AssignOffer @order={{this.order}} @controller={{@controller}} @onBack={{fn @controller.showFlyout "assign:driver"}} @onClose={{@controller.closeFlyout}} />
-    {{else if (eq this.flyout "quote")}}
-        <Order::Details::QuoteFlyout @order={{this.order}} @pages={{@controller.extensionPages}} @onOpenPage={{@controller.togglePage}} @onClose={{@controller.closeFlyout}} />
-    {{/if}}
+        {{else if (eq this.flyout "update")}}
+            <Order::Details::UpdateFlyout
+                @order={{this.order}}
+                @stops={{this.stops}}
+                @stop={{@controller.flyoutStopKey}}
+                @onSaved={{this.activityUpdated}}
+                @onClose={{@controller.closeFlyout}}
+            />
+        {{else if (eq this.flyout "comments")}}
+            <Order::Details::CommentsFlyout @comments={{this.comments}} @onClose={{@controller.closeFlyout}} />
+        {{else if (eq this.flyout "items")}}
+            <Order::Details::ItemsFlyout @order={{this.order}} @stops={{this.stops}} @isClosed={{@isClosed}} @onClose={{@controller.closeFlyout}} />
+        {{else if (eq this.flyout "proof")}}
+            <Order::Details::ProofFlyout
+                @order={{this.order}}
+                @stops={{this.stops}}
+                @proofs={{this.proofs}}
+                @isClosed={{@isClosed}}
+                @onChange={{perform this.loadProofs}}
+                @onClose={{@controller.closeFlyout}}
+            />
+        {{else if (eq this.flyout "manifest")}}
+            <Order::Details::ManifestFlyout
+                @order={{this.order}}
+                @manifest={{this.manifest}}
+                @controller={{@controller}}
+                @onAdded={{@controller.addedToManifest}}
+                @onClose={{@controller.closeFlyout}}
+            />
+        {{else if (eq this.flyout "assign:driver")}}
+            <Order::Details::AssignFlyout
+                @what="driver"
+                @order={{this.order}}
+                @controller={{@controller}}
+                @onOffer={{fn @controller.showFlyout "assign:offer"}}
+                @onClose={{@controller.closeFlyout}}
+            />
+        {{else if (eq this.flyout "assign:vehicle")}}
+            <Order::Details::AssignFlyout @what="vehicle" @order={{this.order}} @controller={{@controller}} @onClose={{@controller.closeFlyout}} />
+        {{else if (eq this.flyout "assign:facilitator")}}
+            <Order::Details::AssignFacilitator @order={{this.order}} @controller={{@controller}} @onClose={{@controller.closeFlyout}} />
+        {{else if (eq this.flyout "assign:offer")}}
+            <Order::Details::AssignOffer @order={{this.order}} @controller={{@controller}} @onBack={{fn @controller.showFlyout "assign:driver"}} @onClose={{@controller.closeFlyout}} />
+        {{else if (eq this.flyout "quote")}}
+            <Order::Details::QuoteFlyout @order={{this.order}} @pages={{@controller.extensionPages}} @onOpenPage={{@controller.togglePage}} @onClose={{@controller.closeFlyout}} />
+        {{/if}}
 
-    {{#if @controller.showsLiveBar}}
-        <Order::LiveBar
-            @order={{this.order}}
-            @stops={{this.stops}}
-            @now={{this.now}}
-            @isClosed={{@isClosed}}
-            @isShort={{@controller.hasFlyout}}
-            @isZoomed={{@controller.isZoomedToStop}}
-            @onWholeRoute={{@controller.showWholeRoute}}
-        />
-    {{/if}}
-</div>
+        {{#if @controller.showsLiveBar}}
+            <Order::LiveBar
+                @order={{this.order}}
+                @stops={{this.stops}}
+                @now={{this.now}}
+                @isClosed={{@isClosed}}
+                @isShort={{@controller.hasFlyout}}
+                @isZoomed={{@controller.isZoomedToStop}}
+                @onWholeRoute={{@controller.showWholeRoute}}
+            />
+        {{/if}}
+    </div>
+{{/if}}

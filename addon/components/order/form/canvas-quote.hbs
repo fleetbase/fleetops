@@ -1,4 +1,4 @@
-<Order::Form::CanvasSection @id="quote" @title="Service Quote" @icon="coins" @value={{@value}} @isOpen={{eq @section "quote"}} @onToggle={{@onToggle}}>
+<Order::Form::CanvasSection @id="quote" @title="Service Quote" @icon="coins" @value={{@value}} @was={{@was}} @isOpen={{eq @section "quote"}} @onToggle={{@onToggle}}>
     {{#if this.hasServiceQuoteOverride}}
         <strong>{{this.serviceQuoteOverride.title}}</strong>
         {{#if this.serviceQuoteOverride.description}}<p class="fleetops-nof-note">{{this.serviceQuoteOverride.description}}</p>{{/if}}

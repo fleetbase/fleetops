@@ -6,6 +6,14 @@ const STOP_FIELDS = ['type', 'customer', 'customer_uuid', 'customer_type', 'time
 const pick = (record, keys) => Object.fromEntries(keys.map((key) => [key, record?.[key] ?? null]));
 const idOf = (place) => place?.id ?? place?.uuid ?? null;
 
+/** A stop of a draft. A Service Quote asked for the draft takes it with its whole place. */
+export class StopDraft extends EmberObject {
+    toJSON() {
+        const place = this.get('place');
+        return { ...stopInput(this, place, this.get('waypoint_public_id')), place: place?.serialize?.() ?? place };
+    }
+}
+
 /**
  * An order's route while it is being edited: a copy, so the order stays as it is until the route
  * is saved. Stops already done are not in it; they stay where they were.
@@ -17,7 +25,7 @@ export default function routeDraft(order, rows) {
     const open = rows.filter(({ completed }) => !completed);
     const slot = (role) => open.find((row) => row.role === role)?.place ?? null;
     const copy = (row) =>
-        EmberObject.create({
+        StopDraft.create({
             ...pick(row.waypoint, STOP_FIELDS),
             place: row.place,
             waypoint_public_id: row.waypoint?.waypoint_public_id ?? null,
@@ -35,6 +43,29 @@ export default function routeDraft(order, rows) {
             entities: order.payload?.entities ?? [],
         }),
     });
+}
+
+const nameOf = (place, fallback) => place?.name || place?.street1 || place?.address || fallback;
+const read = (record, key) => (typeof record?.get === 'function' ? record.get(key) : record?.[key]) ?? null;
+
+/** The stops still ahead in a draft, in turn; `was`: the row each one had. */
+export function draftRouteStops(draft, rows) {
+    const payload = read(draft, 'payload');
+    const done = rows.filter(({ role, completed }) => completed && role === 'waypoint').length;
+    const end = (slot) => {
+        const place = read(payload, slot);
+        return place ? [{ key: slot, slot, record: null, place, label: slot === 'pickup' ? 'P' : 'D', isPickup: slot === 'pickup', was: rows.find(({ role }) => role === slot) }] : [];
+    };
+    const own = [...(read(payload, 'waypoints') ?? [])].map((record, index) => ({
+        key: record,
+        slot: null,
+        record,
+        place: read(record, 'place'),
+        label: String(done + index + 1),
+        isPickup: read(record, 'type') === 'pickup',
+        was: record.was ?? null,
+    }));
+    return [...end('pickup'), ...own, ...end('dropoff')].map((stop, index) => ({ ...stop, index, name: nameOf(stop.place, `Stop ${stop.label}`) }));
 }
 
 /** What a saved route says of a place: its id, or all of it when it is new. */

@@ -1,16 +1,17 @@
 import { tracked } from '@glimmer/tracking';
-import EmberObject, { action } from '@ember/object';
+import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
 import { next } from '@ember/runloop';
 import { task } from 'ember-concurrency';
 import OrderFormCanvasRouteComponent, { kmLine, minuteLine } from '../form/canvas-route';
 import { pointOf } from '../../../utils/map-in-view';
 import { clock } from '../../../utils/order-dispatch';
+import { itemsOf, sendItemTo } from '../../../utils/stop-items';
 import { stopMarker, stopsLine } from '../../../utils/order-details';
 import { customerFields } from '../../../utils/order-customers';
 import { bestInsertIndex, planStops, routeLegs, routeTotals } from '../../../utils/route-plan';
 import preparePlaceForSave from '../../../utils/prepare-place-for-save';
-import routeDraft, { reorderLine, routeChanges, routeInput, strandedItems } from '../../../utils/route-draft';
+import routeDraft, { StopDraft, draftRouteStops, reorderLine, routeChanges, routeInput, strandedItems } from '../../../utils/route-draft';
 
 const ROUTE_COLOR = '#2563eb';
 const DONE_COLOR = '#15803d';
@@ -22,8 +23,6 @@ const PROPOSED_LINE = 'edit-route-proposed';
 /** The white edge under a line, as the route itself has one. */
 const edgeOf = (id) => `${id}-edge`;
 const doneMarker = (index) => `edit-route-done-${index}`;
-
-const nameOf = (place, fallback) => place?.name || place?.street1 || place?.address || fallback;
 
 /**
  * The order's stops, edited where they are listed: drag one to another place in the route, move
@@ -39,6 +38,9 @@ const nameOf = (place, fallback) => place?.name || place?.street1 || place?.addr
  * @arg flyout what is open beside the sheet, for the room it leaves on the map
  * @arg onSaved called with what puts the old route back, once the new one is saved
  * @arg onCancel
+ * @arg draft of the whole order, which this is then only the route of: nothing is saved here, and
+ *      a stop opens beside the sheet (`onOpenStop`), its flyout as in the new order's form
+ * @arg was, itemsLock what the fly-out shows of the changes and of what is locked
  */
 export default class OrderDetailsRouteEditComponent extends OrderFormCanvasRouteComponent {
     @service orderActions;
@@ -49,7 +51,7 @@ export default class OrderDetailsRouteEditComponent extends OrderFormCanvasRoute
         super(...arguments);
         this.was = [...this.args.stops];
         this.original = routeInput(this.args.resource, this.was);
-        this.draft = routeDraft(this.args.resource, this.was);
+        this.draft = this.args.draft ?? routeDraft(this.args.resource, this.was);
     }
 
     readShape() {
@@ -90,20 +92,7 @@ export default class OrderDetailsRouteEditComponent extends OrderFormCanvasRoute
     get stops() {
         // eslint-disable-next-line no-unused-expressions
         this.revision;
-        const { pickup, dropoff, waypoints } = this.payload;
-        const done = this.doneRows.filter(({ role }) => role === 'waypoint').length;
-        const end = (slot, place) =>
-            place ? [{ key: slot, slot, record: null, place, label: slot === 'pickup' ? 'P' : 'D', isPickup: slot === 'pickup', was: this.was.find(({ role }) => role === slot) }] : [];
-        const own = waypoints.map((record, index) => ({
-            key: record,
-            slot: null,
-            record,
-            place: record.place,
-            label: String(done + index + 1),
-            isPickup: record.type === 'pickup',
-            was: record.was ?? null,
-        }));
-        return [...end('pickup', pickup), ...own, ...end('dropoff', dropoff)].map((stop, index) => ({ ...stop, index, name: nameOf(stop.place, `Stop ${stop.label}`) }));
+        return draftRouteStops(this.draft, this.was);
     }
 
     get routePoints() {
@@ -128,7 +117,8 @@ export default class OrderDetailsRouteEditComponent extends OrderFormCanvasRoute
         const [first] = stops;
         const before = this.was.find(({ completed }) => !completed);
         // The first stop is still the one it was: the time known for it holds.
-        if (before?.eta && first?.was === before && first.place === before.place) {
+        const isMoved = Number(new Date(this.order.scheduled_at ?? 0)) !== Number(new Date(this.args.resource.scheduled_at ?? 0));
+        if (before?.eta && !isMoved && first?.was === before && first.place === before.place) {
             return before.eta;
         }
         const scheduled = this.order.scheduled_at ? new Date(this.order.scheduled_at) : null;
@@ -168,6 +158,23 @@ export default class OrderDetailsRouteEditComponent extends OrderFormCanvasRoute
         });
     }
 
+    get openRow() {
+        return this.rows.find(({ key }) => key === this.openStop?.key) ?? null;
+    }
+
+    /** How the changes to the stop that is open are named. */
+    get openWasKey() {
+        return `stop:${this.payload.waypoints.indexOf(this.openStop?.record)}`;
+    }
+
+    /** The order was given another time or driver in the rest of its form. */
+    @action async orderChanged() {
+        await this.findApproach();
+        if (!this.isDestroying && !this.args.isAway) {
+            this.redraw();
+        }
+    }
+
     get stopRows() {
         return this.rows.filter(({ record }) => record);
     }
@@ -193,14 +200,20 @@ export default class OrderDetailsRouteEditComponent extends OrderFormCanvasRoute
         this.optimized = null;
         this.revision++;
         this.previewRoute();
+        if (this.args.draft) {
+            this.requestServiceQuoteRefresh('route.changed');
+        }
     }
 
     newStop(place, attributes = {}) {
-        return EmberObject.create({ type: 'dropoff', ...customerFields(this.order.customer), ...attributes, place });
+        return StopDraft.create({ type: 'dropoff', ...customerFields(this.order.customer), ...attributes, place });
     }
 
     @action setPlace(stop, chosen) {
         const place = preparePlaceForSave(this.store, chosen) ?? null;
+        // The order's own items stay as they are until the route is saved; the server takes them along.
+        const items = this.args.draft ? itemsOf(stop, this.payload.entities) : [];
+        items.forEach((item) => sendItemTo(item, { place }));
         if (stop.record) {
             stop.record.set('place', place);
         } else {
@@ -222,6 +235,9 @@ export default class OrderDetailsRouteEditComponent extends OrderFormCanvasRoute
     }
 
     @action removeStop(stop) {
+        if (this.openStop?.key === stop.key) {
+            this.args.onClose();
+        }
         this.payload.waypoints.removeObject(stop.record);
         this.changed();
     }
@@ -233,6 +249,14 @@ export default class OrderDetailsRouteEditComponent extends OrderFormCanvasRoute
         const least = this.payload.pickup ? 1 : 0;
         const most = this.payload.dropoff ? stops.length - 1 : stops.length;
         return Math.min(Math.max(index, least), most);
+    }
+
+    @action flyoutMoved() {
+        if (this.args.draft) {
+            this.flyoutChanged();
+        } else {
+            this.refit();
+        }
     }
 
     get changes() {

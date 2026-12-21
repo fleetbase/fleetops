@@ -60,6 +60,8 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
     @tracked flyout = null;
     /** The route being edited in the stops list: `{ orderId, optimizes }`. */
     @tracked routeEdit = null;
+    /** The order being edited in place of its details: its id. */
+    @tracked orderEdit = null;
     /** What was just saved, and how to take it back: `{ orderId, title, text, undo }`. */
     @tracked saved = null;
     /** A fly-out has the map. */
@@ -140,6 +142,10 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
         return Boolean(this.routeEdit) && this.routeEdit.orderId === this.model?.id;
     }
 
+    get isEditingOrder() {
+        return Boolean(this.orderEdit) && this.orderEdit === this.model?.id;
+    }
+
     get notice() {
         return this.saved?.orderId === this.model?.id ? this.saved : null;
     }
@@ -159,6 +165,37 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
         this.teardownRoutingControls();
         this.driven = driven;
         this.syncMapContext();
+    }
+
+    /** Its form takes the place of its details. An order type with a form of its own keeps that. */
+    @action editOrder() {
+        if (!this.canvasShell.isCanvas || this.orderPresentation.profileFor(this.model)) {
+            this.orderActions.editOrderDetails(this.model);
+            return;
+        }
+        if (this.openFlyoutKey) {
+            this.closeFlyout();
+        }
+        if (this.page) {
+            this.closePage();
+        }
+        this.saved = null;
+        this.routeEdit = null;
+        this.orderEdit = this.model.id;
+    }
+
+    @action endOrderEdit() {
+        this.orderEdit = null;
+    }
+
+    @action async orderSaved(told) {
+        await this.refreshDetails();
+        this.endOrderEdit();
+        this.say({ title: 'Changes saved.', text: told ?? null });
+    }
+
+    @action openNewOrder() {
+        this.hostRouter.transitionTo('console.fleet-ops.operations.orders.index.new');
     }
 
     @action optimizeRoute() {
@@ -540,9 +577,9 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
                       size: 'sm',
                       icon: 'pencil',
                       text: 'Edit',
-                      disabled: this.isClosed,
+                      disabled: this.isClosed && Boolean(this.orderPresentation.profileFor(this.model)),
                       permission: 'fleet-ops update order',
-                      onClick: () => this.orderActions.editOrderDetails(this.model),
+                      onClick: this.editOrder,
                   }
                 : null,
             // Beside a first button of its own there is no room for it: it is in the menu then.
@@ -1070,6 +1107,7 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
         this.mapSuspended = false;
         this.flyout = null;
         this.routeEdit = null;
+        this.orderEdit = null;
         this.saved = null;
         this.isMapBorrowed = false;
         this.isZoomedToStop = false;

@@ -33540,3 +33540,217 @@ body[data-theme] .fleetops-od-live .btn.is-on {
         display: none;
     }
 }
+
+/* An order being edited (Order::EditForm): the new order's form with what each field was */
+.fleetops-nof-was {
+    display: flex;
+    min-width: 0;
+    align-items: baseline;
+    gap: 7px;
+    margin: 0;
+    color: var(--fb-muted);
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.fleetops-nof-was > s,
+.fleetops-nof-was > span {
+    overflow: hidden;
+    min-width: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-nof-was > span {
+    flex: none;
+    color: var(--fb-text);
+}
+
+.fleetops-nof-was > button {
+    flex: none;
+    color: var(--fb-accent);
+}
+
+.fleetops-nof-was > button:hover {
+    text-decoration: underline;
+}
+
+.fleetops-nof-was.is-row {
+    padding: 0 14px 7px 41px;
+}
+
+.fleetops-nof-options > .fleetops-nof-was {
+    padding: 0 12px 8px;
+}
+
+.fleetops-nof-field:has(> .fleetops-nof-was),
+.fleetops-nof-fold.is-changed {
+    position: relative;
+}
+
+.fleetops-nof-field:has(> .fleetops-nof-was)::before,
+.fleetops-nof-fold.is-changed::before {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -7px;
+    width: 3px;
+    border-radius: 2px;
+    background: var(--fb-accent);
+    content: '';
+}
+
+.fleetops-nof-fold.is-changed::before {
+    left: 0;
+    border-radius: 0 2px 2px 0;
+}
+
+/* Locked: there to read, not to change */
+.fleetops-nof-field.is-locked {
+    position: relative;
+}
+
+.fleetops-nof-field.is-locked .ember-power-select-status-icon {
+    display: none;
+}
+
+.fleetops-nof-lock {
+    position: absolute;
+    right: 11px;
+    bottom: 10px;
+    color: var(--fb-muted);
+    pointer-events: none;
+}
+
+.fleetops-nof-kept {
+    opacity: 0.65;
+}
+
+.fleetops-oe .fleetops-nof-foot {
+    position: static;
+    flex: none;
+}
+
+.fleetops-oe .fleetops-od-route {
+    padding: 12px 0;
+    border-top: 1px solid var(--fb-border);
+}
+
+.fleetops-oe-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    margin: 12px 14px 0;
+    padding: 9px 11px;
+    border: 1px solid color-mix(in srgb, var(--fb-accent) 35%, transparent);
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--fb-accent) 9%, var(--fb-surface));
+    color: var(--fb-text);
+    font-size: 12.5px;
+    line-height: 18px;
+}
+
+.fleetops-oe-banner > svg {
+    margin-top: 3px;
+    color: var(--fb-accent);
+}
+
+.fleetops-oe-banner > p {
+    min-width: 0;
+    flex: 1;
+    margin: 0;
+}
+
+.fleetops-oe-wait {
+    padding: 24px 14px;
+}
+
+body[data-theme] .fleetops-oe.is-over [inert] .form-input,
+body[data-theme] .fleetops-oe.is-over [inert] .ember-power-select-trigger,
+body[data-theme] .fleetops-nof-field.is-locked .ember-power-select-trigger {
+    border-style: dashed;
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+}
+
+.fleetops-oe.is-over [inert] .fleetops-nof-fold-head > svg:last-child,
+.fleetops-oe.is-over [inert] .ember-power-select-clear-btn,
+.fleetops-oe.is-over [inert] .ember-power-select-status-icon {
+    visibility: hidden;
+}
+
+.fleetops-oe.is-over [inert] .fleetops-nof-option {
+    opacity: 0.7;
+}
+
+/* Everything changed so far, over the bar */
+.fleetops-oe-changes {
+    overflow: hidden auto;
+    max-height: 45%;
+    flex: none;
+    padding: 9px 14px 10px;
+    border-top: 1px solid var(--fb-border);
+    background: var(--fb-subtle);
+    font-size: 12.5px;
+}
+
+.fleetops-oe-changes > h4 {
+    justify-content: space-between;
+}
+
+.fleetops-oe-changes > ul {
+    margin: 3px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fleetops-oe-changes > ul > li {
+    display: grid;
+    min-height: 28px;
+    align-items: center;
+    gap: 10px;
+    grid-template-columns: 104px minmax(0, 1fr) auto;
+}
+
+.fleetops-oe-changes > ul > li > button {
+    align-self: center;
+}
+
+/* However long the old value is, the new one shows */
+.fleetops-oe-changes > ul > li > span:nth-child(2) {
+    display: flex;
+    gap: 6px;
+}
+
+.fleetops-oe-changes > ul > li > span:nth-child(2) > * {
+    min-width: 0;
+    flex: 0 1 auto;
+}
+
+.fleetops-oe-changes > ul > li > span:nth-child(2) > s {
+    max-width: 50%;
+}
+
+.fleetops-oe-changes > ul > li > span,
+.fleetops-oe-changes > ul > li > span > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-oe-changes > ul > li > span:first-child,
+.fleetops-oe-changes s {
+    color: var(--fb-muted);
+}
+
+.fleetops-oe-changes > p {
+    margin: 7px 0 0;
+    padding-top: 8px;
+    border-top: 1px solid var(--fb-border);
+    line-height: 18px;
+}
+
+.fleetops-oe-changes > p > svg {
+    margin-right: 5px;
+    color: var(--fb-muted);
+}

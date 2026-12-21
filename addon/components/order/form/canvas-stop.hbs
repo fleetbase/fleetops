@@ -60,11 +60,12 @@
                 {{else if this.customer}}
                     <p class="fleetops-nof-note">Same as the order</p>
                 {{/if}}
+                <Order::Form::Was @of={{@was}} @key={{this.wasKey "customer"}} />
             {{else}}
                 <InputGroup @name="Customer" @wrapperClass="fleetops-nof-field">
                     <div class="fleetops-nof-off"><span>{{or @resource.customer.name "No customer yet"}}</span></div>
                 </InputGroup>
-                <p class="fleetops-nof-note">The order’s customer. Switch to Multiple stops for a customer per stop.</p>
+                <p class="fleetops-nof-note">The order’s customer.{{#if @resource.isNew}} Switch to Multiple stops for a customer per stop.{{/if}}</p>
             {{/if}}
         </div>
 
@@ -101,6 +102,8 @@
                             </InputGroup>
                         {{/if}}
                     </div>
+                    <Order::Form::Was @of={{@was}} @key={{this.wasKey "window"}} />
+                    <Order::Form::Was @of={{@was}} @key={{this.wasKey "minutes"}} />
                 {{/if}}
             </div>
         {{/if}}
@@ -113,7 +116,10 @@
                     they are dropped at.
                 </p>
             {{else}}
-                <Order::Form::CanvasItems @resource={{@resource}} @controller={{@controller}} @stops={{@stops}} @stop={{@stop}} />
+                {{#if @itemsLock}}<p class="fleetops-nof-note">{{@itemsLock}}</p>{{/if}}
+                <div class={{if @itemsLock "fleetops-nof-kept"}} inert={{if @itemsLock true}}>
+                    <Order::Form::CanvasItems @resource={{@resource}} @controller={{@controller}} @stops={{@stops}} @stop={{@stop}} />
+                </div>
             {{/if}}
         </div>
 
@@ -129,10 +135,12 @@
                     </InputGroup>
                     <p class="fleetops-nof-note is-beside">{{this.proofNote}}</p>
                 </div>
+                <Order::Form::Was @of={{@was}} @key={{this.wasKey "proof"}} />
             </div>
             <div class="fleetops-nof-part">
                 <h4>Note for the driver</h4>
                 <Textarea @value={{this.record.notes}} rows="2" class="form-input" placeholder="Gate code, where to park, who to ask for" aria-label="Note for the driver" />
+                <Order::Form::Was @of={{@was}} @key={{this.wasKey "note"}} />
             </div>
         {{/if}}
     </:body>
@@ -144,11 +152,17 @@
             </div>
             <span class="fleetops-nof-grow"></span>
             <button type="button" class="fleetops-nof-quiet" {{on "click" (fn @onDuplicate @stop)}}>Duplicate</button>
-            <button type="button" class="fleetops-nof-quiet is-critical" {{on "click" (fn @onRemove @stop)}}>Remove</button>
+            <button
+                type="button"
+                class="fleetops-nof-quiet is-critical"
+                disabled={{@isFixed}}
+                title={{if @isFixed "A route needs two stops"}}
+                {{on "click" (fn @onRemove @stop)}}
+            >Remove</button>
         {{else}}
             <span class="fleetops-nof-muted">{{if @stop.isPickup "Pickup" "Drop-off"}}</span>
             <span class="fleetops-nof-grow"></span>
-            {{#if @stop.place}}<button type="button" class="fleetops-nof-quiet is-critical" {{on "click" (fn @onRemove @stop)}}>Clear</button>{{/if}}
+            {{#if (and @stop.place (not @isFixed))}}<button type="button" class="fleetops-nof-quiet is-critical" {{on "click" (fn @onRemove @stop)}}>Clear</button>{{/if}}
         {{/if}}
     </:footer>
 </SheetFlyout>

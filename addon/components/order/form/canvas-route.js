@@ -15,6 +15,7 @@ import { pointOf } from '../../../utils/map-in-view';
 import addressAt, { ADDRESS_KEYS } from '../../../utils/address-at';
 import layoutMarkerCaptions from '../../../utils/marker-captions';
 import preparePlaceForSave from '../../../utils/prepare-place-for-save';
+import waypointPlace from '../../../utils/waypoint-place';
 import { clock } from './canvas-schedule';
 
 const ROUTE_COLOR = '#2563eb';
@@ -330,7 +331,7 @@ export default class OrderFormCanvasRouteComponent extends OrderFormRouteCompone
             ...customerFields(record.customer),
             ...Object.fromEntries([...CARRIED_FIELDS, 'time_window_start', 'time_window_end'].map((key) => [key, record[key]])),
         });
-        this.payload.waypoints.insertAt(stop.index + 1, copy);
+        this.payload.waypoints.insertAt(this.payload.waypoints.indexOf(record) + 1, copy);
         this.changed('route.waypoint.added');
         this.args.onOpenStop(copy);
     }
@@ -444,7 +445,7 @@ export default class OrderFormCanvasRouteComponent extends OrderFormRouteCompone
             waypoints.forEach((waypoint) => {
                 const customer = parts.includes('customer') || !this.order.customer ? (waypoint.customer ?? this.order.customer) : this.order.customer;
                 this.payload.waypoints.pushObject(
-                    this.newStop(waypoint.place, {
+                    this.newStop(waypointPlace(this.store, waypoint), {
                         ...customerFields(customer),
                         ...Object.fromEntries(CARRIED_FIELDS.map((key) => [key, waypoint[key]])),
                         time_window_start: moveToDay(waypoint.time_window_start, day),

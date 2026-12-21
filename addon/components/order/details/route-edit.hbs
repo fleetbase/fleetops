@@ -1,11 +1,18 @@
-<section class="fleetops-od-route" data-test-order-route-edit {{did-insert this.didInsert}} {{did-update this.awayChanged @isAway}} {{did-update this.refit @flyout}}>
-    <h3>Edit route
+<section
+    class="fleetops-od-route"
+    data-test-order-route-edit
+    {{did-insert this.didInsert}}
+    {{did-update this.awayChanged @isAway}}
+    {{did-update this.flyoutMoved @flyout}}
+    {{did-update this.orderChanged @draft.scheduled_at @draft.driver_assigned}}
+>
+    <h3>{{if @draft "Route" "Edit route"}}
         <span class="is-note">{{if this.isDrawing "Working out the route…" (if this.hasNoRoute "No road found" (if this.toGo (concat this.toGo " to go")))}}</span>
         {{#if this.canOptimize}}
             <Button
                 @size="sm"
                 @icon="wand-magic-sparkles"
-                @text="Optimize"
+                @text={{if (and @draft this.doneRows.length) "Optimize the rest" "Optimize"}}
                 @isLoading={{this.propose.isRunning}}
                 @onClick={{fn (perform this.propose) "windows" null}}
                 data-test-route-optimize
@@ -21,7 +28,7 @@
             <span class="fleetops-od-stop-time"><strong>{{row.time}}</strong><span class="is-ok">Done</span></span>
         </div>
     {{/each}}
-    {{#if this.pickupRow}}<Order::Details::RouteRow @row={{this.pickupRow}} @onPick={{this.startPick}} @onRemove={{this.removeStop}} />{{/if}}
+    {{#if this.pickupRow}}<Order::Details::RouteRow @row={{this.pickupRow}} @onPick={{this.startPick}} @onOpen={{@onOpenStop}} @onRemove={{this.removeStop}} />{{/if}}
     <DragSortList
         class="fleetops-od-route-rows"
         @items={{this.draft.payload.waypoints}}
@@ -31,10 +38,10 @@
         as |_record index|
     >
         {{#let (get this.stopRows index) as |row|}}
-            {{#if row}}<Order::Details::RouteRow @row={{row}} @onPick={{this.startPick}} @onRemove={{this.removeStop}} />{{/if}}
+            {{#if row}}<Order::Details::RouteRow @row={{row}} @onPick={{this.startPick}} @onOpen={{@onOpenStop}} @onRemove={{this.removeStop}} />{{/if}}
         {{/let}}
     </DragSortList>
-    {{#if this.dropoffRow}}<Order::Details::RouteRow @row={{this.dropoffRow}} @onPick={{this.startPick}} @onRemove={{this.removeStop}} />{{/if}}
+    {{#if this.dropoffRow}}<Order::Details::RouteRow @row={{this.dropoffRow}} @onPick={{this.startPick}} @onOpen={{@onOpenStop}} @onRemove={{this.removeStop}} />{{/if}}
 
     {{! Keyed on the changes, so the search starts empty again after a stop is added. }}
     {{#each (array this.revision) key="@identity"}}
@@ -64,24 +71,50 @@
         <p class="fleetops-od-route-warn" role="status" data-test-route-stranded>{{pluralize left.count "item"}}
             for
             {{left.name}}
-            will have no stop. Choose another one under Items.</p>
+            will have no stop.{{#if @itemsLock}} Items are locked, so they stay on the order without one.{{else}} Choose another one under Items.{{/if}}</p>
     {{/each}}
     <p class="fleetops-od-none">Drag a row, or drag a pin on the map.{{#if this.doneRows.length}} Done stops stay where they are.{{/if}}</p>
 </section>
 
-<footer class="fleetops-od-route-bar">
-    <span class="is-note {{if this.changes.length 'is-changed'}}" data-test-route-changes>{{this.changeLine}}</span>
-    <Button @text="Cancel" @onClick={{@onCancel}} data-test-route-cancel />
-    <Button
-        @type="primary"
-        @text="Save route"
-        @permission="fleet-ops update order"
-        @disabled={{not this.changes.length}}
-        @isLoading={{this.save.isRunning}}
-        @onClick={{perform this.save}}
-        data-test-route-save
-    />
-</footer>
+{{#unless @draft}}
+    <footer class="fleetops-od-route-bar">
+        <span class="is-note {{if this.changes.length 'is-changed'}}" data-test-route-changes>{{this.changeLine}}</span>
+        <Button @text="Cancel" @onClick={{@onCancel}} data-test-route-cancel />
+        <Button
+            @type="primary"
+            @text="Save route"
+            @permission="fleet-ops update order"
+            @disabled={{not this.changes.length}}
+            @isLoading={{this.save.isRunning}}
+            @onClick={{perform this.save}}
+            data-test-route-save
+        />
+    </footer>
+{{/unless}}
+
+{{#if this.openStop}}
+    {{#each (array this.openStop.key) key="@identity"}}
+        <Order::Form::CanvasStop
+            @stop={{this.openStop}}
+            @stops={{this.stops}}
+            @resource={{@draft}}
+            @onPlace={{this.setPlace}}
+            @onPick={{this.startPick}}
+            @onEditPlace={{this.editPlace}}
+            @onChanged={{this.redraw}}
+            @onType={{this.setStopType}}
+            @onDuplicate={{this.duplicateStop}}
+            @onRemove={{this.removeStop}}
+            @onClose={{@onClose}}
+            @createLabels={{@createLabels}}
+            @onCreate={{@onCreate}}
+            @isFixed={{not this.openRow.canRemove}}
+            @itemsLock={{@itemsLock}}
+            @was={{@was}}
+            @wasKey={{this.openWasKey}}
+        />
+    {{/each}}
+{{/if}}
 
 <Order::Details::RouteMap
     @bar={{this.bar}}

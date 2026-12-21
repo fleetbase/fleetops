@@ -8,10 +8,17 @@
         {{#if @row.time}}<strong>{{@row.time}}</strong>{{/if}}
         {{#if @row.note}}<span class="is-{{@row.note.tone}}">{{@row.note.text}}</span>{{/if}}
     </span>
-    <button type="button" class="fleetops-od-icon" aria-label="Move {{@row.name}} on the map" title="Move it on the map" {{on "click" (fn @onPick @row)}}><FaIcon
-            @icon="location-dot"
-            @size="sm"
-        /></button>
+    {{#if @onOpen}}
+        <button type="button" class="fleetops-od-icon" aria-label="Edit {{@row.name}}" title="Edit this stop" {{on "click" (fn @onOpen @row.key)}} data-test-route-edit-stop><FaIcon
+                @icon="pencil"
+                @size="sm"
+            /></button>
+    {{else}}
+        <button type="button" class="fleetops-od-icon" aria-label="Move {{@row.name}} on the map" title="Move it on the map" {{on "click" (fn @onPick @row)}}><FaIcon
+                @icon="location-dot"
+                @size="sm"
+            /></button>
+    {{/if}}
     <button
         type="button"
         class="fleetops-od-icon"

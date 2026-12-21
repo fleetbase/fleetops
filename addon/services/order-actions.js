@@ -137,6 +137,16 @@ export default class OrderActionsService extends ResourceActionService {
     }
 
     /** Saves a whole route, as `routeInput` gives it. */
+    /** What may be changed in an order at its status, and why not the rest. */
+    editRules(order) {
+        return this.fetch.get(`orders/${order.id}/edit`);
+    }
+
+    /** Everything changed in its form, in one save. */
+    saveEdit(order, input) {
+        return this.fetch.post(`orders/${order.id}/edit`, input);
+    }
+
     putRoute(order, input) {
         return this.fetch.patch(`orders/route/${order.id}`, input);
     }

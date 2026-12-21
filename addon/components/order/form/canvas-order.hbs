@@ -1,11 +1,13 @@
-<section class="fleetops-nof-part" id="new-order-order" data-test-new-order-section="order">
-    <RegistryYield @registry="fleet-ops:component:order:form:start" as |RegistryComponent|>
-        <div class="fleetops-nof-slot">
-            <RegistryComponent @order={{@resource}} @resource={{@resource}} @controller={{@controller}} />
-        </div>
-    </RegistryYield>
+<section class="fleetops-nof-part" id="new-order-order" data-test-new-order-section="order" {{did-insert this.start}}>
+    {{#unless @was}}
+        <RegistryYield @registry="fleet-ops:component:order:form:start" as |RegistryComponent|>
+            <div class="fleetops-nof-slot">
+                <RegistryComponent @order={{@resource}} @resource={{@resource}} @controller={{@controller}} />
+            </div>
+        </RegistryYield>
+    {{/unless}}
     <div class="fleetops-nof-grid">
-        <InputGroup @name={{t "order.fields.order-type"}} @required={{true}} @wrapperClass="fleetops-nof-field">
+        <InputGroup @name={{t "order.fields.order-type"}} @required={{true}} @wrapperClass={{if @typeLock "fleetops-nof-field is-locked" "fleetops-nof-field"}} title={{@typeLock}}>
             <div class="fleetbase-model-select fleetbase-power-select ember-model-select">
                 <PowerSelect
                     @options={{this.orderConfigActions.allOrderConfigs}}
@@ -14,12 +16,14 @@
                     @onChange={{perform this.selectOrderConfig}}
                     @placeholder={{t "order.fields.order-type-placeholder"}}
                     @triggerClass="form-select form-input"
-                    @disabled={{or (cannot-write @resource) this.orderTypeLocked}}
+                    @disabled={{or (cannot-write @resource) this.orderTypeLocked @typeLock}}
                     as |orderConfig|
                 >
                     <SelectOption::OrderConfig @option={{orderConfig}} />
                 </PowerSelect>
             </div>
+            {{#if @typeLock}}<FaIcon @icon="lock" @size="xs" class="fleetops-nof-lock" />{{/if}}
+            <Order::Form::Was @of={{@was}} @key="order_config" />
         </InputGroup>
         {{#if this.show.customer}}
             <InputGroup @name={{t "order.fields.customer"}} @wrapperClass="fleetops-nof-field">
@@ -47,6 +51,7 @@
                         <SelectOption::Customer @option={{model}} />
                     </ModelSelect>
                 {{/if}}
+                <Order::Form::Was @of={{@was}} @key="customer" />
             </InputGroup>
         {{/if}}
         {{#if this.show.facilitator}}
@@ -68,16 +73,14 @@
                 >
                     <SelectOption::Facilitator @option={{model}} />
                 </ModelSelect>
+                <Order::Form::Was @of={{@was}} @key="facilitator" />
             </InputGroup>
         {{/if}}
         {{#if this.show.internalId}}
-            <InputGroup
-                @name={{t "order.fields.internal-id"}}
-                @value={{@resource.internal_id}}
-                @placeholder="Your own number"
-                @disabled={{cannot-write @resource}}
-                @wrapperClass="fleetops-nof-field"
-            />
+            <InputGroup @name={{t "order.fields.internal-id"}} @wrapperClass="fleetops-nof-field" as |id|>
+                <Input id={{id}} @value={{@resource.internal_id}} placeholder="Your own number" disabled={{cannot-write @resource}} class="form-input w-full" />
+                <Order::Form::Was @of={{@was}} @key="internal_id" />
+            </InputGroup>
         {{/if}}
         {{#if (and this.show.serviceType @resource.facilitator.isIntegratedVendor @resource.facilitator.service_types.length)}}
             <InputGroup @name={{t "order.fields.service-type"}} @wrapperClass="fleetops-nof-field">
@@ -104,13 +107,15 @@
             <button type="button" class="fleetops-nof-link" {{on "click" this.useOneCustomer}} data-test-use-one-customer>Use one customer</button>
         </div>
     {{/if}}
-    <div class="fleetops-nof-line">
-        <Button @size="sm" @icon="copy" @text="Copy from an order" @onClick={{this.openCopy}} @disabled={{cannot-write @resource}} data-test-copy-from-order />
-        {{#if (and this.lastOrder (not this.hasCustomerPerStop))}}
-            <Button @size="sm" @type="link" @icon="rotate" @text="Use their last order" @onClick={{fn this.copyOrder this.lastOrder}} data-test-use-last-order />
-            <span class="fleetops-nof-muted">{{this.lastOrderLine}}</span>
-        {{/if}}
-    </div>
+    {{#unless @was}}
+        <div class="fleetops-nof-line">
+            <Button @size="sm" @icon="copy" @text="Copy from an order" @onClick={{this.openCopy}} @disabled={{cannot-write @resource}} data-test-copy-from-order />
+            {{#if (and this.lastOrder (not this.hasCustomerPerStop))}}
+                <Button @size="sm" @type="link" @icon="rotate" @text="Use their last order" @onClick={{fn this.copyOrder this.lastOrder}} data-test-use-last-order />
+                <span class="fleetops-nof-muted">{{this.lastOrderLine}}</span>
+            {{/if}}
+        </div>
+    {{/unless}}
 
     <div class="fleetops-nof-options">
         {{#if this.show.adhoc}}
@@ -152,6 +157,7 @@
                 {{/if}}
                 <Order::Form::VehicleType @resource={{@resource}} />
             </Order::Form::OptionRow>
+            <Order::Form::Was @of={{@was}} @key="adhoc" />
         {{/if}}
         {{#if this.show.pod}}
             <Order::Form::OptionRow
@@ -175,8 +181,9 @@
                     {{/each}}
                 </div>
             </Order::Form::OptionRow>
+            <Order::Form::Was @of={{@was}} @key="proof" />
         {{/if}}
-        {{#if this.show.dispatch}}
+        {{#if (and this.show.dispatch (not @was))}}
             <Order::Form::OptionRow
                 @title="Dispatch on create"
                 @hint={{if @isDispatched "It goes out the moment you create it." "It waits for its dispatch time, or for you."}}
@@ -196,9 +203,11 @@
             <ProfileDetailFields @resource={{@resource}} @order={{@resource}} @profile={{this.profile}} />
         </LazyEngineComponent>
     {{/if}}
-    <RegistryYield @registry="fleet-ops:component:order:form:details" as |RegistryComponent|>
-        <div class="fleetops-nof-slot">
-            <RegistryComponent @order={{@resource}} @resource={{@resource}} />
-        </div>
-    </RegistryYield>
+    {{#unless @was}}
+        <RegistryYield @registry="fleet-ops:component:order:form:details" as |RegistryComponent|>
+            <div class="fleetops-nof-slot">
+                <RegistryComponent @order={{@resource}} @resource={{@resource}} />
+            </div>
+        </RegistryYield>
+    {{/unless}}
 </section>

@@ -1,0 +1,154 @@
+{{! An order in the new order's form, filled in. A changed field says what it was; the bar at the bottom has all of the changes. }}
+<div class="fleetops-od fleetops-nof-ui fleetops-oe {{if this.isOver 'is-over'}}" data-test-order-edit>
+    <div class="fleetops-od-scroll">
+        {{#if this.rules}}
+            {{#if this.banner}}
+                <div class="fleetops-oe-banner" role="status" data-test-order-edit-lock>
+                    <FaIcon @icon="lock" @size="sm" aria-hidden="true" />
+                    <p><b>{{this.banner.title}}</b> {{this.banner.text}}</p>
+                    {{#if this.isOver}}<Button @size="sm" @text="Correct activity" @permission="fleet-ops update order" @onClick={{this.correct}} />{{/if}}
+                </div>
+            {{/if}}
+
+            {{! All of a finished order is there to read, and none of it to change. }}
+            <div inert={{if this.isOver true}}>
+                <Order::Form::CanvasOrder
+                    @resource={{this.draft}}
+                    @was={{this.was}}
+                    @typeLock={{this.rules.type_locked}}
+                    @startsAt={{this.startsAt}}
+                    @loadCustomFields={{this.loadCustomFields}}
+                    @createLabels={{this.createLabels}}
+                    @onCreate={{this.startCreate}}
+                />
+                {{#if this.isOver}}
+                    <section class="fleetops-od-route">
+                        <h3>Route</h3>
+                        {{#each this.rowsWere key="key" as |row|}}
+                            <div class="fleetops-od-route-row is-locked">
+                                <span class="fleetops-od-route-grip"><FaIcon @icon="lock" @size="xs" aria-hidden="true" /></span>
+                                <span class="fleetops-od-mark is-{{row.mark}}">{{#if row.completed}}<FaIcon @icon="check" @size="xs" />{{else}}{{row.label}}{{/if}}</span>
+                                <span class="fleetops-od-stop-main"><strong>{{row.name}}</strong><span>{{row.sub}}</span></span>
+                                <span class="fleetops-od-stop-time"><strong>{{row.time}}</strong>{{#if row.completed}}<span class="is-ok">Done</span>{{/if}}</span>
+                            </div>
+                        {{/each}}
+                    </section>
+                {{else}}
+                    <Order::Details::RouteEdit
+                        @resource={{@resource}}
+                        @draft={{this.draft}}
+                        @stops={{this.rowsWere}}
+                        @driven={{this.driven}}
+                        @isAway={{@details.mapSuspended}}
+                        @flyout={{this.flyout}}
+                        @onReady={{this.setRouteForm}}
+                        @onOpenStop={{this.openStop}}
+                        @onClose={{this.closeFlyout}}
+                        @createLabels={{this.createLabels}}
+                        @onCreate={{this.startCreate}}
+                        @itemsLock={{this.locked.items}}
+                        @was={{this.was}}
+                    />
+                {{/if}}
+                <Order::Form::CanvasSection
+                    @id="items"
+                    @title="Items"
+                    @icon="box"
+                    @chevron="chevron-right"
+                    @value={{this.itemsLine}}
+                    @was={{this.itemsWere}}
+                    @lock={{this.locked.items}}
+                    @isOpen={{this.isItemsOpen}}
+                    @onToggle={{this.toggleItems}}
+                />
+                <Order::Form::CanvasSchedule
+                    @resource={{this.draft}}
+                    @was={{this.was}}
+                    @scheduleLock={{this.locked.schedule}}
+                    @section={{this.section}}
+                    @onToggle={{this.toggleSection}}
+                    @startsAt={{this.startsAt}}
+                />
+                <Order::Form::CanvasQuote @resource={{this.draft}} @was={{this.quotesWere}} @section={{this.section}} @onToggle={{this.toggleSection}} @value={{this.quoteLine}} />
+                {{#each (array this.fieldSubject) key="@identity" as |subject|}}
+                    <Order::Form::CanvasCustom @manager={{this.customFields}} @subject={{subject}} @was={{this.fieldsWere}} @section={{this.section}} @onToggle={{this.toggleSection}} />
+                {{/each}}
+            </div>
+            <Order::Form::CanvasDocuments @resource={{this.draft}} @was={{this.was}} @notesLock={{this.locked.notes}} @section={{this.section}} @onToggle={{this.toggleSection}} />
+        {{else}}
+            <Spinner class="fleetops-oe-wait" @loadingMessage="Loading the order…" />
+        {{/if}}
+    </div>
+
+    {{#if (eq this.flyout.kind "create")}}
+        {{#each (array this.flyout.request) key="@identity" as |request|}}
+            <Order::Form::CreateFlyout @request={{request}} @onUse={{this.useCreated}} @onClose={{this.closeFlyout}} />
+        {{/each}}
+    {{/if}}
+
+    {{#if this.isItemsOpen}}
+        <SheetFlyout @title="Items" @width={{420}} @onClose={{this.closeFlyout}} @bodyClass="fleetops-nof-ui" data-test-items-flyout>
+            <:badge><span class="fleetops-nof-muted">whole order</span></:badge>
+            <:body>
+                <div class="fleetops-nof-part">
+                    {{#if this.locked.items}}<p class="fleetops-nof-note">{{this.locked.items}}</p>{{/if}}
+                    <div class={{if this.locked.items "fleetops-nof-kept"}} inert={{if this.locked.items true}}>
+                        <Order::Form::CanvasItems @resource={{this.draft}} @stops={{this.stops}} />
+                    </div>
+                </div>
+            </:body>
+            <:footer>
+                <b>{{this.items.countLine}}</b>
+                <span class="fleetops-nof-muted">{{this.items.kgLine}}</span>
+            </:footer>
+        </SheetFlyout>
+    {{/if}}
+
+    {{#if (and this.isListing this.changes.length)}}
+        <section class="fleetops-oe-changes" aria-label="What you changed" data-test-order-edit-changes>
+            <h4>What you changed <button type="button" class="fleetops-nof-link" {{on "click" this.toggleList}}>Hide</button></h4>
+            <ul>
+                {{#each this.changes key="key" as |change|}}
+                    <li>
+                        <span title={{change.label}}>{{change.label}}</span>
+                        <span title={{change.now}}>{{#if change.was}}<s>{{change.was}}</s>{{/if}} <b>{{change.now}}</b></span>
+                        <button type="button" class="fleetops-nof-link" aria-label="Undo {{change.label}}" {{on "click" change.undo}}>Undo</button>
+                    </li>
+                {{/each}}
+            </ul>
+            {{#if this.told}}<p><FaIcon @icon="user" @size="sm" aria-hidden="true" /> {{this.told}}</p>{{/if}}
+        </section>
+    {{/if}}
+    <footer class="fleetops-nof-foot">
+        <div class="fleetops-nof-grow">
+            {{#if this.changesLine}}
+                <button
+                    type="button"
+                    class="fleetops-nof-link"
+                    aria-expanded={{if this.isListing "true" "false"}}
+                    {{on "click" this.toggleList}}
+                    data-test-order-edit-count
+                >{{this.changesLine}}</button>
+            {{else if this.isOver}}
+                <span class="fleetops-nof-muted"><FaIcon @icon="lock" @size="xs" /> Locked</span>
+            {{else}}
+                <span class="fleetops-nof-muted">No changes yet</span>
+            {{/if}}
+            {{#if this.missing}}<span class="fleetops-nof-warn" title={{this.missing}}>{{this.missing}}</span>{{/if}}
+        </div>
+        {{#if this.isOver}}<Button @icon="copy" @text="Duplicate as new" @permission="fleet-ops create order" @onClick={{this.duplicate}} data-test-order-duplicate />{{/if}}
+        <Button @text={{if this.changes.length "Discard" "Close"}} @onClick={{this.discard}} data-test-order-edit-discard />
+        {{#if (or this.changes.length (not this.isOver))}}
+            <Button
+                @type="primary"
+                @icon="check"
+                @text="Save changes"
+                @permission="fleet-ops update order"
+                @disabled={{not this.canSave}}
+                @isLoading={{this.save.isRunning}}
+                @onClick={{perform this.save}}
+                data-test-order-edit-save
+            />
+        {{/if}}
+    </footer>
+</div>
