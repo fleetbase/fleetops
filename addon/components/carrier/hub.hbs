@@ -1,5 +1,15 @@
 {{! Carriers: a stat strip, then bookings, what waits for a yes, the accounts and the overflow rules; the installed carriers in a rail. }}
-<div class="fleetops-hub fleetops-carriers" data-test-carriers ...attributes>
+<div class="fleetops-hub fleetops-carriers" data-test-carriers {{window-claim}} ...attributes>
+    {{! The sections sit in the window bar; without a bar (the classic layout) they render in place. }}
+    <Layout::Window::Controls @label="Carrier sections" @inPlace={{true}}>
+        <nav class="fb-window-segment" aria-label="Carrier sections" data-test-carrier-tabs>
+            {{#each this.tabs key="id" as |tab|}}
+                <button type="button" class="fb-window-segment-option" aria-current={{if tab.isOn "page"}} data-test-carrier-tab={{tab.id}} {{on "click" (fn this.show tab.id)}}>
+                    {{tab.label}}{{#if tab.count}} <span class="fleetops-carriers-count">{{tab.count}}</span>{{/if}}
+                </button>
+            {{/each}}
+        </nav>
+    </Layout::Window::Controls>
     <div class="fleetops-hub-main">
         <div class="fleetops-stat-strip" data-test-carrier-stats>
             {{#each this.stats as |stat|}}
@@ -15,14 +25,6 @@
         </div>
 
         <div class="fleetops-carriers-bar">
-            <nav class="fb-window-segment" aria-label="Carrier sections" data-test-carrier-tabs>
-                {{#each this.tabs key="id" as |tab|}}
-                    <button type="button" class="fb-window-segment-option" aria-current={{if tab.isOn "page"}} data-test-carrier-tab={{tab.id}} {{on "click" (fn this.show tab.id)}}>
-                        {{tab.label}}{{#if tab.count}} <span class="fleetops-carriers-count">{{tab.count}}</span>{{/if}}
-                    </button>
-                {{/each}}
-            </nav>
-            <span class="fleetops-carriers-grow"></span>
             {{#if (eq this.tab "bookings")}}
                 <input
                     type="search"
@@ -45,6 +47,7 @@
                     {{/each}}
                 </nav>
             {{/if}}
+            <span class="fleetops-carriers-grow"></span>
             {{#if (eq this.tab "rules")}}
                 <Button @size="sm" @type="primary" @icon="plus" @text="New rule" @disabled={{not this.canChange}} @onClick={{this.newRule}} data-test-carrier-new-rule />
             {{/if}}

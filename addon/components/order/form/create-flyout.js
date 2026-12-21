@@ -29,6 +29,10 @@ export default class OrderFormCreateFlyoutComponent extends Component {
     @tracked record = this.args.request.record;
     @tracked isMore = false;
     @tracked carriers = [];
+    /** The carrier extensions installed, each with how many accounts it has. */
+    @tracked installed = [];
+    /** The carrier whose account is being connected, in a sheet over the order. */
+    @tracked connecting = null;
 
     vendorTypes = vendorTypes;
     vendorStatuses = vendorStatuses;
@@ -119,8 +123,21 @@ export default class OrderFormCreateFlyoutComponent extends Component {
         this.record.set('meta', { ...meta, customer_portal: { ...meta?.customer_portal, send_welcome_email: isOn } });
     }
 
-    /** Carriers are connected on their own page; the order being written stays as it is. */
-    @action connectCarrier() {
+    /** An account is connected right here, in a sheet over the order: the order being written stays as it is. */
+    @action connectCarrier(carrier) {
+        this.connecting = carrier;
+    }
+
+    @action closeConnect(saved) {
+        this.connecting = null;
+        if (saved) {
+            this.carrierDispatch.changed();
+            this.findCarriers.perform();
+        }
+    }
+
+    /** Bookings, rules and every account are on the carriers' own page. */
+    @action manageCarriers() {
         this.hostRouter.transitionTo('console.fleet-ops.connectivity.carriers');
     }
 
@@ -136,8 +153,9 @@ export default class OrderFormCreateFlyoutComponent extends Component {
 
     @task({ restartable: true }) *findCarriers() {
         try {
-            const { accounts } = yield this.carrierDispatch.page();
+            const { accounts, carriers } = yield this.carrierDispatch.page();
             this.carriers = (accounts ?? []).filter((account) => account.is_usable);
+            this.installed = (carriers ?? []).map((carrier) => ({ ...carrier, accounts: (accounts ?? []).filter((account) => account.carrier === carrier.key).length }));
         } catch (error) {
             this.notifications.serverError(error);
         }

@@ -41,41 +41,41 @@ export default class CarrierDispatchService extends Service {
     // Accounts
 
     page() {
-        return this.fetch.get('carriers');
+        return this.fetch.get('fleet-ops/carriers');
     }
 
     saveAccount(data, id = null) {
-        return id ? this.fetch.put(`carriers/accounts/${id}`, data) : this.fetch.post('carriers/accounts', data);
+        return id ? this.fetch.put(`fleet-ops/carriers/accounts/${id}`, data) : this.fetch.post('carriers/accounts', data);
     }
 
     testAccount(id) {
-        return this.fetch.post(`carriers/accounts/${id}/test`);
+        return this.fetch.post(`fleet-ops/carriers/accounts/${id}/test`);
     }
 
     removeAccount(id) {
-        return this.fetch.delete(`carriers/accounts/${id}`);
+        return this.fetch.delete(`fleet-ops/carriers/accounts/${id}`);
     }
 
     // Bookings
 
     bookings(filters = {}) {
-        return this.fetch.get('carriers/bookings', filters);
+        return this.fetch.get('fleet-ops/carriers/bookings', filters);
     }
 
     positions() {
-        return this.fetch.get('carriers/positions');
+        return this.fetch.get('fleet-ops/carriers/positions');
     }
 
     ofOrder(orderId) {
-        return this.fetch.get(`carriers/orders/${orderId}/bookings`);
+        return this.fetch.get(`fleet-ops/carriers/orders/${orderId}/bookings`);
     }
 
     cancel(bookingId) {
-        return this.fetch.post(`carriers/bookings/${bookingId}/cancel`);
+        return this.fetch.post(`fleet-ops/carriers/bookings/${bookingId}/cancel`);
     }
 
     refresh(bookingId) {
-        return this.fetch.post(`carriers/bookings/${bookingId}/refresh`);
+        return this.fetch.post(`fleet-ops/carriers/bookings/${bookingId}/refresh`);
     }
 
     // Quotes and booking
@@ -83,9 +83,9 @@ export default class CarrierDispatchService extends Service {
     /** What each carrier would charge: for an order that exists, or from the places of one still being written. */
     quotes(order) {
         if (order?.isNew || !order?.id) {
-            return this.fetch.post('carriers/quotes', { order: orderDraft(order) });
+            return this.fetch.post('fleet-ops/carriers/quotes', { order: orderDraft(order) });
         }
-        return this.fetch.get(`carriers/orders/${order.id}/quotes`);
+        return this.fetch.get(`fleet-ops/carriers/orders/${order.id}/quotes`);
     }
 
     /**
@@ -93,33 +93,33 @@ export default class CarrierDispatchService extends Service {
      * A price that went up since rejects with `{ price_changed: true, offer, seen }` and books nothing.
      */
     book(orderId, data) {
-        return this.fetch.post(`carriers/orders/${orderId}/book`, data, { rawError: true });
+        return this.fetch.post(`fleet-ops/carriers/orders/${orderId}/book`, data, { rawError: true });
     }
 
     // Rules
 
     rules() {
-        return this.fetch.get('carriers/rules');
+        return this.fetch.get('fleet-ops/carriers/rules');
     }
 
     saveRule(data, id = null) {
-        return id ? this.fetch.put(`carriers/rules/${id}`, { rule: data }) : this.fetch.post('carriers/rules', { rule: data });
+        return id ? this.fetch.put(`fleet-ops/carriers/rules/${id}`, { rule: data }) : this.fetch.post('carriers/rules', { rule: data });
     }
 
     removeRule(id) {
-        return this.fetch.delete(`carriers/rules/${id}`);
+        return this.fetch.delete(`fleet-ops/carriers/rules/${id}`);
     }
 
     approvals() {
-        return this.fetch.get('carriers/approvals');
+        return this.fetch.get('fleet-ops/carriers/approvals');
     }
 
     approve(bookingId) {
-        return this.fetch.post(`carriers/bookings/${bookingId}/approve`, {}, { rawError: true });
+        return this.fetch.post(`fleet-ops/carriers/bookings/${bookingId}/approve`, {}, { rawError: true });
     }
 
     skip(bookingId) {
-        return this.fetch.post(`carriers/bookings/${bookingId}/skip`);
+        return this.fetch.post(`fleet-ops/carriers/bookings/${bookingId}/skip`);
     }
 
     /** What a rejected request said, whichever shape it came in. */
