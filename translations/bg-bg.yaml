@@ -54,6 +54,7 @@ common:
   "yes": Да
   "no": Не
 menu:
+  carriers: Carriers
   operations: Операции
   dashboard: Табло
   orders: Поръчки

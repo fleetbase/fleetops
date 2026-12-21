@@ -197,6 +197,7 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
             this.createItem('menu.fuel-providers', 'gas-pump', 'connectivity.fuel-providers', 'fleet-ops list fuel-provider-connection', 'fleet-ops see fuel-provider-connection', [
                 'fuel integrations',
             ]),
+            this.createItem('menu.carriers', 'truck-fast', 'connectivity.carriers', 'fleet-ops list carrier', 'fleet-ops see carrier', ['couriers', 'overflow', 'dhl', 'lalamove']),
             this.createItem('menu.devices', 'hard-drive', 'connectivity.devices', 'fleet-ops list device', 'fleet-ops see device'),
             this.createItem('menu.sensors', 'temperature-full', 'connectivity.sensors', 'fleet-ops list sensor', 'fleet-ops see sensor'),
             this.createItem('menu.events', 'stream', 'connectivity.events', 'fleet-ops list device-event', 'fleet-ops see device-event'),
@@ -440,6 +441,7 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
             'maintenance.parts': 5,
             'connectivity.telematics': 0,
             'connectivity.fuel-providers': 1,
+            'connectivity.carriers': 1.5,
             'connectivity.devices': 2,
             'connectivity.sensors': 3,
             'connectivity.events': 4,

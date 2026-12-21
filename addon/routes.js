@@ -186,6 +186,7 @@ export default buildRoutes(function () {
         });
     });
     this.route('connectivity', function () {
+        this.route('carriers');
         this.route('fuel-providers', { path: '/fuel-integrations' }, function () {
             this.route('index', { path: '/' }, function () {
                 this.route('new');

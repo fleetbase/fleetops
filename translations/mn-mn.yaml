@@ -54,6 +54,7 @@ common:
   "yes": Тийм
   "no": Үгүй
 menu:
+  carriers: Carriers
   operations: Үйл ажиллагаа
   dashboard: Хяналтын самбар
   orders: Захиалгууд

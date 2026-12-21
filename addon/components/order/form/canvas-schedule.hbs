@@ -54,8 +54,9 @@
                 <Button @size="sm" @icon="magnifying-glass" @text="All drivers" @onClick={{this.toggleChoosing}} />
                 {{#if @resource.driver_assigned}}<Button @size="sm" @type="link" @text="No driver yet" @onClick={{this.clearDriver}} />{{/if}}
             </div>
+            <Order::Form::CanvasCarriers @resource={{@resource}} />
         {{/if}}
-        {{#if this.show.vehicle}}
+        {{#if (and this.show.vehicle (not this.carrier))}}
             <InputGroup @name="Vehicle" @wrapperClass="fleetops-nof-field">
                 <ModelSelect
                     @modelName="vehicle"

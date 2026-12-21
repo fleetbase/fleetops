@@ -1,0 +1,110 @@
+import { format, isToday, isValid } from 'date-fns';
+
+/** What a booking's status is called, and the tone of its pill. */
+export const BOOKING_STATUSES = {
+    proposed: { label: 'Waiting for a yes', tone: 'warn' },
+    skipped: { label: 'Skipped', tone: 'info' },
+    unanswered: { label: 'No answer yet', tone: 'warn' },
+    pending: { label: 'Finding a driver', tone: 'info' },
+    in_transit: { label: 'On the way', tone: 'ok' },
+    out_for_delivery: { label: 'Out for delivery', tone: 'ok' },
+    delivered: { label: 'Delivered', tone: 'ok' },
+    exception: { label: 'Problem', tone: 'critical' },
+    returned: { label: 'Returned', tone: 'warn' },
+    cancelled: { label: 'Cancelled', tone: 'critical' },
+};
+
+export function bookingStatus(status) {
+    return BOOKING_STATUSES[status] ?? { label: String(status ?? '—').replace(/_/g, ' '), tone: 'info' };
+}
+
+/** An amount kept in minor units, as money: 1980, "SGD" → "SGD 19.80". */
+export function carrierMoney(amount, currency) {
+    if (amount === null || amount === undefined || amount === '') {
+        return '—';
+    }
+    const value = Number(amount) / 100;
+    if (!Number.isFinite(value)) {
+        return '—';
+    }
+    return `${currency ? `${String(currency).toUpperCase()} ` : ''}${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+/** What somebody typed as money, in minor units; null when it is empty or no amount. */
+export function minorUnits(text) {
+    if (text === null || text === undefined || String(text).trim() === '') {
+        return null;
+    }
+    const value = Number(String(text).replace(/,/g, ''));
+    return Number.isFinite(value) && value >= 0 ? Math.round(value * 100) : null;
+}
+
+/** Minor units as the text of an amount field. */
+export function majorUnits(amount) {
+    return amount === null || amount === undefined ? '' : (Number(amount) / 100).toFixed(2);
+}
+
+/** A time a carrier gave: "14:35" today, "21 Dec 14:35" on another day. */
+export function carrierTime(value) {
+    const date = value ? new Date(value) : null;
+    if (!date || !isValid(date)) {
+        return '';
+    }
+    return format(date, isToday(date) ? 'HH:mm' : 'd MMM HH:mm');
+}
+
+/** The order as the quote endpoint wants it while it is still being written. */
+export function orderDraft(order) {
+    const payload = order?.payload;
+    const id = (place) => place?.id ?? place?.uuid ?? place?.public_id ?? null;
+    const waypoints = [...(payload?.waypoints ?? [])].map((waypoint) => id(waypoint?.place ?? waypoint)).filter(Boolean);
+    return {
+        pickup: id(payload?.pickup),
+        dropoff: id(payload?.dropoff),
+        waypoints,
+        entities: [...(payload?.entities ?? [])].map((entity) => ({
+            name: entity.name,
+            description: entity.description,
+            weight: entity.weight,
+            weight_unit: entity.weight_unit,
+            length: entity.length,
+            width: entity.width,
+            height: entity.height,
+            dimensions_unit: entity.dimensions_unit,
+            declared_value: entity.declared_value,
+        })),
+        scheduled_at: order?.scheduled_at ? new Date(order.scheduled_at).toISOString() : null,
+        pod_required: Boolean(order?.pod_required),
+        pod_method: order?.pod_method ?? null,
+        notes: order?.notes ?? null,
+    };
+}
+
+/** The places of a draft as one string: quotes are asked again when it changes. */
+export function draftKey(draft) {
+    return [draft.pickup, ...draft.waypoints, draft.dropoff, draft.scheduled_at, draft.entities.length, draft.entities.reduce((sum, entity) => sum + (Number(entity.weight) || 0), 0)].join(
+        '|'
+    );
+}
+
+/** Every rate of every offer as one row, the cheapest first, with the cheapest and the soonest marked. */
+export function offerRows(offers) {
+    const rows = [];
+    for (const offer of offers ?? []) {
+        for (const rate of offer.rates ?? []) {
+            rows.push({ key: `${offer.account}:${rate.service}`, offer, rate });
+        }
+    }
+    rows.sort((a, b) => a.rate.amount - b.rate.amount);
+    const timed = rows.filter(({ rate }) => rate.arrives_at);
+    const soonest = timed.length ? timed.reduce((best, row) => (new Date(row.rate.arrives_at) < new Date(best.rate.arrives_at) ? row : best)) : null;
+    return rows.map((row, index) => ({
+        ...row,
+        isCheapest: index === 0 && rows.length > 1,
+        isSoonest: soonest === row && rows.length > 1,
+        cost: carrierMoney(row.rate.amount, row.rate.currency),
+        quote: carrierMoney(row.rate.customer_price, row.rate.currency),
+        margin: carrierMoney(row.rate.margin, row.rate.currency),
+        arrives: carrierTime(row.rate.arrives_at) || (row.rate.transit_days ? `${row.rate.transit_days} d` : '—'),
+    }));
+}

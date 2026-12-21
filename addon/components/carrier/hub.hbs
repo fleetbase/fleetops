@@ -1,0 +1,315 @@
+{{! Carriers: a stat strip, then bookings, what waits for a yes, the accounts and the overflow rules; the installed carriers in a rail. }}
+<div class="fleetops-hub fleetops-carriers" data-test-carriers ...attributes>
+    <div class="fleetops-hub-main">
+        <div class="fleetops-stat-strip" data-test-carrier-stats>
+            {{#each this.stats as |stat|}}
+                <div class="fleetops-stat {{if stat.isWarning 'is-warning'}}">
+                    <span class="fleetops-stat-label">{{stat.label}}</span>
+                    <span class="fleetops-stat-value" title={{stat.value}}>{{stat.value}}</span>
+                    <span class="fleetops-stat-help">
+                        {{stat.help}}
+                        {{#if stat.tab}}· <button type="button" class="fleetops-stat-action" {{on "click" (fn this.runStat stat)}}>Review →</button>{{/if}}
+                    </span>
+                </div>
+            {{/each}}
+        </div>
+
+        <div class="fleetops-carriers-bar">
+            <nav class="fb-window-segment" aria-label="Carrier sections" data-test-carrier-tabs>
+                {{#each this.tabs key="id" as |tab|}}
+                    <button type="button" class="fb-window-segment-option" aria-current={{if tab.isOn "page"}} data-test-carrier-tab={{tab.id}} {{on "click" (fn this.show tab.id)}}>
+                        {{tab.label}}{{#if tab.count}} <span class="fleetops-carriers-count">{{tab.count}}</span>{{/if}}
+                    </button>
+                {{/each}}
+            </nav>
+            <span class="fleetops-carriers-grow"></span>
+            {{#if (eq this.tab "bookings")}}
+                <input
+                    type="search"
+                    class="form-input fleetops-carriers-search"
+                    placeholder="Order, reference or tracking number"
+                    aria-label="Search bookings"
+                    value={{this.query}}
+                    {{on "change" this.search}}
+                />
+                <select class="form-select form-input fleetops-carriers-select" aria-label="Status" {{on "change" this.filterStatus}}>
+                    <option value="" selected={{not this.statusFilter}}>Every status</option>
+                    <option value="open" selected={{eq this.statusFilter "open"}}>With a carrier now</option>
+                    <option value="delivered" selected={{eq this.statusFilter "delivered"}}>Delivered</option>
+                    <option value="cancelled" selected={{eq this.statusFilter "cancelled"}}>Cancelled</option>
+                    <option value="exception" selected={{eq this.statusFilter "exception"}}>Problem</option>
+                </select>
+                <nav class="fb-window-segment" aria-label="Period">
+                    {{#each this.dayOptions key="days" as |option|}}
+                        <button type="button" class="fb-window-segment-option" aria-current={{if option.isOn "page"}} {{on "click" (fn this.setDays option.days)}}>{{option.label}}</button>
+                    {{/each}}
+                </nav>
+            {{/if}}
+            {{#if (eq this.tab "rules")}}
+                <Button @size="sm" @type="primary" @icon="plus" @text="New rule" @disabled={{not this.canChange}} @onClick={{this.newRule}} data-test-carrier-new-rule />
+            {{/if}}
+            <Button @size="sm" @icon="refresh" @helpText="Reload" @isLoading={{this.load.isRunning}} @onClick={{perform this.load}} />
+        </div>
+
+        <div class="fleetops-carriers-body">
+            {{#if this.loadError}}
+                <div class="fb-settings-notice is-danger" role="alert"><FaIcon @icon="circle-exclamation" /><span class="fb-settings-notice-text">{{this.loadError}}</span></div>
+            {{/if}}
+            {{#unless this.isReady}}
+                <div class="fb-settings-notice is-warning"><FaIcon @icon="database" /><span class="fb-settings-notice-text">The carrier tables are not there yet. An administrator has to run
+                        the migrations first.</span></div>
+            {{/unless}}
+
+            {{#if (eq this.tab "bookings")}}
+                {{#if this.bookingRows.length}}
+                    <div class="fb-settings-table-scroll">
+                        <table class="fb-settings-table fleetops-carriers-table" data-test-carrier-bookings>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Order</th>
+                                    <th scope="col">Carrier</th>
+                                    <th scope="col">Status</th>
+                                    <th scope="col">Driver</th>
+                                    <th scope="col">Arrives</th>
+                                    <th scope="col" class="is-number">Carrier's price</th>
+                                    <th scope="col" class="is-number">Service Quote</th>
+                                    <th scope="col" class="is-number">Margin</th>
+                                    <th scope="col">Booked</th>
+                                    <th scope="col"><span class="sr-only">Actions</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {{#each this.bookingRows key="id" as |booking|}}
+                                    <tr>
+                                        <td><button type="button" class="fleetops-carriers-link" {{on "click" (fn this.openOrder booking)}}>{{or booking.order "—"}}</button></td>
+                                        <td><span class="fleetops-carriers-name">{{#if booking.logo}}<img src={{booking.logo}} alt="" />{{/if}}<span
+                                                    title="{{booking.carrier_name}} · {{booking.service_name}}"
+                                                >{{booking.carrier_name}}{{#if booking.service_name}} · {{booking.service_name}}{{/if}}</span></span></td>
+                                        <td><span class="fleetops-sheet-pill is-{{booking.tone}}" title={{booking.status_note}}>{{booking.statusLabel}}</span></td>
+                                        <td>{{booking.driverName}}</td>
+                                        <td>{{booking.arrives}}</td>
+                                        <td class="is-number">{{booking.costText}}</td>
+                                        <td class="is-number">{{booking.quoteText}}</td>
+                                        <td class="is-number">{{booking.marginText}}</td>
+                                        <td title={{booking.by}}>{{booking.booked}} · {{booking.by}}</td>
+                                        <td class="fb-settings-table-actions">
+                                            {{#if booking.tracking_url}}<a
+                                                    class="fleetops-carriers-link"
+                                                    href={{booking.tracking_url}}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                >Track</a>{{/if}}
+                                            {{#if booking.is_open}}
+                                                <Button
+                                                    @size="xs"
+                                                    @icon="arrows-rotate"
+                                                    @helpText="Ask the carrier now"
+                                                    @isLoading={{eq this.busy booking.id}}
+                                                    @onClick={{fn this.refreshBooking booking}}
+                                                />
+                                                {{#if booking.can_cancel}}<Button
+                                                        @size="xs"
+                                                        @type="danger"
+                                                        @text="Cancel"
+                                                        @disabled={{not this.canBook}}
+                                                        @onClick={{fn this.cancelBooking booking}}
+                                                    />{{/if}}
+                                            {{/if}}
+                                        </td>
+                                    </tr>
+                                {{/each}}
+                            </tbody>
+                        </table>
+                    </div>
+                {{else if this.load.isRunning}}
+                    <div class="fb-settings-empty">Loading…</div>
+                {{else}}
+                    <div class="fb-settings-empty"><span class="fb-settings-empty-title">No order went to a carrier in this period</span>Send one from an order's assign step, or let an
+                        overflow rule do it.</div>
+                {{/if}}
+            {{/if}}
+
+            {{#if (eq this.tab "approvals")}}
+                {{#if this.approvalRows.length}}
+                    <div class="fb-settings-table-scroll">
+                        <table class="fb-settings-table fleetops-carriers-table" data-test-carrier-approvals>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Order</th>
+                                    <th scope="col">Rule</th>
+                                    <th scope="col">Carrier</th>
+                                    <th scope="col">Why it asks</th>
+                                    <th scope="col">Arrives</th>
+                                    <th scope="col" class="is-number">Carrier's price</th>
+                                    <th scope="col" class="is-number">Service Quote</th>
+                                    <th scope="col"><span class="sr-only">Actions</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {{#each this.approvalRows key="id" as |proposal|}}
+                                    <tr>
+                                        <td><button type="button" class="fleetops-carriers-link" {{on "click" (fn this.openOrder proposal)}}>{{or proposal.order "—"}}</button></td>
+                                        <td>{{proposal.rule}}</td>
+                                        <td><span class="fleetops-carriers-name">{{#if proposal.logo}}<img src={{proposal.logo}} alt="" />{{/if}}<span>{{proposal.carrier_name}}{{#if
+                                                        proposal.service_name
+                                                    }} · {{proposal.service_name}}{{/if}}</span></span></td>
+                                        <td>{{proposal.status_note}}</td>
+                                        <td>{{proposal.arrives}}</td>
+                                        <td class="is-number">{{proposal.costText}}</td>
+                                        <td class="is-number">{{proposal.quoteText}}</td>
+                                        <td class="fb-settings-table-actions">
+                                            <Button
+                                                @size="xs"
+                                                @type="primary"
+                                                @text="Book"
+                                                @disabled={{not this.canBook}}
+                                                @isLoading={{eq this.busy proposal.id}}
+                                                @onClick={{fn this.approve proposal}}
+                                                data-test-carrier-approve
+                                            />
+                                            <Button @size="xs" @text="Skip" @disabled={{not this.canBook}} @onClick={{fn this.skip proposal}} data-test-carrier-skip />
+                                        </td>
+                                    </tr>
+                                {{/each}}
+                            </tbody>
+                        </table>
+                    </div>
+                {{else}}
+                    <div class="fb-settings-empty"><span class="fb-settings-empty-title">Nothing waits for a yes</span>A rule asks here when a booking would cost more than it may spend
+                        alone.</div>
+                {{/if}}
+            {{/if}}
+
+            {{#if (eq this.tab "accounts")}}
+                {{#if this.accounts.length}}
+                    <div class="fb-settings-table-scroll">
+                        <table class="fb-settings-table fleetops-carriers-table" data-test-carrier-accounts>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Account</th>
+                                    <th scope="col">Carrier</th>
+                                    <th scope="col">Status</th>
+                                    <th scope="col">Added to the carrier's price</th>
+                                    <th scope="col" class="is-number">Open bookings</th>
+                                    <th scope="col">Last said</th>
+                                    <th scope="col"><span class="sr-only">Actions</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {{#each this.accounts key="id" as |account|}}
+                                    <tr>
+                                        <td><span class="fleetops-carriers-name">{{#if account.logo}}<img src={{account.logo}} alt="" />{{/if}}<b
+                                                    title={{account.name}}
+                                                >{{account.name}}</b>{{#if account.is_sandbox}}<span class="fb-settings-tag">Test mode</span>{{/if}}</span></td>
+                                        <td>{{account.carrier_name}}</td>
+                                        <td><span class="fb-settings-tag is-{{account.state.tone}}">{{account.state.label}}</span></td>
+                                        <td>{{account.markup}}</td>
+                                        <td class="is-number">{{account.open}}</td>
+                                        <td><span class="fleetops-carriers-said" title={{account.said}}>{{or account.said "—"}}</span></td>
+                                        <td class="fb-settings-table-actions">
+                                            {{#unless account.is_missing}}
+                                                <Button
+                                                    @size="xs"
+                                                    @text="Test"
+                                                    @isLoading={{eq this.busy account.id}}
+                                                    @disabled={{not this.canChange}}
+                                                    @onClick={{fn this.testAccount account}}
+                                                />
+                                                <Button @size="xs" @text="Change" @disabled={{not this.canChange}} @onClick={{fn this.editAccount account}} data-test-carrier-edit-account />
+                                                <Button
+                                                    @size="xs"
+                                                    @text={{if (and account.is_enabled account.fleetops.is_on) "Turn off" "Turn on"}}
+                                                    @disabled={{not this.canChange}}
+                                                    @onClick={{fn this.turnAccount account}}
+                                                />
+                                            {{/unless}}
+                                            <Button @size="xs" @type="danger" @icon="trash" @helpText="Remove" @disabled={{not this.canChange}} @onClick={{fn this.removeAccount account}} />
+                                        </td>
+                                    </tr>
+                                {{/each}}
+                            </tbody>
+                        </table>
+                    </div>
+                {{else}}
+                    <div class="fb-settings-empty"><span class="fb-settings-empty-title">No account is connected</span>{{if
+                            this.carriers.length
+                            "Connect an account of a carrier on the right to send orders to it."
+                            "No carrier extension is installed. Install one, such as DHL Express or Lalamove, to send orders to it."
+                        }}</div>
+                {{/if}}
+                <p class="fleetops-carriers-foot">Keys are kept encrypted and are never shown again after they are saved.</p>
+            {{/if}}
+
+            {{#if (eq this.tab "rules")}}
+                {{#if this.ruleRows.length}}
+                    <div class="fb-settings-table-scroll">
+                        <table class="fb-settings-table fleetops-carriers-table" data-test-carrier-rules>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Rule</th>
+                                    <th scope="col">Which orders</th>
+                                    <th scope="col">Goes to</th>
+                                    <th scope="col">Without asking</th>
+                                    <th scope="col">Spent today</th>
+                                    <th scope="col"><span class="sr-only">Actions</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {{#each this.ruleRows key="id" as |rule|}}
+                                    <tr class={{unless rule.is_enabled "is-off"}}>
+                                        <td><b>{{rule.name}}</b>{{#unless rule.is_enabled}} <span class="fb-settings-tag">Off</span>{{/unless}}</td>
+                                        <td>{{rule.when}}</td>
+                                        <td>{{rule.to}}</td>
+                                        <td>{{rule.limit}}</td>
+                                        <td>{{rule.budget}}</td>
+                                        <td class="fb-settings-table-actions">
+                                            <Button @size="xs" @text="Change" @disabled={{not this.canChange}} @onClick={{fn this.editRule rule}} />
+                                            <Button @size="xs" @text={{if rule.is_enabled "Turn off" "Turn on"}} @disabled={{not this.canChange}} @onClick={{fn this.turnRule rule}} />
+                                            <Button @size="xs" @type="danger" @icon="trash" @helpText="Remove" @disabled={{not this.canChange}} @onClick={{fn this.removeRule rule}} />
+                                        </td>
+                                    </tr>
+                                {{/each}}
+                            </tbody>
+                        </table>
+                    </div>
+                {{else}}
+                    <div class="fb-settings-empty"><span class="fb-settings-empty-title">No overflow rule yet</span>A rule sends orders nobody of your own took to a carrier: by itself up to
+                        a price you set, and with your yes above it.</div>
+                {{/if}}
+                <p class="fleetops-carriers-foot">An order always waits for your own drivers first. Rules are tried from the top; the first one that fits an order places it.</p>
+            {{/if}}
+        </div>
+    </div>
+
+    <aside class="fleetops-hub-rail" aria-label="Carriers" data-test-carrier-rail>
+        <h4 class="fleetops-hub-rail-title">Carriers <span class="fb-settings-muted">{{this.carriers.length}}</span></h4>
+        {{#each this.carriers key="key" as |carrier|}}
+            <div class="fleetops-hub-provider">
+                <span class="fleetops-hub-provider-icon {{unless carrier.logo 'is-glyph'}}">{{#if carrier.logo}}<img src={{carrier.logo}} alt="" />{{else}}<FaIcon
+                            @icon="truck-fast"
+                            @size="sm"
+                        />{{/if}}</span>
+                <span class="fleetops-hub-provider-text">
+                    <strong>{{carrier.name}}</strong>
+                    <span title="{{carrier.kindName}} · {{carrier.does}}">{{carrier.kindName}}{{#if carrier.accounts}} · {{carrier.accounts}} connected{{/if}}</span>
+                </span>
+                <Button
+                    @size="xs"
+                    @text={{if carrier.accounts "Add" "Connect"}}
+                    @disabled={{or (not this.canChange) (not this.isReady)}}
+                    @onClick={{fn this.connect carrier}}
+                    data-test-carrier-connect={{carrier.key}}
+                />
+            </div>
+        {{else}}
+            <p class="fleetops-carriers-foot">No carrier extension is installed.</p>
+        {{/each}}
+    </aside>
+
+    {{#if this.accountForm}}
+        <Carrier::AccountForm @carrier={{this.accountForm.carrier}} @account={{this.accountForm.account}} @onClose={{this.closeAccountForm}} />
+    {{/if}}
+    {{#if this.ruleForm}}
+        <Carrier::RuleForm @rule={{this.ruleForm.rule}} @accounts={{this.page.accounts}} @onClose={{this.closeRuleForm}} />
+    {{/if}}
+</div>

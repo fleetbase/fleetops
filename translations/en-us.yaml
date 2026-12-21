@@ -68,6 +68,7 @@ common:
     unable-to-load-route: Unable to load route preview.
 
 menu:
+    carriers: Carriers
     operations: Operations
     dashboard: Dashboard
     orders: Orders

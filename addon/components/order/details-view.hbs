@@ -278,6 +278,8 @@
             </div>
         </section>
 
+        <Order::Details::Carrier @order={{this.order}} />
+
         <section class="fleetops-od-section" data-test-order-proof-glance>
             <h3>Proof of delivery
                 <button type="button" class="fleetops-od-edit" {{on "click" (fn this.open "proof")}}>{{if

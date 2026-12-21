@@ -66,6 +66,7 @@ common:
     unable-to-load-route: Не вдалося завантажити попередній перегляд маршруту.
 
 menu:
+    carriers: Carriers
     operations: Операції
     dashboard: Панель керування
     orders: Замовлення

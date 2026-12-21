@@ -292,6 +292,10 @@ class FleetOps
                 'see customer',
                 'list customer',
                 'view customer',
+                'see carrier',
+                'list carrier',
+                'view carrier',
+                'book-with carrier',
             ],
         ],
         [

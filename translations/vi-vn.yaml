@@ -1,4 +1,5 @@
 menu:
+  carriers: Carriers
   fuel-providers: Tích hợp Nhiên liệu
   fuel-transactions: Giao dịch nhiên liệu
   trailers: Rơ-moóc

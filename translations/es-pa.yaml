@@ -51,6 +51,7 @@ common:
   "yes": Sí
   "no": No
 menu:
+  carriers: Carriers
   operations: Operaciones
   dashboard: Panel
   orders: Órdenes
