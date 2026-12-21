@@ -7,7 +7,6 @@ use Fleetbase\FleetOps\Http\Filter\VendorFilter;
 use Fleetbase\FleetOps\Http\Resources\v1\Contact as ContactResource;
 use Fleetbase\FleetOps\Http\Resources\v1\Vendor as VendorResource;
 use Fleetbase\FleetOps\Models\Contact;
-use Fleetbase\FleetOps\Models\IntegratedVendor;
 use Fleetbase\FleetOps\Models\Vendor;
 use Fleetbase\FleetOps\Support\Utils;
 use Fleetbase\Http\Controllers\Controller;
@@ -64,20 +63,6 @@ class MorphController extends Controller
                 }
             )
             ->values();
-
-        // insert integrated vendors if user has any
-        if ($resourceType === 'facilitator') {
-            $integratedVendors = $this->newIntegratedVendorQuery(session('company'))->get();
-
-            if ($integratedVendors->count()) {
-                $integratedVendors->each(
-                    function ($integratedVendor) use ($results) {
-                        $integratedVendor->setAttribute('facilitator_type', 'integrated-vendor');
-                        $results->prepend($integratedVendor);
-                    }
-                );
-            }
-        }
 
         // if requesting single resource
         if ($single === true) {
@@ -212,11 +197,6 @@ class MorphController extends Controller
     protected function newVendorQuery()
     {
         return Vendor::select('*');
-    }
-
-    protected function newIntegratedVendorQuery(string $companyUuid)
-    {
-        return IntegratedVendor::where('company_uuid', $companyUuid);
     }
 
     protected function newLengthAwarePaginator($items, int $total, int $limit, int $page, array $options)

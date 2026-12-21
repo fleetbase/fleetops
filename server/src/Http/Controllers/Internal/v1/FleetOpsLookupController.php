@@ -4,7 +4,6 @@ namespace Fleetbase\FleetOps\Http\Controllers\Internal\v1;
 
 use Fleetbase\FleetOps\Models\Contact;
 use Fleetbase\FleetOps\Models\Driver;
-use Fleetbase\FleetOps\Models\IntegratedVendor;
 use Fleetbase\FleetOps\Models\Vendor;
 use Fleetbase\FleetOps\Support\ProfileAccountManager;
 use Fleetbase\FleetOps\Support\Utils;
@@ -89,20 +88,6 @@ class FleetOpsLookupController extends Controller
             )
             ->values();
 
-        // insert integrated vendors if user has any
-        if ($resourceType === 'facilitator') {
-            $integratedVendors = $this->integratedVendors();
-
-            if ($integratedVendors->count()) {
-                $integratedVendors->each(
-                    function ($integratedVendor) use ($results) {
-                        $integratedVendor->setAttribute('facilitator_type', 'integrated-vendor');
-                        $results->prepend($integratedVendor);
-                    }
-                );
-            }
-        }
-
         // convert to array
         $results = $results->toArray();
 
@@ -135,8 +120,4 @@ class FleetOpsLookupController extends Controller
             ->get();
     }
 
-    protected function integratedVendors()
-    {
-        return IntegratedVendor::where('company_uuid', session('company'))->get();
-    }
 }

@@ -171,18 +171,7 @@ class OrderController extends Controller
         $input['company_uuid'] = $this->sessionCompany();
 
         // resolve service quote if applicable
-        $serviceQuote          = $this->resolveServiceQuote($request);
-        $integratedVendorOrder = null;
-
-        // if service quote is applied, resolve it
-        if ($serviceQuote instanceof ServiceQuote && $serviceQuote->fromIntegratedVendor()) {
-            // create order with integrated vendor, then resume fleetbase order creation
-            try {
-                $integratedVendorOrder = $serviceQuote->integratedVendor->api()->createOrderFromServiceQuote($serviceQuote, $request);
-            } catch (\Exception $e) {
-                return response()->apiError($e->getMessage());
-            }
-        }
+        $serviceQuote = $this->resolveServiceQuote($request);
 
         // create payload
         if ($request->has('payload') && $request->isArray('payload')) {
@@ -275,7 +264,7 @@ class OrderController extends Controller
         }
 
         // driver assignment
-        if ($request->has('driver') && $integratedVendorOrder === null) {
+        if ($request->has('driver')) {
             $driver = $this->findDriverByPublicId($request->input('driver'));
             if ($driver) {
                 $input['driver_assigned_uuid'] = $driver->uuid;
@@ -287,7 +276,7 @@ class OrderController extends Controller
         }
 
         // driver assignment
-        if ($request->has('vehicle') && $integratedVendorOrder === null) {
+        if ($request->has('vehicle')) {
             $input['vehicle_assigned_uuid'] = $this->getUuid('vehicles', [
                 'public_id'    => $request->input('vehicle'),
                 'company_uuid' => $this->sessionCompany(),
@@ -295,9 +284,9 @@ class OrderController extends Controller
         }
 
         // facilitator assignment
-        if ($request->has('facilitator') && $integratedVendorOrder === null) {
+        if ($request->has('facilitator')) {
             $facilitator = $this->getUuid(
-                ['contacts', 'vendors', 'integrated_vendors'],
+                ['contacts', 'vendors'],
                 [
                     'public_id'    => $request->input('facilitator'),
                     'company_uuid' => $this->sessionCompany(),
@@ -311,9 +300,6 @@ class OrderController extends Controller
                 $input['facilitator_uuid'] = Utils::get($facilitator, 'uuid');
                 $input['facilitator_type'] = $this->getModelClassName(Utils::get($facilitator, 'table'));
             }
-        } elseif ($integratedVendorOrder) {
-            $input['facilitator_uuid'] = $serviceQuote->integratedVendor->uuid;
-            $input['facilitator_type'] = $this->getModelClassName('integrated_vendors');
         }
 
         // customer assignment
@@ -386,7 +372,7 @@ class OrderController extends Controller
         }
 
         // if adhoc set convert to sql ready boolean value 1 or 0
-        if (isset($input['adhoc']) && $integratedVendorOrder === null) {
+        if (isset($input['adhoc'])) {
             $input['adhoc'] = Utils::isTrue($input['adhoc']) ? 1 : 0;
         }
 
@@ -404,19 +390,11 @@ class OrderController extends Controller
         $order = $this->createOrder($input);
         OrderCustomFields::apply($order, (array) $request->input('custom_fields', []));
 
-        // if it's integrated vendor order apply to meta
-        if ($integratedVendorOrder) {
-            $order->updateMeta([
-                'integrated_vendor'       => $serviceQuote->integratedVendor->public_id,
-                'integrated_vendor_order' => $integratedVendorOrder,
-            ]);
-        }
-
         // load required relations
         $order->load(['trackingNumber', 'trackingStatuses', 'driverAssigned', 'vehicleAssigned', 'purchaseRate.serviceQuote.items', 'customer', 'facilitator']);
 
         // Determine if order should be dispatched on creation, unless its config turns dispatch off
-        $shouldDispatch = ($creator ? DriverOrders::dispatchesOnCreate($creator->company_uuid) : $request->boolean('dispatch')) && $integratedVendorOrder === null && $orderConfig->allowsDispatch();
+        $shouldDispatch = ($creator ? DriverOrders::dispatchesOnCreate($creator->company_uuid) : $request->boolean('dispatch')) && $orderConfig->allowsDispatch();
 
         $this->dispatchFinalizeApiOrderCreation(
             $order->uuid,

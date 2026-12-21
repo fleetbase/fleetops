@@ -27,7 +27,7 @@ class QueryServiceQuotesRequest extends FleetbaseRequest
             'pickup'       => ['nullable', 'required_without_all:payload,waypoints'],
             'dropoff'      => ['nullable', 'required_without_all:payload,waypoints'],
             'waypoints'    => ['nullable', 'array', 'required_without_all:payload,pickup,dropoff'],
-            'facilitator'  => ['nullable', new ExistsInAny(['vendors', 'integrated_vendors', 'contacts'], ['public_id', 'provider'])],
+            'facilitator'  => ['nullable', new ExistsInAny(['vendors', 'contacts'], ['public_id'])],
             'scheduled_at' => ['nullable', 'date'],
             'cod'          => ['nullable'],
             'currency'     => ['nullable', 'string', 'size:3'],

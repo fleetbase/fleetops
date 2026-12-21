@@ -38,7 +38,7 @@ class CreateOrderRequest extends FleetbaseRequest
             'driver'                => ['nullable', 'exists:drivers,uuid'],
             'service_quote'         => ['nullable', 'exists:service_quotes,uuid'],
             'purchase_rate'         => ['nullable', 'exists:purchase_rates,uuid'],
-            'facilitator'           => ['nullable', new ExistsInAny(['vendors', 'contacts', 'integrated_vendors'], ['uuid', 'provider'])],
+            'facilitator'           => ['nullable', new ExistsInAny(['vendors', 'contacts'], ['uuid'])],
             'customer'              => ['nullable', new ExistsInAny(['vendors', 'contacts'], 'uuid')],
             'status'                => ['nullable', 'string'],
             'type'                  => ['string'],

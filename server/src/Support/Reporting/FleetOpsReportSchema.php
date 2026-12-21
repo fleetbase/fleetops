@@ -116,7 +116,7 @@ class FleetOpsReportSchema implements ReportSchema
 
                 Column::make('facilitator_type', 'string')
                     ->label('Facilitator Kind')
-                    ->description('Whether the facilitator is a vendor or an integrated vendor')
+                    ->description('Whether the facilitator is a vendor or a contact')
                     ->filterable()
                     ->aggregatable(),
 

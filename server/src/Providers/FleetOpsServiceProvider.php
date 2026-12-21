@@ -61,6 +61,7 @@ class FleetOpsServiceProvider extends CoreServiceProvider
      */
     public $commands = [
         \Fleetbase\FleetOps\Console\Commands\DispatchAdhocOrders::class,
+        \Fleetbase\FleetOps\Console\Commands\FollowCarrierBookings::class,
         \Fleetbase\FleetOps\Console\Commands\DispatchOrders::class,
         \Fleetbase\FleetOps\Console\Commands\CreateOrderConfig::class,
         \Fleetbase\FleetOps\Console\Commands\TrackOrderDistanceAndTime::class,
@@ -154,6 +155,9 @@ class FleetOpsServiceProvider extends CoreServiceProvider
         \Fleetbase\FleetOps\Support\Manifests\ManifestHooks::register();
         $this->registerCommands();
 
+        // Carriers tell Fleetbase about their bookings; the ones Fleet-Ops made are its own to follow.
+        \Fleetbase\Carriers\Carriers::listen(\Fleetbase\FleetOps\Support\CarrierDispatch::MODULE, [\Fleetbase\FleetOps\Support\CarrierDispatch::class, 'heard']);
+
         // What a driver's own token may do on the public API (core asks for every request
         // signed with a person's token). Every FleetOps v1 action must be listed in
         // RestrictDriverToken::RULES, or a driver's token is refused it.
@@ -165,6 +169,7 @@ class FleetOpsServiceProvider extends CoreServiceProvider
             $schedule->command('fleetops:dispatch-adhoc')->everyMinute()->withoutOverlapping()->storeOutputInDb();
             $schedule->command('fleetops:update-estimations')->everyTenMinutes()->withoutOverlapping();
             $schedule->command('fleetops:purge-service-quotes')->daily()->withoutOverlapping();
+            $schedule->command('fleetops:follow-carrier-bookings')->everyMinute()->withoutOverlapping(5);
             $schedule->command('fleetops:process-maintenance-triggers')->daily()->withoutOverlapping()->storeOutputInDb();
             $schedule->command('fleetops:send-maintenance-reminders')->daily()->withoutOverlapping()->storeOutputInDb();
             $schedule->command('fleetops:process-operational-alerts')->everyMinute()->withoutOverlapping()->storeOutputInDb();

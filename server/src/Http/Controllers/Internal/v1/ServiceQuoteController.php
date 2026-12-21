@@ -4,7 +4,6 @@ namespace Fleetbase\FleetOps\Http\Controllers\Internal\v1;
 
 use Fleetbase\FleetOps\Http\Controllers\FleetOpsController;
 use Fleetbase\FleetOps\Models\Entity;
-use Fleetbase\FleetOps\Models\IntegratedVendor;
 use Fleetbase\FleetOps\Models\Payload;
 use Fleetbase\FleetOps\Models\Place;
 use Fleetbase\FleetOps\Models\PurchaseRate;
@@ -50,33 +49,6 @@ class ServiceQuoteController extends FleetOpsController
 
         if (!$payload instanceof Payload) {
             return $this->preliminaryQuery($request);
-        }
-
-        // if facilitator is an integrated partner resolve service quotes from bridge
-        if ($facilitator && Str::startsWith($facilitator, 'integrated_vendor')) {
-            $integratedVendor = $this->findIntegratedVendorForQuote($facilitator);
-            $serviceQuotes    = [];
-
-            if ($integratedVendor) {
-                try {
-                    $serviceQuotes = $integratedVendor->api()->setRequestId($requestId)->getQuoteFromPayload($payload, $serviceType, $scheduledAt, $isRouteOptimized);
-                } catch (\Exception $e) {
-                    return $this->jsonResponse([
-                        'errors' => [$e->getMessage()],
-                    ], 400);
-                }
-            }
-
-            // send single quote back
-            if ($single) {
-                return $this->jsonResponse($serviceQuotes);
-            }
-
-            if (!is_array($serviceQuotes)) {
-                $serviceQuotes = [$serviceQuotes];
-            }
-
-            return $this->jsonResponse($serviceQuotes);
         }
 
         // get all waypoints
@@ -221,37 +193,6 @@ class ServiceQuoteController extends FleetOpsController
         // should all be Place like
         $waypoints     = $this->preliminaryStops($pickup, $waypoints, $dropoff);
         $endpointCount = $this->endpointCount($pickup, $dropoff);
-
-        // if facilitator is an integrated partner resolve service quotes from bridge
-        if ($facilitator && Str::startsWith($facilitator, 'integrated_vendor')) {
-            $integratedVendor = $this->findIntegratedVendorForPreliminaryQuote($facilitator);
-
-            if ($integratedVendor) {
-                try {
-                    $serviceQuotes = $integratedVendor->api()->setRequestId($requestId)->getQuoteFromPreliminaryPayload($waypoints, $entities, $serviceType, $scheduledAt, $isRouteOptimized);
-                } catch (\Exception $e) {
-                    return $this->jsonResponse([
-                        'errors' => [$e->getMessage()],
-                    ], 400);
-                }
-            }
-
-            // Save the preliminary payload
-            if ($serviceQuotes instanceof ServiceQuote) {
-                $serviceQuotes->updateMeta('preliminary_query', $request->only(['payload', 'service_type', 'cod', 'currency']));
-            }
-
-            // send single quote back
-            if ($single) {
-                return $this->jsonResponse($serviceQuotes);
-            }
-
-            if (!is_array($serviceQuotes)) {
-                $serviceQuotes = [$serviceQuotes];
-            }
-
-            return $this->jsonResponse($serviceQuotes);
-        }
 
         // if no total distance recalculate totalDistance and totalTime based on waypoints collected
         if (!$totalDistance) {
@@ -474,16 +415,6 @@ class ServiceQuoteController extends FleetOpsController
             ->where('public_id', $payload)
             ->orWhere('uuid', $payload)
             ->first();
-    }
-
-    protected function findIntegratedVendorForQuote(string $facilitator): ?IntegratedVendor
-    {
-        return IntegratedVendor::where('public_id', $facilitator)->first();
-    }
-
-    protected function findIntegratedVendorForPreliminaryQuote(string $facilitator): ?IntegratedVendor
-    {
-        return IntegratedVendor::where('public_id', $facilitator)->orWhere('provider', $facilitator)->first();
     }
 
     protected function createPlaceFromMixed(mixed $value): Place

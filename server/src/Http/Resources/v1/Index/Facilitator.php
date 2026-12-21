@@ -7,7 +7,7 @@ use Fleetbase\Support\Http;
 
 /**
  * Lightweight Facilitator resource for index views.
- * Handles polymorphic facilitator types (Contact, Vendor, IntegratedVendor) with minimal data.
+ * Handles polymorphic facilitator types (Contact, Vendor) with minimal data.
  */
 class Facilitator extends FleetbaseResource
 {

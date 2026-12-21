@@ -215,7 +215,7 @@ class Order extends Model
      * They mirror OrderFilter::queryForInternal()'s eager loads and whereHas
      * membership, the payload relation's own `with`, Payload's `$with` and the
      * public query's loads. customer and facilitator are morphTo relations, so
-     * their tables (contacts, vendors, integrated_vendors) are named instead;
+     * their tables (contacts, vendors) are named instead;
      * a vendor loads its place, which payload.pickup already covers. files
      * (customer photo, vendor logo) is left out: every upload writes it, and a
      * new photo is set by writing the contact's or vendor's own row.
@@ -237,7 +237,6 @@ class Order extends Model
         'vehicleAssigned',
         'contacts',
         'vendors',
-        'integrated_vendors',
     ];
 
     /**
@@ -543,6 +542,14 @@ class Order extends Model
     }
 
     /**
+     * The carrier bookings this order has had; at most one of them is open.
+     */
+    public function carrierBookings(): HasMany
+    {
+        return $this->hasMany(CarrierBooking::class, 'order_uuid', 'uuid')->latest('id');
+    }
+
+    /**
      * @return MorphTo
      */
     public function facilitator(): MorphTo|Builder
@@ -668,16 +675,6 @@ class Order extends Model
     public function getFacilitatorIsVendorAttribute()
     {
         return $this->facilitator_type === Vendor::class;
-    }
-
-    /**
-     * True of the facilitator is a integrated vendor `facilitator_is_integrated_vendor`.
-     *
-     * @return bool
-     */
-    public function getFacilitatorIsIntegratedVendorAttribute()
-    {
-        return $this->facilitator_type === IntegratedVendor::class;
     }
 
     /**
@@ -948,16 +945,6 @@ class Order extends Model
     public function getIsNotDispatchedAttribute(): bool
     {
         return $this->dispatched_at === null;
-    }
-
-    /**
-     * Indicates whether the order is from an integrated vendor.
-     *
-     * @return bool returns true if the order is from an integrated vendor, false otherwise
-     */
-    public function getIsIntegratedVendorOrderAttribute()
-    {
-        return $this->isIntegratedVendorOrder();
     }
 
     /**
@@ -1516,7 +1503,7 @@ class Order extends Model
 
     /**
      * Cancels the order.
-     * Sets the order status to 'canceled' and handles cancellation for integrated vendor orders.
+     * Sets the order status to 'canceled'.
      *
      * @return mixed the result of the OrderCanceled event
      */
@@ -1559,13 +1546,8 @@ class Order extends Model
             OrderOffers::withdraw($this);
         }
 
-        if ($this->isIntegratedVendorOrder()) {
-            $api = $this->facilitator->api();
-
-            if (method_exists($api, 'cancelFromFleetbaseOrder')) {
-                $api->cancelFromFleetbaseOrder($this);
-            }
-        }
+        // An order that is with a carrier is called off there too.
+        \Fleetbase\FleetOps\Support\CarrierDispatch::orderEnded($this);
 
         // The event carries the activity when a reason was given, so the canceled
         // notifications (which read the activity details) include it.
@@ -2036,16 +2018,6 @@ class Order extends Model
         }
 
         return $this;
-    }
-
-    /**
-     * Determines if the order is from an integrated vendor.
-     *
-     * @return bool returns true if the order is from an integrated vendor, false otherwise
-     */
-    public function isIntegratedVendorOrder()
-    {
-        return $this->facilitator_is_integrated_vendor === true;
     }
 
     /**

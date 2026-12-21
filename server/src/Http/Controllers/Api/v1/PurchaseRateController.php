@@ -137,17 +137,6 @@ class PurchaseRateController extends Controller
      */
     protected function createOrderFromServiceQuote(?ServiceQuote $serviceQuote, CreatePurchaseRateRequest $request): Order|JsonResponse|null
     {
-        // if integrated vendor service quote create order with vendor first then create fleetbase order
-        $integratedVendorOrder = null;
-
-        if ($serviceQuote->fromIntegratedVendor()) {
-            // create order with integrated vendor, then resume fleetbase order creation
-            try {
-                $integratedVendorOrder = $serviceQuote->integratedVendor->api()->createOrderFromServiceQuote($serviceQuote, $request);
-            } catch (\Exception $e) {
-                return response()->apiError($e->getMessage());
-            }
-        }
 
         // create order input
         $input = [];
@@ -197,14 +186,6 @@ class PurchaseRateController extends Controller
 
         // set driving distance and time
         $order->setPreliminaryDistanceAndTime();
-
-        // if it's integrated vendor order apply to meta
-        if ($integratedVendorOrder) {
-            $order->updateMeta([
-                'integrated_vendor'       => $serviceQuote->integratedVendor->public_id,
-                'integrated_vendor_order' => $integratedVendorOrder,
-            ]);
-        }
 
         return $order;
     }

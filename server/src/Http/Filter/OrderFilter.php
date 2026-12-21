@@ -5,7 +5,6 @@ namespace Fleetbase\FleetOps\Http\Filter;
 use Fleetbase\FleetOps\Http\Filter\Concerns\ResolvesPublicRelationUuids;
 use Fleetbase\FleetOps\Http\Resources\v1\Index\Customer as CustomerIndexResource;
 use Fleetbase\FleetOps\Models\Contact;
-use Fleetbase\FleetOps\Models\IntegratedVendor;
 use Fleetbase\FleetOps\Models\Vendor;
 use Fleetbase\FleetOps\Support\Utils;
 use Fleetbase\Http\Filter\Filter;
@@ -194,12 +193,12 @@ class OrderFilter extends Filter
     }
 
     /**
-     * A facilitator is a vendor, an integrated vendor or a contact. An id that
+     * A facilitator is a vendor or a contact. An id that
      * resolves to none of them leaves an empty list, which matches no order.
      */
     public function facilitator(string $facilitator)
     {
-        $this->builder->whereIn('facilitator_uuid', $this->resolvePublicRelationUuidsAcross([Vendor::class, IntegratedVendor::class, Contact::class], $facilitator));
+        $this->builder->whereIn('facilitator_uuid', $this->resolvePublicRelationUuidsAcross([Vendor::class, Contact::class], $facilitator));
     }
 
     /**
