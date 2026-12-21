@@ -4,6 +4,7 @@ import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
 import { task } from 'ember-concurrency';
 import { format } from 'date-fns';
+import { podOptions } from '../../../utils/fleet-ops-options';
 import { ALL_PARTS, copiedMeta, copiedOptions } from '../../../utils/copy-order';
 import { hasCustomerPerStop, setOrderCustomer, stopCustomers } from '../../../utils/order-customers';
 
@@ -106,8 +107,26 @@ export default class OrderFormCanvasOrderComponent extends OrderFormDetailsCompo
         }
     }
 
-    @action setProofMethod({ target }) {
-        this.args.resource.pod_method = target.value;
+    /** The usual one first. */
+    get proofMethods() {
+        const order = ['photo', 'signature', 'scan', 'sms'];
+        return [...podOptions].sort((a, b) => order.indexOf(a.value) - order.indexOf(b.value));
+    }
+
+    @action setProofMethod(method) {
+        this.args.resource.pod_method = method;
+    }
+
+    get adhocChoices() {
+        return this.adhocStrategyOptions.map((option) => ({
+            ...option,
+            description: option.name ? option.description : 'As set for this order type, or in Settings, Dispatch.',
+            isOn: option.name === this.adhocStrategy,
+        }));
+    }
+
+    get adhocChoice() {
+        return this.adhocChoices.find(({ isOn }) => isOn) ?? null;
     }
 
     /** What the customer had last, to start from. Nothing is said when it cannot be read. */

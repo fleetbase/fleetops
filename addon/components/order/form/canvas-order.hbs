@@ -108,77 +108,84 @@
         {{/if}}
     </div>
 
-    <div class="fleetops-nof-switches">
+    <div class="fleetops-nof-options">
         {{#if this.show.adhoc}}
-            <div class="fleetops-nof-switch" data-test-switch="adhoc">
-                <span>Ad hoc order</span>
-                <Toggle
-                    @label={{if @resource.adhoc "On" "Off"}}
-                    @isToggled={{@resource.adhoc}}
-                    @onToggle={{this.toggleAdhoc}}
-                    @disabled={{or (cannot-write @resource) @resource.facilitator.isIntegratedVendor}}
-                    aria-label="Ad hoc order"
-                />
-            </div>
+            <Order::Form::OptionRow
+                @title="Offer to drivers nearby"
+                @hint={{if @resource.adhoc "The first driver to accept gets it." "You choose the driver."}}
+                @icon="tower-broadcast"
+                @isOn={{@resource.adhoc}}
+                @onToggle={{this.toggleAdhoc}}
+                @disabled={{or (cannot-write @resource) @resource.facilitator.isIntegratedVendor}}
+                data-test-switch="adhoc"
+            >
+                <div class="fleetops-nof-grid">
+                    <InputGroup @name="Distance from the pickup" @wrapperClass="fleetops-nof-field">
+                        <div class="fleetops-nof-suffixed">
+                            <Input @type="number" @value={{@resource.adhoc_distance}} min="100" step="100" class="fleetops-nof-bare" aria-label="Distance from the pickup in metres" />
+                            <span class="fleetops-nof-unit">m</span>
+                        </div>
+                    </InputGroup>
+                    <InputGroup @name="Drivers inside now" @wrapperClass="fleetops-nof-field">
+                        <Order::Form::DriversInside @point={{@startsAt}} @metres={{@resource.adhoc_distance}} />
+                    </InputGroup>
+                </div>
+                {{#if this.adhocStrategies.length}}
+                    <InputGroup @name="How to offer it" @wrapperClass="fleetops-nof-field">
+                        <div class="fleetops-nof-tiles" role="group" aria-label="How to offer it" data-test-order-adhoc-strategy>
+                            {{#each this.adhocChoices key="name" as |choice|}}
+                                <button
+                                    type="button"
+                                    class={{if choice.isOn "is-on"}}
+                                    aria-pressed={{if choice.isOn "true" "false"}}
+                                    title={{choice.description}}
+                                    {{on "click" (fn this.setAdhocStrategy choice.name)}}
+                                >{{choice.label}}</button>
+                            {{/each}}
+                        </div>
+                    </InputGroup>
+                    {{#if this.adhocChoice.description}}<p class="fleetops-nof-note">{{this.adhocChoice.description}}</p>{{/if}}
+                {{/if}}
+                <Order::Form::VehicleType @resource={{@resource}} />
+            </Order::Form::OptionRow>
         {{/if}}
         {{#if this.show.pod}}
-            <div class="fleetops-nof-switch" data-test-switch="proof">
-                <span>{{t "order.fields.proof-delivery"}}</span>
-                <div class="fleetops-nof-switch-row">
-                    <Toggle
-                        @label={{unless @resource.pod_required "Off"}}
-                        @isToggled={{@resource.pod_required}}
-                        @onToggle={{this.toggleProofOfDelivery}}
-                        @disabled={{cannot-write @resource}}
-                        aria-label={{t "order.fields.proof-delivery"}}
-                    />
-                    {{#if @resource.pod_required}}
-                        <select class="fleetops-nof-method" aria-label="Proof method" {{on "change" this.setProofMethod}}>
-                            {{#each (get-fleet-ops-options "podOptions") as |method|}}
-                                <option value={{method.value}} selected={{eq method.value @resource.pod_method}}>{{method.label}}</option>
-                            {{/each}}
-                        </select>
-                    {{/if}}
+            <Order::Form::OptionRow
+                @title="Ask for proof of delivery"
+                @hint={{if @resource.pod_required "The driver cannot finish a stop without it." "Stops finish without proof."}}
+                @icon="camera"
+                @isOn={{@resource.pod_required}}
+                @onToggle={{this.toggleProofOfDelivery}}
+                @disabled={{cannot-write @resource}}
+                data-test-switch="proof"
+            >
+                <div class="fleetops-nof-tiles is-four" role="group" aria-label="Proof method">
+                    {{#each this.proofMethods key="value" as |method|}}
+                        <button
+                            type="button"
+                            class={{if (eq method.value @resource.pod_method) "is-on"}}
+                            aria-pressed={{if (eq method.value @resource.pod_method) "true" "false"}}
+                            title={{method.description}}
+                            {{on "click" (fn this.setProofMethod method.value)}}
+                        >{{method.label}}</button>
+                    {{/each}}
                 </div>
-            </div>
+            </Order::Form::OptionRow>
         {{/if}}
         {{#if this.show.dispatch}}
-            <div class="fleetops-nof-switch" data-test-switch="dispatch">
-                <span>Dispatch on create</span>
-                <Toggle
-                    @label={{if @isDispatched "On" "Off"}}
-                    @isToggled={{@isDispatched}}
-                    @onToggle={{@onToggleDispatch}}
-                    @disabled={{or (cannot-write @resource) @resource.facilitator.isIntegratedVendor}}
-                    aria-label="Dispatch on create"
-                />
-            </div>
+            <Order::Form::OptionRow
+                @title="Dispatch on create"
+                @hint={{if @isDispatched "It goes out the moment you create it." "It waits for its dispatch time, or for you."}}
+                @icon="paper-plane"
+                @isOn={{@isDispatched}}
+                @onToggle={{@onToggleDispatch}}
+                @disabled={{or (cannot-write @resource) @resource.facilitator.isIntegratedVendor}}
+                data-test-switch="dispatch"
+            >
+                <p class="fleetops-nof-note">The dispatch time is not used while this is on.</p>
+            </Order::Form::OptionRow>
         {{/if}}
     </div>
-
-    {{#if (and this.show.adhoc @resource.adhoc)}}
-        <div class="fleetops-nof-grid is-three">
-            <InputGroup @name="Ping distance" @wrapperClass="fleetops-nof-field">
-                <div class="fleetops-nof-suffixed">
-                    <Input @type="number" @value={{@resource.adhoc_distance}} min="100" step="100" class="fleetops-nof-bare" aria-label="Ping distance in metres" />
-                    <span class="fleetops-nof-unit">m</span>
-                </div>
-            </InputGroup>
-            <InputGroup @name="How to offer it" @wrapperClass="fleetops-nof-field">
-                <Select
-                    @value={{this.adhocStrategy}}
-                    @options={{this.adhocStrategyOptions}}
-                    @optionLabel="label"
-                    @optionValue="name"
-                    @onSelect={{this.setAdhocStrategy}}
-                    class="w-full"
-                    data-test-order-adhoc-strategy
-                />
-            </InputGroup>
-            <Order::Form::VehicleType @resource={{@resource}} />
-        </div>
-        <p class="fleetops-nof-note">Offered to drivers near the pickup. The first to accept gets it.</p>
-    {{/if}}
 
     {{#if this.profileDetailFields}}
         <LazyEngineComponent @component={{this.profileDetailFields}} as |ProfileDetailFields|>

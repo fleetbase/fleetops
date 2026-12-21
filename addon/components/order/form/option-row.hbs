@@ -1,0 +1,23 @@
+<div class="fleetops-nof-option {{if @isOn 'is-on'}}" ...attributes>
+    <div class="fleetops-nof-option-head">
+        <span class="fleetops-nof-option-icon" aria-hidden="true"><FaIcon @icon={{@icon}} /></span>
+        <span class="fleetops-nof-option-main">
+            <b id={{this.titleId}}>{{@title}}</b>
+            <span id={{this.hintId}}>{{@hint}}</span>
+        </span>
+        {{! All of the row switches it. }}
+        <button
+            type="button"
+            role="switch"
+            class="fleetops-nof-option-track"
+            aria-checked={{if @isOn "true" "false"}}
+            aria-labelledby={{this.titleId}}
+            aria-describedby={{this.hintId}}
+            disabled={{@disabled}}
+            {{on "click" this.toggle}}
+        ></button>
+    </div>
+    {{#if (and @isOn (has-block))}}
+        <div class="fleetops-nof-option-body">{{yield}}</div>
+    {{/if}}
+</div>
