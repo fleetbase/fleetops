@@ -216,6 +216,28 @@ export default class OrderNewFormComponent extends Component {
         this.flyout = { kind: 'create', what, back, use, request: { what, kind: key, record, saveLabel } };
     }
 
+    /**
+     * Opens the order's customer in the same window that makes one, to correct a phone number or a name without
+     * leaving the order. The record is the customer's own (a contact or a company), found by its id.
+     */
+    @action async startEditCustomer() {
+        const customer = this.order?.customer;
+        if (!customer?.id) {
+            return;
+        }
+        const isCompany = String(customer.customer_type ?? '').includes('vendor');
+        let record;
+        try {
+            record = await this.store.findRecord(isCompany ? 'vendor' : 'contact', customer.uuid ?? customer.id);
+        } catch (error) {
+            this.notifications.serverError(error);
+            return;
+        }
+        const back = this.flyout?.kind === 'create' ? this.flyout.back : this.flyout;
+        const use = (saved) => setOrderCustomer(this.order, saved);
+        this.flyout = { kind: 'create', what: 'customer', back, use, request: { what: 'customer', kind: isCompany ? 'company' : 'person', record, saveLabel: 'Save', isEdit: true } };
+    }
+
     /** From the window's menu. Whether it opened: an order type's own form has no room for it. */
     startCreateFor(what) {
         if (this.profile || !this.createLabels[what]) {

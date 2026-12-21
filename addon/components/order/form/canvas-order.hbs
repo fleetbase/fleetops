@@ -50,6 +50,9 @@
                     >
                         <SelectOption::Customer @option={{model}} />
                     </ModelSelect>
+                    {{#if (and @resource.customer @onEditCustomer)}}
+                        <button type="button" class="fleetops-od-edit fleetops-nof-edit" data-test-edit-customer {{on "click" @onEditCustomer}}>Edit customer</button>
+                    {{/if}}
                 {{/if}}
                 <Order::Form::Was @of={{@was}} @key="customer" />
             </InputGroup>

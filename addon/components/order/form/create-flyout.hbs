@@ -1,4 +1,4 @@
-<SheetFlyout @title="New {{this.what}}" @width={{420}} @onClose={{@onClose}} @bodyClass="fleetops-nof-ui" data-test-create-flyout={{this.what}}>
+<SheetFlyout @title={{this.title}} @width={{420}} @onClose={{@onClose}} @bodyClass="fleetops-nof-ui" data-test-create-flyout={{this.what}}>
     <:body>
         {{#if (gt this.kinds.length 1)}}
             <div class="fleetops-nof-part is-tabs">
@@ -24,7 +24,14 @@
             {{#each (array this.record) key="@identity" as |record|}}
                 <div class="fleetops-nof-part">
                     <InputGroup @name={{if this.isCompany "Company name" "Name"}} @required={{true}} @wrapperClass="fleetops-nof-field">
-                        <Input @value={{record.name}} placeholder={{if this.isCompany "Acme Logistics" "Full name"}} class="form-input" aria-label={{if this.isCompany "Company name" "Name"}} {{did-insert this.focus}} data-test-create-name />
+                        <Input
+                            @value={{record.name}}
+                            placeholder={{if this.isCompany "Acme Logistics" "Full name"}}
+                            class="form-input"
+                            aria-label={{if this.isCompany "Company name" "Name"}}
+                            {{did-insert this.focus}}
+                            data-test-create-name
+                        />
                     </InputGroup>
                     <div class="fleetops-nof-grid">
                         <InputGroup @name="Phone" @wrapperClass="fleetops-nof-field">

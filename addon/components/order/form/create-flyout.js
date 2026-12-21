@@ -31,6 +31,10 @@ export default class OrderFormCreateFlyoutComponent extends Component {
 
     willDestroy() {
         super.willDestroy(...arguments);
+        // an edit that was not saved leaves the record as it was
+        if (this.isEdit && this.record?.hasDirtyAttributes && !this.record.isSaving) {
+            this.record.rollbackAttributes();
+        }
         this.discard(this.record);
     }
 
@@ -40,11 +44,23 @@ export default class OrderFormCreateFlyoutComponent extends Component {
         }
     }
 
+    /** An existing record opened to be corrected: one kind, and nothing new is made. */
+    get isEdit() {
+        return Boolean(this.args.request.isEdit);
+    }
+
+    get title() {
+        return this.isEdit ? `Edit ${this.record?.name ?? this.what}` : `New ${this.what}`;
+    }
+
     get what() {
         return this.args.request.what;
     }
 
     get kinds() {
+        if (this.isEdit) {
+            return [];
+        }
         return kindsFor(this.what, (permission) => this.abilities.can(permission));
     }
 
