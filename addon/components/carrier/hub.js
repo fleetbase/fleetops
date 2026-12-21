@@ -2,7 +2,7 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
-import { task, timeout } from 'ember-concurrency';
+import { task, rawTimeout } from 'ember-concurrency';
 import { bookingStatus, carrierMoney, carrierTime } from '../../utils/carrier-format';
 
 const CAPABILITY_WORDS = {
@@ -80,7 +80,8 @@ export default class CarrierHubComponent extends Component {
     /** Bookings move by themselves: the lists are read again every half minute while the page is open. */
     @task *poll() {
         while (true) {
-            yield timeout(REFRESH_MS);
+            // rawTimeout: a plain timer, so a test's settled() does not wait on the next refresh
+            yield rawTimeout(REFRESH_MS);
             if (!this.accountForm && !this.ruleForm && !document.hidden) {
                 yield this.load.perform();
             }

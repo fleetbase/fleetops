@@ -2,7 +2,7 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
-import { task, timeout } from 'ember-concurrency';
+import { task, rawTimeout } from 'ember-concurrency';
 import { bookingStatus, carrierMoney, carrierTime } from '../../../utils/carrier-format';
 
 const REFRESH_MS = 30000;
@@ -58,7 +58,8 @@ export default class OrderDetailsCarrierComponent extends Component {
     /** A booking moves by itself while it is open. */
     @task *poll() {
         while (true) {
-            yield timeout(REFRESH_MS);
+            // rawTimeout: a plain timer, so a test's settled() does not wait on the next refresh
+            yield rawTimeout(REFRESH_MS);
             if (this.open && !document.hidden) {
                 yield this.load.perform();
             }

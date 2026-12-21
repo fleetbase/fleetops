@@ -1,6 +1,6 @@
 import Component from '@glimmer/component';
 import { inject as service } from '@ember/service';
-import { task, timeout } from 'ember-concurrency';
+import { task, rawTimeout } from 'ember-concurrency';
 import { bookingStatus } from '../../utils/carrier-format';
 
 const REFRESH_MS = 20000;
@@ -46,7 +46,8 @@ export default class MapCarrierMarkersComponent extends Component {
                     // the map goes on without them; the next round asks again
                 }
             }
-            yield timeout(REFRESH_MS);
+            // rawTimeout: a plain timer, so a test's settled() does not wait on the next refresh
+            yield rawTimeout(REFRESH_MS);
         }
     }
 
