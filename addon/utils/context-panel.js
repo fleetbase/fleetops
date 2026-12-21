@@ -20,7 +20,15 @@ export const PANEL_DEFAULTS = Object.freeze({
 export function registeredPanelTabs(menuService, registry) {
     const tabs = menuService?.getMenuItems?.(registry);
 
-    return (isArray(tabs) ? tabs : []).filter((tab) => tab && (tab.component || tab.render)).map((tab) => ({ ...tab, key: tab.key ?? tab.id ?? dasherize(tab.label ?? tab.title ?? 'tab') }));
+    return (isArray(tabs) ? tabs : [])
+        .filter((tab) => tab && (tab.component || tab.render))
+        .map((tab) => ({
+            ...tab,
+            // a panel's tab is a component in the panel, never a page: the route an extension registered it under belongs to
+            // the details page, and a link to it from the panel names a route the console does not have
+            route: undefined,
+            key: tab.key ?? tab.id ?? dasherize(tab.label ?? tab.title ?? 'tab'),
+        }));
 }
 
 /**

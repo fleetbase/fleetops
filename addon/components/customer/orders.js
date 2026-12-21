@@ -14,6 +14,7 @@ import OrderProgressCardComponent from '../order-progress-card';
 import DisplayPlaceComponent from '../display-place';
 import CustomerCreateOrderFormComponent from './create-order-form';
 import MapPlainCardsComponent from '../map/plain-cards';
+import consoleRouter from '../../utils/console-router';
 
 const MAP_TARGET_FOCUS_PADDING_BOTTOM_RIGHT = [200, 0];
 const MAP_TARGET_FOCUS_REFOCUS_PANBY = [150, 0];
@@ -25,7 +26,10 @@ export default class CustomerOrdersComponent extends Component {
     @service universe;
     @service urlSearchParams;
     @service customerSession;
-    @service hostRouter;
+    /** Wherever this is rendered: in the engine, or in a panel the console renders. */
+    get hostRouter() {
+        return consoleRouter(this);
+    }
     @service intl;
     @service leafletRoutingControl;
     @engineService('@fleetbase/fleetops-engine') movementTracker;

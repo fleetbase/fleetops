@@ -3,6 +3,7 @@ import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
 import { formatDistanceToNow, isValid } from 'date-fns';
 import { hasLinkedUser, isStaffLinked, linkedUserStatus, loadedUser } from '../../utils/profile-login-actions';
+import consoleRouter from '../../utils/console-router';
 
 const TONES = { active: 'ok', pending: 'warn', staff: 'info' };
 
@@ -20,7 +21,10 @@ export function lastSignIn(contact) {
  */
 export default class ContactLoginAccessComponent extends Component {
     @service contactActions;
-    @service hostRouter;
+    /** Wherever this is rendered: in the engine, or in a panel the console renders. */
+    get hostRouter() {
+        return consoleRouter(this);
+    }
     @service intl;
     @service('universe/extension-manager') extensionManager;
 

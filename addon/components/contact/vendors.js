@@ -1,6 +1,7 @@
 import Component from '@glimmer/component';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
+import consoleRouter from '../../utils/console-router';
 
 /**
  * The vendors a contact is personnel of, with their role there. `@hideWhenEmpty` leaves the
@@ -9,7 +10,10 @@ import { action } from '@ember/object';
 export default class ContactVendorsComponent extends Component {
     @service abilities;
     @service contactSummary;
-    @service hostRouter;
+    /** Wherever this is rendered: in the engine, or in a panel the console renders. */
+    get hostRouter() {
+        return consoleRouter(this);
+    }
 
     get vendors() {
         return this.contactSummary.vendors(this.args.resource);

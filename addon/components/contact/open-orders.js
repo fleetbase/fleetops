@@ -1,11 +1,15 @@
 import Component from '@glimmer/component';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
+import consoleRouter from '../../utils/console-router';
 
 /** The overview's block of a customer's or contact's open orders, with a way to all of them. */
 export default class ContactOpenOrdersComponent extends Component {
     @service contactSummary;
-    @service hostRouter;
+    /** Wherever this is rendered: in the engine, or in a panel the console renders. */
+    get hostRouter() {
+        return consoleRouter(this);
+    }
     @service orderActions;
 
     get isCustomer() {

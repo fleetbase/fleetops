@@ -11,7 +11,8 @@ export default class ContactActionsService extends ResourceActionService {
     @service store;
     @service placeActions;
     @service notifications;
-    @service hostRouter;
+    // hostRouter comes from ResourceActionService: the console's router wherever this service is made, which a panel
+    // rendered by the console needs (it has no `hostRouter` service to inject)
     @service('universe/menu-service') menuService;
     @service('universe/extension-manager') extensionManager;
 
