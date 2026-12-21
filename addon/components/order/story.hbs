@@ -14,12 +14,9 @@
         {{yield}}
     </div>
 
-    <ol class="fleetops-story-list" role="feed" aria-busy={{if this.loadComments.isRunning "true" "false"}} data-test-activity-list>
-        {{#if this.loadFailed}}
-            <li class="fleetops-story-note" role="alert" data-test-activity-error>
-                Comments couldn’t load.
-                <button type="button" class="fleetops-story-link" data-test-activity-retry {{on "click" (perform this.loadComments)}}>Try again</button>
-            </li>
+    <ol class="fleetops-story-list" role="feed" aria-busy={{if @source.isLoaded "false" "true"}} data-test-activity-list>
+        {{#if @source.hasFailed}}
+            <li class="fleetops-story-note"><Comments::LoadFailed @source={{@source}} /></li>
         {{/if}}
         {{#each this.storyItems as |item|}}
             {{#if item.isLead}}
@@ -65,51 +62,17 @@
                 </li>
             {{else}}
                 <li class="fleetops-story-item is-comment">
-                    <ActivityFeed::Comment @comment={{item.comment}} @onReply={{if this.showsComposer this.reply}} @onDelete={{perform this.remove}} />
+                    <Comments::Conversation @comment={{item.comment}} @source={{@source}} @isTeamOnly={{true}} />
                 </li>
             {{/if}}
         {{else}}
-            {{#unless this.loadComments.isRunning}}
+            {{#if (or @source.isLoaded @source.hasFailed)}}
                 <li class="fleetops-story-note" data-test-activity-empty>{{this.emptyText}}</li>
-            {{/unless}}
+            {{/if}}
         {{/each}}
     </ol>
 
-    {{#if this.showsComposer}}
-        <div class="fleetops-story-composer" data-test-activity-composer>
-            {{#if this.replyTo}}
-                <div class="fleetops-story-replying" data-test-activity-replying>
-                    <span>Replying to <strong>{{this.replyToName}}</strong></span>
-                    <button type="button" class="fleetops-story-link" aria-label="Cancel reply" data-test-activity-cancel-reply {{on "click" this.cancelReply}}>
-                        <FaIcon @icon="xmark" @size="xs" />
-                    </button>
-                </div>
-            {{/if}}
-            <div class="fleetops-story-compose-row">
-                <input
-                    type="text"
-                    class="fleetops-story-input"
-                    aria-label={{if this.replyTo "Reply" "Comment"}}
-                    placeholder={{if this.replyTo "Write a reply…" "Write a comment…"}}
-                    value={{this.input}}
-                    disabled={{this.send.isRunning}}
-                    data-test-activity-input
-                    {{did-insert this.registerInput}}
-                    {{on "input" this.updateInput}}
-                    {{on "keydown" this.onStoryKeydown}}
-                />
-                <button
-                    type="button"
-                    class="fleetops-story-send"
-                    aria-label="Post comment"
-                    title="Post comment ({{this.sendHint}})"
-                    disabled={{not this.canSend}}
-                    data-test-activity-send
-                    {{on "click" (perform this.send)}}
-                >
-                    <FaIcon @icon="paper-plane" @size="sm" />
-                </button>
-            </div>
-        </div>
+    {{#if @source}}
+        <div class="fb-comments-foot"><Comments::Composer @isTeamOnly={{true}} @onSubmit={{@source.post}} /></div>
     {{/if}}
 </section>

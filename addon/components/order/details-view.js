@@ -5,6 +5,8 @@ import { action, get } from '@ember/object';
 import { isArray } from '@ember/array';
 import { rawTimeout, task } from 'ember-concurrency';
 import { OrderDispatch, clock, humanize, initials } from '../../utils/order-dispatch';
+import CommentSource from '@fleetbase/ember-ui/utils/comment-source';
+import { countComments } from '@fleetbase/ember-ui/utils/comment-list';
 import { ageLine, codeImage, customersOf, detailFacts, lateAlert, labelsOf, progressOf, proofTiles, proofsToCome, stopRows, stopsLine } from '../../utils/order-details';
 import { itemTotals } from '../../utils/item-quantity';
 import { trackingPath } from '../tracking-page';
@@ -46,6 +48,7 @@ export default class OrderDetailsViewComponent extends Component {
     @service fetch;
     @service abilities;
     @service notifications;
+    @service store;
     @service orderChats;
     @service orderActions;
     @service customerActions;
@@ -62,6 +65,7 @@ export default class OrderDetailsViewComponent extends Component {
     @tracked metaDraft = null;
 
     chat = this.orderChats.of(this.args.resource);
+    comments = new CommentSource(this.store, this.args.resource, 'fleet-ops:order');
 
     /** What was on screen when it last loaded. */
     #loadedFor = {};
@@ -70,6 +74,7 @@ export default class OrderDetailsViewComponent extends Component {
     constructor() {
         super(...arguments);
         this.chat.hold();
+        this.comments.load();
         this.load();
         this.tick.perform();
     }
@@ -122,6 +127,10 @@ export default class OrderDetailsViewComponent extends Component {
 
     get openStop() {
         return this.stops.find((stop) => `stop:${stop.key}` === this.flyout) ?? null;
+    }
+
+    get commentCount() {
+        return countComments(this.comments.comments);
     }
 
     get launchers() {
