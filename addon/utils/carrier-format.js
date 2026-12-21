@@ -56,7 +56,18 @@ export function carrierTime(value) {
 /** The order as the quote endpoint wants it while it is still being written. */
 export function orderDraft(order) {
     const payload = order?.payload;
-    const id = (place) => place?.id ?? place?.uuid ?? place?.public_id ?? null;
+    // a saved place goes by its id; one picked on the map and not saved yet as its address and point
+    const id = (place) => {
+        if (!place) {
+            return null;
+        }
+        const saved = place.id ?? place.uuid ?? place.public_id ?? null;
+        if (saved) {
+            return saved;
+        }
+        const { name, street1, street2, city, province, postal_code, country, phone, latitude, longitude } = place;
+        return Number.isFinite(Number(latitude)) && Number.isFinite(Number(longitude)) ? { name, street1, street2, city, province, postal_code, country, phone, latitude, longitude } : null;
+    };
     const waypoints = [...(payload?.waypoints ?? [])].map((waypoint) => id(waypoint?.place ?? waypoint)).filter(Boolean);
     return {
         pickup: id(payload?.pickup),
@@ -82,9 +93,15 @@ export function orderDraft(order) {
 
 /** The places of a draft as one string: quotes are asked again when it changes. */
 export function draftKey(draft) {
-    return [draft.pickup, ...draft.waypoints, draft.dropoff, draft.scheduled_at, draft.entities.length, draft.entities.reduce((sum, entity) => sum + (Number(entity.weight) || 0), 0)].join(
-        '|'
-    );
+    const place = (one) => (one && typeof one === 'object' ? `${one.latitude},${one.longitude}` : one);
+    return [
+        place(draft.pickup),
+        ...draft.waypoints.map(place),
+        place(draft.dropoff),
+        draft.scheduled_at,
+        draft.entities.length,
+        draft.entities.reduce((sum, entity) => sum + (Number(entity.weight) || 0), 0),
+    ].join('|');
 }
 
 /** Every rate of every offer as one row, the cheapest first, with the cheapest and the soonest marked. */

@@ -32924,7 +32924,7 @@ body[data-theme] .fleetops-od-live .btn.is-on {
 }
 
 /* The booking in the order sheet. */
-.fleetops-od-carrier-root:empty {
+.fleetops-od-carrier-root:not(:has(*)) {
     display: none;
 }
 

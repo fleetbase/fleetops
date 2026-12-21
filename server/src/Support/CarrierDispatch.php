@@ -23,6 +23,7 @@ use Fleetbase\FleetOps\Models\Payload;
 use Fleetbase\FleetOps\Models\Place;
 use Fleetbase\FleetOps\Models\ServiceQuote;
 use Fleetbase\FleetOps\Models\ServiceQuoteItem;
+use Fleetbase\LaravelMysqlSpatial\Types\Point;
 use Fleetbase\Models\CarrierAccount;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -205,6 +206,10 @@ class CarrierDispatch
     public static function address(Place $place): Address
     {
         $point = $place->location;
+        // a place that is not saved yet keeps the point it was given beside the attribute
+        if (!is_object($point) || !method_exists($point, 'getLat')) {
+            $point = $place->geometries['location'] ?? null;
+        }
         $lat   = is_object($point) && method_exists($point, 'getLat') ? (float) $point->getLat() : null;
         $lng   = is_object($point) && method_exists($point, 'getLng') ? (float) $point->getLng() : null;
         // a place nobody ever located sits at 0,0: that is not somewhere a courier can go
@@ -310,13 +315,27 @@ class CarrierDispatch
      * An order that is still being written, for asking what it would cost before it exists: the places it names
      * and the items typed so far. It is never saved.
      *
-     * @param array{pickup?: ?string, dropoff?: ?string, waypoints?: array<int, string>, entities?: array<int, array>, scheduled_at?: ?string, pod_required?: mixed, pod_method?: ?string, notes?: ?string} $draft places by uuid or public id
+     * @param array{pickup?: string|array|null, dropoff?: string|array|null, waypoints?: array<int, string|array>, entities?: array<int, array>, scheduled_at?: ?string, pod_required?: mixed, pod_method?: ?string, notes?: ?string} $draft places by uuid or public id, or as `{ name, street1, city, country, latitude, longitude, … }` when not saved yet
      */
     public static function draft(array $draft): Order
     {
         $ids    = array_values(array_filter(array_merge([$draft['pickup'] ?? null, $draft['dropoff'] ?? null], (array) ($draft['waypoints'] ?? [])), 'is_string'));
         $places = $ids ? Place::where('company_uuid', session('company'))->where(fn ($where) => $where->whereIn('uuid', $ids)->orWhereIn('public_id', $ids))->get() : collect();
-        $place  = fn ($id) => is_string($id) ? $places->first(fn (Place $place) => $place->uuid === $id || $place->public_id === $id) : null;
+        // a place by its id, or one that was picked on the map and is not saved yet, as its address and point
+        $place = function ($given) use ($places) {
+            if (is_string($given)) {
+                return $places->first(fn (Place $place) => $place->uuid === $given || $place->public_id === $given);
+            }
+            if (!is_array($given)) {
+                return null;
+            }
+            $typed = (new Place())->forceFill(array_intersect_key($given, array_flip(['name', 'street1', 'street2', 'city', 'province', 'postal_code', 'country', 'phone'])));
+            if (is_numeric($given['latitude'] ?? null) && is_numeric($given['longitude'] ?? null)) {
+                $typed->location = new Point((float) $given['latitude'], (float) $given['longitude']);
+            }
+
+            return $typed;
+        };
 
         $payload = new Payload();
         $payload->setRelation('pickup', $place($draft['pickup'] ?? null));

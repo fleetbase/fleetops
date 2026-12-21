@@ -56,5 +56,13 @@ module('Unit | Utility | carrier-format', function () {
         assert.deepEqual([draft.pickup, draft.dropoff, draft.waypoints, draft.pod_required, draft.entities[0].name], ['p1', 'p2', ['w1'], true, 'Box']);
         assert.strictEqual(draftKey(draft), 'p1|w1|p2||1|2');
         assert.deepEqual(orderDraft(null).waypoints, []);
+
+        // a place picked on the map and not saved yet goes as its address and point
+        const unsaved = orderDraft({
+            payload: { pickup: { id: 'p1' }, dropoff: { name: 'New customer', street1: '5 Tuas Avenue', latitude: 1.32, longitude: 103.65 }, waypoints: [{ name: 'Nowhere' }], entities: [] },
+        });
+        assert.strictEqual(unsaved.dropoff.name, 'New customer');
+        assert.deepEqual(unsaved.waypoints, []);
+        assert.strictEqual(draftKey(unsaved), 'p1|1.32,103.65||0|0');
     });
 });

@@ -86,6 +86,12 @@ test('an order is quoted, booked, followed and called off through the endpoints'
         ->and(FleetOpsFakeCourier::$asked->parcels[0]->description)->toBe('Carton')->and(FleetOpsFakeCourier::$asked->parcels[0]->weight)->toBe(2.0)->and(FleetOpsFakeCourier::$asked->proof)->toBe('signature')
         ->and(fleetopsCarrierJson($this->controller->draftQuotes(new Request()))[0])->toBe(400);
 
+    // a place picked on the map that is not saved yet goes as its address and point
+    fleetopsCarrierJson($this->controller->draftQuotes(new Request(['order' => ['pickup' => 'place-a', 'dropoff' => ['name' => 'New customer', 'street1' => '5 Tuas Avenue', 'country' => 'sg', 'latitude' => '1.32', 'longitude' => 103.65, 'uuid' => 'ignored'], 'waypoints' => [['name' => 'No point', 'street1' => '9 Jurong Road', 'latitude' => 'north'], 5]]])));
+    expect(FleetOpsFakeCourier::$asked->to->name)->toBe('New customer')->and(FleetOpsFakeCourier::$asked->to->line1)->toBe('5 Tuas Avenue')->and(FleetOpsFakeCourier::$asked->to->country)->toBe('SG')
+        ->and(FleetOpsFakeCourier::$asked->to->lat)->toBe(1.32)->and(FleetOpsFakeCourier::$asked->to->lng)->toBe(103.65)->and(FleetOpsFakeCourier::$asked->dropoffs()[0]->name)->toBe('No point')->and(FleetOpsFakeCourier::$asked->dropoffs()[0]->lat)->toBeNull()
+        ->and(fleetopsCarrierJson($this->controller->draftQuotes(new Request(['order' => ['pickup' => 'place-a', 'dropoff' => ['name' => 'Somewhere']]])))[1]['errors'][0])->toBe('Somewhere has no address a carrier could find.');
+
     [$status, $dearer] = fleetopsCarrierJson($this->controller->book(new Request(['account' => $account->public_id, 'service' => 'car', 'seen' => 1500]), 'order-1'));
     expect($status)->toBe(409)->and($dearer['price_changed'])->toBeTrue()->and($dearer['seen'])->toBe(1500)->and($dearer['offer']['rates'][0]['amount'])->toBe(1980)->and($dearer['errors'][0])->toBe('Fake Courier’s price changed. Nothing was booked.')
         ->and(fleetopsCarrierJson($this->controller->book(new Request(['account' => $account->public_id, 'service' => 'lorry']), 'order-1'))[1]['errors'][0])->toContain('no longer offers that service');
