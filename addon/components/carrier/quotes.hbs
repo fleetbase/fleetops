@@ -83,6 +83,19 @@
                 </tbody>
             </table>
         {{/if}}
+        {{#if (and this.contacts.length (not @limit))}}
+            <dl class="fleetops-carrier-contacts" aria-label="Who the driver calls" data-test-carrier-contacts>
+                <dt>Who the driver calls</dt>
+                {{#each this.contacts key="stop" as |contact|}}
+                    <dd class={{unless contact.phone "is-missing"}} title="{{contact.stop}} · {{contact.name}} · {{contact.whose}}">
+                        <b>{{contact.stop}}</b>
+                        <span>{{contact.name}}</span>
+                        <span class="fleetops-carrier-contacts-phone">{{or contact.phone "No number"}}</span>
+                        <span class="fleetops-carrier-contacts-whose">{{contact.whose}}</span>
+                    </dd>
+                {{/each}}
+            </dl>
+        {{/if}}
         {{#if this.showsRefusals}}
             {{#each this.refusals key="account" as |offer|}}
                 {{#if @cards}}

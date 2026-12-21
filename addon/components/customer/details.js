@@ -32,8 +32,14 @@ export default class CustomerDetailsComponent extends Component {
         return lastSignIn(this.args.resource);
     }
 
+    /** On the Customers page the form is its own page; in a panel over another page it opens over the panel. */
     @action edit() {
-        this.customerActions.transition.edit(this.args.resource);
+        const onCustomers = String(this.customerActions.hostRouter?.currentRouteName ?? '').includes('management.customers');
+        if (onCustomers) {
+            this.customerActions.transition.edit(this.args.resource);
+        } else {
+            this.customerActions.panel.edit(this.args.resource);
+        }
     }
 
     @action addAddress() {

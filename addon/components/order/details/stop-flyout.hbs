@@ -17,7 +17,9 @@
         </section>
 
         <section class="fleetops-od-section">
-            <h3>People</h3>
+            <h3>People
+                {{#if this.canEditPlace}}<button type="button" class="fleetops-od-edit" data-test-stop-edit-place {{on "click" this.editPlace}}>Edit place</button>{{/if}}
+            </h3>
             {{#if this.customer}}
                 <div class="fleetops-od-person">
                     <span class="fleetops-od-tile" aria-hidden="true">{{this.customer.initials}}</span>
@@ -51,6 +53,9 @@
                     <a href="tel:{{this.phone}}" class="fleetops-od-icon" aria-label="Call {{this.phone}}" title="Call"><FaIcon @icon="phone" @size="sm" /></a>
                 </div>
             {{/if}}
+            {{#unless this.phone}}<p class="fleetops-od-none" data-test-stop-no-phone>No phone number at this address. A carrier's driver calls the
+                    {{if this.isPickup "organization" "customer"}}
+                    instead.</p>{{/unless}}
             {{#if this.address}}<p class="fleetops-od-address">{{this.address}}</p>{{/if}}
         </section>
 

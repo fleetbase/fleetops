@@ -229,6 +229,33 @@ class CarrierDispatch
         return [$ours ?: null, $theirs ?: null];
     }
 
+    /**
+     * Who a carrier's driver would call at each stop of the order, and where each number comes from: the place
+     * itself, else the organization (its owner when it has none) at the pickup and the customer at a drop-off.
+     * Shown beside the prices, so that a number a carrier refuses can be found and corrected.
+     *
+     * @return array<int, array{stop: string, name: ?string, phone: ?string, from: ?string}>
+     */
+    public static function contacts(Order $order): array
+    {
+        $order->loadMissing(['payload.pickup', 'payload.dropoff', 'payload.waypoints']);
+        $payload = $order->payload;
+        $stops   = collect([$payload?->pickup])->merge($payload?->waypoints ?? [])->push($payload?->dropoff)->filter(fn ($stop) => $stop instanceof Place)->values();
+        [$ours, $theirs] = self::phones($order);
+        $last            = $stops->count() - 1;
+
+        return $stops->map(function (Place $place, int $at) use ($ours, $theirs, $last) {
+            $fallback = $at === 0 ? $ours : $theirs;
+
+            return [
+                'stop'  => $at === 0 ? 'Pickup' : ($at === $last ? 'Drop-off' : 'Stop ' . $at),
+                'name'  => $place->name ?: ($place->street1 ?: null),
+                'phone' => $place->phone ?: $fallback,
+                'from'  => $place->phone ? 'place' : ($fallback ? ($at === 0 ? 'organization' : 'customer') : null),
+            ];
+        })->all();
+    }
+
     public static function address(Place $place, ?string $phone = null): Address
     {
         $point = $place->location;

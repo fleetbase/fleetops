@@ -6,6 +6,9 @@ import { task } from 'ember-concurrency';
 import { guidFor } from '@ember/object/internals';
 import { draftKey, offerRows, orderDraft } from '../../utils/carrier-format';
 
+/** Whose number a stop answers on. A place's own comes first; then the organization at the pickup, the customer at a drop-off. */
+const WHOSE = { place: "the place's own", organization: "your organization's: the place has none", customer: "the customer's: the place has none" };
+
 /**
  * What each carrier would charge for an order, side by side: every service of every account that is on,
  * the cheapest first, and why an account cannot take it.
@@ -18,6 +21,8 @@ export default class CarrierQuotesComponent extends Component {
     @service carrierDispatch;
 
     @tracked offers = null;
+    /** Who the carrier's driver would call at each stop, and whose number each one is. */
+    @tracked contacts = [];
     @tracked error = null;
 
     radioName = `${guidFor(this)}-quote`;
@@ -53,8 +58,9 @@ export default class CarrierQuotesComponent extends Component {
     @task({ restartable: true }) *load() {
         this.error = null;
         try {
-            const { offers } = yield this.carrierDispatch.quotes(this.args.order);
+            const { offers, contacts } = yield this.carrierDispatch.quotes(this.args.order);
             this.offers = offers ?? [];
+            this.contacts = (contacts ?? []).map((contact) => ({ ...contact, whose: WHOSE[contact.from] ?? 'add one to the place' }));
             this.args.onLoaded?.(offerRows(this.offers), this.refusals);
         } catch (error) {
             this.offers = [];

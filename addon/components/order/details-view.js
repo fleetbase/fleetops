@@ -320,6 +320,15 @@ export default class OrderDetailsViewComponent extends Component {
     }
 
     /** One page for everyone: it shows each customer their own stops once they say who they are. */
+    @action async copyFact(fact) {
+        try {
+            await navigator.clipboard.writeText(String(fact.value));
+            this.notifications.success(`${fact.label} copied.`);
+        } catch {
+            this.notifications.warning(`The browser did not allow copying. Select ${fact.value} and copy it.`);
+        }
+    }
+
     @action copyTrackingLink() {
         return this.args.controller?.copyTrackingLink();
     }

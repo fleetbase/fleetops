@@ -32,11 +32,11 @@ export function registeredPanelTabs(menuService, registry) {
 }
 
 /**
- * Close every open context panel, then run the next step — how a panel's
- * edit button swaps the details panel for the form panel.
+ * Run the next step of a panel's edit button: the form opens over the details
+ * it was asked from, so that closing the form comes back to them (and to the
+ * page under them). It used to close every panel first, which sent whoever
+ * closed the form back to the page instead of the record they were looking at.
  */
 export async function closePanelsThen(resourceContextPanel, next) {
-    await resourceContextPanel?.closeAll?.();
-
     return next();
 }

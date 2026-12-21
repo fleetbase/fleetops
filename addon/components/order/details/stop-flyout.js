@@ -13,6 +13,8 @@ const ARRIVED = /arriv/;
 export default class OrderDetailsStopFlyoutComponent extends Component {
     @service store;
     @service orderActions;
+    @service placeActions;
+    @service abilities;
     @tracked history = [];
 
     constructor() {
@@ -114,6 +116,19 @@ export default class OrderDetailsStopFlyoutComponent extends Component {
 
     get labelId() {
         return this.stop.waypoint?.waypoint_public_id ?? null;
+    }
+
+    get isPickup() {
+        return isPickup(this.stop);
+    }
+
+    /** The place's own record: its name, address and phone number are corrected from the stop. */
+    get canEditPlace() {
+        return Boolean(this.stop.place?.id) && this.abilities.can('fleet-ops update place');
+    }
+
+    @action editPlace() {
+        return this.placeActions.modal.edit(this.stop.place);
     }
 
     @action viewLabel() {

@@ -82,13 +82,21 @@ class CarrierController extends Controller
     /** What each carrier would charge for an order, and the order's bookings so far. */
     public function quotes(string $order): JsonResponse
     {
-        return $this->answer(fn () => ['offers' => CarrierDispatch::quotes($this->order($order))]);
+        return $this->answer(function () use ($order) {
+            $order = $this->order($order);
+
+            return ['offers' => CarrierDispatch::quotes($order), 'contacts' => CarrierDispatch::contacts($order)];
+        });
     }
 
     /** What each carrier would charge for an order that is still being written. */
     public function draftQuotes(Request $request): JsonResponse
     {
-        return $this->answer(fn () => ['offers' => CarrierDispatch::quotes(CarrierDispatch::draft((array) $request->input('order', [])))]);
+        return $this->answer(function () use ($request) {
+            $order = CarrierDispatch::draft((array) $request->input('order', []));
+
+            return ['offers' => CarrierDispatch::quotes($order), 'contacts' => CarrierDispatch::contacts($order)];
+        });
     }
 
     /**

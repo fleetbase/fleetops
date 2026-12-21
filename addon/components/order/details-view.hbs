@@ -258,7 +258,7 @@
                 </h3>
                 {{#each this.customers key="id" as |entry|}}
                     <div class="fleetops-od-person" data-test-order-customer={{entry.id}}>
-                        <span class="fleetops-od-tile" aria-hidden="true">{{entry.initials}}</span>
+                        <button type="button" class="fleetops-od-tile is-button" aria-label="Open {{entry.name}}" title="Open {{entry.name}}" {{on "click" (fn this.viewCustomer entry.customer)}}>{{entry.initials}}</button>
                         <span class="fleetops-od-person-main">
                             <span class="fleetops-od-name-line">
                                 {{#if entry.tone}}<i class="fleetops-od-dot is-{{entry.tone}}" aria-hidden="true"></i>{{/if}}
@@ -297,7 +297,19 @@
                     {{#each this.facts key="key" as |fact|}}
                         <div data-test-order-fact={{fact.key}}>
                             <dt>{{fact.label}}</dt>
-                            <dd class={{if fact.mono "is-mono"}} title={{fact.value}}>{{fact.value}}</dd>
+                            {{#if fact.mono}}
+                                {{! an id or a number somebody pastes elsewhere: one click copies it }}
+                                <dd class="is-mono"><button
+                                        type="button"
+                                        class="fleetops-od-copy"
+                                        title="Copy {{fact.value}}"
+                                        aria-label="Copy {{fact.label}} {{fact.value}}"
+                                        data-test-order-copy={{fact.key}}
+                                        {{on "click" (fn this.copyFact fact)}}
+                                    ><span>{{fact.value}}</span><FaIcon @icon="copy" @size="xs" /></button></dd>
+                            {{else}}
+                                <dd title={{fact.value}}>{{fact.value}}</dd>
+                            {{/if}}
                         </div>
                     {{/each}}
                     {{#if this.collect}}

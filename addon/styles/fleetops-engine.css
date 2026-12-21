@@ -34272,3 +34272,95 @@ label.fleetops-carriers-name:has(.fleetops-carrier-quotes-radio) {
     margin-top: 3px;
     font-size: 12px;
 }
+
+/* Under the carriers' prices: the number a driver would call at each stop, and whose number it is. */
+.fleetops-carrier-contacts {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin: 0;
+    font-size: 12px;
+}
+
+.fleetops-carrier-contacts > dt {
+    color: var(--fb-muted);
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+.fleetops-carrier-contacts > dd {
+    display: flex;
+    min-width: 0;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0;
+    white-space: nowrap;
+}
+
+.fleetops-carrier-contacts > dd > b {
+    flex: none;
+    width: 58px;
+    font-weight: 600;
+}
+
+.fleetops-carrier-contacts > dd > span {
+    overflow: hidden;
+    min-width: 0;
+    text-overflow: ellipsis;
+}
+
+.fleetops-carrier-contacts-phone {
+    flex: none;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+}
+
+.fleetops-carrier-contacts-whose {
+    flex: 1;
+    color: var(--fb-muted);
+}
+
+.fleetops-carrier-contacts > dd.is-missing > .fleetops-carrier-contacts-phone {
+    color: var(--fb-danger, #dc2626);
+}
+
+/* An id or a number in the order's Details: the value is a button that copies it. */
+.fleetops-od-copy {
+    display: inline-flex;
+    max-width: 100%;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.fleetops-od-copy > span {
+    overflow: hidden;
+    min-width: 0;
+    text-overflow: ellipsis;
+}
+
+.fleetops-od-copy > svg {
+    flex: none;
+    color: var(--fb-muted);
+    opacity: 0;
+}
+
+.fleetops-od-copy:hover > svg,
+.fleetops-od-copy:focus-visible > svg {
+    opacity: 1;
+}
+
+.fleetops-od-tile.is-button {
+    padding: 0;
+    cursor: pointer;
+}
+
+.fleetops-od-tile.is-button:hover {
+    border-color: var(--fb-accent);
+    color: var(--fb-accent);
+}
