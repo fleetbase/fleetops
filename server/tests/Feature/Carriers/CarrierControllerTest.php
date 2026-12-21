@@ -6,7 +6,6 @@ use Fleetbase\Carriers\CarrierException;
 use Fleetbase\Carriers\Tracking;
 use Fleetbase\Carriers\TrackingStatus;
 use Fleetbase\FleetOps\Http\Controllers\Internal\v1\CarrierController;
-use Fleetbase\FleetOps\Models\CarrierBooking;
 use Fleetbase\FleetOps\Models\Order;
 use Fleetbase\FleetOps\Support\CarrierDispatch;
 use Fleetbase\Models\CarrierAccount;
@@ -61,7 +60,7 @@ test('an order is quoted, booked, followed and called off through the endpoints'
 
     [, $of] = fleetopsCarrierJson($this->controller->forOrder('order_20431'));
     expect($of['bookings'])->toHaveCount(1);
-    $id = $booked['booking']['id'];
+    $id        = $booked['booking']['id'];
     [, $asked] = fleetopsCarrierJson($this->controller->refresh($id));
     expect($asked['booking']['status'])->toBe('in_transit');
 
@@ -77,7 +76,7 @@ test('an order is quoted, booked, followed and called off through the endpoints'
     FleetOpsFakeCourier::$cancels = CarrierException::refused('Too late.');
     expect(fleetopsCarrierJson($this->controller->cancel(new Request(), $id)))->toBe([400, ['errors' => ['Too late.']]]);
     FleetOpsFakeCourier::$cancels = null;
-    [, $off] = fleetopsCarrierJson($this->controller->cancel(new Request(['reason' => 'Wrong address']), $id));
+    [, $off]                      = fleetopsCarrierJson($this->controller->cancel(new Request(['reason' => 'Wrong address']), $id));
     expect($off['booking']['status'])->toBe('cancelled')->and($off['booking']['status_note'])->toBe('Wrong address')
         ->and(fleetopsCarrierJson($this->controller->cancel(new Request(), 'missing'))[0])->toBe(404);
 

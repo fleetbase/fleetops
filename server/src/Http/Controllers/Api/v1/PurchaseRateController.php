@@ -137,7 +137,6 @@ class PurchaseRateController extends Controller
      */
     protected function createOrderFromServiceQuote(?ServiceQuote $serviceQuote, CreatePurchaseRateRequest $request): Order|JsonResponse|null
     {
-
         // create order input
         $input = [];
 

@@ -30,7 +30,7 @@ afterEach(fn () => Carbon::setTestNow());
 
 test('a rule is saved with what it is narrowed to, and refuses what makes no sense', function () {
     $rule = CarrierOverflow::save(['name' => ' Evening overflow ', 'wait_minutes' => '20', 'pick' => 'fastest', 'approval_limit' => '3000', 'daily_budget' => '', 'currency' => 'sgd', 'accounts' => [$this->account->public_id, $this->account->public_id, 5],
-        'conditions' => ['order_types' => ['transport', 7], 'max_weight' => '400', 'from' => '18:00', 'until' => '25:00', 'extra' => 1]]);
+        'conditions'                      => ['order_types' => ['transport', 7], 'max_weight' => '400', 'from' => '18:00', 'until' => '25:00', 'extra' => 1]]);
     $shown = CarrierOverflow::present($rule);
     expect($shown['name'])->toBe('Evening overflow')->and($shown['wait_minutes'])->toBe(20)->and($shown['pick'])->toBe('fastest')->and($shown['approval_limit'])->toBe(3000)->and($shown['daily_budget'])->toBeNull()->and($shown['currency'])->toBe('SGD')
         ->and($shown['accounts'])->toBe([$this->account->public_id])->and(json_encode($shown['conditions']))->toBe(json_encode(['order_types' => ['transport'], 'max_weight' => 400.0, 'from' => '18:00']))->and($shown['spent_today'])->toBe(0)->and($shown['is_enabled'])->toBeTrue()->and($shown['sort'])->toBe(1);

@@ -87,9 +87,9 @@ class CarrierOverflow
         if ($name === '' || mb_strlen($name) > 80) {
             throw new \RuntimeException('Give the rule a name of up to 80 characters.');
         }
-        $rule->name = $name;
+        $rule->name                                                = $name;
         array_key_exists('is_enabled', $data) && $rule->is_enabled = (bool) $data['is_enabled'];
-        array_key_exists('sort', $data) && $rule->sort = (int) $data['sort'];
+        array_key_exists('sort', $data) && $rule->sort             = (int) $data['sort'];
         if (array_key_exists('wait_minutes', $data)) {
             if (!is_numeric($data['wait_minutes']) || (int) $data['wait_minutes'] < 0 || (int) $data['wait_minutes'] > 1440) {
                 throw new \RuntimeException('The wait is a number of minutes from 0 to 1440.');
@@ -115,8 +115,8 @@ class CarrierOverflow
         array_key_exists('currency', $data) && $rule->currency = $data['currency'] ? strtoupper(substr((string) $data['currency'], 0, 3)) : null;
         array_key_exists('accounts', $data) && $rule->accounts = array_values(array_unique(array_filter((array) $data['accounts'], 'is_string')));
         if (array_key_exists('conditions', $data)) {
-            $given = (array) $data['conditions'];
-            $time  = fn ($value) => is_string($value) && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $value) ? $value : null;
+            $given            = (array) $data['conditions'];
+            $time             = fn ($value) => is_string($value) && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $value) ? $value : null;
             $rule->conditions = array_filter([
                 'order_types' => array_values(array_filter((array) ($given['order_types'] ?? []), 'is_string')),
                 'max_weight'  => is_numeric($given['max_weight'] ?? null) && (float) $given['max_weight'] > 0 ? (float) $given['max_weight'] : null,
@@ -282,11 +282,11 @@ class CarrierOverflow
             return 'booked';
         }
         CarrierBooking::create([
-            'company_uuid'   => $order->company_uuid, 'order_uuid' => $order->uuid, 'carrier_account_uuid' => \Fleetbase\Carriers\Accounts::find($offer['account'])->uuid, 'carrier' => $offer['carrier'], 'carrier_name' => $offer['carrier_name'],
+            'company_uuid'      => $order->company_uuid, 'order_uuid' => $order->uuid, 'carrier_account_uuid' => \Fleetbase\Carriers\Accounts::find($offer['account'])->uuid, 'carrier' => $offer['carrier'], 'carrier_name' => $offer['carrier_name'],
             'request_reference' => 'proposal-' . $order->public_id . '-' . now()->getTimestamp() . '-' . substr(md5((string) $offer['account'] . $rate['service']), 0, 6), 'service' => $rate['service'], 'service_name' => $rate['service_name'], 'status' => CarrierBooking::PROPOSED, 'status_note' => $why,
-            'cost'           => $rate['amount'], 'customer_price' => $rate['customer_price'], 'currency' => $rate['currency'], 'booked_by' => CarrierBooking::BY_RULE, 'status_at' => now(),
-            'arrives_at'     => empty($rate['arrives_at']) ? null : Carbon::parse($rate['arrives_at'])->setTimezone((string) config('app.timezone', 'UTC')),
-            'meta'           => ['rule' => $rule->public_id, 'rule_name' => $rule->name, 'promised_at' => $rate['arrives_at'] ?? null],
+            'cost'              => $rate['amount'], 'customer_price' => $rate['customer_price'], 'currency' => $rate['currency'], 'booked_by' => CarrierBooking::BY_RULE, 'status_at' => now(),
+            'arrives_at'        => empty($rate['arrives_at']) ? null : Carbon::parse($rate['arrives_at'])->setTimezone((string) config('app.timezone', 'UTC')),
+            'meta'              => ['rule' => $rule->public_id, 'rule_name' => $rule->name, 'promised_at' => $rate['arrives_at'] ?? null],
         ]);
 
         return 'proposed';

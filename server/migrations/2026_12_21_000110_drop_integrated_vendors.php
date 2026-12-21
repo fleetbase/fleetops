@@ -17,7 +17,7 @@ return new class extends Migration {
                 Schema::table('service_quotes', function (Blueprint $table) {
                     $table->dropForeign('service_quotes_integrated_vendor_uuid_foreign');
                 });
-            } catch (\Throwable) {
+            } catch (Throwable) {
                 // an install whose key was never made, or was named otherwise
             }
             Schema::table('service_quotes', function (Blueprint $table) {

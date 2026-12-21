@@ -119,5 +119,4 @@ class FleetOpsLookupController extends Controller
             ->limit($limit)
             ->get();
     }
-
 }

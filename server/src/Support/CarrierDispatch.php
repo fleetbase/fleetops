@@ -123,7 +123,7 @@ class CarrierDispatch
     {
         $own = [];
         if (is_array($data['fleetops'] ?? null)) {
-            $given = $data['fleetops'];
+            $given                                             = $data['fleetops'];
             array_key_exists('is_on', $given) && $own['is_on'] = (bool) $given['is_on'];
             foreach (['markup_percent' => 1000.0, 'markup_min' => 100000000.0] as $key => $most) {
                 if (!array_key_exists($key, $given)) {
@@ -286,7 +286,7 @@ class CarrierDispatch
             $rates   = [];
             if (!$cannot) {
                 try {
-                    $rates = array_values(array_filter($driver->rates(Accounts::context($account, $profile), $request), fn ($rate) => $rate instanceof Rate));
+                    $rates            = array_values(array_filter($driver->rates(Accounts::context($account, $profile), $request), fn ($rate) => $rate instanceof Rate));
                     $rates || $cannot = "{$profile->name} has no service for this order.";
                 } catch (CarrierException $refused) {
                     $cannot = $refused->getMessage();
@@ -420,11 +420,11 @@ class CarrierDispatch
         // somebody decided: a rule's proposal for the order is overtaken
         CarrierBooking::where('order_uuid', $order->uuid)->where('status', CarrierBooking::PROPOSED)->whereNull('closed_at')->update(['status' => CarrierBooking::SKIPPED, 'closed_at' => now()]);
         $booking = CarrierBooking::create([
-            'company_uuid'   => $order->company_uuid, 'order_uuid' => $order->uuid, 'carrier_account_uuid' => $account->uuid, 'carrier' => $profile->key, 'carrier_name' => $profile->name,
+            'company_uuid'      => $order->company_uuid, 'order_uuid' => $order->uuid, 'carrier_account_uuid' => $account->uuid, 'carrier' => $profile->key, 'carrier_name' => $profile->name,
             'request_reference' => $request->reference, 'service' => $rate->service, 'service_name' => $rate->serviceName, 'status' => CarrierBooking::UNANSWERED,
-            'cost'           => $rate->amount, 'customer_price' => self::customerPrice($account, $rate->amount), 'currency' => $rate->currency,
-            'booked_by'      => $by === CarrierBooking::BY_RULE ? CarrierBooking::BY_RULE : CarrierBooking::BY_PERSON, 'booked_by_uuid' => $by === CarrierBooking::BY_RULE ? null : session('user'),
-            'arrives_at'     => self::moment($rate->arrivesAt), 'status_at' => now(), 'meta' => ['promised_at' => $rate->arrivesAt?->toIso8601String(), 'rate' => $rate->toArray()],
+            'cost'              => $rate->amount, 'customer_price' => self::customerPrice($account, $rate->amount), 'currency' => $rate->currency,
+            'booked_by'         => $by === CarrierBooking::BY_RULE ? CarrierBooking::BY_RULE : CarrierBooking::BY_PERSON, 'booked_by_uuid' => $by === CarrierBooking::BY_RULE ? null : session('user'),
+            'arrives_at'        => self::moment($rate->arrivesAt), 'status_at' => now(), 'meta' => ['promised_at' => $rate->arrivesAt?->toIso8601String(), 'rate' => $rate->toArray()],
         ]);
         try {
             $answer = $driver->book(Accounts::context($account, $profile), $request, $rate);
@@ -623,11 +623,11 @@ class CarrierDispatch
         if (!$booking->isOpen() && !$replaced) {
             return $booking;
         }
-        $order = self::order($booking);
-        $kept  = collect((array) $booking->events);
+        $order  = self::order($booking);
+        $kept   = collect((array) $booking->events);
         $newest = null;
         foreach (collect($update->events)->filter(fn ($event) => $event instanceof TrackingEvent)->sortBy(fn (TrackingEvent $event) => $event->occurredAt->getTimestamp()) as $event) {
-            $key = $event->id ?: sha1($event->status . '|' . $event->occurredAt->toIso8601String() . '|' . $event->description);
+            $key    = $event->id ?: sha1($event->status . '|' . $event->occurredAt->toIso8601String() . '|' . $event->description);
             $newest = $newest && $newest->gt($event->occurredAt) ? $newest : $event->occurredAt;
             if ($kept->contains('key', $key)) {
                 continue;
@@ -646,9 +646,9 @@ class CarrierDispatch
         if ($fresh) {
             $fill += ['status' => $update->status, 'status_at' => self::moment($at), 'status_note' => null];
         }
-        $update->arrivesAt && $fill['arrives_at'] = self::moment($update->arrivesAt);
-        $update->driver && $fill['driver'] = array_merge((array) $booking->driver, array_filter($update->driver, fn ($value) => $value !== null));
-        $update->trackingUrl && $fill['tracking_url'] = $update->trackingUrl;
+        $update->arrivesAt && $fill['arrives_at']           = self::moment($update->arrivesAt);
+        $update->driver && $fill['driver']                  = array_merge((array) $booking->driver, array_filter($update->driver, fn ($value) => $value !== null));
+        $update->trackingUrl && $fill['tracking_url']       = $update->trackingUrl;
         $update->trackingNumber && $fill['tracking_number'] = $update->trackingNumber;
         if ($update->position && isset($update->position['lat'], $update->position['lng'])) {
             $seen             = $update->position['at'] ?? null;

@@ -3,32 +3,16 @@
 require_once __DIR__ . '/../../Support/CarrierLab.php';
 
 use Fleetbase\Carriers\Account;
-use Fleetbase\Carriers\Accounts;
-use Fleetbase\Carriers\BaseCarrier;
 use Fleetbase\Carriers\Booking;
 use Fleetbase\Carriers\Capability;
 use Fleetbase\Carriers\CarrierException;
-use Fleetbase\Carriers\CarrierProfile;
-use Fleetbase\Carriers\Carriers;
-use Fleetbase\Carriers\Rate;
-use Fleetbase\Carriers\ShipmentRequest;
 use Fleetbase\Carriers\Tracking;
 use Fleetbase\Carriers\TrackingEvent;
 use Fleetbase\Carriers\TrackingStatus;
 use Fleetbase\FleetOps\Console\Commands\FollowCarrierBookings;
-use Fleetbase\FleetOps\Http\Controllers\Internal\v1\CarrierController;
 use Fleetbase\FleetOps\Models\CarrierBooking;
-use Fleetbase\FleetOps\Models\Entity;
 use Fleetbase\FleetOps\Models\Order;
-use Fleetbase\FleetOps\Models\Payload;
-use Fleetbase\FleetOps\Models\Place;
 use Fleetbase\FleetOps\Support\CarrierDispatch;
-use Fleetbase\LaravelMysqlSpatial\Types\Point;
-use Fleetbase\Models\CarrierAccount;
-use Illuminate\Database\ConnectionResolver;
-use Illuminate\Database\Eloquent\Model as EloquentModel;
-use Illuminate\Database\SQLiteConnection;
-use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
 beforeEach(fn () => fleetopsCarrierBoot());
@@ -137,10 +121,10 @@ test('booking sends the order out, keeps the carrier’s answer and prices it fo
 });
 
 test('an order that was priced already keeps its price, and a rule books without a person', function () {
-    $account = fleetopsCarrierAccount();
-    $order   = fleetopsCarrierOrder(['purchase_rate_uuid' => 'rate-0']);
+    $account                    = fleetopsCarrierAccount();
+    $order                      = fleetopsCarrierOrder(['purchase_rate_uuid' => 'rate-0']);
     FleetOpsFakeCourier::$books = new Booking('LM-1', 'TRK-1', null, [], 2100, 'SGD', 'van', Carbon::parse('2026-12-21T16:00:00+08:00'), 'weird', ['name' => 'Kumar S.']);
-    $booking = CarrierDispatch::book($order, $account->uuid, CarrierDispatch::quotes($order)[0]['rates'][0], CarrierBooking::BY_RULE);
+    $booking                    = CarrierDispatch::book($order, $account->uuid, CarrierDispatch::quotes($order)[0]['rates'][0], CarrierBooking::BY_RULE);
 
     expect($booking->booked_by)->toBe('rule')->and($booking->booked_by_uuid)->toBeNull()->and($booking->cost)->toBe(2100)->and($booking->service)->toBe('van')->and($booking->status)->toBe('pending')
         ->and($booking->driver['name'])->toBe('Kumar S.')->and($booking->arrives_at->eq(Carbon::parse('2026-12-21T16:00:00+08:00')))->toBeTrue()
@@ -216,12 +200,12 @@ test('a booking nobody ever answered is given up, and the order is nobody’s ag
 });
 
 test('what the carrier says goes onto the booking and the order, once and in order', function () {
-    $account = fleetopsCarrierAccount();
-    $order   = fleetopsCarrierOrder();
-    $booking = CarrierDispatch::book($order, $account->public_id, CarrierDispatch::quotes($order)[0]['rates'][0]);
+    $account                   = fleetopsCarrierAccount();
+    $order                     = fleetopsCarrierOrder();
+    $booking                   = CarrierDispatch::book($order, $account->public_id, CarrierDispatch::quotes($order)[0]['rates'][0]);
     FleetOpsCarrierOrder::$log = [];
-    $accepted = new TrackingEvent(TrackingStatus::IN_TRANSIT, 'Kumar S. accepted', Carbon::parse('2026-12-21T14:12:00+08:00'), id: 'e1');
-    $collected = new TrackingEvent(TrackingStatus::IN_TRANSIT, 'Collected', Carbon::parse('2026-12-21T14:19:00+08:00'), location: 'Loyang Depot');
+    $accepted                  = new TrackingEvent(TrackingStatus::IN_TRANSIT, 'Kumar S. accepted', Carbon::parse('2026-12-21T14:12:00+08:00'), id: 'e1');
+    $collected                 = new TrackingEvent(TrackingStatus::IN_TRANSIT, 'Collected', Carbon::parse('2026-12-21T14:19:00+08:00'), location: 'Loyang Depot');
 
     expect(CarrierDispatch::heard('fakecourier', 'company-2', new Tracking('in_transit', reference: 'LM-88213046')))->toBeFalse()
         ->and(CarrierDispatch::heard('fakecourier', 'company-1', new Tracking('in_transit')))->toBeFalse()
@@ -412,10 +396,10 @@ test('the Carriers page lists the accounts with what Fleet-Ops keeps about each'
 });
 
 test('what goes wrong beside a booking is reported and does not undo it', function () {
-    $account = fleetopsCarrierAccount();
-    $order   = fleetopsCarrierOrder();
+    $account                      = fleetopsCarrierAccount();
+    $order                        = fleetopsCarrierOrder();
     FleetOpsCarrierOrder::$broken = true;
-    $booking = CarrierDispatch::book($order, $account->public_id, CarrierDispatch::quotes($order)[0]['rates'][0]);
+    $booking                      = CarrierDispatch::book($order, $account->public_id, CarrierDispatch::quotes($order)[0]['rates'][0]);
     CarrierDispatch::apply($booking, new Tracking(TrackingStatus::DELIVERED));
     expect($booking->refresh()->status)->toBe('delivered')->and(array_map(fn ($failed) => $failed->getMessage(), $GLOBALS['fleetopsCarrierReported']))->toBe(['no activity', 'no completion']);
 

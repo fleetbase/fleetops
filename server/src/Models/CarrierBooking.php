@@ -47,16 +47,16 @@ class CarrierBooking extends Model
     ];
 
     protected $casts = [
-        'driver'     => Json::class,
-        'position'   => Json::class,
-        'events'     => Json::class,
-        'meta'       => Json::class,
-        'cost'       => 'integer',
+        'driver'         => Json::class,
+        'position'       => Json::class,
+        'events'         => Json::class,
+        'meta'           => Json::class,
+        'cost'           => 'integer',
         'customer_price' => 'integer',
-        'arrives_at' => 'datetime',
-        'status_at'  => 'datetime',
-        'checked_at' => 'datetime',
-        'closed_at'  => 'datetime',
+        'arrives_at'     => 'datetime',
+        'status_at'      => 'datetime',
+        'checked_at'     => 'datetime',
+        'closed_at'      => 'datetime',
     ];
 
     /** What the driver kept for itself stays on the server. */

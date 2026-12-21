@@ -27,21 +27,15 @@ if (!function_exists('rescue')) {
 }
 
 use Fleetbase\Carriers\Account;
-use Fleetbase\Carriers\Accounts;
 use Fleetbase\Carriers\BaseCarrier;
 use Fleetbase\Carriers\Booking;
 use Fleetbase\Carriers\Capability;
-use Fleetbase\Carriers\CarrierException;
 use Fleetbase\Carriers\CarrierProfile;
 use Fleetbase\Carriers\Carriers;
 use Fleetbase\Carriers\Rate;
 use Fleetbase\Carriers\ShipmentRequest;
 use Fleetbase\Carriers\Tracking;
-use Fleetbase\Carriers\TrackingEvent;
 use Fleetbase\Carriers\TrackingStatus;
-use Fleetbase\FleetOps\Console\Commands\FollowCarrierBookings;
-use Fleetbase\FleetOps\Http\Controllers\Internal\v1\CarrierController;
-use Fleetbase\FleetOps\Models\CarrierBooking;
 use Fleetbase\FleetOps\Models\Entity;
 use Fleetbase\FleetOps\Models\Order;
 use Fleetbase\FleetOps\Models\Payload;
@@ -52,7 +46,6 @@ use Fleetbase\Models\CarrierAccount;
 use Illuminate\Database\ConnectionResolver;
 use Illuminate\Database\Eloquent\Model as EloquentModel;
 use Illuminate\Database\SQLiteConnection;
-use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
 /*
@@ -65,16 +58,16 @@ class FleetOpsFakeCourier extends BaseCarrier
     public static array $capabilities = [];
     public static array $countries    = [];
     public static string $kind        = CarrierProfile::COURIER;
-    /** @var array<int, Rate>|\Throwable */
+    /** @var array<int, Rate>|Throwable */
     public static mixed $rates = [];
-    /** @var Booking|\Throwable|null */
+    /** @var Booking|Throwable|null */
     public static mixed $books = null;
-    /** @var Booking|\Throwable|null */
+    /** @var Booking|Throwable|null */
     public static mixed $finds = null;
-    /** @var Tracking|\Throwable|null */
-    public static mixed $tracks = null;
-    public static ?\Throwable $cancels = null;
-    public static array $calls         = [];
+    /** @var Tracking|Throwable|null */
+    public static mixed $tracks           = null;
+    public static ?Throwable $cancels     = null;
+    public static array $calls            = [];
     public static ?ShipmentRequest $asked = null;
 
     public static function reset(): void
@@ -98,7 +91,7 @@ class FleetOpsFakeCourier extends BaseCarrier
 
     protected static function give(mixed $answer): mixed
     {
-        if ($answer instanceof \Throwable) {
+        if ($answer instanceof Throwable) {
             throw $answer;
         }
 
@@ -266,10 +259,10 @@ function fleetopsCarrierBoot(): SQLiteConnection
     Carriers::forget();
     Fleetbase\FleetOps\Support\CarrierOverflow::flush();
     FleetOpsFakeCourier::reset();
-    FleetOpsCarrierOrder::$log = [];
-    FleetOpsCarrierOrder::$broken = false;
+    FleetOpsCarrierOrder::$log          = [];
+    FleetOpsCarrierOrder::$broken       = false;
     $GLOBALS['fleetopsCarrierReported'] = [];
-    CarrierDispatch::$orders   = FleetOpsCarrierOrder::class;
+    CarrierDispatch::$orders            = FleetOpsCarrierOrder::class;
     Carriers::register(new FleetOpsFakeCourier());
     Carbon::setTestNow(Carbon::parse('2026-12-21T14:10:00+08:00'));
     Illuminate\Support\Str::hasMacro('humanize') || Illuminate\Support\Str::macro('humanize', fn ($value) => (string) $value);
@@ -337,7 +330,7 @@ function fleetopsCarrierSeededOrder(): void
         ['uuid' => 'order-2', 'public_id' => 'order_other', 'company_uuid' => 'company-2', 'payload_uuid' => 'payload-1', 'status' => 'created'],
     ]);
     // a courier that needs no point on the map, so that places without the spatial column will do
-    FleetOpsFakeCourier::$kind = Fleetbase\Carriers\CarrierProfile::PARCEL;
+    FleetOpsFakeCourier::$kind = CarrierProfile::PARCEL;
 }
 
 function fleetopsCarrierJson($response): array
