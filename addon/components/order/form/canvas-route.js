@@ -11,6 +11,7 @@ import { itemTotals } from '../../../utils/item-quantity';
 import { draftStops, itemsOf, sendItemTo } from '../../../utils/stop-items';
 import { bestInsertIndex, kmBetween, moveToDay, planStops, routeLegs, routeTotals } from '../../../utils/route-plan';
 import { pointOf } from '../../../utils/map-in-view';
+import addressAt, { ADDRESS_KEYS } from '../../../utils/address-at';
 import layoutMarkerCaptions from '../../../utils/marker-captions';
 import preparePlaceForSave from '../../../utils/prepare-place-for-save';
 import { clock } from './canvas-schedule';
@@ -28,7 +29,6 @@ const PICKED_MARKER = 'new-order-picked';
 const CAPTION_LIMIT = 12;
 /** How far a pin can be nudged and still be at the same address. */
 const SAME_ADDRESS_KM = 0.15;
-const ADDRESS_KEYS = ['name', 'street1', 'street2', 'city', 'province', 'postal_code', 'neighborhood', 'district', 'building', 'country', 'address'];
 const SAVED_PLACE_KM = 0.1;
 const ITEM_FIELDS = ['name', 'type', 'description', 'weight', 'weight_unit', 'length', 'width', 'height', 'dimensions_unit', 'declared_value', 'currency', 'sku'];
 const CARRIED_FIELDS = ['type', 'service_time', 'notes', 'pod_method', 'pod_required'];
@@ -285,6 +285,23 @@ export default class OrderFormCanvasRouteComponent extends OrderFormRouteCompone
 
     @action addStopFromSearch(place) {
         this.addStop(place);
+    }
+
+    /** The next stop, or the first of the two addresses that is still empty. */
+    takePlace(place) {
+        if (this.multipleWaypoints) {
+            this.addStop(place);
+            return;
+        }
+        const empty = this.stops.find((stop) => !stop.place);
+        if (empty) {
+            this.setPlace(empty, place);
+        }
+    }
+
+    /** A place that is not saved yet, made as the next stop. */
+    @action createStop(term) {
+        this.args.onCreate({ what: 'place', use: this.addStopFromSearch, saveLabel: `Save and add as stop ${this.stops.length + 1}` }, term);
     }
 
     @action removeStop(stop) {
@@ -570,6 +587,9 @@ export default class OrderFormCanvasRouteComponent extends OrderFormRouteCompone
 
     /** A fly-out opened or closed: the route moves to what is left of the map. */
     @action flyoutChanged() {
+        if (this.isPlacing) {
+            this.endPick();
+        }
         this.redraw();
         this.refit();
     }
@@ -578,12 +598,17 @@ export default class OrderFormCanvasRouteComponent extends OrderFormRouteCompone
     @action refit() {
         cancel(this.#refit);
         this.#refit = later(() => {
-            if (this.isDestroying || this.pick || !this.coordinates.length) {
+            if (this.isDestroying || this.pick || this.isPlacing || !this.coordinates.length) {
                 return;
             }
             this.fitRoute();
             this.layoutCaptions();
         }, 220);
+    }
+
+    /** The map is showing where a new place goes. */
+    get isPlacing() {
+        return this.args.flyout?.kind === 'create' && this.args.flyout.what === 'place';
     }
 
     fitRoute() {
@@ -759,7 +784,7 @@ export default class OrderFormCanvasRouteComponent extends OrderFormRouteCompone
         this.endPick();
         if (stop) {
             const at = pointOf(stop.place);
-            if (at) {
+            if (at && !this.mapManager.showInView(stop.place, { zoom: 16 })) {
                 this.mapManager.flyTo(at.lat, at.lng, 16);
             }
         } else {
@@ -810,7 +835,7 @@ export default class OrderFormCanvasRouteComponent extends OrderFormRouteCompone
             onDragEnd: (to) => this.pickPoint(to),
         });
 
-        const [address, saved] = await Promise.all([this.addressAt(point), this.savedPlaceAt(point)]);
+        const [address, saved] = await Promise.all([addressAt(this.fetch, point), this.savedPlaceAt(point)]);
         if (request !== this.#pickRequest || this.isDestroying) {
             return;
         }
@@ -826,15 +851,6 @@ export default class OrderFormCanvasRouteComponent extends OrderFormRouteCompone
             isFirst: kind === 'add' && !this.stops.length,
             fits: index ? `Fits best after stop ${index}` : null,
         };
-    }
-
-    async addressAt({ lat, lng }) {
-        try {
-            const found = await this.fetch.get('geocoder/reverse', { coordinates: `${lat},${lng}`, single: true });
-            return Array.isArray(found) || !found ? {} : Object.fromEntries(ADDRESS_KEYS.filter((key) => found[key]).map((key) => [key, found[key]]));
-        } catch {
-            return {};
-        }
     }
 
     /** A saved place within a hundred metres, so the same address is not saved twice. */
@@ -890,7 +906,7 @@ export default class OrderFormCanvasRouteComponent extends OrderFormRouteCompone
 
     /** A pin nudged to the gate keeps its address; one taken down the road gets the address it is at now. */
     async readdress(place, to) {
-        const address = await this.addressAt(to);
+        const address = await addressAt(this.fetch, to);
         const at = pointOf(place);
         if (this.isDestroying || at?.lat !== to.lat || at?.lng !== to.lng || !Object.keys(address).length) {
             return;

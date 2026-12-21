@@ -29973,6 +29973,45 @@ body[data-theme='dark'] .fleetops-nof-ui {
 }
 
 /* How it is handled */
+.fleetops-nof-part.is-tabs {
+    padding-bottom: 0;
+}
+
+.fleetops-nof-part.is-tabs + .fleetops-nof-part {
+    border-top: 0;
+}
+
+.fleetops-nof-carrier {
+    display: flex;
+    min-height: 40px;
+    align-items: center;
+    gap: 9px;
+}
+
+.fleetops-nof-carrier > b {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-nof-photo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.fleetops-nof-photo > img {
+    width: 36px;
+    height: 36px;
+    flex: none;
+    border-radius: 9px;
+    object-fit: cover;
+}
+
 /* What an order can ask for: a switch that says what it does, its options under it */
 .fleetops-nof-options {
     display: flex;

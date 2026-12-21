@@ -5,7 +5,9 @@ import { action } from '@ember/object';
 import { schedule } from '@ember/runloop';
 import isNotEmpty from '@fleetbase/ember-core/utils/is-not-empty';
 import { itemTotals } from '../../utils/item-quantity';
+import { setOrderCustomer } from '../../utils/order-customers';
 import { draftStops } from '../../utils/stop-items';
+import { draftAttributes, kindsFor } from '../../utils/create-draft';
 
 const ALWAYS_OPEN = ['order', 'route'];
 
@@ -28,14 +30,29 @@ export default class OrderNewFormComponent extends Component {
     @service orderCreation;
     @service notifications;
     @service store;
+    @service abilities;
     @tracked customFields;
-    /** Beside the sheet: `{ kind: 'stop', stop }` or `{ kind: 'items' }`, one at a time. */
+    /** Beside the sheet: `{ kind: 'stop', stop }`, `{ kind: 'items' }` or `{ kind: 'create' }`, one at a time. */
     @tracked flyout = null;
     /** The one section that is open. */
     @tracked section = null;
     /** Multiple stops, rather than a pickup and a drop-off. */
     @tracked isMultiple = this.waypoints.length > 0;
     routeForm = null;
+
+    constructor() {
+        super(...arguments);
+        if (this.args.controller) {
+            this.args.controller.form = this;
+        }
+    }
+
+    willDestroy() {
+        super.willDestroy(...arguments);
+        if (this.args.controller?.form === this) {
+            this.args.controller.form = null;
+        }
+    }
 
     get order() {
         return this.args.resource;
@@ -181,8 +198,48 @@ export default class OrderNewFormComponent extends Component {
         this.flyout = this.isItemsOpen ? null : { kind: 'items' };
     }
 
+    /** Back to the stop something was being made for, or to the sheet. */
     @action closeFlyout() {
-        this.flyout = null;
+        this.flyout = this.flyout?.back ?? null;
+    }
+
+    get createLabels() {
+        const label = (what) => (kindsFor(what, (permission) => this.abilities.can(permission)).length ? what : null);
+        return { customer: label('customer'), facilitator: label('facilitator'), place: label('place') };
+    }
+
+    /**
+     * Makes a customer, a facilitator or a place beside the order. `use(record)` gives the
+     * saved one to the input it was asked from.
+     */
+    @action startCreate({ what, use, saveLabel = null }, term = '') {
+        const [{ key, model }] = kindsFor(what, (permission) => this.abilities.can(permission));
+        const record = this.store.createRecord(model, draftAttributes(what, key, term));
+        const back = this.flyout?.kind === 'create' ? this.flyout.back : this.flyout;
+        this.flyout = { kind: 'create', what, back, use, request: { what, kind: key, record, saveLabel } };
+    }
+
+    /** From the window's menu. Whether it opened: an order type's own form has no room for it. */
+    startCreateFor(what) {
+        if (this.profile || !this.createLabels[what]) {
+            return false;
+        }
+        const use = {
+            customer: (record) => setOrderCustomer(this.order, record),
+            facilitator: (record) => {
+                this.order.setProperties({ facilitator: record, driver: null });
+                this.orderCreation.requestServiceQuoteRefresh('details.facilitator.changed', this.order);
+            },
+            place: (record) => this.routeForm?.takePlace(record),
+        }[what];
+        this.startCreate({ what, use });
+        return true;
+    }
+
+    @action useCreated(record) {
+        const { use } = this.flyout;
+        this.closeFlyout();
+        use(record);
     }
 
     @action toggleSection(id) {

@@ -88,6 +88,8 @@
                         @query={{hash geo=true latitude=this.location.latitude longitude=this.location.longitude}}
                         @renderInPlace={{true}}
                         @onChange={{this.addStopFromSearch}}
+                        @createLabel={{@createLabels.place}}
+                        @onCreateNew={{this.createStop}}
                         @permission={{cannot-write @resource}}
                         data-test-waypoint-add
                         as |place|
@@ -124,6 +126,8 @@
                     @renderInPlace={{true}}
                     @allowClear={{true}}
                     @onChange={{this.setReturn}}
+                    @createLabel={{@createLabels.place}}
+                    @onCreateNew={{fn @onCreate (hash what="place" use=this.setReturn)}}
                     @permission={{cannot-write @resource}}
                     as |place|
                 >
@@ -155,6 +159,8 @@
             @onDuplicate={{this.duplicateStop}}
             @onRemove={{this.removeStop}}
             @onClose={{@onClose}}
+            @createLabels={{@createLabels}}
+            @onCreate={{@onCreate}}
         />
     {{/each}}
 {{/if}}

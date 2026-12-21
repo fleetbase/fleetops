@@ -40,6 +40,8 @@
                         @allowClear={{true}}
                         @disabled={{cannot-write @resource}}
                         @onChange={{this.selectCustomer}}
+                        @createLabel={{@createLabels.customer}}
+                        @onCreateNew={{fn @onCreate (hash what="customer" use=this.selectCustomer)}}
                         as |model|
                     >
                         <SelectOption::Customer @option={{model}} />
@@ -60,6 +62,8 @@
                     @renderInPlace={{true}}
                     @disabled={{cannot-write @resource}}
                     @onChange={{this.selectFacilitator}}
+                    @createLabel={{@createLabels.facilitator}}
+                    @onCreateNew={{fn @onCreate (hash what="facilitator" use=this.selectFacilitator)}}
                     as |model|
                 >
                     <SelectOption::Facilitator @option={{model}} />

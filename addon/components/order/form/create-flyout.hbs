@@ -1,0 +1,137 @@
+<SheetFlyout @title="New {{this.what}}" @width={{420}} @onClose={{@onClose}} @bodyClass="fleetops-nof-ui" data-test-create-flyout={{this.what}}>
+    <:body>
+        {{#if (gt this.kinds.length 1)}}
+            <div class="fleetops-nof-part is-tabs">
+                <div class="fleetops-nof-segmented" role="group" aria-label="What kind of {{this.what}}">
+                    {{#each this.kinds key="key" as |entry|}}
+                        <button
+                            type="button"
+                            class={{if (eq entry.key this.kind) "is-on"}}
+                            aria-pressed={{if (eq entry.key this.kind) "true" "false"}}
+                            data-test-create-kind={{entry.key}}
+                            {{on "click" (fn this.setKind entry.key)}}
+                        >{{entry.label}}</button>
+                    {{/each}}
+                </div>
+            </div>
+        {{/if}}
+
+        {{#if this.isCarrier}}
+            <div class="fleetops-nof-part">
+                <p class="fleetops-nof-note">A carrier takes the order through its own service. It needs your account with them.</p>
+                {{#each this.carriers key="id" as |carrier|}}
+                    <div class="fleetops-nof-carrier">
+                        <Image src={{carrier.logo_url}} alt="" width="24" height="24" />
+                        <b>{{carrier.name}}</b>
+                        <Button @size="sm" @text="Use" @onClick={{fn @onUse carrier}} />
+                    </div>
+                {{else}}
+                    <p class="fleetops-nof-note">{{if this.findCarriers.isRunning "Looking for your carriers…" "No carrier is connected yet."}}</p>
+                {{/each}}
+                <div class="fleetops-nof-line">
+                    <Button @size="sm" @icon="plug" @text="Connect a carrier" @onClick={{this.connectCarrier}} @permission="fleet-ops create vendor" />
+                </div>
+                <p class="fleetops-nof-note">It opens in its own window. Your order stays here.</p>
+            </div>
+        {{else if this.isPlace}}
+            {{#each (array this.record) key="@identity" as |place|}}
+                <Order::Form::CreatePlace @place={{place}} @isMore={{this.isMore}} @moreLine={{this.moreLine}} @onToggleMore={{this.toggleMore}} />
+            {{/each}}
+        {{else}}
+            {{#each (array this.record) key="@identity" as |record|}}
+                <div class="fleetops-nof-part">
+                    <InputGroup @name={{if this.isCompany "Company name" "Name"}} @required={{true}} @wrapperClass="fleetops-nof-field">
+                        <Input @value={{record.name}} class="form-input" aria-label={{if this.isCompany "Company name" "Name"}} {{did-insert this.focus}} data-test-create-name />
+                    </InputGroup>
+                    <div class="fleetops-nof-grid">
+                        <InputGroup @name="Phone" @wrapperClass="fleetops-nof-field">
+                            <PhoneInput @value={{record.phone}} @onInput={{fn (mut record.phone)}} class="form-input w-full" />
+                        </InputGroup>
+                        <InputGroup @name="Email" @wrapperClass="fleetops-nof-field">
+                            <Input @type="email" @value={{record.email}} class="form-input" placeholder="name@company.com" aria-label="Email" />
+                        </InputGroup>
+                    </div>
+                    <p class="fleetops-nof-note">A phone number or an email is enough to send tracking.</p>
+                </div>
+                <Order::Form::CanvasSection @id="more" @title="More fields" @icon="list" @value={{unless this.isMore this.moreLine}} @isOpen={{this.isMore}} @onToggle={{this.toggleMore}}>
+                    <div class="fleetops-nof-grid">
+                        {{#if this.isCompany}}
+                            <InputGroup @name="Type" @wrapperClass="fleetops-nof-field">
+                                <select class="form-select form-input" aria-label="Type" {{on "change" (fn this.setFrom "type")}}>
+                                    <option value="" selected={{not record.type}}>Choose a type</option>
+                                    {{#each this.vendorTypes as |type|}}<option value={{type.value}} selected={{eq type.value record.type}}>{{type.label}}</option>{{/each}}
+                                </select>
+                            </InputGroup>
+                            <InputGroup @name="Status" @wrapperClass="fleetops-nof-field">
+                                <select class="form-select form-input" aria-label="Status" {{on "change" (fn this.setFrom "status")}}>
+                                    {{#each this.vendorStatuses as |status|}}<option value={{status.value}} selected={{eq status.value record.status}}>{{status.label}}</option>{{/each}}
+                                </select>
+                            </InputGroup>
+                            <InputGroup @name="Website" @wrapperClass="fleetops-nof-field">
+                                <Input @value={{record.website_url}} class="form-input" placeholder="company.com" aria-label="Website" />
+                            </InputGroup>
+                            <InputGroup @name="Country" @wrapperClass="fleetops-nof-field">
+                                <CountrySelect @value={{record.country}} @onChange={{fn (mut record.country)}} @placeholder="Choose a country" />
+                            </InputGroup>
+                        {{else}}
+                            <InputGroup @name="Title" @wrapperClass="fleetops-nof-field">
+                                <Input @value={{record.title}} class="form-input" placeholder="Mr, Ms, Dr" aria-label="Title" />
+                            </InputGroup>
+                        {{/if}}
+                        <InputGroup @name="Internal ID" @wrapperClass="fleetops-nof-field">
+                            <Input @value={{record.internal_id}} class="form-input" placeholder="Your own reference" aria-label="Internal ID" />
+                        </InputGroup>
+                    </div>
+                    <InputGroup @name="Address" @wrapperClass="fleetops-nof-field">
+                        <ModelSelect
+                            @modelName="place"
+                            @selectedItemComponent={{component "select-option/place" compact=true}}
+                            @selectedModel={{record.place}}
+                            @placeholder="Search your places"
+                            @triggerClass="form-select form-input"
+                            @infiniteScroll={{false}}
+                            @renderInPlace={{true}}
+                            @allowClear={{true}}
+                            @onChange={{this.setPlace}}
+                            as |place|
+                        >
+                            <SelectOption::Place @option={{place}} />
+                        </ModelSelect>
+                    </InputGroup>
+                    {{#unless this.isCompany}}
+                        <div class="fleetops-nof-photo">
+                            <Image src={{resource-image record.photo_url "contact"}} @fallbackSrc={{(placeholder-image "contact")}} alt="" width="36" height="36" />
+                            <UploadButton
+                                @name="contact-photo"
+                                @accept="image/*"
+                                @onFileAdded={{perform this.addPhoto}}
+                                @icon="upload"
+                                @buttonText={{if record.photo_uuid "Change photo" "Add a photo"}}
+                            />
+                        </div>
+                    {{/unless}}
+                    {{#if this.canWelcome}}
+                        <Toggle @label="Send a welcome email" @isToggled={{this.isWelcomed}} @onToggle={{this.toggleWelcome}} aria-label="Send a welcome email" />
+                    {{/if}}
+                    <CustomField::Yield @subject={{record}} />
+                </Order::Form::CanvasSection>
+            {{/each}}
+        {{/if}}
+    </:body>
+    <:footer>
+        <span class="fleetops-nof-muted fleetops-nof-grow">{{if this.isCarrier "Choose a carrier" this.needs}}</span>
+        <button type="button" class="fleetops-nof-quiet" {{on "click" @onClose}}>Cancel</button>
+        {{#unless this.isCarrier}}
+            <Button
+                @type="primary"
+                @size="sm"
+                @icon="check"
+                @text={{or @request.saveLabel "Save and use"}}
+                @disabled={{this.needs}}
+                @isLoading={{this.save.isRunning}}
+                @onClick={{perform this.save}}
+                data-test-create-save
+            />
+        {{/unless}}
+    </:footer>
+</SheetFlyout>
