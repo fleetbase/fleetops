@@ -18,6 +18,8 @@ is shown, apart from the Carriers page saying so.
   meanwhile nothing is booked and the dispatcher is told. Somebody who may connect carriers can do it from the
   same window ("Connect a carrier", or "Connect another carrier" under the prices): the account form opens over
   the order, the order is kept, and the prices are asked again once the account is connected.
+- **Phone numbers.** A carrier's driver calls the pickup and the drop-off. A place with no phone number of its own
+  answers on the organization's (else its owner's) at the pickup, and on the order's customer's at a drop-off.
 - **Order sheet → Carrier.** Who has the order, the driver the carrier sent, the carrier's own tracking page, what
   the carrier said so far; ask again, cancel, or send an order nobody has yet.
 - **Orders table → More → Send to a carrier.** The same window as the order sheet's, for a selection: the order on

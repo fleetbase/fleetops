@@ -17,14 +17,18 @@ use Fleetbase\Carriers\TrackingEvent;
 use Fleetbase\Carriers\TrackingStatus;
 use Fleetbase\FleetOps\Flow\Activity;
 use Fleetbase\FleetOps\Models\CarrierBooking;
+use Fleetbase\FleetOps\Models\Contact;
 use Fleetbase\FleetOps\Models\Entity;
 use Fleetbase\FleetOps\Models\Order;
 use Fleetbase\FleetOps\Models\Payload;
 use Fleetbase\FleetOps\Models\Place;
 use Fleetbase\FleetOps\Models\ServiceQuote;
 use Fleetbase\FleetOps\Models\ServiceQuoteItem;
+use Fleetbase\FleetOps\Models\Vendor;
 use Fleetbase\LaravelMysqlSpatial\Types\Point;
 use Fleetbase\Models\CarrierAccount;
+use Fleetbase\Models\Company;
+use Fleetbase\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
@@ -170,7 +174,9 @@ class CarrierDispatch
         if ($stops->count() < 2) {
             throw new \RuntimeException('The order needs a place to collect from and a place to deliver to before a carrier can be asked.');
         }
-        $addresses = $stops->map(fn (Place $place) => self::address($place))->all();
+        // a place without a phone number of its own: the pickup answers on the organization's, a drop-off on the customer's
+        [$ours, $theirs] = self::phones($order);
+        $addresses       = $stops->values()->map(fn (Place $place, int $at) => self::address($place, $at === 0 ? $ours : $theirs))->all();
         $missing   = collect($addresses)->search(fn (Address $address) => !$address->hasPoint() && !$address->line1);
         if ($missing !== false) {
             throw new \RuntimeException(($stops[$missing]->name ?: 'A stop') . ' has no address a carrier could find.');
@@ -203,7 +209,27 @@ class CarrierDispatch
         return 'FO-' . $order->public_id . '-' . ($made + 1);
     }
 
-    public static function address(Place $place): Address
+    /**
+     * The numbers a driver calls when a place has none: the organization's (else its owner's) at the pickup, the
+     * order's customer's at a drop-off.
+     *
+     * @return array{0: ?string, 1: ?string}
+     */
+    public static function phones(Order $order): array
+    {
+        $ours = $theirs = null;
+        try {
+            $company = $order->relationLoaded('company') && $order->company ? $order->company : ($order->company_uuid ? Company::where('uuid', $order->company_uuid)->first() : null);
+            $ours    = $company?->phone ?: ($company?->owner_uuid ? User::where('uuid', $company->owner_uuid)->value('phone') : null);
+            $theirs  = $order->customer?->phone;
+        } catch (\Throwable) {
+            // a customer of a kind that is no longer installed, or nobody to ask: the place's own number, or none
+        }
+
+        return [$ours ?: null, $theirs ?: null];
+    }
+
+    public static function address(Place $place, ?string $phone = null): Address
     {
         $point = $place->location;
         // a place that is not saved yet keeps the point it was given beside the attribute
@@ -223,7 +249,7 @@ class CarrierDispatch
             state: $place->province ?: null,
             postcode: $place->postal_code ?: null,
             country: $place->country ? strtoupper((string) $place->country) : null,
-            phone: $place->phone ?: null,
+            phone: $place->phone ?: $phone,
             lat: $known ? $lat : null,
             lng: $known ? $lng : null,
         );
@@ -315,7 +341,7 @@ class CarrierDispatch
      * An order that is still being written, for asking what it would cost before it exists: the places it names
      * and the items typed so far. It is never saved.
      *
-     * @param array{pickup?: string|array|null, dropoff?: string|array|null, waypoints?: array<int, string|array>, entities?: array<int, array>, scheduled_at?: ?string, pod_required?: mixed, pod_method?: ?string, notes?: ?string} $draft places by uuid or public id, or as `{ name, street1, city, country, latitude, longitude, … }` when not saved yet
+     * @param array{customer?: ?string, pickup?: string|array|null, dropoff?: string|array|null, waypoints?: array<int, string|array>, entities?: array<int, array>, scheduled_at?: ?string, pod_required?: mixed, pod_method?: ?string, notes?: ?string} $draft places by uuid or public id, or as `{ name, street1, city, country, latitude, longitude, … }` when not saved yet
      */
     public static function draft(array $draft): Order
     {
@@ -347,6 +373,13 @@ class CarrierDispatch
         $order->forceFill(['company_uuid' => session('company'), 'public_id' => 'draft', 'scheduled_at' => $draft['scheduled_at'] ?? null, 'pod_required' => !empty($draft['pod_required']), 'pod_method' => $draft['pod_method'] ?? null, 'notes' => $draft['notes'] ?? null]);
         $order->setRelation('payload', $payload);
         $order->setRelation('company', null);
+        // the customer chosen so far, for the number a driver calls at the drop-off
+        $customer = is_string($draft['customer'] ?? null) ? $draft['customer'] : null;
+        $found    = null;
+        foreach ($customer ? [Contact::class, Vendor::class] : [] as $kind) {
+            $found = $found ?? $kind::where('company_uuid', session('company'))->where(fn ($where) => $where->where('uuid', $customer)->orWhere('public_id', $customer))->first();
+        }
+        $order->setRelation('customer', $found);
 
         return $order;
     }

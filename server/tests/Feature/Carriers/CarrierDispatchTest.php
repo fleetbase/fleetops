@@ -39,6 +39,26 @@ test('an order becomes a request with its stops, items and what the customer ask
         ->and(CarrierDispatch::request(fleetopsCarrierOrder(['uuid' => 'order-9', 'company_uuid' => 'company-9']))->currency)->toBe('USD');
 });
 
+test('a place without a phone number answers on the organization’s at the pickup and the customer’s at a drop-off', function () {
+    $order = fleetopsCarrierOrder([], 2);
+    $order->setRelation('company', (new Fleetbase\Models\Company())->forceFill(['uuid' => 'company-1', 'phone' => '+6561110000']));
+    $order->setRelation('customer', (new Fleetbase\FleetOps\Models\Contact())->forceFill(['phone' => '+6591112222']));
+    foreach ([$order->payload->pickup, $order->payload->dropoff, ...$order->payload->waypoints] as $place) {
+        $place->phone = null;
+    }
+    $request = CarrierDispatch::request($order);
+    expect($request->from->phone)->toBe('+6561110000')->and($request->to->phone)->toBe('+6591112222')->and($request->stops[0]->phone)->toBe('+6591112222');
+
+    // a place's own number wins, and with nobody to fall back on there is none
+    $order->payload->pickup->phone  = '+6560001111';
+    $order->payload->dropoff->phone = '+6590002222';
+    $own = CarrierDispatch::request($order);
+    expect($own->from->phone)->toBe('+6560001111')->and($own->to->phone)->toBe('+6590002222');
+    $order->setRelation('customer', null);
+    $order->payload->dropoff->phone = null;
+    expect(CarrierDispatch::request($order)->to->phone)->toBeNull();
+});
+
 test('an order with nowhere to go, or a stop nobody could find, is not asked about', function () {
     $order = fleetopsCarrierOrder();
     $order->payload->setRelation('dropoff', null);

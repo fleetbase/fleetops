@@ -70,6 +70,8 @@ export function orderDraft(order) {
     };
     const waypoints = [...(payload?.waypoints ?? [])].map((waypoint) => id(waypoint?.place ?? waypoint)).filter(Boolean);
     return {
+        // the customer's number is the one a driver calls at a drop-off that has none
+        customer: order?.customer?.id ?? order?.customer_uuid ?? null,
         pickup: id(payload?.pickup),
         dropoff: id(payload?.dropoff),
         waypoints,
