@@ -491,12 +491,12 @@ class ManifestStops
             $attributes['owner_type'] = Driver::class;
         }
 
-        // No address given ("Here"): the street, when the organisation geocodes with Google.
-        if (!$address && Geocoding::canGoogleGeocode()) {
+        // No address given ("Here"): the street, when a geocoder can tell it from the point.
+        if (!$address && Geocoding::canGeocode('reverse')) {
             try {
                 $found = Geocoding::lookupCoordinates((float) $lat, (float) $lng)->first();
                 if ($found) {
-                    $geo = Place::createFromGoogleAddress($found);
+                    $geo = Place::createFromAddress($found);
                     foreach (['street1', 'street2', 'city', 'province', 'postal_code', 'neighborhood', 'district', 'country'] as $key) {
                         if (!empty($geo->{$key})) {
                             $attributes[$key] = $geo->{$key};

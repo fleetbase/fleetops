@@ -72,6 +72,25 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Geocoder
+    |--------------------------------------------------------------------------
+    |
+    | Starting values for the geocoder in Admin -> Platform -> Maps and routing.
+    | Once an administrator saves that page these are no longer read.
+    |
+    | GEOCODER_PROVIDER is the key of a registered provider: `google`, or
+    | `nominatim`, `pelias` or `photon` once its geocoder-php package is
+    | installed, or one an extension registers. GEOCODER_TIMEOUT is the seconds
+    | a provider other than Google may take to answer.
+    |
+    */
+    'geocoder' => [
+        'provider' => env('GEOCODER_PROVIDER', 'google'),
+        'timeout'  => env('GEOCODER_TIMEOUT', 2),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Valhalla
     |--------------------------------------------------------------------------
     |

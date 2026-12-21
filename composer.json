@@ -46,6 +46,11 @@
         "phpstan/phpstan": "^2.0",
         "symfony/var-dumper": "^7.0"
     },
+    "suggest": {
+        "geocoder-php/nominatim-provider": "Geocode with Nominatim (OpenStreetMap) instead of Google Maps.",
+        "geocoder-php/pelias-provider": "Geocode with a Pelias server instead of Google Maps.",
+        "geocoder-php/photon-provider": "Geocode with a Photon server instead of Google Maps."
+    },
     "autoload": {
         "psr-4": {
             "Fleetbase\\FleetOps\\": "server/src/",

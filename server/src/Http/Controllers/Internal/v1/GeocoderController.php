@@ -115,6 +115,6 @@ class GeocoderController extends Controller
 
     protected function placeFromGoogleAddress($googleAddress)
     {
-        return Place::createFromGoogleAddress($googleAddress);
+        return Place::createFromAddress($googleAddress);
     }
 }

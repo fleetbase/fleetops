@@ -3,8 +3,12 @@
 namespace Fleetbase\FleetOps\Http\Controllers\Internal\v1;
 
 use Fleetbase\FleetOps\Jobs\DispatchTelematicsRetentionJobs;
+use Fleetbase\FleetOps\Models\Place;
 use Fleetbase\FleetOps\Orchestration\Support\OrchestratorSettings;
 use Fleetbase\FleetOps\Support\AdhocDispatch\AdhocDispatch;
+use Fleetbase\FleetOps\Support\Geocoding;
+use Fleetbase\FleetOps\Support\Geocoding\GeocoderProviderRegistry;
+use Fleetbase\FleetOps\Support\Geocoding\GeocoderSettings;
 use Fleetbase\FleetOps\Support\Routing\HostPolicy;
 use Fleetbase\FleetOps\Support\Routing\OsrmConnection;
 use Fleetbase\FleetOps\Support\Routing\RoutingEngineResolver;
@@ -19,10 +23,14 @@ use Fleetbase\Models\Setting;
 use Fleetbase\Services\SmsService;
 use Fleetbase\Support\Auth;
 use Fleetbase\Support\NotificationRegistry;
+use Geocoder\Query\GeocodeQuery;
+use Geocoder\StatefulGeocoder;
+use GuzzleHttp\Client;
 use Illuminate\Database\MySqlConnection;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Psr\Http\Client\ClientInterface;
 
 /**
  * Class SettingController.
@@ -48,6 +56,9 @@ class SettingController extends Controller
             'saveAdminRoutingProviders'               => 'admin',
             'getAdminOsrmSettings'                    => 'admin',
             'saveAdminOsrmSettings'                   => 'admin',
+            'getAdminGeocoderSettings'                => 'admin',
+            'saveAdminGeocoderSettings'               => 'admin',
+            'testAdminGeocoder'                       => 'admin',
             'getOsrmSettings'                         => ['view routing-settings', 'update routing-settings'],
             'saveOsrmSettings'                        => 'update routing-settings',
             'saveAdminTrackingSettings'               => 'admin',
@@ -621,6 +632,88 @@ class SettingController extends Controller
         $this->saveRoutingProviderPolicy($request->only(['providers', 'defaults', 'server_routing', 'exceptions']));
 
         return $this->getAdminRoutingProviders();
+    }
+
+    /**
+     * The geocoder (Admin -> Platform -> Maps and routing): the chosen provider,
+     * each provider's settings without its secrets, and every registered
+     * provider with its availability, capabilities and settings schema.
+     *
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function getAdminGeocoderSettings()
+    {
+        return response()->json(GeocoderSettings::forConsole($this->geocoderProviders()));
+    }
+
+    /**
+     * Save the geocoder choice. Takes effect on every worker within
+     * GeocoderSettings::CACHE_TTL seconds. A secret submitted empty keeps the
+     * saved one.
+     *
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function saveAdminGeocoderSettings(Request $request)
+    {
+        $input     = $request->only(['provider', 'providers', 'timeout', 'google_fallback']);
+        $violation = GeocoderSettings::violation($input, $this->geocoderProviders());
+        if ($violation !== null) {
+            return response()->error($violation, 422);
+        }
+
+        GeocoderSettings::save($input, $this->geocoderProviders());
+
+        return $this->getAdminGeocoderSettings();
+    }
+
+    /**
+     * Look one address up with the submitted settings, saved or not, and
+     * answer with the first result or the provider's error. Google is not
+     * asked as a fallback, so the answer is the chosen provider's own.
+     *
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function testAdminGeocoder(Request $request)
+    {
+        $address = trim((string) $request->input('address'));
+        if ($address === '') {
+            return response()->error('Enter an address to look up.', 422);
+        }
+
+        $registry  = $this->geocoderProviders();
+        $key       = strtolower(trim((string) $request->input('provider')));
+        $submitted = (array) $request->input('settings', []);
+        $violation = GeocoderSettings::violation(['provider' => $key, 'providers' => [$key => $submitted]], $registry);
+        if ($violation !== null) {
+            return response()->error($violation, 422);
+        }
+
+        $descriptor = $registry->findByKey($key);
+        $timeout    = GeocoderSettings::normalize(['timeout' => $request->input('timeout')])['timeout'];
+
+        try {
+            $provider = $descriptor->make(GeocoderSettings::submittedSettings($descriptor, $submitted), $this->geocoderHttpClient($key === GeocoderProviderRegistry::GOOGLE ? null : $timeout));
+            $found    = (new StatefulGeocoder($provider, Geocoding::getLocale()))->geocodeQuery(GeocodeQuery::create($address)->withLimit(1));
+        } catch (\Throwable $e) {
+            return response()->json(['status' => 'error', 'provider' => $key, 'error' => $e->getMessage()]);
+        }
+
+        if ($found->isEmpty()) {
+            return response()->json(['status' => 'error', 'provider' => $key, 'error' => 'No result for this address.']);
+        }
+
+        $place       = Place::getAddressArray($found->first());
+        $coordinates = $found->first()->getCoordinates();
+
+        return response()->json([
+            'status'   => 'ok',
+            'provider' => $key,
+            'result'   => [
+                'address'     => implode(', ', array_filter([$place['street1'] ?? null, $place['city'] ?? null, $place['province'] ?? null, $place['postal_code'] ?? null, $place['country'] ?? null])),
+                'latitude'    => $coordinates?->getLatitude(),
+                'longitude'   => $coordinates?->getLongitude(),
+            ],
+        ]);
     }
 
     public function getAdminTrackingSettings()
@@ -1751,6 +1844,20 @@ class SettingController extends Controller
     protected function notificationsByPackage(string $package): array
     {
         return NotificationRegistry::getNotificationsByPackage($package);
+    }
+
+    protected function geocoderProviders(): GeocoderProviderRegistry
+    {
+        return app(GeocoderProviderRegistry::class);
+    }
+
+    /**
+     * The HTTP client a geocoding provider is tested with: Google's as it is
+     * built for every lookup, the others with the administrator's timeout.
+     */
+    protected function geocoderHttpClient(?int $timeout): ClientInterface
+    {
+        return $timeout === null ? new Client() : new Client(['timeout' => $timeout, 'connect_timeout' => $timeout]);
     }
 
     protected function saveRoutingProviderPolicy(array $input): array
