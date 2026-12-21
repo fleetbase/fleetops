@@ -5,6 +5,7 @@ import { action, get } from '@ember/object';
 import { isArray } from '@ember/array';
 import { rawTimeout, task } from 'ember-concurrency';
 import { OrderDispatch, clock, humanize, initials } from '../../utils/order-dispatch';
+import { dayWord, distanceLine, statusWord, stopWords } from '../../utils/manifest-fit';
 import CommentSource from '@fleetbase/ember-ui/utils/comment-source';
 import { countComments } from '@fleetbase/ember-ui/utils/comment-list';
 import { ageLine, codeImage, customersOf, detailFacts, lateAlert, labelsOf, progressOf, proofSections, proofTiles, proofsToCome, stopRows, stopsLine } from '../../utils/order-details';
@@ -63,6 +64,8 @@ export default class OrderDetailsViewComponent extends Component {
     @tracked notes = '';
     /** The metadata being edited, or null. */
     @tracked metaDraft = null;
+    /** `{ manifest, stops, suggestion }`: the manifest it is on. */
+    @tracked round = null;
     /** Steps saved here so far. */
     @tracked updates = 0;
 
@@ -266,6 +269,22 @@ export default class OrderDetailsViewComponent extends Component {
     /** Out with the drivers nearby, and nobody took it yet. */
     get isOffered() {
         return Boolean(this.order?.adhoc && this.order?.dispatched);
+    }
+
+    get manifest() {
+        const { manifest, stops = [] } = this.round ?? {};
+        return manifest
+            ? {
+                  ...manifest,
+                  title: [manifest.number, dayWord(manifest.date)?.replace(/^To|^Yes/, (start) => start.toLowerCase())].filter(Boolean).join(', '),
+                  line: `Manifest · ${statusWord(manifest.status).toLowerCase()}, ${stopWords(stops)} of ${manifest.stop_count}`,
+              }
+            : null;
+    }
+
+    get suggestion() {
+        const suggestion = this.round?.suggestion;
+        return suggestion && !this.driver && this.flyout !== 'manifest' ? { name: suggestion.driver_name, extra: distanceLine(suggestion.added_distance_m) } : null;
     }
 
     get facilitator() {
@@ -506,6 +525,7 @@ export default class OrderDetailsViewComponent extends Component {
         this.loadTracker.perform();
         this.loadProofs.perform();
         this.loadNextActivity.perform();
+        this.loadManifest.perform();
     }
 
     @task({ restartable: true }) *loadTracker() {
@@ -537,6 +557,19 @@ export default class OrderDetailsViewComponent extends Component {
             this.proofs = isArray(proofs) ? proofs : [];
         } catch {
             this.proofs = [];
+        }
+    }
+
+    /** The driver's round it is on; for an order nobody has, the one it would fit best. */
+    @task({ restartable: true }) *loadManifest() {
+        if (!this.order?.id || !this.args.controller?.canvasShell?.isCanvas) {
+            return;
+        }
+        try {
+            const suggest = !this.isClosed && !this.driver && !this.isOffered && this.abilities.can('fleet-ops assign-driver-for order');
+            this.round = yield this.fetch.get(`orders/${this.order.id}/manifest`, suggest ? { suggest: 1 } : {});
+        } catch {
+            this.round = null;
         }
     }
 

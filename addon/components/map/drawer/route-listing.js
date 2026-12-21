@@ -282,7 +282,10 @@ export default class MapDrawerRouteListingComponent extends Component {
             if (day !== this.day) return;
             this.routes = Array.isArray(response?.manifests) ? response.manifests : [];
             this.mapDrawer.setCount?.('Routes', this.routes.length);
-            this.drawRoutes.perform();
+            // Closed, it draws nothing: `onDrawerToggled` does when it opens.
+            if (!this.mapDrawer.isMinimized) {
+                this.drawRoutes.perform();
+            }
         } catch (error) {
             debug("Could not load the day's routes: " + error?.message);
         } finally {

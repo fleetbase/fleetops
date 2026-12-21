@@ -722,6 +722,11 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                 $router->post('process-imports', $controller('importFromFiles'));
                                 $router->patch('route/{id}', $controller('editOrderRoute'));
                                 $router->post('{id}/best-route', $controller('bestRoute'));
+                                // The driver's round the order is on, or could be on.
+                                $router->get('{id}/manifest', 'OrderManifestController@show');
+                                $router->post('{id}/manifest', 'OrderManifestController@add');
+                                $router->post('{id}/manifest/undo', 'OrderManifestController@undo');
+                                $router->get('{id}/manifest-fit/{manifest}', 'OrderManifestController@fit');
                                 $router->patch('set-destination/{id}/{placeId}', $controller('setDestination'));
                                 $router->patch('update-activity/{id}', $controller('updateActivity'));
                                 $router->get('{id}/proofs/{subjectId?}', $controller('proofs'));

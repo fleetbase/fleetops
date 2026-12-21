@@ -80,6 +80,21 @@
             </div>
         {{/if}}
 
+        {{#if @controller.notice}}
+            <div class="fleetops-od-saved" role="status" data-test-order-saved>
+                <FaIcon @icon="check" @size="sm" aria-hidden="true" />
+                <span><b>{{@controller.notice.title}}</b> {{@controller.notice.text}}</span>
+                <button type="button" class="fleetops-od-edit" disabled={{@controller.undoLast.isRunning}} {{on "click" (perform @controller.undoLast)}} data-test-order-undo>Undo</button>
+                <button type="button" class="fleetops-od-icon" aria-label="Close" {{on "click" @controller.dismissNotice}}><FaIcon @icon="xmark" @size="xs" /></button>
+            </div>
+        {{else if this.suggestion}}
+            <div class="fleetops-od-tip is-offer" data-test-manifest-suggestion>
+                <FaIcon @icon="clipboard-list" @size="sm" aria-hidden="true" />
+                <p><b>Not on a manifest.</b> It fits {{this.suggestion.name}}’s round at {{this.suggestion.extra}} extra.</p>
+                <Button @size="sm" @text="See" @onClick={{fn this.open "manifest"}} />
+            </div>
+        {{/if}}
+
         {{! A failed delivery waits for an answer: before the stops. }}
         <div class="fleetops-od-slot"><Order::Details::DeliveryAttempts @resource={{this.order}} @reloadToken={{this.updates}} @onChange={{@controller.handleActivityModalFinish}} /></div>
 
@@ -131,20 +146,6 @@
                     </li>
                 {{/each}}
             </ol>
-            {{#if @controller.undoRoute}}
-                <div class="fleetops-od-saved" role="status" data-test-route-saved>
-                    <FaIcon @icon="check" @size="sm" aria-hidden="true" />
-                    <span><b>Route saved.</b> {{if this.driver (concat this.driver.name " has the new route.")}}</span>
-                    <button
-                        type="button"
-                        class="fleetops-od-edit"
-                        disabled={{@controller.putRouteBack.isRunning}}
-                        {{on "click" (perform @controller.putRouteBack)}}
-                        data-test-route-put-back
-                    >Undo</button>
-                    <button type="button" class="fleetops-od-icon" aria-label="Close" {{on "click" @controller.forgetUndo}}><FaIcon @icon="xmark" @size="xs" /></button>
-                </div>
-            {{/if}}
             {{#if (or this.canChangeRoute this.canOptimize)}}
                 <div class="fleetops-od-route-actions" data-test-order-route-actions>
                     {{#if this.canChangeRoute}}<Button @size="sm" @icon="route" @text="Edit route" @onClick={{this.editRoute}} />{{/if}}
@@ -208,6 +209,22 @@
                     <Button @size="sm" @text={{if this.vehicle "Change" "Assign"}} @permission="fleet-ops update order" @onClick={{fn this.open "assign:vehicle"}} />
                 {{/unless}}
             </div>
+            {{#if this.round}}
+                <div class="fleetops-od-person" data-test-order-manifest>
+                    <span class="fleetops-od-tile" aria-hidden="true"><FaIcon @icon="clipboard-list" /></span>
+                    <span class="fleetops-od-person-main">
+                        {{#if this.manifest}}
+                            <button type="button" class="fleetops-od-name" {{on "click" (fn @controller.openManifest this.manifest)}}>{{this.manifest.title}}</button>
+                            <span>{{this.manifest.line}}</span>
+                        {{else}}
+                            <strong>No manifest</strong><span>Manifest · a driver’s round for a day</span>
+                        {{/if}}
+                    </span>
+                    {{#unless @isClosed}}
+                        <Button @size="sm" @text={{if this.manifest "Move" "Add"}} @permission="fleet-ops assign-driver-for order" @onClick={{fn this.open "manifest"}} />
+                    {{/unless}}
+                </div>
+            {{/if}}
             <div class="fleetops-od-person" data-test-order-facilitator>
                 <span class="fleetops-od-tile" aria-hidden="true">{{or this.facilitator.initials "–"}}</span>
                 <span class="fleetops-od-person-main">
@@ -511,6 +528,14 @@
             @proofs={{this.proofs}}
             @isClosed={{@isClosed}}
             @onChange={{perform this.loadProofs}}
+            @onClose={{@controller.closeFlyout}}
+        />
+    {{else if (eq this.flyout "manifest")}}
+        <Order::Details::ManifestFlyout
+            @order={{this.order}}
+            @manifest={{this.manifest}}
+            @controller={{@controller}}
+            @onAdded={{@controller.addedToManifest}}
             @onClose={{@controller.closeFlyout}}
         />
     {{else if (eq this.flyout "assign:driver")}}

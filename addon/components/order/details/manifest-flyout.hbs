@@ -1,0 +1,167 @@
+<SheetFlyout
+    @title={{if @manifest "Move to another manifest" "Add to a manifest"}}
+    @onClose={{@onClose}}
+    class="fleetops-od-flyout"
+    data-test-order-manifest-flyout
+    {{did-update this.mapChanged @controller.mapSuspended}}
+>
+    <:body>
+        <section class="fleetops-od-section">
+            <div class="fleetops-nof-tiles is-three" role="group" aria-label="Which day">
+                {{#each this.days key="key" as |day|}}
+                    <button
+                        type="button"
+                        class={{if day.isOn "is-on"}}
+                        aria-pressed={{if day.isOn "true" "false"}}
+                        data-test-manifest-day={{day.label}}
+                        {{on "click" (fn this.chooseDay day.key)}}
+                    >{{day.label}}</button>
+                {{/each}}
+            </div>
+            {{#if this.isPickingDay}}
+                <input type="date" class="form-input fleetops-od-day" min={{this.today}} value={{this.date}} aria-label="Day" {{on "change" this.writeDay}} />
+            {{/if}}
+        </section>
+
+        <div class="fleetops-od-cards">
+            {{#if this.shown.length}}<p class="fleetops-od-none">Late stops last, then the smallest detour first</p>{{/if}}
+            {{#each this.shown key="id" as |row|}}
+                <div class="fleetops-od-card {{if row.isChosen 'is-on'}}" data-test-manifest={{row.id}}>
+                    <button type="button" class="fleetops-od-card-head" aria-pressed={{if row.isChosen "true" "false"}} {{on "click" (fn this.choose row.id)}}>
+                        <i class="fleetops-od-radio" aria-hidden="true"></i>
+                        <span class="fleetops-od-tile is-accent" aria-hidden="true">{{row.initials}}</span>
+                        <span class="fleetops-od-person-main"><strong>{{row.name}}</strong><span>{{row.line}}</span></span>
+                        <b>{{if row.isCurrent "On it" row.short}}</b>
+                    </button>
+                    {{#if row.isChosen}}
+                        <div class="fleetops-od-card-body">
+                            {{#if this.view}}
+                                <dl class="fleetops-od-facts is-three">
+                                    {{#each this.view.facts key="label" as |fact|}}
+                                        <div><dt>{{fact.label}}</dt><dd class={{if fact.isLate "is-critical"}}>{{fact.value}}</dd></div>
+                                    {{/each}}
+                                </dl>
+                                <div class="fleetops-od-round">
+                                    {{#if this.fit.passed}}<p class="fleetops-od-none">{{pluralize this.fit.passed "stop"}} behind the driver</p>{{/if}}
+                                    <DragSortList @items={{this.items}} @draggingEnabled={{this.canMove}} @handle=".fleetops-od-round-grip" @dragEndAction={{this.sort}} as |item|>
+                                        {{#if item.isBlock}}
+                                            <div class="fleetops-od-round-own" data-test-manifest-own>
+                                                <div>{{#each item.rows key="key" as |own|}}<Order::Details::ManifestStop @row={{own}} />{{/each}}</div>
+                                                <span
+                                                    class="fleetops-od-round-grip {{if this.canMove 'can-drag'}}"
+                                                    title={{if this.canMove "Drag to another place in the round"}}
+                                                    draggable={{if this.canMove "true"}}
+                                                >{{#if this.canMove}}<FaIcon @icon="grip-vertical" @size="sm" aria-hidden="true" />{{/if}}</span>
+                                            </div>
+                                        {{else}}
+                                            <Order::Details::ManifestStop @row={{item}} />
+                                        {{/if}}
+                                    </DragSortList>
+                                </div>
+                                {{#if this.view.warning}}
+                                    <div class="fleetops-od-misfit" data-test-manifest-late>
+                                        <FaIcon @icon="triangle-exclamation" @size="sm" aria-hidden="true" />
+                                        <div>
+                                            <p><b>{{this.view.warning.lead}}</b>{{if this.view.warning.rest (concat ", " this.view.warning.rest)}}.</p>
+                                            {{#if this.view.isBest}}
+                                                {{#if this.lastPosition}}{{#unless this.view.isLast}}
+                                                        <button type="button" class="fleetops-od-edit" data-test-manifest-last {{on "click" (fn this.moveTo this.lastPosition)}}>Try it as the
+                                                            last stop</button>
+                                                    {{/unless}}{{/if}}
+                                            {{/if}}
+                                        </div>
+                                    </div>
+                                {{/if}}
+                                <p class="fleetops-od-none">
+                                    {{#if this.view.isBest}}This is the best place.{{else}}<button
+                                            type="button"
+                                            class="fleetops-od-edit"
+                                            data-test-manifest-best
+                                            {{on "click" (fn this.moveTo this.fit.position)}}
+                                        >Back to the best place</button>{{/if}}
+                                    {{if this.canMove "Drag the blue row to another one."}}
+                                    {{unless this.view.isTimed "No times yet: nobody has said when this round starts."}}
+                                    {{if (eq this.fit.measured "straight_line") "Measured in a straight line, as no road routing answered."}}
+                                </p>
+                            {{else}}
+                                <div class="fleetops-od-waiting" role="status"><Spinner /> Working out where it fits…</div>
+                            {{/if}}
+                        </div>
+                    {{/if}}
+                </div>
+            {{/each}}
+            {{#if this.isLoaded}}
+                {{#unless this.rows.length}}<p class="fleetops-od-none" data-test-manifest-none>No driver has an open manifest that day.</p>{{/unless}}
+                <div class="fleetops-od-card {{if this.isNew 'is-on'}}" data-test-manifest-new>
+                    <button type="button" class="fleetops-od-card-head" aria-pressed={{if this.isNew "true" "false"}} {{on "click" (fn this.choose "new")}}>
+                        <i class="fleetops-od-radio" aria-hidden="true"></i>
+                        <span class="fleetops-od-tile" aria-hidden="true"><FaIcon @icon="plus" /></span>
+                        <span class="fleetops-od-person-main"><strong>New manifest</strong><span>For a driver who has none that day</span></span>
+                    </button>
+                    {{#if this.isNew}}
+                        <div class="fleetops-od-card-body">
+                            <div class="fleetops-od-fields">
+                                <div class="fleetops-od-field is-wide">
+                                    <span>Driver <em>*</em></span>
+                                    <ModelSelect
+                                        @modelName="driver"
+                                        @selectedItemComponent={{component "select-option/driver" compact=true}}
+                                        @selectedModel={{this.driver}}
+                                        @placeholder="Search every driver"
+                                        @triggerClass="form-select form-input"
+                                        @infiniteScroll={{false}}
+                                        @renderInPlace={{true}}
+                                        @allowClear={{true}}
+                                        @onChange={{this.chooseDriver}}
+                                        as |model|
+                                    >
+                                        <SelectOption::Driver @option={{model}} />
+                                    </ModelSelect>
+                                </div>
+                                <div class="fleetops-od-field">
+                                    <span>Vehicle</span>
+                                    <ModelSelect
+                                        @modelName="vehicle"
+                                        @selectedItemComponent={{component "select-option/vehicle" compact=true}}
+                                        @selectedModel={{this.vehicle}}
+                                        @placeholder="The driver’s own"
+                                        @triggerClass="form-select form-input"
+                                        @infiniteScroll={{false}}
+                                        @renderInPlace={{true}}
+                                        @allowClear={{true}}
+                                        @onChange={{fn this.write "vehicle"}}
+                                        as |model|
+                                    >
+                                        <SelectOption::Vehicle @option={{model}} />
+                                    </ModelSelect>
+                                </div>
+                                <label class="fleetops-od-field">
+                                    <span>Starts at</span>
+                                    <input type="time" class="form-input" value={{this.startsAt}} {{on "input" (fn this.write "startsAt")}} />
+                                </label>
+                            </div>
+                            <p class="fleetops-od-none">Made as a draft with this order on it. You can add more orders before you publish it.</p>
+                        </div>
+                    {{/if}}
+                </div>
+            {{else}}
+                <div class="fleetops-od-waiting" role="status"><Spinner /> Measuring the detour on each manifest…</div>
+            {{/if}}
+        </div>
+    </:body>
+    <:footer>
+        <span class="fleetops-od-none">{{this.toldLine}}</span>
+        <span class="fleetops-od-push">
+            <Button
+                @type="primary"
+                @icon="check"
+                @text={{this.addLabel}}
+                @permission="fleet-ops assign-driver-for order"
+                @disabled={{not this.canAdd}}
+                @isLoading={{this.add.isRunning}}
+                @onClick={{perform this.add}}
+                data-test-manifest-add
+            />
+        </span>
+    </:footer>
+</SheetFlyout>

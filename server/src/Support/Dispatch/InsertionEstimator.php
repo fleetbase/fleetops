@@ -3,9 +3,11 @@
 namespace Fleetbase\FleetOps\Support\Dispatch;
 
 use Fleetbase\FleetOps\Models\Manifest;
+use Fleetbase\FleetOps\Models\ManifestStop;
 use Fleetbase\FleetOps\Models\Order;
 use Fleetbase\FleetOps\Support\Manifests\ManifestSequencer;
 use Fleetbase\FleetOps\Support\Manifests\ManifestStops;
+use Fleetbase\FleetOps\Support\Routing\MatrixProvider;
 use Fleetbase\LaravelMysqlSpatial\Types\Point;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
@@ -17,8 +19,8 @@ use Illuminate\Support\Facades\Log;
  * gets: every gap after the stop the driver is at and after the stops locked at the head
  * of the route, costed as drive time added on the organisation's road matrix (straight
  * line when it has none, and the answer says so), plus a heavy charge for making a later
- * stop late for its window. The order is priced at its drop-off (its last waypoint for a
- * multi-drop order); its pickup, when it has one still to do, goes just before it.
+ * stop late for its window. An order is priced with all its stops, together and in their
+ * own order (ManifestStops::fitOrder); a single point with `fit`.
  */
 class InsertionEstimator
 {
@@ -38,16 +40,18 @@ class InsertionEstimator
 
         $candidates = [];
         foreach ($manifests as $manifest) {
-            $fit = $this->fit($manifest, $point);
+            $fit = $this->fitOrder($manifest, $order);
             if (!$fit) {
                 continue;
             }
 
             $candidates[] = [
                 'manifest_id'      => $manifest->public_id,
+                'number'           => $manifest->internal_id ?? $manifest->public_id,
                 'driver_id'        => $manifest->driver?->public_id,
                 'driver_name'      => $manifest->driver?->name,
                 'vehicle_id'       => $manifest->vehicle?->public_id,
+                'vehicle_name'     => $manifest->vehicle?->display_name,
                 'status'           => $manifest->status,
                 'position'         => (int) $fit['position'],
                 'after_stop_id'    => $fit['after']?->public_id,
@@ -88,6 +92,56 @@ class InsertionEstimator
 
             return null;
         }
+    }
+
+    /**
+     * The best place for all the order's stops on one route, or null when it cannot be priced.
+     */
+    public function fitOrder(Manifest $manifest, Order $order): ?array
+    {
+        try {
+            $fit = ManifestStops::make()->fitOrder($manifest, $order);
+        } catch (\Throwable $e) {
+            Log::warning('A route could not be priced for an insertion', ['manifest' => $manifest->public_id, 'error' => $e->getMessage()]);
+
+            return null;
+        }
+        $run = $fit['runs'][$fit['position']];
+
+        return [
+            ...$run,
+            'after'    => $fit['stops'][$fit['position'] - 1] ?? null,
+            'measured' => $fit['measured'],
+        ];
+    }
+
+    /**
+     * Of many routes, the few that pass closest to the order's drop-off, in a straight line:
+     * worth pricing by road when only the best is asked for.
+     *
+     * @param Collection<int, Manifest> $manifests with `stops.place` loaded
+     *
+     * @return Collection<int, Manifest>
+     */
+    public function closest(Order $order, Collection $manifests, int $most = 3): Collection
+    {
+        $point = $this->orderPoint($order);
+        if (!$point) {
+            return collect();
+        }
+
+        return $manifests
+            ->map(fn (Manifest $manifest) => [$manifest, $manifest->stops
+                ->reject(fn (ManifestStop $stop) => in_array($stop->status, ManifestStop::DONE_STATUSES, true))
+                ->map(fn (ManifestStop $stop) => ManifestSequencer::pointOf($stop->place))
+                ->filter()
+                ->map(fn (Point $at) => MatrixProvider::metres($at, $point))
+                ->min()])
+            ->filter(fn (array $row) => $row[1] !== null)
+            ->sortBy(fn (array $row) => $row[1])
+            ->take($most)
+            ->map(fn (array $row) => $row[0])
+            ->values();
     }
 
     /**

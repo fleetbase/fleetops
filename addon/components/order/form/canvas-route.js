@@ -10,6 +10,7 @@ import { customerFields, settleCustomers, setOrderCustomer, stopCustomers } from
 import { itemTotals } from '../../../utils/item-quantity';
 import { draftStops, itemsOf, sendItemTo } from '../../../utils/stop-items';
 import { bestInsertIndex, kmBetween, moveToDay, planStops, routeLegs, routeTotals } from '../../../utils/route-plan';
+import mapFit from '../../../utils/map-fit';
 import { pointOf } from '../../../utils/map-in-view';
 import addressAt, { ADDRESS_KEYS } from '../../../utils/address-at';
 import layoutMarkerCaptions from '../../../utils/marker-captions';
@@ -472,10 +473,7 @@ export default class OrderFormCanvasRouteComponent extends OrderFormRouteCompone
 
     /** Keeps the route in the part of the map no window or fly-out covers. */
     get fit() {
-        const free = this.mapManager.visibleStretch(null, 160);
-        const left = free ? free.left : 60;
-        const right = free ? window.innerWidth - free.right : 60;
-        return { paddingTopLeft: [Math.max(0, left) + 56, 110], paddingBottomRight: [Math.max(0, right) + 56, 150], maxZoom: 15, singlePointZoom: 14, panBy: [0, 0] };
+        return mapFit(this.mapManager);
     }
 
     /** The stop each drawn point is, in the order they are drawn; null for the return address. */

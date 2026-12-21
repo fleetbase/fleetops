@@ -145,7 +145,7 @@ test('best fit prices each route, ranks on-time routes by drive added and offers
     $estimator = new class extends InsertionEstimator {
         public array $fits = [];
 
-        public function fit(Manifest $manifest, Point $point): ?array
+        public function fitOrder(Manifest $manifest, Order $order): ?array
         {
             return $this->fits[$manifest->public_id] ?? null;
         }

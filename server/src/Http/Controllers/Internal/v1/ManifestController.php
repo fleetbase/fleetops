@@ -295,12 +295,15 @@ class ManifestController extends Controller
         }
 
         if ($position === null) {
-            $estimator = $this->insertionEstimator();
-            $point     = $estimator->orderPoint($order);
-            $position  = $point ? ($estimator->fit($manifest, $point)['position'] ?? null) : null;
+            $position = $this->insertionEstimator()->fitOrder($manifest, $order)['position'] ?? null;
         }
 
-        $this->routeReassignment()->reassign($order, null, array_filter(['manifest' => $manifest, 'position' => $position === null ? null : (int) $position], fn ($value) => $value !== null));
+        $this->routeReassignment()->reassign($order, null, array_filter([
+            'manifest' => $manifest,
+            'position' => $position === null ? null : (int) $position,
+            // A draft is dispatch's own: its driver hears of the order when it is published.
+            'silent'   => $manifest->isDraft(),
+        ], fn ($value) => $value !== null));
 
         $manifest = $manifest->fresh($this->manifestShowRelations());
         $rest     = $manifest->stops->reject(fn (ManifestStop $stop) => in_array($stop->status, [...ManifestStop::DONE_STATUSES, 'arrived'], true))->values();
