@@ -3,8 +3,8 @@ import { inject as service } from '@ember/service';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { task } from 'ember-concurrency';
-import * as XLSX from 'xlsx';
 import { buildRouteTypeSummary } from '../../utils/order-route-summary';
+import spreadsheetLibrary from '../../utils/spreadsheet-library';
 
 /**
  * Orchestrator Import Modal
@@ -546,14 +546,21 @@ export default class OrchestratorImportComponent extends Component {
         });
     }
 
-    async _parseXlsx(file) {
+    /** The first sheet of an Excel file as an array of arrays: the header, then the data rows. */
+    async _readSheet(file) {
+        const XLSX = await spreadsheetLibrary.load();
+        if (!XLSX) {
+            throw new Error(this.intl.t('orchestrator.spreadsheet-reader-unavailable'));
+        }
+
         const buffer = await this._readFileAsArrayBuffer(file);
         const workbook = XLSX.read(buffer, { type: 'array' });
-        // Use the first sheet
-        const sheetName = workbook.SheetNames[0];
-        const sheet = workbook.Sheets[sheetName];
-        // Convert to array of arrays (header + data rows)
-        const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        return XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+    }
+
+    async _parseXlsx(file) {
+        const aoa = await this._readSheet(file);
         if (!aoa.length) throw new Error(this.intl.t('orchestrator.empty-file'));
         // First row is the header — strip leading/trailing spaces and any trailing asterisks
         const rawHeaders = aoa[0];
@@ -668,10 +675,7 @@ export default class OrchestratorImportComponent extends Component {
 
             if (ext === 'xlsx' || ext === 'xls') {
                 // Re-parse the full xlsx file (all rows, not just the 3-row sample)
-                const buffer = yield this._readFileAsArrayBuffer(this.selectedFile);
-                const workbook = XLSX.read(buffer, { type: 'array' });
-                const sheet = workbook.Sheets[workbook.SheetNames[0]];
-                const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+                const aoa = yield this._readSheet(this.selectedFile);
                 const rawHeaders = aoa[0];
                 const columns = rawHeaders.map((h) =>
                     String(h)

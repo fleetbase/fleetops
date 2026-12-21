@@ -4602,6 +4602,7 @@ orchestrator:
     invalid-file-type: 'Please upload a .csv, .xlsx or .xls file.'
     parse-error: Could not parse the file. Please check the format.
     read-error: Could not read the file.
+    spreadsheet-reader-unavailable: The spreadsheet reader couldn’t be downloaded. Check your connection and try again. If it still doesn’t work, reload the page.
     empty-file: The file appears to be empty.
     missing-dropoff: Dropoff Street 1 is required.
     stops-count: '{count} stops'
