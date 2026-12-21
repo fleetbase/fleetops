@@ -81,7 +81,7 @@
         {{/if}}
 
         {{! A failed delivery waits for an answer: before the stops. }}
-        <div class="fleetops-od-slot"><Order::Details::DeliveryAttempts @resource={{this.order}} @onChange={{@controller.handleActivityModalFinish}} /></div>
+        <div class="fleetops-od-slot"><Order::Details::DeliveryAttempts @resource={{this.order}} @reloadToken={{this.updates}} @onChange={{@controller.handleActivityModalFinish}} /></div>
 
         <RegistryYield @registry="fleet-ops:component:order:details:start" as |RegistryComponent|>
             <div class="fleetops-od-slot">
@@ -432,7 +432,7 @@
                 @onMessage={{this.messageCustomer}}
                 @onViewCustomer={{this.viewCustomer}}
                 @onCopyLink={{this.copyTrackingLink}}
-                @onUpdateActivity={{@controller.updateActivity}}
+                @onUpdateActivity={{@controller.updateStop}}
                 @onClose={{@controller.closeFlyout}}
             />
         {{/each}}
@@ -446,6 +446,14 @@
             @comments={{this.comments}}
             @isClosed={{@isClosed}}
             @onUpdateActivity={{@controller.updateActivity}}
+            @onClose={{@controller.closeFlyout}}
+        />
+    {{else if (eq this.flyout "update")}}
+        <Order::Details::UpdateFlyout
+            @order={{this.order}}
+            @stops={{this.stops}}
+            @stop={{@controller.flyoutStopKey}}
+            @onSaved={{this.activityUpdated}}
             @onClose={{@controller.closeFlyout}}
         />
     {{else if (eq this.flyout "comments")}}

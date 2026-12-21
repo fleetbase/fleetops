@@ -31648,6 +31648,18 @@ body[data-theme] .fleetops-live-ops .fleetops-live-ops-actions .btn-wrapper > .b
     gap: 8px;
 }
 
+/* The ⋯ menu always stays in reach: with long labels the buttons give way, not it. */
+.fleetops-od-actions > *:not(:has(.ember-basic-dropdown-trigger), .ember-basic-dropdown-trigger) {
+    min-width: 0;
+    overflow: hidden;
+    flex: 0 1 auto;
+}
+
+.fleetops-od-actions > *:has(> .ember-basic-dropdown-trigger),
+.fleetops-od-actions > .ember-basic-dropdown-trigger {
+    flex: none;
+}
+
 /* The ⋯ menu goes to the far end. */
 .fleetops-od-actions > .ember-basic-dropdown-trigger,
 .fleetops-od-actions > *:has(> .ember-basic-dropdown-trigger),
@@ -32457,6 +32469,288 @@ body[data-theme] .fleetops-od-search input {
 
 .fleetops-od-misfit p {
     margin: 0;
+}
+
+/* Update activity: where the order is, on one line. */
+.fleetops-od-line {
+    display: flex;
+    margin: 0;
+    padding: 14px 8px 11px;
+    list-style: none;
+}
+
+.fleetops-od-line > li {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    color: var(--fb-muted);
+    font-size: 11.5px;
+    letter-spacing: -0.01em;
+}
+
+.fleetops-od-line > li > span {
+    max-width: 100%;
+    line-height: 1.25;
+    text-align: center;
+}
+
+.fleetops-od-line > li + li::before {
+    position: absolute;
+    top: 6px;
+    right: calc(50% + 9px);
+    left: calc(-50% + 9px);
+    height: 2px;
+    background-color: var(--fb-border);
+    content: '';
+}
+
+.fleetops-od-line > li.is-done + li::before {
+    background-color: var(--fb-ok);
+}
+
+.fleetops-od-line > li > i {
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--fb-muted);
+    border-radius: 999px;
+    background-color: var(--fb-surface);
+}
+
+.fleetops-od-line > .is-done > i {
+    border-color: var(--fb-ok);
+    background-color: var(--fb-ok);
+}
+
+.fleetops-od-line > .is-now {
+    color: var(--fb-text);
+    font-weight: 700;
+}
+
+.fleetops-od-line > .is-now > i {
+    border: 4px solid var(--fb-accent);
+}
+
+.fleetops-od-stop-tiles {
+    display: grid;
+    overflow-y: auto;
+    max-height: 176px;
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: 6px;
+}
+
+.fleetops-od-stop-tiles > button {
+    display: flex;
+    min-width: 0;
+    height: 40px;
+    align-items: center;
+    gap: 7px;
+    padding: 0 9px;
+    border: 1px solid var(--fb-border);
+    border-radius: 9px;
+    background-color: var(--fb-surface);
+    color: var(--fb-text);
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.fleetops-od-stop-tiles > button:hover {
+    background-color: var(--fb-subtle);
+}
+
+.fleetops-od-stop-tiles > button.is-on {
+    border-color: var(--fb-accent);
+    background-color: var(--fb-info-subtle);
+    box-shadow: inset 0 0 0 1px var(--fb-accent);
+}
+
+.fleetops-od-stop-tiles > button:focus-visible {
+    outline: 2px solid var(--fb-focus);
+    outline-offset: 1px;
+}
+
+.fleetops-od-stop-tiles b {
+    flex: none;
+    color: var(--fb-accent);
+}
+
+.fleetops-od-stop-tiles b.is-late {
+    color: var(--fb-critical);
+}
+
+.fleetops-od-stop-tiles span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-od-cards.is-bare {
+    padding: 0;
+}
+
+.fleetops-od-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+}
+
+.fleetops-od-fields > .is-wide {
+    grid-column: 1 / -1;
+}
+
+.fleetops-od-field {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+}
+
+.fleetops-od-field > span {
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.fleetops-od-field em {
+    color: var(--fb-critical);
+    font-style: normal;
+}
+
+body[data-theme] .fleetops-od-field .form-input {
+    width: 100%;
+    min-height: 32px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+.fleetops-od-section > * + .fleetops-od-field,
+.fleetops-od-card-body > * + .fleetops-od-field {
+    margin-top: 10px;
+}
+
+.fleetops-od-between {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 8px;
+    color: var(--fb-muted);
+    font-size: 12.5px;
+}
+
+.fleetops-od-edit.is-start {
+    display: block;
+    margin: 8px 0 0;
+}
+
+.fleetops-od-between > .fleetops-od-edit {
+    flex: none;
+    margin: 0;
+}
+
+.fleetops-od-photos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.fleetops-od-photos figure {
+    position: relative;
+    width: 86px;
+    height: 74px;
+    margin: 0;
+}
+
+.fleetops-od-photos img {
+    width: 100%;
+    height: 100%;
+    border-radius: 9px;
+    object-fit: cover;
+}
+
+.fleetops-od-photos figure > button {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    display: grid;
+    width: 20px;
+    height: 20px;
+    border-radius: 999px;
+    background-color: rgba(15, 23, 42, 0.72);
+    color: #fff;
+    place-items: center;
+}
+
+.fleetops-od-photos > :last-child {
+    min-width: 110px;
+    flex: 1;
+}
+
+.fleetops-od-photo-add {
+    display: flex;
+    min-height: 74px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border: 1px dashed var(--fb-muted);
+    border-radius: 9px;
+    color: var(--fb-text);
+    cursor: pointer;
+    font-size: 12.5px;
+    text-align: center;
+}
+
+.fleetops-od-photo-add:hover,
+.fleetops-od-photo-add.is-over {
+    border-color: var(--fb-accent);
+    background-color: var(--fb-info-subtle);
+}
+
+.fleetops-od-tip {
+    display: flex;
+    gap: 9px;
+    padding: 9px 11px;
+    border: 1px solid color-mix(in srgb, var(--fb-info) 30%, transparent);
+    border-radius: 9px;
+    background-color: var(--fb-info-subtle);
+    color: var(--fb-info);
+    font-size: 12.5px;
+}
+
+.fleetops-od-tip > svg {
+    flex: none;
+    margin-top: 3px;
+}
+
+.fleetops-od-tip p {
+    margin: 0;
+}
+
+.fleetops-od-effects ul {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fleetops-od-effects li {
+    display: flex;
+    gap: 9px;
+    font-size: 12.5px;
+}
+
+.fleetops-od-effects li > svg {
+    width: 14px;
+    flex: none;
+    margin-top: 3px;
+    color: var(--fb-muted);
 }
 
 .fleetops-od-waiting {

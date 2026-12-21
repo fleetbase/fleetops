@@ -733,3 +733,63 @@ test('orders with a configured lifecycle start their tracking at the initial act
     fleetopsInternalActivityUseLifecycle($connection, ['initial' => 'nowhere']);
     expect($order->getInitialTrackingStatus())->toBeNull();
 });
+
+test('a stop other than the drivers is completed without finishing the order or moving the driver', function () {
+    $connection = fleetopsInternalActivityBoot();
+    $controller = new OrderController();
+    fleetopsInternalActivitySeedOrder($connection, ['driver_assigned_uuid' => 'driver-1', 'started' => 1, 'status' => 'started']);
+    fleetopsInternalActivitySeedWaypoints($connection);
+    $connection->table('payloads')->where('uuid', 'payload-1')->update(['pickup_uuid' => null, 'dropoff_uuid' => null, 'current_waypoint_uuid' => 'place-w1']);
+    $connection->table('places')->update(['location' => pack('V', 0) . pack('C', 1) . pack('V', 1) . pack('d', 103.8) . pack('d', 1.3)]);
+    $activity = ['key' => 'order_completed', 'code' => 'completed', 'status' => 'Completed', 'details' => 'Stop completed', 'complete' => true];
+    $send     = fn (array $input) => $controller->updateActivity('order_internal', Request::create('/x', 'POST', ['activity' => $activity, 'bypass_proof' => 1, ...$input]));
+
+    expect($send(['waypoint' => 'waypoint_nowhere'])->getStatusCode())->toBe(422)
+        ->and($send(['waypoint' => 'waypoint_stoptwo', 'occurred_at' => now()->addHour()->toISOString()])->getStatusCode())->toBe(422);
+
+    $at = now()->subMinutes(20);
+    $send(['waypoint' => 'waypoint_stoptwo', 'occurred_at' => $at->toISOString()]);
+    $written = $connection->table('tracking_statuses')->where('tracking_number_uuid', 'tn-w2')->first();
+    expect($written->code)->toBe('COMPLETED')
+        ->and($written->created_at)->toBe($at->toDateTimeString())
+        ->and($connection->table('payloads')->value('current_waypoint_uuid'))->toBe('place-w1')
+        ->and($connection->table('orders')->value('status'))->toBe('started');
+
+    // The one still open was before it: now the order is finished.
+    $send(['waypoint' => 'waypoint_stopone']);
+    expect($connection->table('orders')->value('status'))->toBe('completed');
+
+    // Before the last update is refused, and so is a time that is none.
+    expect($send(['waypoint' => 'waypoint_stopone', 'occurred_at' => now()->subDay()->toISOString()])->getStatusCode())->toBe(422)
+        ->and($send(['waypoint' => 'waypoint_stopone', 'occurred_at' => 'soon-ish'])->getStatusCode())->toBe(422);
+});
+
+test('activity steps say where the order is, and a finished one can be put back', function () {
+    $connection = fleetopsInternalActivityBoot();
+    $controller = new OrderController();
+    fleetopsInternalActivitySeedOrder($connection, ['driver_assigned_uuid' => 'driver-1']);
+    $connection->getSchemaBuilder()->create('settings', function ($table) {
+        $table->increments('id');
+        $table->string('key')->nullable();
+        $table->text('value')->nullable();
+    });
+    $steps = fn () => $controller->activitySteps('order_internal', Request::create('/x', 'GET'))->getData(true);
+
+    expect($controller->activitySteps('order_missing', Request::create('/x', 'GET'))->getStatusCode())->toBe(404);
+    $created = $steps();
+    expect(array_column($created['line'], 'state'))->toBe(['now', 'ahead', 'ahead', 'ahead'])
+        ->and($created['steps'][0]['code'])->toBe('dispatched')
+        ->and($created['steps'][0]['effects'])->toBe([['icon' => 'paper-plane', 'text' => 'Driver One gets the order in the app.']])
+        ->and($created['attempt']['allowed'])->toBeFalse()
+        ->and($created['corrections'])->toBe([]);
+
+    $connection->table('orders')->where('uuid', 'order-1')->update(['status' => 'completed', 'started' => 1]);
+    $finished = $steps();
+    expect($finished['is_finished'])->toBeTrue()
+        ->and(array_column($finished['line'], 'state'))->toBe(['done', 'done', 'done', 'done'])
+        ->and(array_column($finished['corrections'], 'code'))->toBe(['started', 'canceled']);
+
+    $correct = fn (array $input) => $controller->correctActivity('order_internal', Request::create('/x', 'POST', $input));
+    expect($correct(['code' => 'started'])->getStatusCode())->toBe(422)
+        ->and($correct(['code' => 'dispatched', 'reason' => 'By mistake'])->getStatusCode())->toBe(422);
+});

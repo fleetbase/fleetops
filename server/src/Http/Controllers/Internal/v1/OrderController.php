@@ -36,8 +36,10 @@ use Fleetbase\FleetOps\Models\TrackingStatus;
 use Fleetbase\FleetOps\Models\Vehicle;
 use Fleetbase\FleetOps\Models\Waypoint;
 use Fleetbase\FleetOps\Notifications\OrderPing;
-use Fleetbase\FleetOps\Support\AssignCandidates;
+use Fleetbase\FleetOps\Support\ActivitySteps;
 use Fleetbase\FleetOps\Support\AdhocDispatch\AdhocDispatch;
+use Fleetbase\FleetOps\Support\AssignCandidates;
+use Fleetbase\FleetOps\Support\DeliveryAttempts;
 use Fleetbase\FleetOps\Support\Dispatch\RouteReassignment;
 use Fleetbase\FleetOps\Support\ListPreload;
 use Fleetbase\FleetOps\Support\Manifests\ManifestSequencer;
@@ -1010,6 +1012,30 @@ class OrderController extends FleetOpsController
             return response()->error('No order found.');
         }
 
+        // The console may say which stop it is for, when it happened, and what the team should know.
+        $chosenStop = $request->filled('waypoint') ? ActivitySteps::for($order)->stop($request->input('waypoint')) : null;
+        if ($request->filled('waypoint') && !$chosenStop) {
+            return response()->error('That stop cannot be updated now.', 422);
+        }
+        try {
+            $happenedAt = ActivitySteps::for($order)->timeFrom($request->input('occurred_at'), $chosenStop);
+        } catch (\InvalidArgumentException $exception) {
+            return response()->error($exception->getMessage(), 422);
+        }
+
+        return TrackingStatus::happenedAt($happenedAt, function () use ($order, $request, $chosenStop) {
+            $response = $this->applyActivity($order, $request, $chosenStop);
+            if ($request->filled('note') && $response instanceof OrderResource) {
+                ActivitySteps::note($order, $request->input('note'));
+            }
+
+            return $response;
+        });
+    }
+
+    /** The activity of `updateActivity`, for the stop chosen, else the one the driver is at. */
+    protected function applyActivity(Order $order, Request $request, ?array $chosenStop = null)
+    {
         $proof       = $request->input('proof');
         $bypassProof = $request->boolean('bypass_proof');
         // The console cannot file an inspection for the driver; an operator either sends the one
@@ -1078,10 +1104,20 @@ class OrderController extends FleetOpsController
             return response()->error('Order must be started before waypoint activity can be updated.', 422);
         }
 
+        $stopBefore = $this->payloadCurrentServiceStop($order->payload);
+        if ($chosenStop) {
+            $this->setPayloadCurrentServiceStop($order->payload, $chosenStop);
+        }
         $currentStop               = $this->ensurePayloadCurrentServiceStop($order->payload);
         $isCompletingCurrentStop   = Utils::isActivity($activity) && $activity->complete();
 
         $this->updateCurrentServiceStopActivity($order, $activity, $location, $proof);
+
+        // Another stop than the driver's was updated: the driver stays on the way to theirs.
+        $isElsewhere = $chosenStop && $stopBefore && $stopBefore['sequence'] !== $chosenStop['sequence'] && !$this->serviceStopIsComplete($order, $order->payload, $stopBefore);
+        if ($isElsewhere) {
+            $this->setPayloadCurrentServiceStop($order->payload, $stopBefore);
+        }
 
         if (Utils::isActivity($activity) && $activity->is('canceled')) {
             if ($order->driverAssigned) {
@@ -1094,7 +1130,17 @@ class OrderController extends FleetOpsController
         }
 
         if (Utils::isActivity($activity) && $activity->completesOrder()) {
-            $nextStop = $isCompletingCurrentStop ? $this->advanceCurrentServiceStopDestination($order, $order->payload) : null;
+            if ($isElsewhere) {
+                $nextStop = $stopBefore;
+            } elseif ($chosenStop) {
+                // Any stop still open keeps the order open, also one before it.
+                $nextStop = ActivitySteps::for($order)->openStopAfter($chosenStop);
+                if ($nextStop) {
+                    $this->setPayloadCurrentServiceStop($order->payload, $nextStop);
+                }
+            } else {
+                $nextStop = $isCompletingCurrentStop ? $this->advanceCurrentServiceStopDestination($order, $order->payload) : null;
+            }
 
             if (!$nextStop || !$currentStop) {
                 if ($order->driverAssigned) {
@@ -1106,6 +1152,65 @@ class OrderController extends FleetOpsController
         }
 
         return new OrderResource($order->refresh());
+    }
+
+    /**
+     * What an operator may say happened to an order, or to one of its stops (`waypoint`): the line
+     * of steps and where it stands, the next steps with what each does and who is told, how early
+     * it can have happened, and what a finished order can be put back to.
+     */
+    public function activitySteps(string $id, Request $request)
+    {
+        $order = $this->findOrderById($id, ['driverAssigned', 'payload.entities', 'payload.waypointMarkers.place', 'payload.waypointMarkers.trackingNumber.status']);
+        if (!$order) {
+            return response()->error('No order found.', 404);
+        }
+        $config = $order->ensureOrderConfig();
+        if (!$config) {
+            return response()->error('No order config found for order.');
+        }
+
+        $steps      = ActivitySteps::for($order);
+        $stop       = $steps->stop($request->input('waypoint'));
+        $isFinished = $steps->isFinished();
+        $next       = $isFinished ? collect() : $this->describedNextActivities($order, $config, $stop);
+
+        return response()->json([
+            'line'        => $steps->line($config, $stop),
+            'by_stop'     => $stop !== null,
+            'is_finished' => $isFinished,
+            'steps'       => $next->map(fn (Activity $activity) => [...$activity->toArray(), 'effects' => $steps->effects($activity, $stop)])->values(),
+            'attempt'     => [
+                'reasons' => DeliveryAttempts::REASONS,
+                'effects' => $steps->attemptEffects(),
+                'allowed' => !$isFinished && $steps->isUnderWay() && !in_array($order->status, DeliveryAttempts::SYSTEM_STATUSES, true) && data_get($stop, 'type') !== 'pickup',
+            ],
+            'own_allowed' => !$config->hasStrictTransitions() && ($stop || !$this->payloadUsesServiceStopActivity($order->payload)),
+            'corrections' => $steps->corrections($config),
+            'not_before'  => $steps->notBefore($stop)?->toISOString(),
+        ]);
+    }
+
+    /**
+     * Puts a finished order back to an earlier step, or cancels it, with the reason why.
+     */
+    public function correctActivity(string $id, Request $request)
+    {
+        $order  = $this->findOrderById($id, ['driverAssigned', 'payload.waypointMarkers.place', 'payload.waypointMarkers.trackingNumber.status']);
+        $config = $order?->ensureOrderConfig();
+        if (!$config) {
+            return response()->error('No order found.', 404);
+        }
+        $reason = trim((string) $request->input('reason'));
+        if ($reason === '') {
+            return response()->error('Say why the order is corrected.', 422);
+        }
+        $steps = ActivitySteps::for($order);
+        if (!in_array($request->input('code'), array_column($steps->corrections($config), 'code'), true)) {
+            return response()->error('The order cannot be put back to that step.', 422);
+        }
+
+        return new OrderResource($this->runTransaction(fn () => $steps->correct($config, $request->input('code'), $reason)));
     }
 
     /**
@@ -1140,11 +1245,18 @@ class OrderController extends FleetOpsController
         if (!$orderConfig) {
             return response()->error('No order config found for order.');
         }
+
+        return response()->json($this->describedNextActivities($order, $orderConfig, $stop));
+    }
+
+    /** The steps that may come next, each with the proof or inspection it needs and its words filled in. */
+    protected function describedNextActivities(Order $order, OrderConfig $orderConfig, ?array $stop): Collection
+    {
         $activities = $stop ? $this->nextActivitiesForServiceStop($order, $order->payload, $stop) : $orderConfig->nextActivity();
 
         // If activity is to complete order add proof of delivery properties if required
         // This is a temporary fix until activity is updated to handle POD on it's own
-        $activities = $activities->map(function ($activity) use ($order, $orderConfig) {
+        return $activities->map(function ($activity) use ($order, $orderConfig) {
             if ($activity->completesOrder() && $order->pod_required) {
                 $activity->set('require_pod', true);
                 $activity->set('pod_method', $order->pod_method);
@@ -1165,8 +1277,6 @@ class OrderController extends FleetOpsController
 
             return $activity;
         });
-
-        return response()->json($activities);
     }
 
     /**

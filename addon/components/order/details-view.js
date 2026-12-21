@@ -63,6 +63,8 @@ export default class OrderDetailsViewComponent extends Component {
     @tracked notes = '';
     /** The metadata being edited, or null. */
     @tracked metaDraft = null;
+    /** Steps saved here so far. */
+    @tracked updates = 0;
 
     chat = this.orderChats.of(this.args.resource);
     comments = new CommentSource(this.store, this.args.resource, 'fleet-ops:order');
@@ -483,6 +485,13 @@ export default class OrderDetailsViewComponent extends Component {
 
     #now() {
         return { id: this.order?.id, status: this.order?.status, history: this.order?.tracking_statuses?.length ?? 0 };
+    }
+
+    /** A step was saved: a stop's may leave the order's own status and history as they were. */
+    @action activityUpdated(options) {
+        this.updates++;
+        this.args.controller?.handleActivityModalFinish(options);
+        this.load();
     }
 
     @action load() {

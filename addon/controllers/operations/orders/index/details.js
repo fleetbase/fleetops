@@ -127,9 +127,9 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
         return this.canvasShell.usesBackdrop && !this.mapSuspended;
     }
 
-    @action showFlyout(key) {
+    @action showFlyout(key, stopKey = null) {
         const wasStop = this.openFlyoutKey?.startsWith('stop:');
-        this.flyout = { orderId: this.model.id, key };
+        this.flyout = { orderId: this.model.id, key, stopKey: typeof stopKey === 'string' ? stopKey : null };
         if (this.page) {
             this.closePage();
         }
@@ -225,7 +225,19 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
         }, 220);
     }
 
+    /** The stop a fly-out was opened for. */
+    get flyoutStopKey() {
+        return this.openFlyoutKey ? (this.flyout.stopKey ?? null) : null;
+    }
+
+    @action updateStop(stop) {
+        this.showFlyout('update', stop?.key);
+    }
+
     @action updateActivity() {
+        if (this.canvasShell.isCanvas) {
+            return this.toggleFlyout('update');
+        }
         return this.orderActions.updateActivity(this.model, { onFinish: this.handleActivityModalFinish });
     }
 
@@ -370,6 +382,7 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
     get actionButtons() {
         const isHidden = (id) => this.orderPresentation.isHidden(this.model, 'actions', id);
         const canvasItems = this.canvasMenuItems;
+        const hasFirst = (this.needsDriver && !isHidden('assign-driver')) || (!this.needsDriver && this.orderActions.canQuickDispatch(this.model) && !isHidden('dispatch'));
 
         return [
             // Quick dispatch: a created order that has not been dispatched yet, after a confirmation.
@@ -399,11 +412,11 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
             this.canvasShell.isCanvas && !isHidden('update-activity')
                 ? {
                       id: 'update-activity',
-                      type: this.needsDriver || (this.orderActions.canQuickDispatch(this.model) && !isHidden('dispatch')) ? undefined : 'primary',
+                      type: hasFirst ? undefined : 'primary',
                       size: 'sm',
                       icon: 'wave-square',
                       text: 'Update activity',
-                      disabled: this.isClosed,
+                      disabled: this.model.status === 'canceled',
                       permission: 'fleet-ops update order',
                       onClick: () => this.updateActivity(),
                   }
@@ -419,7 +432,8 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
                       onClick: () => this.orderActions.editOrderDetails(this.model),
                   }
                 : null,
-            this.canvasShell.isCanvas && !isHidden('view-label')
+            // Beside a first button of its own there is no room for it: it is in the menu then.
+            this.canvasShell.isCanvas && !isHidden('view-label') && !hasFirst
                 ? {
                       id: 'view-label',
                       size: 'sm',
@@ -480,7 +494,7 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
                           }
                         : null,
                     ...canvasItems.divider,
-                    this.canvasShell.isCanvas
+                    this.canvasShell.isCanvas && !hasFirst
                         ? null
                         : {
                               id: 'view-label',

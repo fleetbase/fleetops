@@ -5,6 +5,8 @@ namespace Fleetbase\FleetOps\Http\Controllers\Internal\v1;
 use Fleetbase\FleetOps\Http\Resources\Internal\v1\DeliveryAttempt as DeliveryAttemptResource;
 use Fleetbase\FleetOps\Models\DeliveryAttempt;
 use Fleetbase\FleetOps\Models\Order;
+use Fleetbase\FleetOps\Models\TrackingStatus;
+use Fleetbase\FleetOps\Support\ActivitySteps;
 use Fleetbase\FleetOps\Support\DeliveryAttemptReport;
 use Fleetbase\FleetOps\Support\DeliveryAttempts;
 use Fleetbase\Http\Controllers\Controller;
@@ -20,6 +22,8 @@ use Illuminate\Support\Facades\DB;
  *   GET  int/v1/delivery-attempts/summary                figures and breakdowns over the same filters
  *   GET  int/v1/delivery-attempts/export                 the same attempts as CSV
  *   GET  int/v1/orders/{id}/delivery-attempts            the order's attempts, with their evidence
+ *   POST int/v1/orders/{id}/delivery-attempts            a failed delivery the driver told dispatch of:
+ *                                                        { reason, waypoint?, note?, occurred_at? }
  *   POST int/v1/orders/{id}/delivery-attempts/instruct   dispatch's answer: { outcome, message?, date?, attempt? }
  */
 class DeliveryAttemptController extends Controller
@@ -87,6 +91,42 @@ class DeliveryAttemptController extends Controller
         }
 
         return response()->json($this->present($order, $request));
+    }
+
+    /**
+     * A failed delivery written down for the driver, who called it in. It then waits for dispatch's
+     * answer as one sent from the app does.
+     */
+    public function record(string $id, Request $request)
+    {
+        if (Auth::cannotUnlessAdmin('fleet-ops update order') && Auth::cannotUnlessAdmin('fleet-ops dispatch order')) {
+            return response()->json(['errors' => ['You are not allowed to change this order.']], 403);
+        }
+
+        $order = $this->findOrder($id);
+        if (!$order) {
+            return response()->json(['errors' => ['Order not found for this organization.']], 404);
+        }
+
+        $steps = ActivitySteps::for($order);
+        if (in_array($order->status, DeliveryAttempts::FINISHED_STATUSES, true) || $steps->isFinished()) {
+            return response()->json(['errors' => ['This order has already finished.']], 422);
+        }
+        if (!array_key_exists((string) $request->input('reason'), DeliveryAttempts::REASONS)) {
+            return response()->json(['errors' => ['Say why it could not be delivered.']], 422);
+        }
+        try {
+            $at = $steps->timeFrom($request->input('occurred_at'), $steps->stop($request->input('waypoint')));
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['errors' => [$e->getMessage()]], 422);
+        }
+
+        $attempts = DeliveryAttempts::make();
+        $input    = $request->only(['reason', 'note', 'waypoint', 'occurred_at']);
+        $attempt  = TrackingStatus::happenedAt($at, fn () => DB::transaction(fn () => $attempts->wait($order, $attempts->record($order, $input, $order->driverAssigned))));
+        $attempts->announce($order, $attempt);
+
+        return response()->json($this->present($order->refresh(), $request));
     }
 
     public function instruct(string $id, Request $request)

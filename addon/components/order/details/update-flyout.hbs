@@ -1,0 +1,235 @@
+<SheetFlyout @title="Update activity" @onClose={{@onClose}} class="fleetops-od-flyout" data-test-order-update>
+    <:body>
+        {{#if this.answer}}
+            <ol class="fleetops-od-line" aria-label="Where the order is" data-test-order-line>
+                {{#each this.line key="code" as |step|}}
+                    <li class="is-{{step.state}}" aria-current={{if (eq step.state "now") "step"}}><i aria-hidden="true"></i><span title={{step.label}}>{{step.label}}</span></li>
+                {{/each}}
+            </ol>
+
+            {{#if this.answer.is_finished}}
+                <div class="fleetops-od-section">
+                    <div class="fleetops-od-tip">
+                        <FaIcon @icon="circle-info" @size="sm" aria-hidden="true" />
+                        <p><b>This order is over.</b> {{if this.corrections.length "You can correct it if it was finished by mistake." "A canceled order stays canceled."}}</p>
+                    </div>
+                </div>
+                {{#if this.corrections.length}}
+                    <section class="fleetops-od-section">
+                        <h3>Correct it to</h3>
+                        <div class="fleetops-od-cards is-bare">
+                            {{#each this.corrections key="code" as |step|}}
+                                <div class="fleetops-od-card {{if step.isChosen 'is-on'}}" data-test-correct-to={{step.code}}>
+                                    <button type="button" class="fleetops-od-card-head" aria-pressed={{if step.isChosen "true" "false"}} {{on "click" (fn this.set "correctTo" step.code)}}>
+                                        <i class="fleetops-od-radio" aria-hidden="true"></i>
+                                        <span class="fleetops-od-person-main"><strong>{{step.label}}</strong><span>{{step.line}}</span></span>
+                                    </button>
+                                </div>
+                            {{/each}}
+                        </div>
+                    </section>
+                    <section class="fleetops-od-section">
+                        <label class="fleetops-od-field">
+                            <span>Why <em>*</em></span>
+                            <textarea
+                                class="form-input"
+                                rows="2"
+                                placeholder="For your team, kept with the order"
+                                value={{this.note}}
+                                data-test-correct-why
+                                {{on "input" (fn this.write "note")}}
+                            ></textarea>
+                        </label>
+                    </section>
+                    <Order::Details::Effects @effects={{this.correctionEffects}} />
+                {{/if}}
+            {{else}}
+                {{#if this.stopChoices.length}}
+                    <section class="fleetops-od-section">
+                        <h4 class="fleetops-od-label">For which stop</h4>
+                        <div class="fleetops-od-stop-tiles" role="group" aria-label="For which stop">
+                            {{#each this.stopChoices key="key" as |stop|}}
+                                <button
+                                    type="button"
+                                    class={{if stop.isOn "is-on"}}
+                                    aria-pressed={{if stop.isOn "true" "false"}}
+                                    title={{stop.name}}
+                                    data-test-update-stop={{stop.label}}
+                                    {{on "click" (fn this.chooseStop stop.key)}}
+                                ><b class="is-{{stop.mark}}">{{stop.label}}</b><span>{{stop.name}}</span></button>
+                            {{/each}}
+                        </div>
+                    </section>
+                {{/if}}
+
+                <section class="fleetops-od-section">
+                    <h3>What happened {{#if this.stop}}<span>{{this.stop.name}}</span>{{/if}}</h3>
+                    <div class="fleetops-od-cards is-bare">
+                        {{#each this.cards key="key" as |card|}}
+                            <div class="fleetops-od-card {{if card.isChosen 'is-on'}}" data-test-update-step={{card.key}}>
+                                <button type="button" class="fleetops-od-card-head" aria-pressed={{if card.isChosen "true" "false"}} {{on "click" (fn this.choose card.key)}}>
+                                    <i class="fleetops-od-radio" aria-hidden="true"></i>
+                                    <span class="fleetops-od-tile" aria-hidden="true"><FaIcon @icon={{card.icon}} /></span>
+                                    <span class="fleetops-od-person-main"><strong>{{card.title}}</strong><span>{{card.line}}</span></span>
+                                    {{#if card.short}}<b>{{card.short}}</b>{{/if}}
+                                </button>
+                                {{#if (and card.isChosen (not-eq card.kind "step"))}}
+                                    <div class="fleetops-od-card-body">
+                                        {{#if (eq card.kind "attempt")}}
+                                            <h4 class="fleetops-od-label">What went wrong</h4>
+                                            <div class="fleetops-nof-tiles" role="group" aria-label="What went wrong">
+                                                {{#each this.reasons key="key" as |reason|}}
+                                                    <button
+                                                        type="button"
+                                                        class={{if reason.isOn "is-on"}}
+                                                        aria-pressed={{if reason.isOn "true" "false"}}
+                                                        data-test-update-reason={{reason.key}}
+                                                        {{on "click" (fn this.set "reason" reason.key)}}
+                                                    >{{reason.label}}</button>
+                                                {{/each}}
+                                            </div>
+                                            <p class="fleetops-od-remark">Then you choose what happens to the parcel.</p>
+                                        {{else}}
+                                            <div class="fleetops-od-fields">
+                                                <label class="fleetops-od-field is-wide">
+                                                    <span>Status <em>*</em></span>
+                                                    <input
+                                                        class="form-input"
+                                                        type="text"
+                                                        value={{this.status}}
+                                                        placeholder="Waiting for the lift"
+                                                        data-test-update-status
+                                                        {{on "input" (fn this.write "status")}}
+                                                    />
+                                                </label>
+                                                <label class="fleetops-od-field is-wide">
+                                                    <span>Details</span>
+                                                    <textarea class="form-input" rows="2" value={{this.details}} {{on "input" (fn this.write "details")}}></textarea>
+                                                </label>
+                                                <label class="fleetops-od-field is-wide">
+                                                    <span>Code</span>
+                                                    <input class="form-input" type="text" value={{this.code}} placeholder={{this.suggestedCode}} {{on "input" (fn this.write "code")}} />
+                                                </label>
+                                            </div>
+                                        {{/if}}
+                                    </div>
+                                {{else if (and card.isChosen (or card.takesProof card.needsInspection))}}
+                                    <div class="fleetops-od-card-body">
+                                        {{#if card.needsInspection}}
+                                            <p class="fleetops-od-remark">The driver files {{or card.inspection "an inspection"}} from the app to reach this step.</p>
+                                            <button type="button" class="fleetops-od-edit is-start" {{on "click" (fn this.set "skipsInspection" (not this.skipsInspection))}}>{{if
+                                                    this.skipsInspection
+                                                    "Ask for the inspection after all"
+                                                    "Carry on without the inspection"
+                                                }}</button>
+                                        {{/if}}
+                                        {{#if card.takesProof}}
+                                            <h4 class="fleetops-od-label">Proof of delivery{{#unless card.needsProof}}, optional{{/unless}}</h4>
+                                            {{#if this.skipsProof}}
+                                                <div class="fleetops-od-misfit">
+                                                    <FaIcon @icon="triangle-exclamation" @size="sm" aria-hidden="true" />
+                                                    <div><p><b>There will be no proof.</b></p><p>It can still be added later, also when the order is finished.</p></div>
+                                                </div>
+                                                <button type="button" class="fleetops-od-edit is-start" {{on "click" (fn this.set "skipsProof" false)}}>Add a photo after all</button>
+                                            {{else}}
+                                                <Order::Details::PhotoPicker
+                                                    @photos={{this.photos}}
+                                                    @types={{this.photoTypes}}
+                                                    @name="order-update-proof"
+                                                    @onAdd={{this.addPhoto}}
+                                                    @onRemove={{this.removePhoto}}
+                                                />
+                                                {{#if this.photos.length}}
+                                                    <label class="fleetops-od-field"><span>Received by</span><input
+                                                            class="form-input"
+                                                            type="text"
+                                                            value={{this.receivedBy}}
+                                                            {{on "input" (fn this.write "receivedBy")}}
+                                                        /></label>
+                                                {{else if card.needsProof}}
+                                                    <div class="fleetops-od-between">
+                                                        <span>This step asks for a photo.</span>
+                                                        <button type="button" class="fleetops-od-edit" data-test-update-skip-proof {{on "click" (fn this.set "skipsProof" true)}}>Carry on
+                                                            without proof</button>
+                                                    </div>
+                                                {{/if}}
+                                            {{/if}}
+                                        {{/if}}
+                                    </div>
+                                {{/if}}
+                            </div>
+                        {{/each}}
+                    </div>
+                </section>
+
+                <section class="fleetops-od-section">
+                    <h4 class="fleetops-od-label">When</h4>
+                    <div class="fleetops-nof-segmented" role="group" aria-label="When">
+                        <button
+                            type="button"
+                            class={{unless this.isEarlier "is-on"}}
+                            aria-pressed={{if this.isEarlier "false" "true"}}
+                            {{on "click" (fn this.setEarlier false)}}
+                        >{{this.nowLabel}}</button>
+                        <button
+                            type="button"
+                            class={{if this.isEarlier "is-on"}}
+                            aria-pressed={{if this.isEarlier "true" "false"}}
+                            data-test-update-earlier
+                            {{on "click" (fn this.setEarlier true)}}
+                        >Earlier</button>
+                    </div>
+                    {{#if this.isEarlier}}
+                        <label class="fleetops-od-field">
+                            <span>Time</span>
+                            <input class="form-input" type="datetime-local" value={{this.at}} min={{this.earliest}} max={{this.latest}} {{on "change" (fn this.write "at")}} />
+                        </label>
+                        {{#if this.timeHint}}<p class="fleetops-od-remark">{{this.timeHint}}</p>{{/if}}
+                    {{/if}}
+                    <label class="fleetops-od-field">
+                        <span>Note, optional</span>
+                        <textarea class="form-input" rows="2" placeholder="Only your team sees this" value={{this.note}} {{on "input" (fn this.write "note")}}></textarea>
+                    </label>
+                </section>
+                {{#if this.card}}<Order::Details::Effects @effects={{this.card.effects}} />{{/if}}
+            {{/if}}
+        {{else}}
+            <div class="fleetops-od-section">
+                <div class="fleetops-od-waiting" role="status">{{#if this.load.isRunning}}<Spinner /> Working out what can come next…{{else}}The steps could not be loaded.{{/if}}</div>
+            </div>
+        {{/if}}
+    </:body>
+    <:footer>
+        {{#if this.answer.is_finished}}
+            <span class="fleetops-od-push">
+                <Button @text="Cancel" @onClick={{@onClose}} />
+                {{#if this.corrections.length}}
+                    <Button
+                        @type="primary"
+                        @icon="check"
+                        @text="Correct the order"
+                        @permission="fleet-ops update order"
+                        @disabled={{not this.note}}
+                        @isLoading={{this.correct.isRunning}}
+                        @onClick={{perform this.correct}}
+                        data-test-correct-save
+                    />
+                {{/if}}
+            </span>
+        {{else}}
+            <span class="fleetops-od-none">{{if this.answer this.missing}}</span>
+            <span class="fleetops-od-push">
+                <Button
+                    @type="primary"
+                    @icon={{if (eq this.card.kind "attempt") "triangle-exclamation" "check"}}
+                    @text={{this.saveLabel}}
+                    @permission="fleet-ops update order"
+                    @disabled={{or (not this.answer) this.missing this.load.isRunning}}
+                    @isLoading={{this.save.isRunning}}
+                    @onClick={{perform this.save}}
+                    data-test-update-save
+                />
+            </span>
+        {{/if}}
+    </:footer>
+</SheetFlyout>

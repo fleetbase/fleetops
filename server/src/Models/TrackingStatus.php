@@ -196,9 +196,26 @@ class TrackingStatus extends Model
         return static::generatePublicId('status');
     }
 
+    /** When what is written down now happened, if not now. */
+    protected static ?Carbon $happenedAt = null;
+
+    /**
+     * Everything written down in the callback happened at that time (an operator says so later).
+     */
+    public static function happenedAt(?\DateTimeInterface $at, callable $write): mixed
+    {
+        $before             = static::$happenedAt;
+        static::$happenedAt = $at ? Carbon::instance($at) : null;
+        try {
+            return $write();
+        } finally {
+            static::$happenedAt = $before;
+        }
+    }
+
     protected static function currentTimestamp(): string
     {
-        return Carbon::now()->toDateTimeString();
+        return (static::$happenedAt ?? Carbon::now())->toDateTimeString();
     }
 
     protected static function insertTrackingStatus(array $values): bool

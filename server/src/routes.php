@@ -708,6 +708,9 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                 $router->get('{id}/eta', 'OrderController@waypointEtas');
                                 // Who could take the order, or with what (`for`: drivers, vehicles or offer).
                                 $router->get('{id}/candidates', $controller('candidates'));
+                                // What may be said to have happened to it, and putting a finished order back.
+                                $router->get('{id}/activity-steps', $controller('activitySteps'));
+                                $router->post('{id}/correct-activity', $controller('correctActivity'));
                                 $router->post('{id}/ping-driver', $controller('pingDriver'));
                                 $router->post('{id}/offer-again', $controller('offerAgain'));
                                 // The order's chats with its customer, its driver and both (Storefront's orders answer the same).
@@ -1218,6 +1221,7 @@ Route::prefix(config('fleetops.api.routing.internal_prefix', 'int') . '/v1')
         $router->get('delivery-attempts/summary', 'DeliveryAttemptController@summary');
         $router->get('delivery-attempts/export', 'DeliveryAttemptController@export');
         $router->get('orders/{id}/delivery-attempts', 'DeliveryAttemptController@index');
+        $router->post('orders/{id}/delivery-attempts', 'DeliveryAttemptController@record');
         $router->post('orders/{id}/delivery-attempts/instruct', 'DeliveryAttemptController@instruct');
         $router->get('vendors/{id}/personnels', 'VendorController@vendorPersonnels');
         $router->post('vendors/{id}/personnels', 'VendorController@addVendorPersonnel');

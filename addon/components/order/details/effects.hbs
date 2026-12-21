@@ -1,0 +1,8 @@
+<section class="fleetops-od-section fleetops-od-effects" data-test-effects>
+    <h3>What this does</h3>
+    <ul>
+        {{#each @effects as |effect|}}
+            <li><FaIcon @icon={{effect.icon}} @size="sm" aria-hidden="true" /><span>{{effect.text}}</span></li>
+        {{/each}}
+    </ul>
+</section>

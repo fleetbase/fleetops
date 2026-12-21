@@ -1,3 +1,4 @@
+<div hidden {{did-update this.reload @reloadToken}}></div>
 {{#if this.hasAttempts}}
     <ContentPanel @title={{t "order.delivery-attempts.title"}} @isLoading={{@isLoading}} @open={{true}} @wrapperClass="bordered-top">
         <div class="flex flex-col space-y-4" data-test-delivery-attempts>
@@ -87,7 +88,11 @@
                         <div class="flex flex-wrap gap-2">
                             {{#each attempt.photos as |photo|}}
                                 {{#if photo.url}}
-                                    <a href={{photo.url}} target={{photo.id}} title={{if photo.safe_place (t "order.delivery-attempts.safe-place-photo") (t "order.delivery-attempts.photo")}}>
+                                    <a
+                                        href={{photo.url}}
+                                        target={{photo.id}}
+                                        title={{if photo.safe_place (t "order.delivery-attempts.safe-place-photo") (t "order.delivery-attempts.photo")}}
+                                    >
                                         <Image src={{photo.url}} class="w-24 h-24 rounded-md shadow-sm object-cover" />
                                     </a>
                                 {{/if}}
@@ -115,13 +120,23 @@
                                 </div>
                                 <div class="flex flex-wrap gap-2">
                                     {{#each attempt.choices as |choice|}}
-                                        <Button @size="xs" @type={{if (eq this.outcome choice.key) "primary" "default"}} @text={{choice.label}} @onClick={{fn this.chooseOutcome choice.key}} />
+                                        <Button
+                                            @size="xs"
+                                            @type={{if (eq this.outcome choice.key) "primary" "default"}}
+                                            @text={{choice.label}}
+                                            @onClick={{fn this.chooseOutcome choice.key}}
+                                        />
                                     {{/each}}
                                 </div>
                                 {{#if this.needsDate}}
                                     <input type="date" class="form-input form-input-sm" value={{this.date}} {{on "change" this.setDate}} aria-label={{t "order.delivery-attempts.date"}} />
                                 {{/if}}
-                                <textarea class="form-input w-full text-sm" rows="2" placeholder={{t "order.delivery-attempts.message-placeholder"}} {{on "input" this.setMessage}}>{{this.message}}</textarea>
+                                <textarea
+                                    class="form-input w-full text-sm"
+                                    rows="2"
+                                    placeholder={{t "order.delivery-attempts.message-placeholder"}}
+                                    {{on "input" this.setMessage}}
+                                >{{this.message}}</textarea>
                                 <div class="flex items-center space-x-2">
                                     <Button
                                         @type="primary"
