@@ -30,6 +30,13 @@ module('Unit | Utility | assign-candidates', function () {
         assert.strictEqual(row.fits, null);
     });
 
+    test('before there is a first stop to measure to, it says nothing rather than No location', function (assert) {
+        assert.strictEqual(driverRow({ ...daniel, drive: null, location: { latitude: 1.3, longitude: 103.8 } }, {}, NOW).short, null);
+        const silent = driverRow({ ...daniel, drive: null, location: null }, {}, NOW);
+        assert.strictEqual(silent.short, 'No location');
+        assert.strictEqual(fact(silent, 'To the first stop'), 'No location');
+    });
+
     test('no arrival is promised for a driver with a job at hand or offline', function (assert) {
         const busy = driverRow({ ...daniel, job: { tracking: 'FSG-0397' }, open_orders: 1 }, needs, NOW);
         assert.strictEqual(busy.line, 'Online · on FSG-0397 · GBH 4471K');

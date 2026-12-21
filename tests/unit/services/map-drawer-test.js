@@ -77,6 +77,16 @@ module('Unit | Service | map-drawer', function (hooks) {
         node.remove();
     });
 
+    test('its own handle is heard: whoever draws for the drawer stops with it', function (assert) {
+        const heard = [];
+        this.service.on('toggled', (context) => heard.push(context.isMinimized));
+        this.service.handleToggle({ isMinimized: true });
+        assert.true(this.service.isMinimized);
+        this.service.handleToggle({ isMinimized: false });
+        assert.false(this.service.isMinimized);
+        assert.deepEqual(heard, [true, false]);
+    });
+
     test('tabs report their counts for the header', function (assert) {
         this.service.setCount('Routes', 3);
         this.service.setCount('Routes', 3);

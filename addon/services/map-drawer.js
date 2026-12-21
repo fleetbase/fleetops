@@ -85,6 +85,12 @@ export default class MapDrawerService extends Service.extend(Evented) {
         this.setMinimized(false);
     }
 
+    /** Folded away or opened by its own handle, which no method here did. */
+    @action handleToggle(context) {
+        this.setMinimized(context.isMinimized);
+        this.trigger('toggled', context);
+    }
+
     foldAway(panel, restore) {
         panel.style.transition = `height ${CLOSE_MS}ms ease-in`;
         panel.style.height = '0px';

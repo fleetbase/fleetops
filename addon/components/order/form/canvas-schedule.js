@@ -76,7 +76,7 @@ export default class OrderFormCanvasScheduleComponent extends OrderFormDetailsCo
                 ...row,
                 initials: initials(row.name),
                 skillsLine: row.skills.join(', '),
-                away: row.isQuiet ? row.short : `${row.short} away`,
+                away: row.isQuiet || !row.short ? row.short : `${row.short} away`,
                 isChosen: row.id === chosenId,
             }));
     }

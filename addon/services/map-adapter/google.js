@@ -166,6 +166,9 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
     /** @type {Map<string, Function>} Active animation frame cancel functions */
     _animations = new Map();
 
+    /** Markers asked for whose library is still loading, by id. */
+    #pendingMarkers = new Map();
+
     /** @type {boolean} Whether the Google Maps API has been loaded */
     _apiLoaded = false;
 
@@ -483,7 +486,12 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
             return classicMarker;
         }
 
+        // Removed, or drawn again under the same id, while the library loads: this one is no longer wanted.
+        const turn = {};
+        this.#pendingMarkers.set(id, turn);
         const { AdvancedMarkerElement } = await google.maps.importLibrary('marker');
+        if (!this._map || this.#pendingMarkers.get(id) !== turn) return null;
+        this.#pendingMarkers.delete(id);
 
         // Build the content element — either a custom HTML element or an img icon
         let content = options.content ?? null;
@@ -659,6 +667,7 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
     }
 
     removeMarker(id) {
+        this.#pendingMarkers.delete(id);
         this.markerCards?.remove(id);
         const marker = this._markers.get(id);
         if (marker) {
@@ -713,7 +722,7 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
             this.bindShapeCard(id, polygon, options.card);
         }
 
-        this._overlays.set(id, polygon);
+        this.#replaceOverlay(id, polygon);
         return polygon;
     }
 
@@ -749,7 +758,7 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
             polyline.addListener('click', options.onClick);
         }
 
-        this._overlays.set(id, polyline);
+        this.#replaceOverlay(id, polyline);
         return polyline;
     }
 
@@ -775,7 +784,7 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
             clickable: options.clickable ?? true,
         });
 
-        this._overlays.set(id, circle);
+        this.#replaceOverlay(id, circle);
         return circle;
     }
 
@@ -1129,7 +1138,29 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         this._map.overlayMapTypes.insertAt(0, this._customTileLayer);
     }
 
+    /** One shape per id: the one before comes off the map, where nothing could reach it any more. */
+    #replaceOverlay(id, shape) {
+        const before = this._overlays.get(id);
+        if (before && before !== shape) {
+            this.#takeOff(before);
+        }
+        this._overlays.set(id, shape);
+    }
+
+    #takeOff(object) {
+        object.__caption?.setMap(null);
+        if (typeof object.setMap === 'function') {
+            object.setMap(null);
+        } else {
+            object.map = null;
+        }
+    }
+
     registerMarker(id, markerObject) {
+        const before = this._markers.get(id);
+        if (before && before !== markerObject) {
+            this.#takeOff(before);
+        }
         return super.registerMarker(id, markerObject);
     }
 

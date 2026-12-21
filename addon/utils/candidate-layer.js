@@ -52,7 +52,10 @@ export default class CandidateLayer {
                         isOn: isChosen,
                         caption: {
                             title: row.name,
-                            line: [row.short, row.note].filter((word, index, all) => all.findIndex((other) => other.toLowerCase() === word.toLowerCase()) === index).join(' · '),
+                            line: [row.short, row.note]
+                                .filter(Boolean)
+                                .filter((word, index, all) => all.findIndex((other) => other.toLowerCase() === word.toLowerCase()) === index)
+                                .join(' · '),
                         },
                         onClick: () => onChoose?.(row.id),
                     })

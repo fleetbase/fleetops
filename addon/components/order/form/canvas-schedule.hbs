@@ -34,7 +34,7 @@
                                 <span>{{row.vehicleLine}}</span>
                                 <span class="fleetops-nof-skills" title={{row.skillsLine}}>{{or row.skillsLine "No skills set"}}</span>
                             </span>
-                            <b class={{if row.isQuiet "is-quiet"}}>{{row.away}}</b>
+                            {{#if row.away}}<b class={{if row.isQuiet "is-quiet"}}>{{row.away}}</b>{{/if}}
                         </button>
                     {{else}}
                         <p class="fleetops-nof-note">{{if
@@ -44,6 +44,7 @@
                             }}</p>
                     {{/each}}
                 </div>
+                {{#if (and this.candidates.length (not @startsAt))}}<p class="fleetops-nof-note">Set the first stop to see how far away each one is.</p>{{/if}}
                 {{#if this.misfit}}<p class="fleetops-nof-note is-warn" data-test-driver-misfit>{{this.misfit}}</p>{{/if}}
             {{/unless}}
             {{#if this.isChoosing}}

@@ -30159,6 +30159,17 @@ body[data-theme='dark'] .fleetops-nof-ui {
     white-space: nowrap;
 }
 
+/* Reasons and the like: each on a line of its own length, as many beside each other as fit. */
+.fleetops-nof-tiles.is-lines {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+.fleetops-nof-tiles.is-lines > button {
+    flex: 1 1 auto;
+    white-space: nowrap;
+}
+
 .fleetops-nof-tiles.is-four {
     grid-template-columns: repeat(4, minmax(0, 1fr));
 }
@@ -30479,6 +30490,14 @@ button.fleetops-nof-fold-head:hover,
     display: flex;
     flex-direction: column;
     gap: 6px;
+}
+
+.fleetops-nof-drivers > .fleetops-od-card-head {
+    align-items: flex-start;
+}
+
+.fleetops-nof-drivers > .fleetops-od-card-head > .fleetops-od-radio {
+    margin-top: 2px;
 }
 
 .fleetops-nof-skills {
@@ -31568,10 +31587,14 @@ body[data-theme] .fleetops-live-ops .fleetops-live-ops-actions .btn-wrapper > .b
 
 .fleetops-od-qr {
     display: inline-flex;
-    width: 54px;
-    height: 54px;
+    width: 58px;
+    height: 58px;
+    box-sizing: border-box;
     flex: none;
-    border-radius: 6px;
+    overflow: hidden;
+    padding: 4px;
+    border: 1px solid var(--fb-border);
+    border-radius: 10px;
     background-color: #fff;
 }
 

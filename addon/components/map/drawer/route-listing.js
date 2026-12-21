@@ -23,6 +23,9 @@ export const REFRESH_MS = 60000;
  */
 export const ROUTE_OVERLAY = 'route:scope';
 
+/** The pages of an order, open or being written, over the live map. */
+const ORDER_ROUTE = /\.operations\.orders\.index\.(details|new)(\.|$)/;
+
 /** Each stop timing's colour on the map, as in the strip. */
 export const TIMING_COLORS = { on_time: '#16a34a', delayed: '#d97706', not_visited: '#dc2626', current: '#2563eb', upcoming: '#64748b' };
 
@@ -216,6 +219,7 @@ export default class MapDrawerRouteListingComponent extends Component {
     #ring = null;
     #driver = null;
     #fitted = false;
+    #besideOrder = false;
     #grid = null;
     #scrollPending = true;
 
@@ -226,15 +230,18 @@ export default class MapDrawerRouteListingComponent extends Component {
         } catch {
             this.view = 'list';
         }
+        this.#besideOrder = this.isOrderOpen;
         this.poll.perform();
         this.mapDrawer.on?.('minimized', this.onDrawerClosed);
         this.mapDrawer.on?.('toggled', this.onDrawerToggled);
+        this.hostRouter.on?.('routeDidChange', this.onRouteChanged);
     }
 
     willDestroy() {
         super.willDestroy(...arguments);
         this.mapDrawer.off?.('minimized', this.onDrawerClosed);
         this.mapDrawer.off?.('toggled', this.onDrawerToggled);
+        this.hostRouter.off?.('routeDidChange', this.onRouteChanged);
         this.removeRoute();
     }
 
@@ -263,6 +270,22 @@ export default class MapDrawerRouteListingComponent extends Component {
             this.onDrawerClosed();
         } else {
             // Open again: the day's routes come back onto the map.
+            this.drawRoutes.perform();
+        }
+    };
+
+    /** An order (or a new one) has the map to itself: only a route chosen here meanwhile is drawn with it. */
+    get isOrderOpen() {
+        return ORDER_ROUTE.test(String(this.hostRouter.currentRouteName ?? ''));
+    }
+
+    /** Opening an order takes the day's routes off the map; closing it brings them back while the tab shows. */
+    onRouteChanged = () => {
+        const { isOrderOpen } = this;
+        if (isOrderOpen === this.#besideOrder) return;
+        this.#besideOrder = isOrderOpen;
+        this.onDrawerClosed();
+        if (!isOrderOpen && !this.mapDrawer.isMinimized) {
             this.drawRoutes.perform();
         }
     };
@@ -1060,12 +1083,13 @@ export default class MapDrawerRouteListingComponent extends Component {
         const map = this.mapManager;
         const L = typeof window !== 'undefined' ? window.L : null;
         // The first time the tab draws, the day's routes come into view.
-        if (!this.#fitted && this.routes.length && !this.selectedId) {
+        if (!this.#fitted && this.routes.length && !this.selectedId && !this.isOrderOpen) {
             this.#fitted = true;
             this.fitRoutes(this.routes, 14);
         }
         const chosen = this.routes.find((route) => route.id === this.selectedId) ?? null;
-        const ordered = chosen ? [...this.routes.filter((route) => route !== chosen), chosen] : this.routes;
+        const others = this.isOrderOpen ? [] : this.routes.filter((route) => route !== chosen);
+        const ordered = chosen ? [...others, chosen] : others;
         const roundJoins = { lineCap: 'round', lineJoin: 'round' };
 
         for (const route of ordered) {
