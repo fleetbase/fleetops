@@ -1436,7 +1436,8 @@ class OrchestrationController extends Controller
      *   { row, status: created | failed | valid, order_id?, reason?, errors?: { field: message } }
      * Rows of one multi-waypoint order (same `order_ref`) share an outcome: one
      * bad row fails the whole order. Created orders carry
-     * `meta.imported_via_orchestrator = true` and `meta.import_batch_id`.
+     * `meta.imported_via_orchestrator = true` and `meta.import_batch_id`, and the
+     * general markers `meta.created_via = import` and `meta.import_batch`.
      *
      * `created` (order ids) and `failed` ([{ row, error }]) are kept for
      * clients written against the earlier response.
@@ -1617,6 +1618,9 @@ class OrchestrationController extends Controller
                         'order_ref'                 => $firstRow['order_ref'] ?? null,
                         'imported_via_orchestrator' => true,
                         'import_batch_id'           => $batchId,
+                        // The general markers other parts read (the customer portal batches its emails by them).
+                        'created_via'               => 'import',
+                        'import_batch'              => $batchId,
                         // The order's size when it has no entities: what the engines weigh it by.
                         'weight_kg'                 => static::importNumber($firstRow['weight_kg'] ?? null),
                         'volume_m3'                 => static::importNumber($firstRow['volume_m3'] ?? null),
