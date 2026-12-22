@@ -34912,9 +34912,10 @@ button.fb-onboard-pill {
     transform: translate(-50%, -50%);
 }
 
+/* Above the taskbar, over the content's bottom inset (where the taskbar sits). */
 .fb-onboard-coach {
     position: fixed;
-    bottom: 24px;
+    bottom: calc(var(--fb-taskbar-bottom, 14px) + var(--fb-taskbar-height, 52px) + 12px);
     left: 88px;
     z-index: 800;
     width: min(380px, calc(100vw - 32px));
