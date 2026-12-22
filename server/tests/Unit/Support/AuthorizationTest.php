@@ -130,6 +130,8 @@ test('controller middleware applies the mapped operation and administrator check
 test('analytics controllers enforce authorization before invoking their next middleware', function (string $class) {
     $connection = Model::getConnectionResolver()->connection();
     $connection->table('permissions')->insert(['id' => 'analytics', 'name' => 'fleet-ops view analytics']);
+    // A raw insert fires no model events: retire core's worker copy of the permissions table as a Permission write would
+    Fleetbase\Support\PermissionIndex::flush();
     $controller = new $class();
     $middleware = $controller->getMiddleware()[0]['middleware'];
     $request    = Request::create('/analytics');

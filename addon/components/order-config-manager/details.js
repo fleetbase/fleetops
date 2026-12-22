@@ -38,6 +38,43 @@ export default class OrderConfigManagerDetailsComponent extends Component {
         });
     }
 
+    /** The fields edited here that aren't saved yet. */
+    get changedFields() {
+        const config = this.args.config;
+        if (!config?.hasDirtyAttributes || config.isNew) {
+            return [];
+        }
+
+        const changed = Object.keys(config.changedAttributes?.() ?? {});
+        return ['name', 'description', 'tags'].filter((field) => changed.includes(field));
+    }
+
+    get unsavedCount() {
+        return this.changedFields.length;
+    }
+
+    /** The changed fields by name, for the unsaved bar. */
+    get changedLabels() {
+        return this.changedFields.map((field) => this.intl.t(`order-config-manager.details.${field}`)).join(', ');
+    }
+
+    @action addTag(tag) {
+        this.args.config.tags = [...(this.args.config.tags ?? []), tag];
+    }
+
+    @action removeTag(index) {
+        this.args.config.tags = (this.args.config.tags ?? []).filter((_, position) => position !== index);
+    }
+
+    /** Puts back the saved name, description and tags. */
+    @action discard() {
+        const config = this.args.config;
+        const changed = config.changedAttributes?.() ?? {};
+        this.changedFields.forEach((field) => {
+            config[field] = changed[field][0];
+        });
+    }
+
     /**
      * Task method to save the current configuration.
      * Provides user feedback and executes callback on successful update.

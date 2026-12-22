@@ -1,0 +1,13 @@
+<Layout::Resource::Panel
+    @registry="fleet-ops:device-event:details"
+    @sheetWidth="xl"
+    @resource={{this.event}}
+    @controller={{this}}
+    @headerComponent={{component "device-event/panel-header" resource=this.event isProcessed=this.isProcessed isMarkingProcessed=this.isMarkingProcessed onMarkProcessed=this.markProcessed}}
+    @headerTitle={{smart-humanize this.event.event_type}}
+    @actionButtons={{this.actionButtons}}
+    @onPressCancel={{this.goBack}}
+    @headerClass="no-bottom-border"
+>
+    <DeviceEvent::Details @resource={{this.event}} />
+</Layout::Resource::Panel>

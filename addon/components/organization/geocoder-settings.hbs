@@ -1,0 +1,78 @@
+{{! Fleet-Ops Settings › Routing: the organization's own geocoder. It keeps and saves its own values (Settings::Draft), so the page's settings bar saves it. The test lookup sits outside the draft: trying an address is not a change to save. }}
+{{#if this.loaded}}
+    <div data-test-fleetops-organization-geocoder>
+        <Settings::Draft @onSave={{perform this.saveSettings}} @onDiscard={{perform this.loadSettings}}>
+            <Settings::Section @title="Geocoder" @tip="Turns addresses into map points and points into addresses, for place search, imports, orders and the driver app.">
+                <Settings::Row @label="Geocoder in use" @sub={{this.inUseSub}} data-test-geocoder-in-use>
+                    <span class="fleetops-geocoder-in-use">{{this.inUse}}</span>
+                    {{#if (and this.savedProvider this.canUpdate)}}
+                        <Button
+                            @size="xs"
+                            @icon="rotate-left"
+                            @text="Use the system geocoder"
+                            @onClick={{perform this.useSystemGeocoder}}
+                            @isLoading={{this.useSystemGeocoder.isRunning}}
+                            data-settings-ignore
+                            data-test-geocoder-use-system
+                        />
+                    {{/if}}
+                </Settings::Row>
+                {{#if this.allowed}}
+                    <Settings::Row @label="Geocoding provider" @sub={{this.providerSub}} @for="fleetops-organization-geocoder-provider">
+                        <select
+                            id="fleetops-organization-geocoder-provider"
+                            class="form-select form-input"
+                            disabled={{not this.canUpdate}}
+                            {{on "change" this.selectProvider}}
+                            data-test-geocoder-provider
+                        >
+                            {{#each this.providerOptions as |providerOption|}}
+                                <option value={{providerOption.key}} selected={{eq providerOption.key this.provider}} disabled={{providerOption.disabled}}>{{providerOption.label}}</option>
+                            {{/each}}
+                        </select>
+                    </Settings::Row>
+                    <Geocoder::ProviderFields @fields={{this.fields}} @disabled={{not this.canUpdate}} @onChange={{this.setProviderField}} @onRemoveSecret={{this.removeSecret}} />
+                {{else}}
+                    <Settings::Row data-test-geocoder-not-allowed>
+                        <:label>
+                            <span class="fb-settings-muted">
+                                Your administrator has not allowed organizations to use their own geocoder. Addresses are looked up with the system geocoder.
+                            </span>
+                        </:label>
+                    </Settings::Row>
+                {{/if}}
+            </Settings::Section>
+        </Settings::Draft>
+
+        {{#if (and this.editable this.provider)}}
+            <Settings::Section @title="Test lookup" @tip="Looks one address up with the provider and settings above, saved or not. Only this provider is asked, so the answer is its own.">
+                <Settings::Row @label="Address" @sub="Looked up with the settings above, saved or not" @for="fleetops-organization-geocoder-test-address">
+                    <Input
+                        id="fleetops-organization-geocoder-test-address"
+                        class="form-input"
+                        @value={{this.testAddress}}
+                        placeholder="1 Main Street, Springfield"
+                        data-settings-ignore
+                        data-test-geocoder-test-address
+                    />
+                    <Button
+                        @size="xs"
+                        @icon="magnifying-glass-location"
+                        @text="Test lookup"
+                        @onClick={{perform this.testLookup}}
+                        @isLoading={{this.testLookup.isRunning}}
+                        @disabled={{not this.testAddress}}
+                        data-test-geocoder-test
+                    />
+                </Settings::Row>
+                {{#if this.testResult}}
+                    <Settings::Row data-test-geocoder-test-result={{this.testResult.status}}>
+                        <:label>
+                            <span class="fleetops-admin-geocoder-result {{if this.testOk 'is-ok' 'is-error'}}">{{this.testMessage}}</span>
+                        </:label>
+                    </Settings::Row>
+                {{/if}}
+            </Settings::Section>
+        {{/if}}
+    </div>
+{{/if}}

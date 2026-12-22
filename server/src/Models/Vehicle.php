@@ -233,6 +233,7 @@ class Vehicle extends Model
         'time_window_start',
         'time_window_end',
         'return_to_depot',
+        'home_place_uuid',
     ];
 
     /**
@@ -370,6 +371,15 @@ class Vehicle extends Model
     public function vendor(): BelongsTo
     {
         return $this->belongsTo(Vendor::class);
+    }
+
+    /**
+     * The vehicle's home hub (depot, warehouse): where its routes start when the
+     * orchestrator runs with `start_at = home_hub`.
+     */
+    public function homePlace(): BelongsTo
+    {
+        return $this->belongsTo(Place::class, 'home_place_uuid', 'uuid');
     }
 
     public function fleets(): HasManyThrough
@@ -562,6 +572,13 @@ class Vehicle extends Model
             return null;
         }
 
+        // Custom avatars are keyed "Custom: {file name}" and the built-in options win
+        // every other key, so only a custom key needs the files query (which ran once
+        // per serialized row, audit C-7).
+        if (!is_string($key) || !Str::startsWith($key, 'Custom: ')) {
+            return static::getAvatarOptions(includeCustom: false)->get($key);
+        }
+
         return static::getAvatarOptions()->get($key);
     }
 
@@ -570,7 +587,7 @@ class Vehicle extends Model
      *
      * @return \Illuminate\Support\Collection
      */
-    public static function getAvatarOptions(?callable $customQueryCallback = null)
+    public static function getAvatarOptions(?callable $customQueryCallback = null, bool $includeCustom = true)
     {
         $options = [
             '2_door_truck.svg',
@@ -608,7 +625,7 @@ class Vehicle extends Model
         if (is_callable($customQueryCallback)) {
             $customQueryCallback($customAvatarsQuery);
         }
-        $customAvatars = $customAvatarsQuery->get();
+        $customAvatars = $includeCustom ? $customAvatarsQuery->get() : collect();
 
         // Get custom avatars
         $customAvatars = collect($customAvatars->mapWithKeys(

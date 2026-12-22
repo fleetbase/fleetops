@@ -1,9 +1,11 @@
 import Route from '@ember/routing/route';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
+import cachedRecord from '../../../../utils/cached-record';
 
 export default class ManagementContactsIndexDetailsRoute extends Route {
     @service store;
+    @service contactSummary;
     @service notifications;
     @service hostRouter;
     @service abilities;
@@ -23,11 +25,13 @@ export default class ManagementContactsIndexDetailsRoute extends Route {
         }
     }
 
-    queryParams = {
-        view: { refreshModel: false },
-    };
-
     model({ public_id }) {
-        return this.store.findRecord('contact', public_id);
+        return cachedRecord(this.store, 'contact', public_id, () => this.store.findRecord('contact', public_id));
+    }
+
+    // Opened again: its orders and other figures may have changed since.
+    setupController(controller, model) {
+        super.setupController(...arguments);
+        this.contactSummary.refresh(model);
     }
 }

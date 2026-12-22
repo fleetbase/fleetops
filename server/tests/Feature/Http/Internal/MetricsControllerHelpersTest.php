@@ -53,6 +53,11 @@ test('metrics helpers construct metric containers and resolve periods', function
     expect(Carbon::instance($start)->toDateString())->toBe('2026-04-21')
         ->and(Carbon::instance($end)->toDateString())->toBe('2026-07-20');
 
+    // today runs from midnight to now (S2)
+    [$start, $end] = $helper('resolvePeriod', Request::create('/int/v1/metrics', 'GET', ['period' => 'today']));
+    expect(Carbon::instance($start)->toDateTimeString())->toBe(Carbon::now()->startOfDay()->toDateTimeString())
+        ->and(Carbon::instance($end)->toDateTimeString())->toBe(Carbon::now()->toDateTimeString());
+
     // Unknown shorthand falls through to explicit dates and defaults
     [$start, $end] = $helper('resolvePeriod', Request::create('/int/v1/metrics', 'GET', ['period' => 'quarterly', 'start' => '2026-06-01', 'end' => '2026-06-15']));
     expect(Carbon::instance($start)->toDateString())->toBe('2026-06-01')

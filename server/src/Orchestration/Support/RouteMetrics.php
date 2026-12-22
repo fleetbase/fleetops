@@ -77,8 +77,9 @@ class RouteMetrics
      * @param array      $result   standard orchestration result
      * @param Collection $orders   orders that were orchestrated, keyed or not
      * @param Collection $vehicles vehicles that were available to the run
+     * @param array      $options  the run's options: `start_at` decides where a route starts
      */
-    public static function annotate(array $result, Collection $orders, Collection $vehicles, ?int $startTime = null): array
+    public static function annotate(array $result, Collection $orders, Collection $vehicles, ?int $startTime = null, array $options = []): array
     {
         $assignments = $result['assignments'] ?? [];
         if (empty($assignments)) {
@@ -102,18 +103,30 @@ class RouteMetrics
                 || ($assignments[$i]['route_duration'] ?? null) !== null
                 || ($assignments[$i]['route_distance'] ?? null) !== null);
 
-            $stops = [];
-            foreach ($indexes as $i) {
+            // Stops in route order: a drop-off at its order's sequence, its waypoints
+            // just before it, and its pickup before the delivery it is sequenced ahead
+            // of (`pickup_sequence`, pickups first in `pickup_position` order), as commit places them.
+            $ranked = [];
+            foreach ($indexes as $n => $i) {
                 $order = $ordersById->get($assignments[$i]['order_id'] ?? null);
                 if (!$order) {
                     continue;
                 }
-                foreach (OrchestrationPayloadBuilder::buildRouteStops($order) as $stop) {
-                    $stops[] = ['order_id' => $order->public_id, 'lng' => $stop['location'][0], 'lat' => $stop['location'][1]];
+                $sequence       = (float) ($assignments[$i]['sequence'] ?? $n + 1);
+                $pickupSequence = is_numeric($assignments[$i]['pickup_sequence'] ?? null) ? min((float) $assignments[$i]['pickup_sequence'], $sequence) : $sequence;
+                foreach (OrchestrationPayloadBuilder::buildRouteStops($order) as $p => $stop) {
+                    $role     = $stop['role'] ?? 'dropoff';
+                    $ranked[] = [
+                        'rank'  => $role === 'pickup' ? $pickupSequence - 0.5 : ($role === 'waypoint' ? $sequence - 0.25 : $sequence),
+                        'tie'   => [$role === 'pickup' ? (int) ($assignments[$i]['pickup_position'] ?? 0) : 0, $n * 1000 + $p],
+                        'stop'  => ['order_id' => $order->public_id, 'lng' => $stop['location'][0], 'lat' => $stop['location'][1]],
+                    ];
                 }
             }
+            usort($ranked, fn ($a, $b) => [$a['rank'], $a['tie']] <=> [$b['rank'], $b['tie']]);
+            $stops = array_column($ranked, 'stop');
 
-            $metrics = static::measure(static::vehicleStart($vehiclesById->get($vehicleId), $ordersById, $assignments, $indexes), $stops, $startTime);
+            $metrics = static::measure(static::vehicleStart($vehiclesById->get($vehicleId), $ordersById, $assignments, $indexes, $options), $stops, $startTime);
 
             foreach ($indexes as $i) {
                 $orderMetrics = $metrics['orders'][$assignments[$i]['order_id'] ?? ''] ?? null;
@@ -150,16 +163,14 @@ class RouteMetrics
      * Resolve the [lat, lng] a vehicle starts from: the run's vehicle list
      * first, then the vehicle relation of one of its orders.
      */
-    protected static function vehicleStart($vehicle, Collection $ordersById, array $assignments, array $indexes): ?array
+    protected static function vehicleStart($vehicle, Collection $ordersById, array $assignments, array $indexes, array $options = []): ?array
     {
         if (!$vehicle) {
             $order   = $ordersById->get($assignments[$indexes[0]]['order_id'] ?? null);
             $vehicle = $order?->relationLoaded('vehicle') ? $order->vehicle : null;
         }
 
-        $driver   = $vehicle?->relationLoaded('driver') ? $vehicle->driver : null;
-        $location = $driver?->location ?? $vehicle?->location;
-
-        return $location ? [(float) $location->getLat(), (float) $location->getLng()] : null;
+        // The driver's location, else the vehicle's; the home hub first with start_at = home_hub.
+        return $vehicle ? ConsolidatedPickup::startLatLng($vehicle, $options, 'loaded') : null;
     }
 }

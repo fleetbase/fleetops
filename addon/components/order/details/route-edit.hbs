@@ -1,0 +1,134 @@
+<section
+    class="fleetops-od-route"
+    data-test-order-route-edit
+    {{did-insert this.didInsert}}
+    {{did-update this.awayChanged @isAway}}
+    {{did-update this.flyoutMoved @flyout}}
+    {{did-update this.orderChanged @draft.scheduled_at @draft.driver_assigned}}
+>
+    <h3>{{if @draft "Route" "Edit route"}}
+        <span class="is-note">{{if this.isDrawing "Working out the route…" (if this.hasNoRoute "No road found" (if this.toGo (concat this.toGo " to go")))}}</span>
+        {{#if this.canOptimize}}
+            <Button
+                @size="sm"
+                @icon="wand-magic-sparkles"
+                @text={{if (and @draft this.doneRows.length) "Optimize the rest" "Optimize"}}
+                @isLoading={{this.propose.isRunning}}
+                @onClick={{fn (perform this.propose) "windows" null}}
+                data-test-route-optimize
+            />
+        {{/if}}
+    </h3>
+
+    {{#each this.doneRows key="key" as |row|}}
+        <div class="fleetops-od-route-row is-locked" title="Done, so it stays where it is">
+            <span class="fleetops-od-route-grip"><FaIcon @icon="lock" @size="xs" aria-hidden="true" /></span>
+            <span class="fleetops-od-mark is-done"><FaIcon @icon="check" @size="xs" /></span>
+            <span class="fleetops-od-stop-main"><strong>{{row.name}}</strong><span>{{row.sub}}</span></span>
+            <span class="fleetops-od-stop-time"><strong>{{row.time}}</strong><span class="is-ok">Done</span></span>
+        </div>
+    {{/each}}
+    {{#if this.pickupRow}}<Order::Details::RouteRow @row={{this.pickupRow}} @onPick={{this.startPick}} @onOpen={{@onOpenStop}} @onRemove={{this.removeStop}} />{{/if}}
+    <DragSortList
+        class="fleetops-od-route-rows"
+        @items={{this.draft.payload.waypoints}}
+        @draggingEnabled={{gt this.stopRows.length 1}}
+        @handle=".fleetops-od-route-grip"
+        @dragEndAction={{this.sortStops}}
+        as |_record index|
+    >
+        {{#let (get this.stopRows index) as |row|}}
+            {{#if row}}<Order::Details::RouteRow @row={{row}} @onPick={{this.startPick}} @onOpen={{@onOpenStop}} @onRemove={{this.removeStop}} />{{/if}}
+        {{/let}}
+    </DragSortList>
+    {{#if this.dropoffRow}}<Order::Details::RouteRow @row={{this.dropoffRow}} @onPick={{this.startPick}} @onOpen={{@onOpenStop}} @onRemove={{this.removeStop}} />{{/if}}
+
+    {{! Keyed on the changes, so the search starts empty again after a stop is added. }}
+    {{#each (array this.revision) key="@identity"}}
+        <div class="fleetops-od-route-add">
+            <div>
+                <ModelSelect
+                    @modelName="place"
+                    @selectedItemComponent={{component "select-option/place" compact=true}}
+                    @selectedModel={{null}}
+                    @placeholder="Add a stop: address or saved place"
+                    @triggerClass="form-select form-input"
+                    @infiniteScroll={{false}}
+                    @customSearchEndpoint="places/search"
+                    @query={{hash geo=true latitude=this.location.latitude longitude=this.location.longitude}}
+                    @renderInPlace={{true}}
+                    @onChange={{this.addStopFromSearch}}
+                    data-test-route-add
+                    as |place|
+                >
+                    <SelectOption::Place @option={{place}} />
+                </ModelSelect>
+            </div>
+            <Button @size="sm" @icon="location-dot" @text="Pick on map" @onClick={{fn this.startPick null}} data-test-route-pick />
+        </div>
+    {{/each}}
+    {{#each this.stranded as |left|}}
+        <p class="fleetops-od-route-warn" role="status" data-test-route-stranded>{{pluralize left.count "item"}}
+            for
+            {{left.name}}
+            will have no stop.{{#if @itemsLock}} Items are locked, so they stay on the order without one.{{else}} Choose another one under Items.{{/if}}</p>
+    {{/each}}
+    <p class="fleetops-od-none">Drag a row, or drag a pin on the map.{{#if this.doneRows.length}} Done stops stay where they are.{{/if}}</p>
+</section>
+
+{{#unless @draft}}
+    <footer class="fleetops-od-route-bar">
+        <span class="is-note {{if this.changes.length 'is-changed'}}" data-test-route-changes>{{this.changeLine}}</span>
+        <Button @text="Cancel" @onClick={{@onCancel}} data-test-route-cancel />
+        <Button
+            @type="primary"
+            @text="Save route"
+            @permission="fleet-ops update order"
+            @disabled={{not this.changes.length}}
+            @isLoading={{this.save.isRunning}}
+            @onClick={{perform this.save}}
+            data-test-route-save
+        />
+    </footer>
+{{/unless}}
+
+{{#if this.openStop}}
+    {{#each (array this.openStop.key) key="@identity"}}
+        <Order::Form::CanvasStop
+            @stop={{this.openStop}}
+            @stops={{this.stops}}
+            @resource={{@draft}}
+            @onPlace={{this.setPlace}}
+            @onPick={{this.startPick}}
+            @onEditPlace={{this.editPlace}}
+            @onChanged={{this.redraw}}
+            @onType={{this.setStopType}}
+            @onDuplicate={{this.duplicateStop}}
+            @onRemove={{this.removeStop}}
+            @onClose={{@onClose}}
+            @createLabels={{@createLabels}}
+            @onCreate={{@onCreate}}
+            @isFixed={{not this.openRow.canRemove}}
+            @itemsLock={{@itemsLock}}
+            @was={{@was}}
+            @wasKey={{this.openWasKey}}
+        />
+    {{/each}}
+{{/if}}
+
+<Order::Details::RouteMap
+    @bar={{this.bar}}
+    @pick={{this.pick}}
+    @proposal={{this.proposal}}
+    @engines={{this.engines}}
+    @canMoveSavedPlace={{this.canMoveSavedPlace}}
+    @isMovingSavedPlace={{this.moveSavedPlace.isRunning}}
+    @onUse={{this.usePicked}}
+    @onCancelPick={{this.cancelPick}}
+    @onMoveForOrder={{this.moveForOrder}}
+    @onMoveSavedPlace={{perform this.moveSavedPlace}}
+    @onPropose={{perform this.propose}}
+    @onApply={{this.applyProposal}}
+    @onKeep={{this.keepOrder}}
+    @onUndo={{this.undoOptimized}}
+/>

@@ -1,0 +1,256 @@
+<Layout::OverlaySheet
+    @title={{this.title}}
+    @width="md"
+    @classicWidth="460px"
+    @minWidth={{380}}
+    @resizable={{true}}
+    @onClose={{@onClose}}
+    @headerClass="fleetops-schedule-sheet-header"
+    @bodyClass="fleetops-schedule-sheet-body"
+    class="fleetops-schedule-sheet"
+    data-test-schedule-sheet={{@order.public_id}}
+>
+    <:header>
+        <div class="fleetops-schedule-sheet-head">
+            <span class="fleetops-schedule-sheet-tile" aria-hidden="true"><FaIcon @icon="calendar-day" /></span>
+            <div class="fleetops-schedule-sheet-identity">
+                <strong class="fleetops-schedule-sheet-title" data-test-schedule-sheet-title>{{this.title}}</strong>
+                <span class="fleetops-schedule-sheet-pills">
+                    <span class="fleetops-sheet-pill is-{{this.statusTone}}" data-test-schedule-sheet-status>{{this.statusLabel}}</span>
+                    {{#if this.meta}}<span class="fleetops-schedule-sheet-meta">{{this.meta}}</span>{{/if}}
+                </span>
+            </div>
+        </div>
+    </:header>
+    <:actions>
+        <button
+            type="button"
+            class="fleetops-schedule-sheet-icon"
+            aria-label={{t "scheduler.order-sheet.open-order"}}
+            title={{t "scheduler.order-sheet.open-order"}}
+            data-test-schedule-sheet-open
+            {{on "click" this.openOrder}}
+        ><FaIcon @icon="up-right-from-square" @size="sm" /></button>
+    </:actions>
+    <:body>
+        <div class="fleetops-schedule-sheet-content">
+            {{! When: the day and the slot, large; how far off it is; the window it must keep to. }}
+            <section class="fleetops-schedule-sheet-when {{unless this.scheduledAt 'is-unscheduled'}} {{if this.isDirty 'is-draft'}}" data-test-schedule-sheet-when>
+                {{#if this.scheduledAt}}
+                    <span class="fleetops-schedule-sheet-when-day">{{this.dayLabel}}</span>
+                    <span class="fleetops-schedule-sheet-when-slot">{{this.slotLabel}}</span>
+                    <span class="fleetops-schedule-sheet-when-note {{if this.isPast 'is-warn'}}">
+                        <FaIcon @icon="clock" @size="xs" />
+                        {{#if this.isDirty}}{{t "scheduler.order-sheet.unsaved"}}{{else if this.isPast}}{{t
+                                "scheduler.order-sheet.overdue"
+                                when=this.relativeLabel
+                            }}{{else}}{{this.relativeLabel}}{{/if}}
+                    </span>
+                {{else}}
+                    <span class="fleetops-schedule-sheet-when-day">{{t "scheduler.not-scheduled"}}</span>
+                    <span class="fleetops-schedule-sheet-when-note">{{t "scheduler.order-sheet.pick-a-time"}}</span>
+                {{/if}}
+            </section>
+
+            {{#if (and this.isOutsideWindow this.windowLabel)}}
+                <p class="fleetops-schedule-sheet-note is-warn" role="status">
+                    <FaIcon @icon="triangle-exclamation" @size="xs" />
+                    <span>{{t "scheduler.order-sheet.outside-window" window=this.windowLabel}}</span>
+                </p>
+            {{/if}}
+            {{#if this.conflicts.length}}
+                <p class="fleetops-schedule-sheet-note is-warn" role="status" data-test-schedule-sheet-conflicts>
+                    <FaIcon @icon="triangle-exclamation" @size="xs" />
+                    <span>{{t "scheduler.order-sheet.overlaps" count=this.conflicts.length orders=this.conflictLabel}}</span>
+                </p>
+            {{/if}}
+
+            {{! Schedule }}
+            <section class="fleetops-schedule-sheet-section">
+                <div class="fleetops-schedule-sheet-section-head">
+                    <h3>{{t "scheduler.order-sheet.schedule"}}</h3>
+                    {{#if (and this.canSchedule this.savedAt)}}
+                        <button
+                            type="button"
+                            class="fleetops-schedule-sheet-link is-danger"
+                            disabled={{this.unschedule.isRunning}}
+                            data-test-schedule-sheet-unschedule
+                            {{on "click" (perform this.unschedule)}}
+                        >{{t "scheduler.order-sheet.unschedule"}}</button>
+                    {{/if}}
+                </div>
+                <dl class="fleetops-schedule-sheet-rows">
+                    <div>
+                        <dt>{{t "scheduler.order-sheet.start"}}</dt>
+                        <dd>
+                            {{#if this.canSchedule}}
+                                {{! Keyed so a discarded draft, or a save elsewhere, resets the fields. }}
+                                {{#each (array this.inputKey) key="@identity"}}
+                                    <DateTimeInput
+                                        class="fleetops-schedule-sheet-datetime"
+                                        @value={{this.scheduledAt}}
+                                        @timeZone={{this.timeZone}}
+                                        @onUpdate={{this.pickTime}}
+                                        data-test-schedule-sheet-datetime
+                                    />
+                                {{/each}}
+                            {{else}}
+                                {{or this.whenText (t "scheduler.not-scheduled")}}
+                            {{/if}}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>{{t "scheduler.order-sheet.duration"}}</dt>
+                        <dd>{{t "scheduler.order-sheet.minutes" count=this.duration}}</dd>
+                    </div>
+                    <div>
+                        <dt>{{t "scheduler.order-sheet.window"}}</dt>
+                        <dd class={{unless this.windowLabel "is-muted"}}>{{or this.windowLabel (t "scheduler.order-sheet.no-window")}}</dd>
+                    </div>
+                </dl>
+            </section>
+
+            {{! Assignment }}
+            <section class="fleetops-schedule-sheet-section">
+                <div class="fleetops-schedule-sheet-section-head">
+                    <h3>{{t "scheduler.order-sheet.assignment"}}</h3>
+                    {{#if (and this.canAssign this.savedDriver (not this.isDirty))}}
+                        <button type="button" class="fleetops-schedule-sheet-link" data-test-schedule-sheet-unassign {{on "click" this.unassign}}>{{t
+                                "scheduler.order-sheet.unassign"
+                            }}</button>
+                    {{/if}}
+                </div>
+                <dl class="fleetops-schedule-sheet-rows">
+                    <div>
+                        <dt>{{t "scheduler.order-sheet.driver"}}</dt>
+                        <dd class="fleetops-schedule-sheet-driver">
+                            <span class="fleetops-scheduler-avatar" aria-hidden="true">{{if this.driverName this.driverInitials "–"}}</span>
+                            {{#if (and this.canAssign this.canSchedule)}}
+                                <select
+                                    class="fleetops-schedule-sheet-select"
+                                    aria-label={{t "scheduler.order-sheet.driver"}}
+                                    data-test-schedule-sheet-driver
+                                    {{on "change" this.pickDriver}}
+                                >
+                                    {{#unless this.savedDriver}}
+                                        <option value="" selected={{not this.driver}}>{{t "scheduler.order-sheet.unassigned"}}</option>
+                                    {{/unless}}
+                                    {{#each this.drivers as |driver|}}
+                                        <option value={{driver.id}} selected={{eq driver.id this.driver.id}}>{{driver.name}}</option>
+                                    {{/each}}
+                                </select>
+                            {{else}}
+                                <span class={{unless this.driverName "is-muted"}}>{{or this.driverName (t "scheduler.order-sheet.unassigned")}}</span>
+                            {{/if}}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>{{t "scheduler.order-sheet.vehicle"}}</dt>
+                        <dd class={{unless this.vehicleName "is-muted"}}>{{or this.vehicleName "—"}}</dd>
+                    </div>
+                    {{#if this.driverLoad}}
+                        <div>
+                            <dt>{{t "scheduler.order-sheet.load"}}</dt>
+                            <dd>{{this.driverLoad}}</dd>
+                        </div>
+                    {{/if}}
+                </dl>
+            </section>
+
+            {{! Route }}
+            <section class="fleetops-schedule-sheet-section">
+                <div class="fleetops-schedule-sheet-section-head">
+                    <h3>{{t "scheduler.order-sheet.route"}}</h3>
+                    {{#if this.routeSummary}}<span class="fleetops-schedule-sheet-aside">{{this.routeSummary}}</span>{{/if}}
+                </div>
+                {{#if this.stops.length}}
+                    <ol class="fleetops-schedule-sheet-stops" data-test-schedule-sheet-stops>
+                        {{#each this.stops key="key" as |stop|}}
+                            <li class="is-{{stop.kind}} {{if stop.done 'is-done'}}">
+                                <span class="fleetops-schedule-sheet-stop-dot" aria-hidden="true"></span>
+                                <span class="fleetops-schedule-sheet-stop-text">
+                                    <small>{{stop.label}}</small>
+                                    <strong>{{stop.name}}</strong>
+                                    {{#if stop.address}}<span>{{stop.address}}</span>{{/if}}
+                                </span>
+                            </li>
+                        {{/each}}
+                    </ol>
+                {{else}}
+                    <p class="fleetops-schedule-sheet-empty">{{t "scheduler.canvas.no-destination"}}</p>
+                {{/if}}
+            </section>
+
+            {{! Customer and payload }}
+            <section class="fleetops-schedule-sheet-section">
+                <div class="fleetops-schedule-sheet-section-head">
+                    <h3>{{t "scheduler.order-sheet.details"}}</h3>
+                </div>
+                <dl class="fleetops-schedule-sheet-rows">
+                    <div>
+                        <dt>{{t "scheduler.order-sheet.customer"}}</dt>
+                        <dd>
+                            <span class={{unless this.customerName "is-muted"}}>{{or this.customerName "—"}}</span>
+                            {{#if this.customerContact}}<small>{{this.customerContact}}</small>{{/if}}
+                        </dd>
+                    </div>
+                    {{#if this.facilitatorName}}
+                        <div>
+                            <dt>{{t "scheduler.order-sheet.facilitator"}}</dt>
+                            <dd>{{this.facilitatorName}}</dd>
+                        </div>
+                    {{/if}}
+                    <div>
+                        <dt>{{t "scheduler.order-sheet.items"}}</dt>
+                        <dd class={{unless this.itemCount "is-muted"}}>{{t "scheduler.order-sheet.item-count" count=this.itemCount}}</dd>
+                    </div>
+                    {{#if this.cod}}
+                        <div>
+                            <dt>{{t "scheduler.order-sheet.cod"}}</dt>
+                            <dd>{{this.cod}}</dd>
+                        </div>
+                    {{/if}}
+                    {{#if this.requirements}}
+                        <div>
+                            <dt>{{t "scheduler.order-sheet.requires"}}</dt>
+                            <dd>{{this.requirements}}</dd>
+                        </div>
+                    {{/if}}
+                    {{#if @order.notes}}
+                        <div>
+                            <dt>{{t "scheduler.order-sheet.notes"}}</dt>
+                            <dd class="fleetops-schedule-sheet-notes">{{@order.notes}}</dd>
+                        </div>
+                    {{/if}}
+                </dl>
+            </section>
+        </div>
+    </:body>
+    <:footer>
+        <div class="fleetops-schedule-sheet-footer">
+            {{#if this.canCancel}}
+                <button type="button" class="fleetops-schedule-sheet-button is-danger-ghost" data-test-schedule-sheet-cancel-order {{on "click" this.cancelOrder}}>{{t
+                        "scheduler.order-sheet.cancel-order"
+                    }}</button>
+            {{/if}}
+            <span class="fleetops-schedule-sheet-spacer"></span>
+            {{#if this.isDirty}}
+                <button type="button" class="fleetops-schedule-sheet-button" data-test-schedule-sheet-discard {{on "click" this.discard}}>{{t "scheduler.order-sheet.discard"}}</button>
+                <button type="button" class="fleetops-schedule-sheet-button is-primary" disabled={{not this.canSave}} data-test-schedule-sheet-save {{on "click" (perform this.save)}}>
+                    {{#if this.save.isRunning}}<Spinner />{{/if}}
+                    {{t "scheduler.order-sheet.save"}}
+                </button>
+            {{else}}
+                {{#if this.canDispatch}}
+                    <button type="button" class="fleetops-schedule-sheet-button" data-test-schedule-sheet-dispatch {{on "click" this.dispatch}}>
+                        <FaIcon @icon="paper-plane" @size="xs" />
+                        {{t "scheduler.order-sheet.dispatch"}}
+                    </button>
+                {{/if}}
+                <button type="button" class="fleetops-schedule-sheet-button is-primary" data-test-schedule-sheet-open-order {{on "click" this.openOrder}}>{{t
+                        "scheduler.order-sheet.open-order"
+                    }}</button>
+            {{/if}}
+        </div>
+    </:footer>
+</Layout::OverlaySheet>

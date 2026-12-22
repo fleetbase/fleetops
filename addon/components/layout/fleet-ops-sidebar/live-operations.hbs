@@ -1,0 +1,110 @@
+<section class="fleetops-live-ops {{if this.isFolded 'is-folded'}}" aria-label="Live operations" data-test-live-operations {{did-insert this.registerMonitor}}>
+    <h3 class="fleetops-live-ops-heading">
+        <button type="button" class="fleetops-live-ops-toggle" aria-expanded={{if this.isFolded "false" "true"}} data-test-live-operations-toggle {{on "click" this.toggleFolded}}>
+            <FaIcon @icon={{if this.isFolded "chevron-right" "chevron-down"}} @size="xs" class="fleetops-live-ops-caret" aria-hidden="true" />
+            <span class="fleetops-live-ops-title">Live operations</span>
+            <span class="fleetops-live-ops-online" title="{{this.driverOnlineSummary}}, {{this.vehicleOnlineSummary}}" data-test-live-operations-online>
+                <span class="fleetops-live-ops-dot {{if this.onlineDriverCount 'is-online'}}" aria-hidden="true"></span>
+                <FaIcon @icon="id-card" @size="xs" aria-label="Drivers online" />
+                {{this.onlineDriverCount}}
+                <FaIcon @icon="truck" @size="xs" aria-label="Vehicles online" />
+                {{this.onlineVehicleCount}}
+            </span>
+        </button>
+    </h3>
+    {{#unless this.isFolded}}
+        <div class="fleetops-live-ops-tools">
+            <div class="fleetops-live-ops-tabs" role="group" aria-label="Show">
+                {{#each this.tabs key="id" as |tab|}}
+                    <button
+                        type="button"
+                        class="fleetops-live-ops-tab {{if (eq this.activeTab tab.id) 'is-active'}}"
+                        aria-pressed={{if (eq this.activeTab tab.id) "true" "false"}}
+                        data-test-operations-monitor-tab={{tab.id}}
+                        {{on "click" (fn this.setActiveTab tab.id)}}
+                    >{{tab.label}}</button>
+                {{/each}}
+            </div>
+            <label class="fb-dock-flyout-filter fleetops-live-ops-filter">
+                <FaIcon @icon="magnifying-glass" @size="xs" aria-hidden="true" />
+                <input
+                    type="search"
+                    class="fb-dock-flyout-filter-input"
+                    placeholder="Find a fleet, driver or vehicle"
+                    aria-label="Find a fleet, driver or vehicle"
+                    value={{this.query}}
+                    data-test-operations-monitor-filter
+                    {{on "input" this.updateQuery}}
+                />
+            </label>
+        </div>
+        <ul class="fleetops-live-ops-list" data-test-operations-monitor-list>
+            {{#each this.rows key="key" as |row|}}
+                <li class="fleetops-live-ops-row is-depth-{{row.depth}}" data-test-operations-monitor-row={{row.type}}>
+                    <button
+                        type="button"
+                        class="fleetops-live-ops-open"
+                        title={{if row.isFleet row.name (concat "Show " row.name " on the map")}}
+                        aria-expanded={{if row.isFleet (if row.isExpanded "true" "false")}}
+                        {{on "click" (fn this.openRow row)}}
+                    >
+                        {{#if row.isFleet}}
+                            <FaIcon
+                                @icon={{if row.hasChildren (if row.isExpanded "chevron-down" "chevron-right") "user-group"}}
+                                @size="xs"
+                                class="fleetops-live-ops-caret"
+                                aria-hidden="true"
+                            />
+                        {{else}}
+                            <span class="fleetops-live-ops-dot {{if row.isOnline 'is-online'}}" aria-hidden="true"></span>
+                        {{/if}}
+                        <span class="fleetops-live-ops-name">{{row.name}}</span>
+                        <span class="fleetops-live-ops-detail">{{row.detail}}</span>
+                    </button>
+                    <div class="fleetops-live-ops-actions">
+                        <DropdownButton
+                            @icon="ellipsis"
+                            @iconPrefix="fas"
+                            @size="xs"
+                            @buttonClass="fleetops-live-ops-more"
+                            @contentClass="dropdown-menu fleet-ops-operations-monitor-dropdown"
+                            @horizontalPosition="right"
+                            @calculatePosition={{this.calculateDropdownPosition}}
+                            @ariaLabel="Actions for {{row.name}}"
+                            as |dd|
+                        >
+                            <div class="next-dd-menu mx-0 mt-1" role="menu">
+                                {{#if (eq row.type "fleet")}}
+                                    <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.viewFleet row.record)}}>View details</a>
+                                    <div class="next-dd-menu-seperator"></div>
+                                    <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.assignDriverToFleet row.record)}}>Assign driver</a>
+                                    <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.assignVehicleToFleet row.record)}}>Assign vehicle</a>
+                                {{else if (eq row.type "driver")}}
+                                    <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.locateDriver row.record)}}>Show on map</a>
+                                    <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.viewDriver row.record)}}>View details</a>
+                                    <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.editDriver row.record)}}>Edit details</a>
+                                    <div class="next-dd-menu-seperator"></div>
+                                    <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.assignOrderToDriver row.record)}}>Assign order</a>
+                                    <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.assignVehicleToDriver row.record)}}>Assign vehicle</a>
+                                {{else}}
+                                    <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.locateVehicle row.record)}}>Show on map</a>
+                                    <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.viewVehicle row.record)}}>View details</a>
+                                    <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.editVehicle row.record)}}>Edit details</a>
+                                {{/if}}
+                            </div>
+                        </DropdownButton>
+                    </div>
+                </li>
+            {{else}}
+                {{#if this.isLoadingFirst}}
+                    <li class="fleetops-live-ops-empty" role="status">Loading…</li>
+                {{else}}
+                    <li class="fleetops-live-ops-empty" data-test-operations-monitor-empty-state>
+                        <span>{{this.emptyState.title}}</span>
+                        <button type="button" class="fleetops-live-ops-empty-action" {{on "click" this.performEmptyStateAction}}>{{this.emptyState.action}}</button>
+                    </li>
+                {{/if}}
+            {{/each}}
+        </ul>
+    {{/unless}}
+</section>

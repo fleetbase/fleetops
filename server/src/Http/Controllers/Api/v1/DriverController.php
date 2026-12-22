@@ -21,12 +21,13 @@ use Fleetbase\FleetOps\Jobs\SimulateDrivingRoute;
 use Fleetbase\FleetOps\Models\Driver;
 use Fleetbase\FleetOps\Models\Order;
 use Fleetbase\FleetOps\Models\Vehicle;
-use Fleetbase\FleetOps\Support\DriverToken;
 use Fleetbase\FleetOps\Models\Vendor;
 use Fleetbase\FleetOps\Support\ApiCacheThrottle;
+use Fleetbase\FleetOps\Support\DriverApproachingStop;
 use Fleetbase\FleetOps\Support\DriverDaySummary;
 use Fleetbase\FleetOps\Support\DriverDocuments;
 use Fleetbase\FleetOps\Support\DriverDuty;
+use Fleetbase\FleetOps\Support\DriverToken;
 use Fleetbase\FleetOps\Support\Geocoding;
 use Fleetbase\FleetOps\Support\GeofenceIntersectionService;
 use Fleetbase\FleetOps\Support\NavigatorReview;
@@ -423,6 +424,9 @@ class DriverController extends Controller
 
         // The order's config can act when its driver comes close to the pickup or drop-off.
         OrderConfigTriggers::driverMoved($driver, $order instanceof Order ? $order : null);
+
+        // Others (the customer portal) can tell the customer the driver is close to their stop.
+        DriverApproachingStop::check($driver, $order instanceof Order ? $order : null, $speed);
 
         // ----------------------------------------------------------------
         // Geofence intersection detection

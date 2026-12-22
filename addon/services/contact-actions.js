@@ -5,16 +5,25 @@ import { PANEL_DEFAULTS, closePanelsThen, registeredPanelTabs } from '../utils/c
 import { confirmLoginAction, hasInactiveLogin, hasLinkedUser, hasManagedLogin, linkedUserStatus, updateProfileFromResponse } from '../utils/profile-login-actions';
 
 export default class ContactActionsService extends ResourceActionService {
+    @service abilities;
     @service fetch;
+    @service orderCreation;
+    @service store;
     @service placeActions;
     @service notifications;
-    @service hostRouter;
+    // hostRouter comes from ResourceActionService: the console's router wherever this service is made, which a panel
+    // rendered by the console needs (it has no `hostRouter` service to inject)
     @service('universe/menu-service') menuService;
     @service('universe/extension-manager') extensionManager;
 
     constructor() {
         super(...arguments);
-        this.initialize('contact', { defaultAttributes: { type: 'contact', status: 'active' } });
+        this.initialize('contact', {
+            defaultAttributes: { type: 'contact', status: 'active' },
+            // Contacts and customers share a table: each page exports and imports its own.
+            exportOptions: { exportEndpoint: 'contacts/export?type=contact' },
+            importOptions: { importEndpoint: 'contacts/import?type=contact' },
+        });
     }
 
     transition = {
@@ -55,7 +64,8 @@ export default class ContactActionsService extends ResourceActionService {
                 actionButtons: this.panelActionButtons(contact),
                 tabs: [
                     { key: 'overview', label: this.intl.t('common.overview'), component: 'contact/details' },
-                    ...registeredPanelTabs(this.menuService, 'fleet-ops:component:contact:details'),
+                    ...this.ordersPanelTab,
+                    ...registeredPanelTabs(this.menuService, 'fleet-ops:component:contact:details').filter((tab) => !tab.permission || this.abilities.can(tab.permission)),
                 ],
                 ...PANEL_DEFAULTS,
                 ...options,
@@ -95,6 +105,10 @@ export default class ContactActionsService extends ResourceActionService {
             });
         },
     };
+
+    get ordersPanelTab() {
+        return this.abilities.can('fleet-ops list order') ? [{ key: 'orders', label: this.intl.t('resource.orders'), component: 'contact/orders' }] : [];
+    }
 
     @action async viewPlace(contact) {
         const place = await contact.place;

@@ -123,7 +123,7 @@ class OrderWaypointRequestController extends Controller
             }
         }
 
-        $driver = DriverToken::isPersonToken() ? DriverToken::driver() : null;
+        $driver   = DriverToken::isPersonToken() ? DriverToken::driver() : null;
         $manifest = $this->manifestOf($order, $driver);
         if (!$manifest) {
             return response()->apiError('This order is not on a route, so there is nowhere to keep the request.', 409, ['code' => 'no_route']);
@@ -175,13 +175,13 @@ class OrderWaypointRequestController extends Controller
 
         // Dispatch decides when the organisation says so, the place is outside its service areas,
         // or dispatch locked the order's waypoints.
-        $outside  = $point ? $waypoints->outsideServiceArea($point, $order->company_uuid) : null;
-        $locked   = $waypoints->lockedByDispatch($manifest, $order);
-        $by       = ManifestEvents::requestSource();
-        $isDriver = $by === ManifestEvents::SOURCE_DRIVER;
-        $ask      = !$isDriver ? false : (NavigatorSettings::driverOrderWaypointsNeedApproval($order->company_uuid) || $outside || $locked);
-        $why      = $outside ? 'outside_service_area' : ($locked ? 'order_locked' : null);
-        $afterStop = $position !== null && $position > 0 ? \Fleetbase\FleetOps\Models\ManifestStop::where('manifest_uuid', $manifest->uuid)->whereNotIn('status', [...\Fleetbase\FleetOps\Models\ManifestStop::DONE_STATUSES, 'arrived'])->orderBy('sequence')->orderBy('created_at')->skip($position - 1)->first() : null;
+        $outside   = $point ? $waypoints->outsideServiceArea($point, $order->company_uuid) : null;
+        $locked    = $waypoints->lockedByDispatch($manifest, $order);
+        $by        = ManifestEvents::requestSource();
+        $isDriver  = $by === ManifestEvents::SOURCE_DRIVER;
+        $ask       = !$isDriver ? false : (NavigatorSettings::driverOrderWaypointsNeedApproval($order->company_uuid) || $outside || $locked);
+        $why       = $outside ? 'outside_service_area' : ($locked ? 'order_locked' : null);
+        $afterStop = $position !== null && $position > 0 ? ManifestStop::where('manifest_uuid', $manifest->uuid)->whereNotIn('status', [...ManifestStop::DONE_STATUSES, 'arrived'])->orderBy('sequence')->orderBy('created_at')->skip($position - 1)->first() : null;
 
         if ($ask) {
             $event = ManifestEvents::record($manifest, 'proposed', $by, null, null, array_filter([
@@ -238,11 +238,11 @@ class OrderWaypointRequestController extends Controller
         $this->tellDispatch($order, $manifest, $driver, $place, $note, ['applied' => true]);
 
         $manifest = Manifest::where('uuid', $stop->manifest_uuid)->first() ?? $manifest;
-        $previous = \Fleetbase\FleetOps\Models\ManifestStop::where('manifest_uuid', $manifest->uuid)->where('sequence', (int) $stop->sequence - 1)->first();
+        $previous = ManifestStop::where('manifest_uuid', $manifest->uuid)->where('sequence', (int) $stop->sequence - 1)->first();
 
         return app(ManifestController::class)->show($manifest->public_id)->additional(['added' => array_filter([
             'stop_id'          => $stop->public_id,
-            'waypoint_id'      => \Fleetbase\FleetOps\Models\Waypoint::where('uuid', $stop->waypoint_uuid)->value('public_id'),
+            'waypoint_id'      => Waypoint::where('uuid', $stop->waypoint_uuid)->value('public_id'),
             'sequence'         => (int) $stop->sequence,
             'after_stop_id'    => $previous?->public_id,
             'added_duration_s' => $gap['added_duration_s'] ?? null,

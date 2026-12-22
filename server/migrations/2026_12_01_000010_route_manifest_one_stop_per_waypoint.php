@@ -97,7 +97,7 @@ return new class extends Migration {
         // A failure here must not fail the migration: the command can be run again on its own.
         try {
             Artisan::call('fleetops:rebuild-manifests');
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             Log::warning('fleetops:rebuild-manifests did not run from the migration; run it by hand.', ['error' => $e->getMessage()]);
         }
     }

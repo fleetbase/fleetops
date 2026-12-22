@@ -1,7 +1,7 @@
 <Modal::Default @modalIsOpened={{@modalIsOpened}} @options={{@options}} @confirm={{@onConfirm}} @decline={{@onDecline}}>
     <div class="modal-body-container">
-        <div class="mb-4 rounded-md border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-800">
-            <div class="text-xs font-semibold uppercase text-gray-500 dark:text-gray-400">{{t "device.attachment.synced-device"}}</div>
+        <div class="mb-4 rounded-md border border-border bg-subtle p-3">
+            <div class="text-xs font-semibold uppercase text-muted">{{t "device.attachment.synced-device"}}</div>
             <div class="mt-2">
                 <Device::Pill @device={{@options.device}} />
             </div>

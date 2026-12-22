@@ -12,38 +12,47 @@
         </div>
     </div>
     <div class="next-map-container-toolbar-panel next-map-container-toolbar-actions">
-        {{#let (cannot "fleet-ops create order") as |unauthorized|}}
-            <button
-                type="button"
-                id="map-toolbar-create-order-button"
-                class="toolbar-button is-action {{if unauthorized 'unauthorized'}}"
-                {{on "click" (transition-to "operations.orders.index.new")}}
-                disabled={{unauthorized}}
-            >
-                <FaIcon @icon="paper-plane" />
-                <Attach::Tooltip @class="clean" @animation="scale" @placement="right">
-                    {{#let (if unauthorized (concat (t "common.unauthorized-to") " " (t "common.create-order")) (t "common.create-order")) as |unauthorizedMessage|}}
-                        <InputInfo @text={{unauthorizedMessage}} @iconClass="hidden" class="py-1 px-2 bg-gray-900 -mt-1" />
-                    {{/let}}
-                </Attach::Tooltip>
-            </button>
-        {{/let}}
-        {{#let (cannot "fleet-ops list order") as |unauthorized|}}
-            <button type="button" id="map-toolbar-search-button" class="toolbar-button {{if unauthorized 'unauthorized'}}" {{on "click" this.globalSearch.toggle}} disabled={{unauthorized}}>
-                <FaIcon @icon="search" />
-                <Attach::Tooltip @class="clean" @animation="scale" @placement="right">
-                    {{#let (if unauthorized (concat (t "common.unauthorized-to") " " (t "common.search")) (t "common.search")) as |unauthorizedMessage|}}
-                        <InputInfo @text={{unauthorizedMessage}} @iconClass="hidden" class="py-1 px-2 bg-gray-900 -mt-1" />
-                    {{/let}}
-                </Attach::Tooltip>
-            </button>
-        {{/let}}
+        {{! On the canvas the header's + New and the global search replace these two (C2). }}
+        {{#unless this.canvasShell.isCanvas}}
+            {{#let (cannot "fleet-ops create order") as |unauthorized|}}
+                <button
+                    type="button"
+                    id="map-toolbar-create-order-button"
+                    class="toolbar-button is-action {{if unauthorized 'unauthorized'}}"
+                    {{on "click" (transition-to "operations.orders.index.new")}}
+                    disabled={{unauthorized}}
+                >
+                    <FaIcon @icon="paper-plane" />
+                    <Attach::Tooltip @class="clean" @animation="scale" @placement="right">
+                        {{#let (if unauthorized (concat (t "common.unauthorized-to") " " (t "common.create-order")) (t "common.create-order")) as |unauthorizedMessage|}}
+                            <InputInfo @text={{unauthorizedMessage}} @iconClass="hidden" class="py-1 px-2 bg-gray-900 -mt-1" />
+                        {{/let}}
+                    </Attach::Tooltip>
+                </button>
+            {{/let}}
+            {{#let (cannot "fleet-ops list order") as |unauthorized|}}
+                <button
+                    type="button"
+                    id="map-toolbar-search-button"
+                    class="toolbar-button {{if unauthorized 'unauthorized'}}"
+                    {{on "click" this.globalSearch.toggle}}
+                    disabled={{unauthorized}}
+                >
+                    <FaIcon @icon="search" />
+                    <Attach::Tooltip @class="clean" @animation="scale" @placement="right">
+                        {{#let (if unauthorized (concat (t "common.unauthorized-to") " " (t "common.search")) (t "common.search")) as |unauthorizedMessage|}}
+                            <InputInfo @text={{unauthorizedMessage}} @iconClass="hidden" class="py-1 px-2 bg-gray-900 -mt-1" />
+                        {{/let}}
+                    </Attach::Tooltip>
+                </button>
+            {{/let}}
+        {{/unless}}
         {{#let (cannot "fleet-ops list order") as |unauthorized|}}
             <button type="button" id="map-toolbar-view-orders-button" class="toolbar-button relative {{if unauthorized 'unauthorized'}}" {{on "click" this.orderListOverlay.toggle}}>
                 <div class="active-orders-count absolute top-0 right-0 -mr-2.5 -mt-1">
                     <div class="relative flex w-5 h-5 rounded-full">
-                        <div class="absolute inset-0 rounded-full w-5 h-5 text-xs bg-blue-500 opacity-75 {{if this.displayedActiveOrderCount 'animate-ping'}}"></div>
-                        <div class="relative inline-flex items-center justify-center rounded-full w-5 h-5 text-xs bg-blue-500 text-white z-10">{{this.displayedActiveOrderCount}}</div>
+                        <div class="absolute inset-0 rounded-full w-5 h-5 text-xs bg-accent opacity-75 {{if this.displayedActiveOrderCount 'animate-ping'}}"></div>
+                        <div class="relative inline-flex items-center justify-center rounded-full w-5 h-5 text-xs bg-accent text-white z-10">{{this.displayedActiveOrderCount}}</div>
                     </div>
                 </div>
                 <FaIcon @icon="layer-group" />

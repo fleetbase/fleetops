@@ -4,16 +4,18 @@ import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
 import { getOwner } from '@ember/application';
 import { debug } from '@ember/debug';
+import { pluralize } from 'ember-inflector';
 import { task } from 'ember-concurrency';
+import config from '../../config/environment';
 import { renderCompleted, waitForInsertedAndSized } from '@fleetbase/ember-ui/utils/dom';
 import LeafletTrackingMarkerComponent from '../leaflet-tracking-marker';
+import { registerThemedTileLayer } from '@fleetbase/ember-ui/instance-initializers/register-leaflet-themed-tile-layer';
 import ensureLeafletDrawEditNamespace from '../../utils/leaflet-draw-namespace-guard';
-import { DEFAULT_LEAFLET_TILE_ATTRIBUTION } from '../../utils/leaflet-tile-url';
+import { recordReading, seedReadings } from '../../utils/live-readings';
 import { FIT_VEHICLES_MAX_ZOOM, positionedBounds } from '../../utils/map-default-view';
 
 const DEFAULT_CENTER = [1.31, 103.85];
 const DEFAULT_ZOOM = 11;
-const TILE_ATTRIBUTION = DEFAULT_LEAFLET_TILE_ATTRIBUTION;
 const RECONCILE_INTERVAL_MS = 5 * 60_000;
 
 /**
@@ -28,16 +30,11 @@ export default class WidgetLiveFleetComponent extends Component {
     @service socket;
     @service currentUser;
     @service mapSettings;
+    @service resourceRegistry;
+    @service notifications;
 
     @tracked data = null;
     @tracked error = null;
-
-    tileAttribution = TILE_ATTRIBUTION;
-
-    get tileUrl() {
-        const isDark = typeof document !== 'undefined' && document.documentElement?.dataset?.theme === 'dark';
-        return this.mapSettings.getLeafletTileUrl(isDark ? 'dark' : 'light');
-    }
 
     socketChannel = null;
     socketActive = false;
@@ -117,6 +114,8 @@ export default class WidgetLiveFleetComponent extends Component {
      */
     #ensureTrackingMarkerRegistered() {
         const owner = getOwner(this);
+        // The widget may render in the host, whose ember-leaflet the engine's initializers never reach.
+        registerThemedTileLayer(owner);
         const emberLeaflet = owner?.lookup?.('service:ember-leaflet');
         if (!emberLeaflet) return;
 
@@ -144,6 +143,39 @@ export default class WidgetLiveFleetComponent extends Component {
 
     get vehicles() {
         return this.data?.vehicles ?? [];
+    }
+
+    /** The console's workspace, when it has tabs (S2: "↗ Open as tab"). */
+    get workspace() {
+        return getOwner(this).lookup('service:workspace') ?? null;
+    }
+
+    get canOpenAsTab() {
+        return typeof this.workspace?.openTab === 'function';
+    }
+
+    /** Opens the operations map in a workspace tab. */
+    @action openAsTab() {
+        const route = getOwner(this).mountPoint ? 'operations.orders.index' : `${config.mountedEngineRoutePrefix}.operations.orders.index`;
+        this.workspace.openTab(route, { query: { layout: 'map' } });
+    }
+
+    /** Each marker's index resource becomes its record, which is what its card is about. */
+    withRecords(data) {
+        const recorded = (type, items = []) => {
+            seedReadings(pluralize(type), items.map(({ card }) => card).filter(Boolean));
+            return items.map((item) => ({ ...item, record: item.card ? this.fetch.jsonToModel(item.card, type) : { ...item, id: item.uuid } }));
+        };
+
+        return { ...data, drivers: recorded('driver', data?.drivers), vehicles: recorded('vehicle', data?.vehicles) };
+    }
+
+    @action async openRecord({ type, record }) {
+        try {
+            await this.resourceRegistry.open(record, { resourceType: type });
+        } catch (error) {
+            this.notifications.serverError(error);
+        }
     }
 
     get activeOrderCount() {
@@ -228,7 +260,7 @@ export default class WidgetLiveFleetComponent extends Component {
             // not-yet-sized map silently no-op (the data arrives, count chip ticks
             // up, but nothing paints).
             const map = yield this.ensureInteractive();
-            this.data = yield this.fetch.get('fleet-ops/analytics/live-fleet');
+            this.data = this.withRecords(yield this.fetch.get('fleet-ops/analytics/live-fleet'));
             this.error = null;
             // The fit choice lives in the company's map settings, loaded in the constructor.
             yield this.mapSettings.load();
@@ -400,6 +432,8 @@ export default class WidgetLiveFleetComponent extends Component {
         const lat = data.lat ?? data.latitude;
         const lng = data.lng ?? data.longitude;
         if (typeof lat !== 'number' || typeof lng !== 'number') return;
+
+        recordReading(targetUuid, data);
 
         const drivers = (this.data.drivers ?? []).map((d) => (d.uuid === targetUuid ? { ...d, lat, lng, heading: data.heading ?? d.heading } : d));
 

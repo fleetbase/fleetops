@@ -10,12 +10,10 @@ namespace Illuminate\Foundation\Auth {
 
 namespace {
     use Fleetbase\FleetOps\Exceptions\CustomerUserConflictException;
-    use Fleetbase\FleetOps\Exceptions\IntegratedVendorException;
     use Fleetbase\FleetOps\Exceptions\PublicRelationNotFoundException;
     use Fleetbase\FleetOps\Exceptions\TelematicProviderException;
     use Fleetbase\FleetOps\Exceptions\TelematicRateLimitExceededException;
     use Fleetbase\FleetOps\Exceptions\UserAlreadyExistsException;
-    use Fleetbase\FleetOps\Models\IntegratedVendor;
     use Fleetbase\Models\User;
 
     test('telematic provider exceptions expose provider context', function () {
@@ -60,24 +58,6 @@ namespace {
 
         expect($exception)->toBeInstanceOf(UserAlreadyExistsException::class)
             ->and($exception->getUser())->toBe($user);
-    });
-
-    test('integrated vendor exceptions serialize the error response payload', function () {
-        $vendor = new IntegratedVendor();
-        $vendor->setRawAttributes([
-            'uuid' => 'vendor-1',
-        ], true);
-
-        $exception = new IntegratedVendorException('Vendor trigger failed', $vendor, 'quote');
-        $response  = $exception->toResponse(null);
-
-        expect($exception->integratedVendor)->toBe($vendor)
-            ->and($exception->triggerMethod)->toBe('quote')
-            ->and($response->getStatusCode())->toBe(400)
-            ->and($response->getData(true))->toBe([
-                'errors'             => ['Vendor trigger failed'],
-                'integratedVendorId' => 'vendor-1',
-            ]);
     });
 
     test('public relation exceptions name the input that failed to resolve', function () {

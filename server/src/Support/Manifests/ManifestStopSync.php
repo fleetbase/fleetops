@@ -362,7 +362,7 @@ class ManifestStopSync
             }
             $waypoint = $serviceStop['waypoint'] ?? null;
 
-            return $this->runCompletingStep($order, $this->nextActivitiesForServiceStop($order, $payload, $serviceStop), (bool) ($waypoint?->pod_required), function (Activity $activity) use ($order, $payload, $serviceStop) {
+            return $this->runCompletingStep($order, $this->nextActivitiesForServiceStop($order, $payload, $serviceStop), (bool) $waypoint?->pod_required, function (Activity $activity) use ($order, $payload, $serviceStop) {
                 $this->setPayloadCurrentServiceStop($payload, $serviceStop);
                 $this->updateCurrentServiceStopActivity($order, $activity, $order->getLastLocation());
                 $next = $this->advanceCurrentServiceStopDestination($order, $payload);

@@ -48,6 +48,26 @@ export default class VehiclePapersSettingsComponent extends Component {
     constructor() {
         super(...arguments);
         this.load.perform();
+        this.args.onRegister?.(this);
+    }
+
+    willDestroy() {
+        super.willDestroy(...arguments);
+        this.args.onRegister?.(null, this);
+    }
+
+    /** The settings bar's Save: who is told, as drafted. Resolves false when it fails. */
+    saveNotifyForPage() {
+        if (!this.notifyChanged) {
+            return Promise.resolve(true);
+        }
+        return this.persist.perform(this.kinds, this.notifyDraft, this.intl.t('vehicle-papers.settings.notify-saved'));
+    }
+
+    /** The settings bar's Discard: who is told, as saved. */
+    discardNotify() {
+        this.notifyDraft = defaultNotify(this.notify);
+        this.addingRecipient = false;
     }
 
     get drawerKinds() {

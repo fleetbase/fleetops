@@ -655,7 +655,49 @@ test('setting controller sanitizes leaflet tile provider urls', function () {
     $defaults = fleetopsJsonPayload((new FleetOpsSettingControllerProbe())->getMapSettings());
 
     expect($defaults['leafletTileUrl'])->toBe('')
-        ->and($defaults['leafletDarkTileUrl'])->toBe('');
+        ->and($defaults['leafletDarkTileUrl'])->toBe('')
+        ->and($defaults['mapTheme'])->toBe('auto')
+        ->and($defaults['leafletTilePreset'])->toBe('')
+        ->and($defaults['stadiaApiKey'])->toBe('')
+        ->and($defaults['maptilerApiKey'])->toBe('');
+});
+
+test('map settings keep only a known theme and tile preset, and well-formed tile API keys', function () {
+    $controller = new FleetOpsSettingControllerProbe();
+
+    $saved = fleetopsJsonPayload($controller->saveMapSettings(new Request([
+        'settings' => [
+            'mapTheme'          => 'dark',
+            'leafletTilePreset' => 'stadia',
+            'stadiaApiKey'      => '  abc-123_XYZ  ',
+            'maptilerApiKey'    => 'key"><script>',
+        ],
+    ])));
+
+    expect($saved['mapTheme'])->toBe('dark')
+        ->and($saved['leafletTilePreset'])->toBe('stadia')
+        ->and($saved['stadiaApiKey'])->toBe('abc-123_XYZ')
+        ->and($saved['maptilerApiKey'])->toBe('')
+        ->and($controller->configuredCompany['fleet-ops.map-settings'])->toMatchArray([
+            'mapTheme'          => 'dark',
+            'leafletTilePreset' => 'stadia',
+            'stadiaApiKey'      => 'abc-123_XYZ',
+            'maptilerApiKey'    => '',
+        ]);
+
+    $invalid = fleetopsJsonPayload($controller->saveMapSettings(new Request([
+        'settings' => [
+            'mapTheme'          => 'sepia',
+            'leafletTilePreset' => 'carto',
+            'stadiaApiKey'      => ['not' => 'a-string'],
+            'maptilerApiKey'    => str_repeat('a', 129),
+        ],
+    ])));
+
+    expect($invalid['mapTheme'])->toBe('auto')
+        ->and($invalid['leafletTilePreset'])->toBe('')
+        ->and($invalid['stadiaApiKey'])->toBe('')
+        ->and($invalid['maptilerApiKey'])->toBe('');
 });
 
 test('telematics settings expose only customer history preferences within administrator limits', function () {

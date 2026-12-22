@@ -16,6 +16,7 @@ import { task } from 'ember-concurrency';
  *   - Reusable schedule templates library
  */
 export default class SettingsSchedulingController extends Controller {
+    @service formSheet;
     @service fetch;
     @service notifications;
     @service intl;
@@ -53,12 +54,6 @@ export default class SettingsSchedulingController extends Controller {
                 onClick: this.createTemplate,
             },
         ];
-    }
-
-    constructor() {
-        super(...arguments);
-        this.getSettings.perform();
-        this.loadTemplates.perform();
     }
 
     /**
@@ -115,7 +110,7 @@ export default class SettingsSchedulingController extends Controller {
      * Open the create-template modal.
      */
     @action createTemplate() {
-        this.modalsManager.show('modals/add-driver-shift', {
+        this.formSheet.show('modals/add-driver-shift', {
             title: this.intl.t('settings.scheduling.new-template'),
             isLibraryTemplate: true,
             onConfirm: () => this.loadTemplates.perform(),
@@ -126,7 +121,7 @@ export default class SettingsSchedulingController extends Controller {
      * Open the edit-template modal.
      */
     @action editTemplate(template) {
-        this.modalsManager.show('modals/add-driver-shift', {
+        this.formSheet.show('modals/add-driver-shift', {
             title: this.intl.t('settings.scheduling.edit-template'),
             isLibraryTemplate: true,
             template,

@@ -7,6 +7,7 @@ use Fleetbase\FleetOps\Models\Place;
 use Fleetbase\FleetOps\Models\Waypoint;
 use Fleetbase\FleetOps\Support\ResolvesOrderServiceStops;
 use Fleetbase\FleetOps\Support\Utils;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -116,11 +117,22 @@ class TrackingContextBuilder
                 waypoint: $waypoint,
                 completed: $this->serviceStopIsComplete($order, $payload, $serviceStop),
                 sequence: ++$sequence,
-                trackingNumberUuid: $serviceStop['tracking_number_uuid'] ?? null
+                trackingNumberUuid: $serviceStop['tracking_number_uuid'] ?? null,
+                statusAt: $this->serviceStopStatusAt($payload, $serviceStop)
             ));
         }
 
         return $stops->values();
+    }
+
+    /** When a stop got the status it has now. */
+    protected function serviceStopStatusAt($payload, array $serviceStop): ?string
+    {
+        $waypoint           = $serviceStop['waypoint'] ?? null;
+        $trackingNumberUuid = $waypoint instanceof Waypoint ? $waypoint->tracking_number_uuid : $this->serviceStopTrackingNumberUuid($payload, $serviceStop);
+        $at                 = $trackingNumberUuid ? data_get($this->trackingNumberStatus($trackingNumberUuid), 'created_at') : null;
+
+        return $at ? Carbon::parse($at)->toISOString() : null;
     }
 
     protected function endpointServiceStopStatus($payload, array $serviceStop): ?string

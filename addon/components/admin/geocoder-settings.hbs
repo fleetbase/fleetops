@@ -1,0 +1,191 @@
+{{! In System admin › Platform › Maps and routing it is tagged sections of rows, saved from the page's settings bar; as a page of its own it keeps its panels. The test lookup sits outside the draft: trying an address is not a change to save. }}
+{{#if @inSection}}
+    <div class="fleetops-admin-sections" data-test-fleetops-admin-geocoder>
+        <Settings::Draft @onSave={{perform this.saveSettings}} @onDiscard={{perform this.loadSettings}}>
+            <Settings::Section
+                @title="Geocoder"
+                @badge="Fleet-Ops"
+                @tip="Turns addresses into map points and points into addresses, for place search, imports, orders and the driver app. Changes apply on every server within 30 seconds."
+            >
+                <Settings::Row @label="Geocoding provider" @sub={{this.providerSub}} @for="fleetops-admin-geocoder-provider">
+                    <select id="fleetops-admin-geocoder-provider" class="form-select form-input" {{on "change" this.selectProvider}} data-test-geocoder-provider>
+                        {{#each this.providerOptions as |providerOption|}}
+                            <option value={{providerOption.key}} selected={{eq providerOption.key this.provider}} disabled={{providerOption.disabled}}>{{providerOption.label}}</option>
+                        {{/each}}
+                    </select>
+                </Settings::Row>
+                {{#if this.selectedProvider.note}}
+                    <Settings::Row data-test-geocoder-note>
+                        <:label><span class="fb-settings-muted">{{this.selectedProvider.note}}</span></:label>
+                    </Settings::Row>
+                {{/if}}
+                <Geocoder::ProviderFields @fields={{this.fields}} @onChange={{this.setProviderField}} @onRemoveSecret={{this.removeSecret}} />
+                {{#unless this.isGoogle}}
+                    <Settings::Row @label="Request timeout" @sub="How long this provider may take to answer · 1 to 30" @for="fleetops-admin-geocoder-timeout">
+                        <Settings::Unit @unit="s">
+                            <Input id="fleetops-admin-geocoder-timeout" @type="number" @value={{this.timeout}} placeholder="2" min="1" max="30" class="form-input" data-test-geocoder-timeout />
+                        </Settings::Unit>
+                    </Settings::Row>
+                    <Settings::Row @label="Fall back to Google" @sub={{this.fallbackSub}} data-test-geocoder-fallback>
+                        <Toggle @isToggled={{this.googleFallback}} @onToggle={{fn (mut this.googleFallback)}} aria-label="Fall back to Google" />
+                    </Settings::Row>
+                {{/unless}}
+            </Settings::Section>
+
+            <Settings::Section
+                @title="Organization geocoders"
+                @badge="Fleet-Ops"
+                @tip="An organization that is allowed its own geocoder sets it under Fleet-Ops Settings › Routing. Its server must be a public address. Google is not offered: its key is a system setting."
+            >
+                <Settings::Row @label="Organizations may use their own geocoder" @sub={{this.organizationsSub}} data-test-geocoder-organizations>
+                    <Toggle @isToggled={{this.organizationsEnabled}} @onToggle={{fn (mut this.organizationsEnabled)}} aria-label="Organizations may use their own geocoder" />
+                </Settings::Row>
+                {{#if this.organizationsEnabled}}
+                    {{#each this.organizationProviderOptions as |providerOption|}}
+                        <Settings::Row @label={{providerOption.name}} @sub={{providerOption.sub}} @indent={{true}} data-test-geocoder-organization-provider={{providerOption.key}}>
+                            <Toggle @isToggled={{providerOption.allowed}} @onToggle={{fn this.toggleOrganizationProvider providerOption.key}} aria-label={{providerOption.name}} />
+                        </Settings::Row>
+                    {{else}}
+                        <Settings::Row data-test-geocoder-organization-none>
+                            <:label><span class="fb-settings-muted">No provider other than Google is registered. Install a geocoding extension to offer one.</span></:label>
+                        </Settings::Row>
+                    {{/each}}
+                {{/if}}
+            </Settings::Section>
+        </Settings::Draft>
+
+        <Settings::Section @title="Test lookup" @badge="Fleet-Ops" @tip="Looks one address up with the provider and settings above, saved or not. Google is not asked as a fallback, so the answer is this provider's own.">
+            <Settings::Row @label="Address" @sub="Looked up with the settings above, saved or not" @for="fleetops-admin-geocoder-test-address">
+                <Input id="fleetops-admin-geocoder-test-address" class="form-input" @value={{this.testAddress}} placeholder="1 Main Street, Springfield" data-settings-ignore data-test-geocoder-test-address />
+                <Button
+                    @size="xs"
+                    @icon="magnifying-glass-location"
+                    @text="Test lookup"
+                    @onClick={{perform this.testLookup}}
+                    @isLoading={{this.testLookup.isRunning}}
+                    @disabled={{not this.testAddress}}
+                    data-test-geocoder-test
+                />
+            </Settings::Row>
+            {{#if this.testResult}}
+                <Settings::Row data-test-geocoder-test-result={{this.testResult.status}}>
+                    <:label>
+                        <span class="fleetops-admin-geocoder-result {{if this.testOk 'is-ok' 'is-error'}}">{{this.testMessage}}</span>
+                    </:label>
+                </Settings::Row>
+            {{/if}}
+        </Settings::Section>
+    </div>
+{{else}}
+    <div class="space-y-6" data-test-fleetops-admin-geocoder>
+        <ContentPanel @title="Geocoder" @open={{true}} @wrapperClass="bordered-classic">
+            <p class="mb-4 text-sm text-muted">
+                Turns addresses into map points and points into addresses, for place search, imports, orders and the driver app. Changes apply on every server within 30 seconds.
+            </p>
+            <InputGroup @name="Geocoding Provider" @helpText={{this.providerSub}}>
+                <select class="form-select form-input w-full" {{on "change" this.selectProvider}} data-test-geocoder-provider>
+                    {{#each this.providerOptions as |providerOption|}}
+                        <option value={{providerOption.key}} selected={{eq providerOption.key this.provider}} disabled={{providerOption.disabled}}>{{providerOption.label}}</option>
+                    {{/each}}
+                </select>
+            </InputGroup>
+            {{#if this.selectedProvider.note}}
+                <p class="mb-4 text-sm text-muted" data-test-geocoder-note>{{this.selectedProvider.note}}</p>
+            {{/if}}
+            {{#each this.fields as |field|}}
+                <div data-test-geocoder-field={{field.key}}>
+                    <InputGroup @name={{field.label}} @helpText={{field.help}}>
+                        {{#if field.isSelect}}
+                            <select class="form-select form-input w-full" {{on "change" (fn this.setProviderField field.key)}}>
+                                {{#each field.options as |choice|}}
+                                    <option value={{choice.value}} selected={{eq choice.value field.value}}>{{choice.label}}</option>
+                                {{/each}}
+                            </select>
+                        {{else}}
+                            <div class="flex items-center gap-2">
+                                <input
+                                    type={{field.inputType}}
+                                    class="form-input w-full"
+                                    value={{field.value}}
+                                    placeholder={{field.placeholder}}
+                                    autocomplete="off"
+                                    {{on "input" (fn this.setProviderField field.key)}}
+                                />
+                                {{#if field.secretSet}}
+                                    <Button @size="xs" @icon="trash" @text="Remove" @onClick={{fn this.removeSecret field.key}} data-test-geocoder-remove-secret={{field.key}} />
+                                {{/if}}
+                            </div>
+                        {{/if}}
+                    </InputGroup>
+                </div>
+            {{/each}}
+            {{#unless this.isGoogle}}
+                <InputGroup @name="Request Timeout" @helpText="Seconds this provider may take to answer, 1 to 30.">
+                    <Input @type="number" @value={{this.timeout}} placeholder="2" min="1" max="30" class="form-input w-full" data-test-geocoder-timeout />
+                </InputGroup>
+                <div data-test-geocoder-fallback>
+                    <InputGroup @name="Fall Back to Google" @helpText={{this.fallbackSub}}>
+                        <Toggle @isToggled={{this.googleFallback}} @onToggle={{fn (mut this.googleFallback)}} />
+                    </InputGroup>
+                </div>
+            {{/unless}}
+        </ContentPanel>
+
+        <ContentPanel @title="Organization Geocoders" @open={{true}} @wrapperClass="bordered-classic">
+            <p class="mb-4 text-sm text-muted">
+                An organization that is allowed its own geocoder sets it under Fleet-Ops Settings › Routing. Its server must be a public address. Google is not offered: its key is a system
+                setting.
+            </p>
+            <div data-test-geocoder-organizations>
+                <InputGroup @name="Organizations May Use Their Own Geocoder" @helpText={{this.organizationsSub}}>
+                    <Toggle @isToggled={{this.organizationsEnabled}} @onToggle={{fn (mut this.organizationsEnabled)}} />
+                </InputGroup>
+            </div>
+            {{#if this.organizationsEnabled}}
+                {{#each this.organizationProviderOptions as |providerOption|}}
+                    <div data-test-geocoder-organization-provider={{providerOption.key}}>
+                        <InputGroup @name={{providerOption.name}} @helpText={{providerOption.sub}}>
+                            <Toggle @isToggled={{providerOption.allowed}} @onToggle={{fn this.toggleOrganizationProvider providerOption.key}} />
+                        </InputGroup>
+                    </div>
+                {{else}}
+                    <p class="text-sm text-muted" data-test-geocoder-organization-none>No provider other than Google is registered. Install a geocoding extension to offer one.</p>
+                {{/each}}
+            {{/if}}
+        </ContentPanel>
+
+        <ContentPanel @title="Test Lookup" @open={{true}} @wrapperClass="bordered-classic">
+            <p class="mb-4 text-sm text-muted">
+                Looks one address up with the provider and settings above, saved or not. Google is not asked as a fallback, so the answer is this provider's own.
+            </p>
+            <div class="flex items-center gap-2">
+                <Input @value={{this.testAddress}} placeholder="1 Main Street, Springfield" class="form-input w-full" data-test-geocoder-test-address />
+                <Button
+                    @size="sm"
+                    @icon="magnifying-glass-location"
+                    @text="Test lookup"
+                    @onClick={{perform this.testLookup}}
+                    @isLoading={{this.testLookup.isRunning}}
+                    @disabled={{not this.testAddress}}
+                    data-test-geocoder-test
+                />
+            </div>
+            {{#if this.testResult}}
+                <div class="mt-3 text-sm fleetops-admin-geocoder-result {{if this.testOk 'is-ok' 'is-error'}}" data-test-geocoder-test-result={{this.testResult.status}}>{{this.testMessage}}</div>
+            {{/if}}
+        </ContentPanel>
+        <Spacer @height="200px" />
+    </div>
+
+    <EmberWormhole @to="next-view-section-subheader-actions">
+        <Button
+            @type="primary"
+            @size="sm"
+            @icon="save"
+            @text="Save Changes"
+            @onClick={{perform this.saveSettings}}
+            @isLoading={{or this.saveSettings.isRunning this.loadSettings.isRunning}}
+            @disabled={{this.saveSettings.isRunning}}
+        />
+    </EmberWormhole>
+{{/if}}

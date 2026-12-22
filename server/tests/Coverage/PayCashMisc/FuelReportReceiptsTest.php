@@ -295,3 +295,26 @@ test('a list of reports carries each one\'s receipts, read in one go', function 
         ->and($report->flags)->toBe(['over_tank', 'price_off'])
         ->and((new FuelReport())->flags)->toBe([]);
 });
+
+test('a fill-up for a driver of another organization is refused even when the lookup returns them', function () {
+    $db         = covPay_fuelWorld();
+    $controller = new class extends FuelReportController {
+        public ?string $foundIn = null;
+
+        // A lookup that does not scope itself to the organization
+        protected function findDriverRecord(?string $id): Fleetbase\FleetOps\Models\Driver
+        {
+            $driver        = Fleetbase\FleetOps\Models\Driver::withoutGlobalScopes()->where('public_id', $id)->firstOrFail();
+            $this->foundIn = $driver->company_uuid;
+
+            return $driver;
+        }
+    };
+
+    $response = $controller->create(covPay_fuelRequest(CreateFuelReportRequest::class, ['driver' => 'driver_zed'], null));
+
+    expect($response->getStatusCode())->toBe(404)
+        ->and(covPay_json($response))->toBe(['error' => 'Driver reporting fuel report not found.'])
+        ->and($controller->foundIn)->toBe('other-co')
+        ->and($db->table('fuel_reports')->count())->toBe(0);
+});

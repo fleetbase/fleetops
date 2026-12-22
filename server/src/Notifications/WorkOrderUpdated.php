@@ -67,11 +67,11 @@ class WorkOrderUpdated extends Notification implements ShouldQueue, SendsToPushA
     public static function stage(string $status, bool $assigned): string
     {
         return match (true) {
-            $status === 'closed'   => 'Fixed',
-            $status === 'canceled' => 'Canceled',
+            $status === 'closed'                                                                                      => 'Fixed',
+            $status === 'canceled'                                                                                    => 'Canceled',
             in_array($status, ['in_progress', 'awaiting_parts', 'awaiting_vendor', 'on_hold', 'quality_check'], true) => 'In progress',
-            $assigned || in_array($status, ['scheduled', 'assigned'], true) => 'Assigned',
-            default => 'Raised',
+            $assigned || in_array($status, ['scheduled', 'assigned'], true)                                           => 'Assigned',
+            default                                                                                                   => 'Raised',
         };
     }
 

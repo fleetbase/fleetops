@@ -12,14 +12,6 @@ export default class ManagementContactsIndexController extends Controller {
     @service appCache;
 
     /** query params */
-    /**
-     * This tab's table registry, e.g. `fleet-ops:contact:table`. The contacts
-     * header (`management/contacts.hbs`) renders for whichever tab is open.
-     */
-    get tableRegistry() {
-        return this.contactActions.tableRegistry;
-    }
-
     @tracked queryParams = this.contactActions.queryParamsFor([
         'page',
         'limit',
@@ -27,9 +19,10 @@ export default class ManagementContactsIndexController extends Controller {
         'query',
         'public_id',
         'internal_id',
-        'created_by',
-        'updated_by',
-        'status',
+        'name',
+        'address',
+        'created_at',
+        'updated_at',
         'title',
         'email',
         'phone',
@@ -42,7 +35,10 @@ export default class ManagementContactsIndexController extends Controller {
     @tracked title;
     @tracked email;
     @tracked phone;
-    @tracked status;
+    @tracked name;
+    @tracked address;
+    @tracked created_at;
+    @tracked updated_at;
     @tracked table;
     @tracked layout = this.appCache.get(this.layoutCacheKey, 'table');
 
@@ -58,17 +54,21 @@ export default class ManagementContactsIndexController extends Controller {
                 id: 'more',
                 component: 'dropdown-button',
                 icon: 'display',
+                layoutSwitch: true,
+                selected: `${this.layout}-view`,
                 size: 'xs',
                 items: [
                     {
                         id: 'table-view',
                         label: this.intl.t('common.table-view'),
+                        viewLabel: this.intl.t('common.table'),
                         icon: 'table-list',
                         onClick: () => this.setLayout('table'),
                     },
                     {
                         id: 'grid-view',
                         label: this.intl.t('common.grid-view'),
+                        viewLabel: this.intl.t('common.grid'),
                         icon: 'grip',
                         onClick: () => this.setLayout('grid'),
                     },
@@ -142,6 +142,15 @@ export default class ManagementContactsIndexController extends Controller {
                 filterComponent: 'filter/string',
             },
             {
+                id: 'title',
+                label: this.intl.t('column.title'),
+                valuePath: 'title',
+                resizable: true,
+                sortable: true,
+                filterable: true,
+                filterComponent: 'filter/string',
+            },
+            {
                 id: 'public-id',
                 label: this.intl.t('column.id'),
                 valuePath: 'public_id',
@@ -155,16 +164,6 @@ export default class ManagementContactsIndexController extends Controller {
                 id: 'internal-id',
                 label: this.intl.t('column.internal-id'),
                 valuePath: 'internal_id',
-                cellComponent: 'click-to-copy',
-                resizable: true,
-                sortable: true,
-                filterable: true,
-                filterComponent: 'filter/string',
-            },
-            {
-                id: 'title',
-                label: this.intl.t('column.title'),
-                valuePath: 'title',
                 cellComponent: 'click-to-copy',
                 resizable: true,
                 sortable: true,
@@ -210,6 +209,7 @@ export default class ManagementContactsIndexController extends Controller {
                 label: this.intl.t('column.created'),
                 valuePath: 'createdAt',
                 sortParam: 'created_at',
+                filterParam: 'created_at',
                 resizable: true,
                 sortable: true,
                 filterable: true,
@@ -220,6 +220,7 @@ export default class ManagementContactsIndexController extends Controller {
                 label: this.intl.t('column.updated'),
                 valuePath: 'updatedAt',
                 sortParam: 'updated_at',
+                filterParam: 'updated_at',
                 resizable: true,
                 sortable: true,
                 hidden: true,

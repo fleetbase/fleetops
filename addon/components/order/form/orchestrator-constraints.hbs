@@ -1,6 +1,6 @@
 <ContentPanel @title="Orchestrator Constraints" @open={{true}} @wrapperClass="bordered-top">
     <div class="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-2 no-input-group-padding text-xs">
-        <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-1">
+        <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-1">
             Delivery Window
         </div>
         <InputGroup
@@ -15,7 +15,7 @@
         >
             <DateTimeInput class="form-input" @value={{@resource.time_window_end}} @onUpdate={{fn this.setTimeWindow "time_window_end"}} @disabled={{cannot-write @resource}} />
         </InputGroup>
-        <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+        <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
             Requirements & Priority
         </div>
         <div class="col-span-1 lg:col-span-2">

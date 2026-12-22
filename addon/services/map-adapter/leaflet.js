@@ -18,9 +18,12 @@ import MapAdapterInterface from '../map-adapter-interface';
 import { isArray } from '@ember/array';
 import { debug } from '@ember/debug';
 import { isNone } from '@ember/utils';
+import escapeHtml from '../../utils/escape-html';
+import { markerBoxAt } from '../../utils/marker-card-placement';
 import { next } from '@ember/runloop';
 import { createGeoJsonFromLayer } from '../../utils/leaflet-to-geojson';
-import { waypointIconHtml } from '../../utils/route-colors';
+import { waypointCaptionHtml, waypointIconHtml } from '../../utils/route-colors';
+import { captionAdded } from '../../utils/marker-captions';
 import ensureLeafletDrawEditNamespace from '../../utils/leaflet-draw-namespace-guard';
 import ensureLeafletPluginsReady from '../../utils/leaflet-plugin-loader';
 
@@ -42,9 +45,6 @@ export default class LeafletAdapter extends MapAdapterInterface {
 
     /** @type {Map<string, L.Layer>} */
     _overlays = new Map();
-
-    /** @type {Map<string, L.Popup>} */
-    _popups = new Map();
 
     /** @type {Map<string, L.GeoJSON>} */
     _geojsonLayers = new Map();
@@ -108,7 +108,6 @@ export default class LeafletAdapter extends MapAdapterInterface {
         this._map = null;
         this._markers.clear();
         this._overlays.clear();
-        this._popups.clear();
         this._geojsonLayers.clear();
         this._routingControls.clear();
         this._drawControl = null;
@@ -147,7 +146,17 @@ export default class LeafletAdapter extends MapAdapterInterface {
         if (!this._map) return;
         // Normalize bounds: accept [[swLat, swLng], [neLat, neLng]] or L.LatLngBounds
         const leafletBounds = bounds instanceof L.LatLngBounds ? bounds : L.latLngBounds(bounds);
-        this._map.fitBounds(leafletBounds, options);
+        // `fractionalZoom`: fit closely, between whole zoom levels.
+        const { fractionalZoom, ...fitOptions } = options;
+        if (fractionalZoom) this.setFractionalZoom(true);
+        this._map.fitBounds(leafletBounds, fitOptions);
+    }
+
+    /** Allow zoom levels between whole steps (true), or snap to whole steps again (false). */
+    setFractionalZoom(enabled) {
+        if (!this._map) return;
+        this._fractionalSnap ??= this._map.options.zoomSnap ?? 1;
+        this._map.options.zoomSnap = enabled ? 0.25 : this._fractionalSnap;
     }
 
     panTo(lat, lng, options = {}) {
@@ -209,8 +218,9 @@ export default class LeafletAdapter extends MapAdapterInterface {
             : (options.icon ?? undefined);
 
         const markerOptions = {
-            title: options.title,
-            alt: options.alt,
+            // Its label says it; the browser's own tooltip would cover that.
+            title: options.card ? undefined : options.title,
+            alt: options.alt ?? options.title,
             draggable: options.draggable ?? false,
             rotationAngle: options.rotationAngle ?? 0,
             zIndexOffset: options.zIndexOffset ?? 0,
@@ -222,16 +232,20 @@ export default class LeafletAdapter extends MapAdapterInterface {
 
         const marker = L.marker([lat, lng], markerOptions).addTo(this._map);
 
-        if (options.popup) {
-            marker.bindPopup(options.popup);
+        const { onClick, onHover } = this.markerHandlers(id, options);
+        if (typeof onClick === 'function') {
+            marker.on('click', onClick);
+        }
+        if (typeof onHover === 'function') {
+            marker.on('mouseover', () => onHover(true));
+            marker.on('mouseout', () => onHover(false));
         }
 
-        if (options.tooltip) {
-            marker.bindTooltip(options.tooltip, options.tooltipOptions ?? {});
-        }
-
-        if (typeof options.onClick === 'function') {
-            marker.on('click', options.onClick);
+        if (typeof options.onDragEnd === 'function') {
+            marker.on('dragend', () => {
+                const { lat: toLat, lng: toLng } = marker.getLatLng();
+                options.onDragEnd({ lat: toLat, lng: toLng });
+            });
         }
 
         this._markers.set(id, marker);
@@ -249,6 +263,15 @@ export default class LeafletAdapter extends MapAdapterInterface {
         }
     }
 
+    /** Show or hide a marker without taking it off the map. */
+    setMarkerVisible(id, visible) {
+        const marker = this._markers.get(id);
+        marker?.setOpacity?.(visible ? 1 : 0);
+        marker?.__caption?.setOpacity(visible ? 1 : 0);
+        const element = marker?.getElement?.();
+        if (element) element.style.pointerEvents = visible ? '' : 'none';
+    }
+
     setMarkerRotation(id, degrees) {
         const marker = this._markers.get(id);
         if (!marker) return;
@@ -257,7 +280,32 @@ export default class LeafletAdapter extends MapAdapterInterface {
         }
     }
 
+    /** See `MapManagerService.markerBox`. Null once the marker is off the map. */
+    markerBox(id) {
+        const marker = this._markers.get(id);
+        if (!marker?._map || typeof marker.getLatLng !== 'function') return null;
+
+        const { iconSize, iconAnchor } = marker.options?.icon?.options ?? {};
+        const pair = (value) => (value ? (isArray(value) ? value : [value.x ?? value, value.y ?? value]) : undefined);
+        return markerBoxAt(marker._map.latLngToContainerPoint(marker.getLatLng()), pair(iconSize), pair(iconAnchor) ?? null);
+    }
+
+    pointBox(at) {
+        // A point without coordinates (a record still loading its place) has no box, rather than an error.
+        if (!this._map || !Number.isFinite(Number(at?.lat)) || !Number.isFinite(Number(at?.lng))) {
+            return null;
+        }
+        return markerBoxAt(this._map.latLngToContainerPoint([Number(at.lat), Number(at.lng)]), [0, 0]);
+    }
+
+    onPointer(layer, { move, out, click }) {
+        layer.on('mouseover mousemove', ({ latlng }) => move(latlng));
+        layer.on('mouseout', out);
+        layer.on('click', ({ latlng, originalEvent }) => click(latlng, originalEvent));
+    }
+
     removeMarker(id) {
+        this.markerCards?.remove(id);
         const marker = this._markers.get(id);
         if (marker) {
             try {
@@ -282,8 +330,8 @@ export default class LeafletAdapter extends MapAdapterInterface {
             ...options.leafletOptions,
         }).addTo(this._map);
 
-        if (options.tooltip) {
-            polygon.bindTooltip(options.tooltip, options.tooltipOptions ?? { permanent: true, sticky: true });
+        if (options.card) {
+            this.bindShapeCard(id, polygon, options.card);
         }
 
         this._overlays.set(id, polygon);
@@ -297,11 +345,24 @@ export default class LeafletAdapter extends MapAdapterInterface {
             color: options.color ?? '#3388ff',
             weight: options.weight ?? 3,
             opacity: options.opacity ?? 1,
+            ...(options.dashed ? { dashArray: `${(options.weight ?? 3) * 2} ${(options.weight ?? 3) * 2}` } : {}),
             ...options.leafletOptions,
+            ...(options.card || options.onClick ? { interactive: true } : {}),
         }).addTo(this._map);
+
+        if (options.card) {
+            this.bindShapeCard(id, polyline, options.card);
+        } else if (typeof options.onClick === 'function') {
+            polyline.on('click', options.onClick);
+        }
 
         this._overlays.set(id, polyline);
         return polyline;
+    }
+
+    /** Move a line drawn with addPolyline to new points, in place. */
+    setPolylinePath(id, coordinates) {
+        this._overlays.get(id)?.setLatLngs?.(coordinates);
     }
 
     addCircle(id, lat, lng, radiusMeters, options = {}) {
@@ -321,6 +382,7 @@ export default class LeafletAdapter extends MapAdapterInterface {
     }
 
     removeOverlay(id) {
+        this.markerCards?.remove(id);
         const overlay = this._overlays.get(id);
         if (overlay) {
             try {
@@ -433,6 +495,7 @@ export default class LeafletAdapter extends MapAdapterInterface {
 
         if (bounds || (isArray(waypoints) && waypoints.length > 1)) {
             this.fitBounds(bounds ?? waypoints, {
+                ...(options.paddingTopLeft ? { paddingTopLeft: options.paddingTopLeft } : {}),
                 paddingBottomRight,
                 maxZoom,
                 animate: true,
@@ -789,6 +852,43 @@ export default class LeafletAdapter extends MapAdapterInterface {
         this._map?.panBy?.([x, y]);
     }
 
+    pinOptions(options) {
+        return {
+            ...options,
+            icon: L.divIcon({
+                className: 'fleetops-waypoint-marker',
+                html: waypointIconHtml(options.waypointLabel, options.waypointColor ?? '#2563eb', options),
+                iconSize: options.iconSize ?? [32, 32],
+                iconAnchor: options.iconAnchor ?? [16, 16],
+                popupAnchor: options.popupAnchor ?? [0, -20],
+            }),
+        };
+    }
+
+    /** A pin of its own that shows only the caption, and goes where the marker goes. */
+    drawMarkerCaption(marker, caption) {
+        const html = waypointCaptionHtml(caption);
+        if (marker.__captionHtml === html || !this._map) {
+            return;
+        }
+        marker.__captionHtml = html;
+        marker.__caption?.remove();
+        marker.__caption = null;
+        if (!html) {
+            return;
+        }
+
+        const pin = L.marker(marker.getLatLng(), {
+            interactive: false,
+            keyboard: false,
+            icon: L.divIcon({ className: 'fleetops-marker-caption-pin', html: `<i></i>${html}`, iconSize: [32, 32], iconAnchor: [16, 16] }),
+        }).addTo(this._map);
+        marker.__caption = pin;
+        marker.on('move', () => marker.__caption === pin && pin.setLatLng(marker.getLatLng()));
+        marker.on('remove', () => pin.remove());
+        captionAdded();
+    }
+
     #buildRouteMarkerOptions(waypoint, index, route, options) {
         if (typeof options.createMarker === 'function') {
             const customOptions = options.createMarker(waypoint, index, route);
@@ -798,16 +898,7 @@ export default class LeafletAdapter extends MapAdapterInterface {
 
             if (customOptions && typeof customOptions === 'object') {
                 if (customOptions.waypointLabel) {
-                    return {
-                        ...customOptions,
-                        icon: L.divIcon({
-                            className: 'fleetops-waypoint-marker',
-                            html: waypointIconHtml(customOptions.waypointLabel, customOptions.waypointColor ?? '#2563eb'),
-                            iconSize: customOptions.iconSize ?? [32, 32],
-                            iconAnchor: customOptions.iconAnchor ?? [16, 16],
-                            popupAnchor: customOptions.popupAnchor ?? [0, -20],
-                        }),
-                    };
+                    return this.pinOptions(customOptions);
                 }
 
                 return customOptions;
@@ -827,23 +918,6 @@ export default class LeafletAdapter extends MapAdapterInterface {
         };
     }
 
-    // ─── Popups ────────────────────────────────────────────────────────────────
-
-    openPopup(id, lat, lng, htmlContent) {
-        if (!this._map) return null;
-        const popup = L.popup().setLatLng([lat, lng]).setContent(htmlContent).openOn(this._map);
-        this._popups.set(id, popup);
-        return popup;
-    }
-
-    closePopup(id) {
-        const popup = this._popups.get(id);
-        if (popup) {
-            this._map?.closePopup(popup);
-            this._popups.delete(id);
-        }
-    }
-
     // ─── Context Menus ─────────────────────────────────────────────────────────
 
     registerContextMenu(target, items) {
@@ -857,7 +931,7 @@ export default class LeafletAdapter extends MapAdapterInterface {
                         this._map.contextmenu.addItem({ separator: true });
                     } else {
                         this._map.contextmenu.addItem({
-                            text: item.label,
+                            text: escapeHtml(item.label),
                             callback: item.action,
                             icon: item.icon,
                         });
@@ -870,7 +944,7 @@ export default class LeafletAdapter extends MapAdapterInterface {
         } else {
             const marker = this._markers.get(target);
             if (marker && typeof marker.bindContextMenu === 'function') {
-                marker.bindContextMenu({ contextmenu: true, contextmenuItems: items.map((i) => ({ text: i.label, callback: i.action })) });
+                marker.bindContextMenu({ contextmenu: true, contextmenuItems: items.map((i) => ({ text: escapeHtml(i.label), callback: i.action })) });
             }
         }
     }

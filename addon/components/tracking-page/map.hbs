@@ -1,7 +1,7 @@
 <div class="tp-map {{if this.expanded 'tp-map-expanded'}}" {{did-insert this.register}} {{did-update this.focusStop @selectedStopId}} {{did-update this.placeLabels @data}}>
     <span class="tp-sr-only">{{@label}}</span>
     <LeafletMap class="tp-map-canvas" @lat={{get this.center 0}} @lng={{get this.center 1}} @zoom={{13}} @zoomControl={{false}} @onLoad={{this.setup}} as |layers|>
-        <layers.tile @url={{(leaflet-tile-url)}} />
+        <layers.themed-tile @source={{(map-tile-source)}} />
         {{#if this.hasRoute}}
             <layers.polyline @locations={{this.route}} @className="tp-map-route" @weight={{5}} @opacity={{0.9}} @interactive={{false}} />
         {{else if this.hasPlannedRoute}}

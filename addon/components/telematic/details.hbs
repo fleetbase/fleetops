@@ -1,129 +1,108 @@
-<div class="flex flex-col gap-4 p-4 md:p-6" ...attributes>
-    <Telematic::TelemetryStatus @resource={{@resource}} @provider={{@resource.provider_descriptor}} />
-    <section class="grid grid-cols-1 gap-3 lg:grid-cols-3">
+{{! A connection's overview in its sheet: test / sync / devices as a stat strip, what needs attention, live telemetry, then the provider connection and hardware identity as cards. }}
+<div class="fleetops-tm-sheet" ...attributes>
+    <div class="fleetops-stat-strip is-boxed is-three" data-test-telematic-stats>
         {{#each this.healthCards as |card|}}
-            <div class="fleet-ops-widget fleet-ops-kpi-tile fleetops-connectivity-kpi-tile {{card.accentClass}} relative min-h-[118px] overflow-hidden rounded-md border bg-white shadow-sm transition hover:-translate-y-px hover:shadow-lg dark:bg-gray-800">
-                <div class="flex h-full flex-col justify-between p-3">
-                    <div class="flex items-start justify-between gap-3">
-                        <div class="min-w-0">
-                            <div class="truncate text-[10px] font-bold uppercase text-gray-500 dark:text-gray-400">{{card.label}}</div>
-                            <div class="mt-2 truncate text-xl font-extrabold leading-none text-gray-900 dark:text-gray-50">{{n-a card.value}}</div>
-                            <div class="mt-2 truncate text-[11px] text-gray-500 dark:text-gray-400">{{card.help}}</div>
-                        </div>
-                        <div class="fleetops-connectivity-kpi-icon flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md text-[13px]">
-                            <FaIcon @icon={{card.icon}} />
-                        </div>
-                    </div>
-
-                    <div class="mt-3 flex items-center justify-between gap-2 text-[11px]">
-                        <span class="flex-shrink-0 font-semibold text-gray-500 dark:text-gray-400">{{card.detailLabel}}</span>
-                        <span class="min-w-0 truncate text-right text-gray-500 dark:text-gray-400">
-                            {{#if card.detailIsDate}}
-                                {{n-a (format-date-fns card.detail "dd MMM yyyy, HH:mm")}}
-                            {{else}}
-                                {{n-a card.detail}}
-                            {{/if}}
-                        </span>
-                    </div>
-                </div>
+            <div class="fleetops-stat fleetops-tm-stat {{if card.tone (concat 'is-' card.tone)}}">
+                <span class="fleetops-stat-label">{{card.label}}</span>
+                <span class="fleetops-stat-value is-small">{{n-a card.value}}</span>
+                <span class="fleetops-stat-help">
+                    {{card.detailLabel}}
+                    ·
+                    {{#if card.detailIsDate}}
+                        {{n-a (format-date-fns card.detail "dd MMM yyyy, HH:mm")}}
+                    {{else}}
+                        {{n-a card.detail}}
+                    {{/if}}
+                </span>
             </div>
         {{/each}}
-    </section>
+    </div>
 
-    {{#if this.attentionItems.length}}
-        <section class="flex flex-col gap-3">
-            {{#each this.attentionItems as |item|}}
-                <div class="w-full rounded-md border border-yellow-200 bg-yellow-50 p-3 dark:border-yellow-700 dark:bg-yellow-900/20">
-                    <div class="flex items-start gap-3">
-                        <div class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-md bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300">
-                            <FaIcon @icon={{item.icon}} />
-                        </div>
-                        <div class="min-w-0">
-                            <div class="text-sm font-bold text-gray-900 dark:text-gray-100">{{item.title}}</div>
-                            <p class="mt-1 text-xs leading-5 text-yellow-800 dark:text-yellow-300">{{item.description}}</p>
-                        </div>
-                    </div>
-                </div>
-            {{/each}}
-        </section>
-    {{else}}
-        <section class="rounded-md border border-green-200 bg-green-50 p-3 dark:border-green-700 dark:bg-green-900/20">
-            <div class="flex items-center gap-3">
-                <div class="flex h-9 w-9 items-center justify-center rounded-md bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300">
-                    <FaIcon @icon="check" />
-                </div>
-                <div>
-                    <div class="text-sm font-bold text-gray-900 dark:text-gray-100">No immediate attention needed</div>
-                    <div class="text-xs text-green-800 dark:text-green-300">Connection, sync, and telemetry status are ready for review.</div>
-                </div>
+    <div class="fleetops-tm-callouts" data-test-telematic-attention>
+        {{#each this.attentionItems as |item|}}
+            <div class="fleetops-tm-callout is-warning">
+                <FaIcon @icon={{item.icon}} class="fleetops-tm-callout-icon" />
+                <span class="fleetops-tm-callout-text">
+                    <b>{{item.title}}</b>
+                    {{item.description}}
+                </span>
             </div>
-        </section>
-    {{/if}}
+        {{else}}
+            <div class="fleetops-tm-callout is-success">
+                <FaIcon @icon="check" class="fleetops-tm-callout-icon" />
+                <span class="fleetops-tm-callout-text">
+                    <b>No immediate attention needed</b>
+                    Connection, sync, and telemetry status are ready for review.
+                </span>
+            </div>
+        {{/each}}
+    </div>
 
-    <section class="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <div class="rounded-md border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800 lg:col-span-2">
-            <div class="mb-3">
-                <h2 class="text-sm font-bold text-gray-900 dark:text-gray-100">Provider Connection</h2>
-                <p class="text-xs text-gray-500 dark:text-gray-300">External provider identity and public webhook configuration.</p>
+    <Telematic::TelemetryStatus @resource={{@resource}} @provider={{@resource.provider_descriptor}} />
+
+    <Settings::Section @title="Provider connection" @tip="External provider identity and how telemetry reaches Fleet-Ops.">
+        <dl class="fleetops-tm-kv">
+            <div class="fleetops-tm-kv-item">
+                <dt>Provider</dt>
+                <dd class="fleetops-tm-kv-provider">
+                    {{#if @resource.provider_descriptor.icon}}<Image src={{@resource.provider_descriptor.icon}} class="fleetops-tm-kv-icon" alt="" />{{/if}}
+                    {{n-a @resource.provider_descriptor.label}}
+                </dd>
             </div>
-            <div class="grid grid-cols-1 gap-3 text-xs md:grid-cols-2">
-                <div class="rounded-md border border-gray-200 p-3 dark:border-gray-700">
-                    <div class="text-gray-400 dark:text-gray-500">Provider</div>
-                    <div class="mt-1 flex items-center gap-2 font-bold text-gray-900 dark:text-gray-100">
-                        <Image src={{@resource.provider_descriptor.icon}} class="h-5 w-5 rounded" />
-                        {{@resource.provider_descriptor.label}}
-                    </div>
+            <div class="fleetops-tm-kv-item">
+                <dt>Integration ID</dt>
+                <dd class="fleetops-tm-mono">{{n-a @resource.public_id}}</dd>
+            </div>
+            {{#if @resource.provider_descriptor.metadata.telemetry.secure_webhooks}}
+                <div class="fleetops-tm-kv-item">
+                    <dt>Webhooks</dt>
+                    <dd>Use the live telemetry section to obtain the secure registration URL.</dd>
                 </div>
-                <div class="rounded-md border border-gray-200 p-3 dark:border-gray-700">
-                    <div class="text-gray-400 dark:text-gray-500">Integration ID</div>
-                    <div class="mt-1 font-mono font-bold text-gray-900 dark:text-gray-100">{{n-a @resource.public_id}}</div>
-                </div>
-                {{#if @resource.provider_descriptor.metadata.telemetry.secure_webhooks}}
-                    <p class="text-xs">Use the live telemetry section to obtain the secure registration URL.</p>
-                {{else if @resource.provider_descriptor.supports_webhooks}}
-                    <div class="rounded-md border border-gray-200 p-3 dark:border-gray-700 md:col-span-2">
-                        <div class="mb-2 text-gray-400 dark:text-gray-500">Webhook URL</div>
+            {{else if @resource.provider_descriptor.supports_webhooks}}
+                <div class="fleetops-tm-kv-item">
+                    <dt>Webhook URL</dt>
+                    <dd>
                         {{#if this.hasWebhookUrl}}
-                            <ClickToCopy @value={{this.webhookUrl}}>
-                                <Input @value={{this.webhookUrl}} class="form-input w-full" readonly />
+                            <ClickToCopy @value={{this.webhookUrl}} class="fleetops-tm-copy">
+                                <Input @value={{this.webhookUrl}} placeholder="https://" class="form-input fleetops-tm-mono fleetops-tm-url" readonly />
                             </ClickToCopy>
                         {{else}}
-                            <div class="text-yellow-700 dark:text-yellow-300">Webhook URL unavailable until this integration has a public ID.</div>
+                            <span class="fleetops-tm-warn">Webhook URL unavailable until this integration has a public ID.</span>
                         {{/if}}
-                    </div>
-                {{else}}
-                    <div class="rounded-md border border-gray-200 p-3 dark:border-gray-700 md:col-span-2">
-                        <div class="text-gray-400 dark:text-gray-500">Update Mode</div>
-                        <div class="mt-1 font-semibold text-gray-900 dark:text-gray-100">Provider polling</div>
-                        <div class="mt-1 text-gray-500 dark:text-gray-400">Fleet-Ops polls this provider for device snapshots and telemetry updates.</div>
-                    </div>
-                {{/if}}
-            </div>
-        </div>
-
-        <div class="rounded-md border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800">
-            <div class="mb-3">
-                <h2 class="text-sm font-bold text-gray-900 dark:text-gray-100">Hardware Identity</h2>
-                <p class="text-xs text-gray-500 dark:text-gray-300">Provider blackbox metadata stored on the integration.</p>
-            </div>
-            <div class="grid gap-2 text-xs">
-                {{#each this.hardwareFields as |field|}}
-                    <div class="flex items-center justify-between gap-3 border-b border-gray-100 py-1.5 last:border-b-0 dark:border-gray-700">
-                        <span class="text-gray-400 dark:text-gray-500">{{field.label}}</span>
-                        <span class="truncate font-semibold text-gray-900 dark:text-gray-100">{{n-a field.value}}</span>
-                    </div>
-                {{/each}}
-                <div class="flex items-center justify-between gap-3 border-b border-gray-100 py-1.5 last:border-b-0 dark:border-gray-700">
-                    <span class="text-gray-400 dark:text-gray-500">Online</span>
-                    {{#if @resource.is_online}}
-                        <Badge @status="online">Online</Badge>
-                    {{else}}
-                        <Badge @status="offline">Offline</Badge>
-                    {{/if}}
+                    </dd>
                 </div>
-            </div>
-        </div>
-    </section>
+            {{else}}
+                <div class="fleetops-tm-kv-item">
+                    <dt>Update mode</dt>
+                    <dd>
+                        Provider polling
+                        <span class="fleetops-tm-kv-sub">Fleet-Ops polls this provider for device snapshots and telemetry updates.</span>
+                    </dd>
+                </div>
+            {{/if}}
+        </dl>
+    </Settings::Section>
 
-    <CustomField::Yield @subject={{@resource}} @viewMode={{true}} @wrapperClass="bordered-top" />
+    <Settings::Section @title="Hardware identity" @tip="Provider blackbox metadata stored on the integration.">
+        <dl class="fleetops-tm-kv is-two">
+            {{#each this.hardwareFields as |field|}}
+                <div class="fleetops-tm-kv-item">
+                    <dt>{{field.label}}</dt>
+                    <dd>{{n-a field.value}}</dd>
+                </div>
+            {{/each}}
+            <div class="fleetops-tm-kv-item">
+                <dt>Online</dt>
+                <dd>
+                    {{#if @resource.is_online}}
+                        <span class="fb-settings-tag is-success"><span class="fleetops-tm-dot"></span>Online</span>
+                    {{else}}
+                        <span class="fb-settings-tag"><span class="fleetops-tm-dot"></span>Offline</span>
+                    {{/if}}
+                </dd>
+            </div>
+        </dl>
+    </Settings::Section>
+
+    <CustomField::Yield @subject={{@resource}} @viewMode={{true}} />
 </div>

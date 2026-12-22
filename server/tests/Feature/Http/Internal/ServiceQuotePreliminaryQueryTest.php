@@ -9,9 +9,8 @@ use Illuminate\Http\Request;
 /**
  * Covers the internal ServiceQuoteController preliminary query path against
  * SQLite: distance recalculation through the calculate matrix provider,
- * single-service quotes with persisted items, best-quote selection for
- * single requests across all rates, and the integrated-vendor branches for
- * missing vendors in both the payload and preliminary flows.
+ * single-service quotes with persisted items, and best-quote selection for
+ * single requests across all rates.
  */
 if (!function_exists('Fleetbase\Observers\event')) {
     eval('namespace Fleetbase\Observers; function event($event = null, $payload = []) { return []; }');
@@ -103,7 +102,6 @@ function fleetopsServiceQuotePreliminaryBoot(): SQLiteConnection
         'service_rate_parcel_fees' => ['uuid', 'service_rate_uuid', 'size', 'length', 'width', 'height', 'fee', 'currency'],
         'waypoints'                => ['uuid', 'public_id', 'company_uuid', 'payload_uuid', 'place_uuid', 'order', 'type'],
         'entities'                 => ['uuid', 'public_id', 'company_uuid', 'payload_uuid', 'name', 'type'],
-        'integrated_vendors'       => ['uuid', 'public_id', 'company_uuid', 'provider', 'credentials', 'sandbox', 'options'],
         'companies'                => ['uuid', 'public_id', 'name', 'country'],
     ];
     foreach ($tables as $table => $columns) {
@@ -217,55 +215,4 @@ test('preliminary single requests across all rates pick the best quote', functio
     $data = $response->getData(true);
     expect($data)->toBeArray()
         ->and(array_key_exists('amount', $data))->toBeTrue();
-});
-
-test('missing integrated vendors return empty quote payloads', function () {
-    fleetopsServiceQuotePreliminaryBoot();
-    $controller = new ServiceQuoteController();
-
-    // Payload flow with single and list responses
-    $single = $controller->queryRecord(fleetopsServiceQuotePreliminaryRequest([
-        'payload'     => 'payload_prelimq',
-        'facilitator' => 'integrated_vendor_missing',
-        'single'      => 1,
-    ]));
-    expect($single->getData(true))->toBe([]);
-
-    $list = $controller->queryRecord(fleetopsServiceQuotePreliminaryRequest([
-        'payload'     => 'payload_prelimq',
-        'facilitator' => 'integrated_vendor_missing',
-    ]));
-    expect($list->getData(true))->toBe([]);
-
-    // Preliminary flow with single and list responses
-    $preliminarySingle = $controller->preliminaryQuery(fleetopsServiceQuotePreliminaryRequest([
-        'pickup'      => '11111111-1111-4111-8111-111111111111',
-        'dropoff'     => '22222222-2222-4222-8222-222222222222',
-        'facilitator' => 'integrated_vendor_missing',
-        'single'      => 1,
-    ]));
-    expect($preliminarySingle->getData(true))->toBe([]);
-
-    $preliminaryList = $controller->preliminaryQuery(fleetopsServiceQuotePreliminaryRequest([
-        'pickup'      => '11111111-1111-4111-8111-111111111111',
-        'dropoff'     => '22222222-2222-4222-8222-222222222222',
-        'facilitator' => 'integrated_vendor_missing',
-    ]));
-    expect($preliminaryList->getData(true))->toBe([]);
-});
-
-test('unresolvable vendor providers raise through the internal quote bridge', function () {
-    $connection = fleetopsServiceQuotePreliminaryBoot();
-    $connection->table('integrated_vendors')->insert(['uuid' => 'iv-int-err', 'public_id' => 'integrated_vendor_ierr1', 'company_uuid' => 'company-1', 'provider' => 'unsupported_provider', 'credentials' => json_encode([]), 'sandbox' => '1', 'options' => json_encode([])]);
-    $controller = new ServiceQuoteController();
-
-    expect(fn () => $controller->queryRecord(fleetopsServiceQuotePreliminaryRequest([
-        'payload'     => 'payload_prelimq',
-        'facilitator' => 'integrated_vendor_ierr1',
-    ])))->toThrow(Error::class)
-        ->and(fn () => $controller->preliminaryQuery(fleetopsServiceQuotePreliminaryRequest([
-            'pickup'      => '11111111-1111-4111-8111-111111111111',
-            'dropoff'     => '22222222-2222-4222-8222-222222222222',
-            'facilitator' => 'integrated_vendor_ierr1',
-        ])))->toThrow(Error::class);
 });

@@ -30,13 +30,13 @@
                     @disabled={{cannot-write @resource}}
                 />
                 <div class="px-1">
-                    <span class="text-gray-300 dark:text-gray-600 text-xs">{{t "common.upload-image-supported"}}</span>
+                    <span class="text-muted text-xs">{{t "common.upload-image-supported"}}</span>
                 </div>
             </div>
         </div>
 
         <div class="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-2 no-input-group-padding text-xs">
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-1">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-1">
                 {{t "trailer.sections.identification"}}
             </div>
 
@@ -52,7 +52,7 @@
                 <Textarea @value={{@resource.description}} class="w-full form-input" rows="2" placeholder={{t "trailer.placeholders.description"}} disabled={{cannot-write @resource}} />
             </InputGroup>
 
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 {{t "trailer.sections.classification"}}
             </div>
 
@@ -120,7 +120,7 @@
                 </ModelSelect>
             </InputGroup>
 
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 {{t "trailer.sections.registration"}}
             </div>
 
@@ -148,7 +148,7 @@
                 <Input @value={{@resource.year}} @type="number" min="1880" step="1" class="w-full form-input" placeholder={{t "trailer.placeholders.year"}} disabled={{cannot-write @resource}} />
             </InputGroup>
 
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 {{t "trailer.sections.location"}}
             </div>
 
@@ -165,7 +165,7 @@
     {{! DIMENSIONS & CAPACITY }}
     <ContentPanel @title={{t "trailer.sections.dimensions"}} @open={{true}} @wrapperClass="bordered-top">
         <div class="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-2 no-input-group-padding text-xs">
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-1">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-1">
                 {{t "trailer.sections.measurement"}}
             </div>
 
@@ -208,7 +208,7 @@
                 <Input @value={{@resource.odometer}} @type="number" min="0" step="1" class="w-full form-input" placeholder={{t "trailer.placeholders.odometer"}} disabled={{cannot-write @resource}} />
             </InputGroup>
 
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 {{t "trailer.sections.dimensions-fields" unit=this.units.length}}
             </div>
 
@@ -228,7 +228,7 @@
                 <Input @value={{@resource.cargo_volume}} @type="number" min="0" step="0.001" class="w-full form-input" placeholder={{t "trailer.placeholders.cargo-volume"}} disabled={{cannot-write @resource}} />
             </InputGroup>
 
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 {{t "trailer.sections.weight" unit=this.units.weight}}
             </div>
 
@@ -409,7 +409,7 @@
                 </InputGroup>
             {{/if}}
 
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 {{t "trailer.sections.finance"}}
             </div>
 

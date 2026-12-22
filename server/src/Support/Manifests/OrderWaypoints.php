@@ -60,8 +60,8 @@ class OrderWaypoints
         $rest  = array_values(array_filter($this->stops($manifest), fn ($stop) => !static::isFixed($stop)));
         $types = $order->payload_uuid ? Waypoint::where('payload_uuid', $order->payload_uuid)->pluck('type', 'uuid')->all() : [];
 
-        $min = 0;
-        $max = count($rest);
+        $min     = 0;
+        $max     = count($rest);
         $minStop = $maxStop = null;
         foreach ($rest as $index => $stop) {
             if ($stop->order_uuid !== $order->uuid) {

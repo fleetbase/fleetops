@@ -20,7 +20,7 @@
                         @driver={{@resource.driver_assigned}}
                         @onClick={{this.focusOrderAssignedDriver}}
                         @titleFallback="No driver assigned"
-                        @titleClass={{unless @resource.driver_assigned "text-gray-300"}}
+                        @titleClass={{unless @resource.driver_assigned "text-muted"}}
                     />
                 </div>
             </div>
@@ -29,7 +29,7 @@
                     <span>{{t "order.fields.vehicle-assigned"}}</span>
                 </div>
                 <div class="field-value">
-                    <Vehicle::Pill @vehicle={{@resource.vehicle_assigned}} @titleFallback="No vehicle assigned" @titleClass={{unless @resource.vehicle_assigned "text-gray-300"}} />
+                    <Vehicle::Pill @vehicle={{@resource.vehicle_assigned}} @titleFallback="No vehicle assigned" @titleClass={{unless @resource.vehicle_assigned "text-muted"}} />
                 </div>
             </div>
             <div class="field-info-container">
@@ -41,14 +41,14 @@
                 {{else}}
                     <div class="field-name">{{t "order.fields.customer"}}</div>
                     <div class="field-value">
-                        <Customer::Pill @customer={{@resource.customer}} @titleFallback={{n-a @resource.customer_name "No customer"}} @titleClass={{unless @resource.customer "text-gray-300"}} />
+                        <Customer::Pill @customer={{@resource.customer}} @titleFallback={{n-a @resource.customer_name "No customer"}} @titleClass={{unless @resource.customer "text-muted"}} />
                     </div>
                 {{/if}}
             </div>
             <div class="field-info-container">
                 <div class="field-name">{{t "order.fields.facilitator"}}</div>
                 <div class="field-value">
-                    <Facilitator::Pill @facilitator={{@resource.facilitator}} @titleFallback={{n-a @resource.facilitator_name "No facilitator"}} @titleClass={{unless @resource.facilitator "text-gray-300"}} />
+                    <Facilitator::Pill @facilitator={{@resource.facilitator}} @titleFallback={{n-a @resource.facilitator_name "No facilitator"}} @titleClass={{unless @resource.facilitator "text-muted"}} />
                 </div>
             </div>
         </div>
@@ -94,7 +94,7 @@
 {{! ORCHESTRATOR CONSTRAINTS (read-only view) }}
 {{#if (or @resource.time_window_start @resource.time_window_end @resource.required_skills.length @resource.orchestrator_priority)}}
     <ContentPanel @title="Orchestrator Constraints" @open={{true}} @isLoading={{@isLoading}} @wrapperClass="bordered-top">
-        <div class="grid grid-cols-2 gap-2 text-xs dark:text-gray-100">
+        <div class="grid grid-cols-2 gap-2 text-xs">
             {{#if (or @resource.time_window_start @resource.time_window_end)}}
                 <div class="field-info-container">
                     <div class="field-name">Earliest Arrival</div>

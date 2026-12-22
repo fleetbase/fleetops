@@ -74,7 +74,7 @@ function fleetopsQuerySeamBoot(): SQLiteConnection
 
     $schema  = $connection->getSchemaBuilder();
     $columns = ['uuid', 'public_id', 'company_uuid', 'user_uuid', 'name', 'type', 'status', 'provider', 'event', 'geofence_uuid', 'order_uuid', 'service_quote_uuid', 'expired_at', 'driver_assigned_uuid', 'current_job_uuid', 'tracking_number_uuid', 'code', 'details', 'transaction_at', 'connection_uuid', 'amount', 'region', '_key'];
-    foreach (['drivers', 'users', 'companies', 'company_users', 'integrated_vendors', 'geofence_events_log', 'orders', 'service_quotes', 'tracking_numbers', 'tracking_statuses', 'fuel_provider_transactions', 'fuel_provider_connections'] as $table) {
+    foreach (['drivers', 'users', 'companies', 'company_users', 'geofence_events_log', 'orders', 'service_quotes', 'tracking_numbers', 'tracking_statuses', 'fuel_provider_transactions', 'fuel_provider_connections'] as $table) {
         $schema->create($table, function ($blueprint) use ($columns) {
             $blueprint->increments('id');
             foreach ($columns as $column) {
@@ -97,32 +97,6 @@ function fleetopsQuerySeamInvoke(object $instance, string $class, string $method
 
     return $reflection->invoke($instance, ...$arguments);
 }
-
-test('integrated vendor controller seams query vendors and shape responses', function () {
-    $connection = fleetopsQuerySeamBoot();
-    $connection->table('integrated_vendors')->insert([
-        ['uuid' => 'iv-seam-1', 'company_uuid' => 'company-seam-1', 'provider' => 'lalamove'],
-        ['uuid' => 'iv-seam-2', 'company_uuid' => 'company-seam-1', 'provider' => 'other'],
-    ]);
-
-    $controller = new Fleetbase\FleetOps\Http\Controllers\Internal\v1\IntegratedVendorController();
-    $class      = Fleetbase\FleetOps\Http\Controllers\Internal\v1\IntegratedVendorController::class;
-
-    // The vendor query narrows to the requested uuids
-    $query = fleetopsQuerySeamInvoke($controller, $class, 'integratedVendorQuery', [['iv-seam-1']]);
-    expect($query->get()->pluck('uuid')->all())->toBe(['iv-seam-1']);
-
-    // The supported-vendor catalogue is exposed as-is
-    expect(fleetopsQuerySeamInvoke($controller, $class, 'supportedIntegratedVendors'))->not->toBeNull();
-
-    // Response helpers wrap payloads and error strings
-    $ok = fleetopsQuerySeamInvoke($controller, $class, 'jsonResponse', [['status' => 'ok'], 200]);
-    expect($ok->getStatusCode())->toBe(200)
-        ->and($ok->getData(true))->toBe(['status' => 'ok']);
-
-    $error = fleetopsQuerySeamInvoke($controller, $class, 'errorResponse', ['nope']);
-    expect($error->getData(true)['error'] ?? null)->toBe('nope');
-});
 
 test('driver company repair seams find drivers memberships and companies', function () {
     $connection = fleetopsQuerySeamBoot();

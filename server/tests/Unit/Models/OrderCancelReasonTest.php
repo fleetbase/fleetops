@@ -87,15 +87,19 @@ test('canceling with a reason records it as the canceled details and on the even
 
     [$order, $config] = fleetopsOrderCancelReasonOrder();
 
+    Fleetbase\TestSupport\DispatchRecorder::$dispatched = [];
     $order->cancelWithReason('  Customer moved house  ');
 
-    $event = collect(FleetOpsOrderCancelReasonRecorder::$events)->first(fn ($event) => $event instanceof OrderCanceled);
+    // OrderCanceled is fired from the queue by a named job that carries the reason's activity
+    $job = collect(Fleetbase\TestSupport\DispatchRecorder::$dispatched)->firstWhere('job', Fleetbase\FleetOps\Jobs\FireOrderCanceled::class);
 
     expect($order->status)->toBe('canceled')
         ->and($order->activities[0]->get('details'))->toBe('Customer moved house')
         ->and($config->canceled->get('details'))->toBe('Order was canceled')
-        ->and($event)->not->toBeNull()
-        ->and($event->activity->get('details'))->toBe('Customer moved house');
+        ->and($job)->not->toBeNull()
+        ->and($job['arguments'][0])->toBe('order-uuid')
+        ->and($job['arguments'][1])->toBe($order->getConnectionName())
+        ->and($job['arguments'][2]->get('details'))->toBe('Customer moved house');
 });
 
 test('a plain cancel keeps the config activity and sends no reason', function () {

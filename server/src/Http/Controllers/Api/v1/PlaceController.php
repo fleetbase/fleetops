@@ -99,11 +99,15 @@ class PlaceController extends Controller
         }
 
         /** @var \Fleetbase\Models\Place */
-        $place = $this->firstOrNewPlace([
+        // Coordinates the geocoder had no address for have neither a name nor
+        // a street to match an existing place by
+        $name    = strtoupper((string) $this->orValue($input, ['name', 'street1']));
+        $street1 = strtoupper((string) data_get($input, 'street1'));
+        $place   = $name === '' && $street1 === '' ? new Place() : $this->firstOrNewPlace([
             'company_uuid' => session('company'),
             'owner_uuid'   => data_get($input, 'owner_uuid'),
-            'name'         => strtoupper($this->orValue($input, ['name', 'street1'])),
-            'street1'      => strtoupper($input['street1']),
+            'name'         => $name,
+            'street1'      => $street1,
         ]);
 
         // check if missing location
@@ -121,7 +125,7 @@ class PlaceController extends Controller
             $geocoded = $this->geocodeAddress($place->toAddressString(['name']));
 
             if ($geocoded) {
-                $place->fillWithGoogleAddress($geocoded);
+                $place->fillWithAddress($geocoded);
             } elseif (isset($place->location)) {
                 $place->location = new Point(0, 0);
             }

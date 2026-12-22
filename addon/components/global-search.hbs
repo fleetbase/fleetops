@@ -5,7 +5,7 @@
             <Input @value={{this.query}} {{on "input" this.onInput}} placeholder={{t "global-search.search"}} />
             <div class="pr-4 flex items-center justify-center">
                 {{#if this.search.isRunning}}
-                    <Spinner class="text-sky-400" />
+                    <Spinner class="text-info" />
                 {{/if}}
             </div>
         </div>
@@ -19,7 +19,7 @@
                                 <div class="flex flex-row items-center space-x-2">
                                     <Badge @hideStatusDot={{true}} @status="default">{{result.createdAt}}</Badge>
                                     <Badge @hideStatusDot={{true}} @status={{if result.has_driver_assigned "assigned" "default"}}>
-                                        <div class="flex flex-row items-center {{if result.has_driver_assigned 'text-indigo-900' 'text-gray-900'}}">
+                                        <div class="flex flex-row items-center {{if result.has_driver_assigned 'text-accent' 'text-text'}}">
                                             <FaIcon @icon="steering-wheel" @size="xs" class="mr-1" />
                                             {{if result.has_driver_assigned result.driver_name "Unassigned"}}
                                         </div>
@@ -37,7 +37,7 @@
                                         <div class="order-route-stop-index">
                                             <div class="index-count">1</div>
                                         </div>
-                                        <div class="order-route-location dark:text-gray-100">
+                                        <div class="order-route-location">
                                             {{result.payload.pickup.address}}
                                         </div>
                                     </div>
@@ -49,7 +49,7 @@
                                             <div class="order-route-stop-index">
                                                 <div class="index-count">{{index}}</div>
                                             </div>
-                                            <div class="order-route-location dark:text-gray-100">{{waypoint.address}}</div>
+                                            <div class="order-route-location">{{waypoint.address}}</div>
                                         </div>
                                     {{/each}}
                                 {{/if}}
@@ -59,7 +59,7 @@
                                         <div class="order-route-stop-index">
                                             <div class="index-count">{{add result.payload.waypoints.length 2}}</div>
                                         </div>
-                                        <div class="order-route-location dark:text-gray-100">{{result.payload.dropoff.address}}</div>
+                                        <div class="order-route-location">{{result.payload.dropoff.address}}</div>
                                     </div>
                                 {{/if}}
                             </div>

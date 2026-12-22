@@ -1,0 +1,64 @@
+<Order::Form::CanvasSection
+    @id="notes"
+    @title="Notes"
+    @icon="message"
+    @value={{this.notesLine}}
+    @was={{this.notesWas}}
+    @lock={{@notesLock}}
+    @isOpen={{eq @section "notes"}}
+    @onToggle={{@onToggle}}
+>
+    <Textarea
+        @value={{@resource.notes}}
+        class="form-input"
+        placeholder={{t "order.fields.notes-placeholder"}}
+        disabled={{or @notesLock (cannot-write @resource)}}
+        rows="3"
+        aria-label={{t "order.fields.notes-title"}}
+    />
+</Order::Form::CanvasSection>
+
+<Order::Form::CanvasSection @id="files" @title="Files" @icon="file" @value={{this.filesLine}} @isOpen={{eq @section "files"}} @onToggle={{@onToggle}}>
+    {{#unless @resource.isNew}}<p class="fleetops-nof-note">Files are kept as soon as they are added.</p>{{/unless}}
+    {{#each @resource.files as |file|}}
+        <div class="fleetops-nof-file" data-test-order-file>
+            <span class="fleetops-nof-file-tile" aria-hidden="true"><FaIcon @icon={{this.iconFor file}} /></span>
+            <span class="fleetops-nof-file-main">
+                <a href={{file.url}} target="_blank" rel="noopener noreferrer" title={{file.original_filename}}>{{file.original_filename}}</a>
+                {{#if file.file_size}}<span>{{format-bytes file.file_size}}</span>{{/if}}
+            </span>
+            {{#unless (cannot-write @resource)}}
+                <button type="button" aria-label="Remove {{file.original_filename}}" title="Remove" {{on "click" (perform this.removeFile file)}}><FaIcon @icon="trash" @size="sm" /></button>
+            {{/unless}}
+        </div>
+    {{/each}}
+    {{#each this.uploadQueue as |file|}}
+        <div class="fleetops-nof-file">
+            <span class="fleetops-nof-file-tile"><Spinner class="inline-flex" /></span>
+            <span class="fleetops-nof-file-main"><b>{{file.name}}</b><span>{{round file.progress}}%</span></span>
+        </div>
+    {{/each}}
+    {{#let (file-queue name="files" onFileAdded=(perform this.queueFile) accept=(join "," this.acceptedFileTypes)) as |queue|}}
+        <FileDropzone @queue={{queue}} class="fleetops-nof-drop" @disabled={{cannot-write @resource}} as |dropzone|>
+            {{#if dropzone.active}}
+                {{if dropzone.valid (t "dropzone.drop-to-upload") (t "dropzone.invalid")}}
+            {{else}}
+                <span>Drop files here or</span>
+                <FileUpload
+                    @name="files"
+                    @for="files"
+                    @accept={{join "," this.acceptedFileTypes}}
+                    @multiple={{true}}
+                    @onFileAdded={{perform this.queueFile}}
+                    @disabled={{cannot-write @resource}}
+                >
+                    <a tabindex={{0}}>choose</a>
+                </FileUpload>
+            {{/if}}
+        </FileDropzone>
+    {{/let}}
+</Order::Form::CanvasSection>
+
+<Order::Form::CanvasSection @id="meta" @title="Metadata" @icon="code" @value={{this.metaLine}} @was={{this.metaWas}} @isOpen={{eq @section "meta"}} @onToggle={{@onToggle}}>
+    <MetadataTable @value={{@resource.meta}} @onChange={{fn (mut @resource.meta)}} @disabled={{cannot-write @resource}} />
+</Order::Form::CanvasSection>

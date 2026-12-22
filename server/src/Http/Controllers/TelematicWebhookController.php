@@ -71,6 +71,19 @@ class TelematicWebhookController extends Controller
         $signature   = $request->header('X-Webhook-Signature');
         $telematic   = $this->service->resolveWebhookTelematic($providerKey, $request->all(), $request->headers->all(), $telematicId);
 
+        // A provider with its own signature scheme (webhookSignatureMatches) names the
+        // connection whose secret signed the webhook.
+        $ownsSignature = method_exists($provider, 'webhookSignatureMatches');
+        if (!$telematic && !$telematicId && $ownsSignature) {
+            $signedBy = Telematic::where('provider', $providerKey)
+                ->get()
+                ->filter(fn (Telematic $candidate) => $provider->webhookSignatureMatches($request->getContent(), $request->headers->all(), $this->service->getCredentials($candidate)) === true);
+
+            if ($signedBy->count() === 1) {
+                $telematic = $signedBy->first();
+            }
+        }
+
         if (!$telematic && !$telematicId && $signature) {
             $signatureMatches = Telematic::where('provider', $providerKey)
                 ->get()
@@ -101,6 +114,15 @@ class TelematicWebhookController extends Controller
 
         // Validate signature
         $credentials = $this->service->getCredentials($telematic);
+
+        if ($ownsSignature && $provider->webhookSignatureMatches($request->getContent(), $request->headers->all(), $credentials) === false) {
+            Log::warning('Invalid provider webhook signature', [
+                'correlation_id' => $correlationId,
+                'provider'       => $providerKey,
+            ]);
+
+            return response()->json(['error' => 'Invalid signature'], 403);
+        }
 
         if ($signature && !$provider->validateWebhookSignature($request->getContent(), $signature, $credentials)) {
             Log::warning('Invalid webhook signature', [

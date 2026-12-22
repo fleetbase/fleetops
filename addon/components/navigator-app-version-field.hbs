@@ -1,0 +1,20 @@
+{{! One Navigator app version setting: its label (with the help in a tooltip) and an iOS and an Android field. An empty field shows the instance's value as its placeholder. }}
+<div class="fb-settings-row fleetops-version-row {{if @indent 'is-indented'}}" data-test-version-field={{@row.field}}>
+    <div class="fb-settings-row-label">
+        <span class="fb-settings-row-name" data-settings-label={{@row.label}}>
+            {{@row.label}}
+            <Settings::Tip @text={{@row.help}} />
+        </span>
+    </div>
+    {{#each @row.platforms as |platform|}}
+        <input
+            id="{{@row.id}}-{{platform.key}}"
+            type={{@row.type}}
+            class="form-input {{if @row.mono 'fleetops-version-mono'}}"
+            value={{platform.value}}
+            placeholder={{or platform.instanceDefault platform.example}}
+            aria-label="{{@row.label}} ({{platform.title}})"
+            {{on "input" (fn @onInput platform.key @row.field)}}
+        />
+    {{/each}}
+</div>

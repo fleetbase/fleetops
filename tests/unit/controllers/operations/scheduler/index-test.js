@@ -2,6 +2,8 @@ import Service from '@ember/service';
 import { module, test } from 'qunit';
 import { settled } from '@ember/test-helpers';
 import { setupTest } from 'dummy/tests/helpers';
+import { rangeLabelOf, orderTitleOf, partiesOf, routeLabelOf } from '@fleetbase/fleetops-engine/controllers/operations/scheduler/index';
+import { toWallClock } from '@fleetbase/ember-ui/utils/zoned-time';
 
 class SocketStub extends Service {
     listened = [];
@@ -127,5 +129,160 @@ module('Unit | Controller | operations/scheduler/index', function (hooks) {
         callback({ event: 'driver.updated', data: { id: 'driver_a', status: 'active' } });
 
         assert.deepEqual(store.pushed, [['driver', { driver: { id: 'driver_a', status: 'active' } }]]);
+    });
+});
+
+/** Two orders to plan, for the canvas tests. */
+class PlanningStoreStub extends StoreStub {
+    peekAll() {
+        return [
+            { id: 'a', status: 'created' },
+            { id: 'b', status: 'dispatched' },
+        ];
+    }
+}
+
+module('Unit | Controller | operations/scheduler/index (canvas, R1)', function (hooks) {
+    setupTest(hooks);
+
+    hooks.beforeEach(function () {
+        this.owner.register('service:store', PlanningStoreStub);
+        this.owner.register(
+            'service:current-user',
+            class extends Service {
+                timezone = 'Asia/Singapore';
+                company = { timezone: 'Europe/London' };
+                getOption(key) {
+                    return { timezone: 'Asia/Kathmandu' }[key];
+                }
+            }
+        );
+        this.owner.register(
+            'service:canvas-shell',
+            class extends Service {
+                isCanvas = true;
+            }
+        );
+        this.controller = this.owner.lookup('controller:operations/scheduler/index');
+    });
+
+    test("the board is in the zone the user picked, not the company's or the browser's", function (assert) {
+        assert.strictEqual(this.controller.timezone, 'Asia/Kathmandu');
+        assert.strictEqual(this.controller.companyTimezone, 'Europe/London', 'kept for the schedules a driver gets');
+        const now = this.controller.calendarNow;
+        const expected = toWallClock(new Date(), 'Asia/Kathmandu');
+        assert.true(Math.abs(now - expected) < 5000);
+        assert.strictEqual(this.controller.viewDate.getDate(), expected.getDate(), "it opens on today in the user's zone");
+    });
+
+    test('the window bar names the day or the week the calendar shows', function (assert) {
+        assert.strictEqual(rangeLabelOf(new Date(2026, 4, 5), new Date(2026, 4, 6), 'day'), 'Tue, May 5');
+        assert.strictEqual(rangeLabelOf(new Date(2026, 4, 4), new Date(2026, 4, 11), 'week'), 'May 4 – 10, 2026');
+        assert.strictEqual(rangeLabelOf(new Date(2026, 3, 27), new Date(2026, 4, 4), 'week'), 'Apr 27 – May 3, 2026', 'across months');
+        assert.strictEqual(rangeLabelOf(new Date(2026, 4, 4), undefined, 'week'), 'Mon, May 4', 'a day until the calendar reports its range');
+        assert.strictEqual(rangeLabelOf(new Date('nope'), undefined, 'week'), '');
+        assert.strictEqual(rangeLabelOf(null), '');
+    });
+
+    test('the label follows the calendar after its render', async function (assert) {
+        this.controller.viewRange = 'week';
+        this.controller.onDatesSet({ start: new Date(2026, 4, 4), end: new Date(2026, 4, 11) });
+        await settled();
+        assert.strictEqual(this.controller.rangeLabel, 'May 4 – 10, 2026');
+        assert.strictEqual(this.controller.calendarOptions.datesSet, this.controller.onDatesSet);
+    });
+
+    test('a tile carries its status class; the canvas has no calendar title', function (assert) {
+        const { eventClassNames } = this.controller.calendarOptions;
+        assert.deepEqual(eventClassNames({ event: { extendedProps: { status: 'dispatched' } } }), ['is-dispatched']);
+        assert.deepEqual(eventClassNames({ event: { extendedProps: {} } }), []);
+        assert.deepEqual(eventClassNames({}), []);
+        assert.deepEqual(this.controller.calendarHeaderToolbar, { start: '', center: '', end: '' });
+    });
+
+    test('driver lanes and tiles are canvas markup, their names escaped', function (assert) {
+        const { html } = this.controller.renderResourceLabel({
+            resource: { extendedProps: { driver: { name: 'Ava <b>Driver</b>' }, workload: { assigned: 9, capacity: 10, percentage: 90 } } },
+        });
+        assert.true(html.includes('fleetops-scheduler-driver is-full'));
+        assert.true(html.includes('Ava &lt;b&gt;Driver&lt;/b&gt;'));
+        assert.true(html.includes('>A&lt;<'), 'initials, escaped too');
+        assert.true(html.includes('width:90%') && html.includes('9/10'));
+        assert.true(this.controller.renderResourceLabel({ resource: { extendedProps: { driver: { name: 'Ken' }, workload: { percentage: 75 } } } }).html.includes('is-busy'));
+        assert.true(this.controller.renderResourceLabel({ resource: { extendedProps: { driver: { name: 'Ken' } } } }).html.includes('0/10'));
+
+        const tile = this.controller.renderEventContent({
+            event: { title: 'T1', start: new Date(2026, 4, 5, 9), extendedProps: { order: { public_id: 'order_1', scheduledAtTime: '17:00', pickupName: 'A & B' } } },
+        });
+        assert.strictEqual(tile.html, '<div class="fleetops-scheduler-event"><strong>order_1</strong><span>09:00</span><span>A &amp; B</span></div>');
+
+        const full = this.controller.renderEventContent({
+            event: {
+                title: 'T3',
+                start: new Date(2026, 4, 5, 15),
+                extendedProps: {
+                    order: {
+                        public_id: 'order_2',
+                        tracking: 'FLB-1001',
+                        customer_name: 'Acme <Ltd>',
+                        vehicle_assigned: { displayName: 'WRK-03' },
+                        pickupName: 'Depot',
+                        dropoffName: '81 Beach Road',
+                    },
+                },
+            },
+        });
+        assert.strictEqual(
+            full.html,
+            '<div class="fleetops-scheduler-event"><strong>FLB-1001</strong><span>15:00 · Acme &lt;Ltd&gt; · WRK-03</span><span>Depot → 81 Beach Road</span></div>',
+            'the tracking number, who and what, and the stops'
+        );
+        assert.strictEqual(this.controller.renderEventContent({ event: { title: 'T2', extendedProps: {} } }).html, '<div class="fleetops-scheduler-event"><strong>T2</strong></div>');
+    });
+
+    test('an order shows its route, with what is known of it', function (assert) {
+        assert.strictEqual(this.controller.routeOf({ pickupName: 'Depot', dropoffName: '81 Beach Road' }), 'Depot → 81 Beach Road');
+        assert.strictEqual(this.controller.routeOf({ pickupName: 'None', dropoffName: '81 Beach Road' }), '81 Beach Road');
+        assert.strictEqual(this.controller.routeOf({ pickupName: 'None', dropoffName: 'None' }), '');
+        assert.strictEqual(this.controller.routeOf(null), '');
+    });
+
+    test('a card names an order by its tracking number, with its customer, vehicle and stops', function (assert) {
+        assert.strictEqual(orderTitleOf({ tracking: 'FLB-1001', public_id: 'order_1' }), 'FLB-1001');
+        assert.strictEqual(orderTitleOf({ public_id: 'order_1' }), 'order_1');
+        assert.strictEqual(orderTitleOf(null), '');
+        assert.strictEqual(this.controller.titleOf({ tracking: 'FLB-1' }), 'FLB-1');
+
+        assert.strictEqual(partiesOf({ customer_name: 'Acme', vehicle_assigned: { displayName: 'WRK-03' } }), 'Acme · WRK-03');
+        assert.strictEqual(partiesOf({ customer: { name: 'Bo' }, vehicle_assigned: { plate_number: 'GBB-1' } }), 'Bo · GBB-1');
+        assert.strictEqual(partiesOf({}), '');
+        assert.strictEqual(this.controller.partiesOf({ customer_name: 'Acme' }), 'Acme');
+
+        const stops = (...names) => ({ payload: { isMultiDrop: true, waypoints: names.map((name) => (name.startsWith('#') ? { street1: name.slice(1) } : { name })) } });
+        assert.strictEqual(routeLabelOf(stops('A', '#2 Main St')), 'A → 2 Main St', 'two stops, by name or street');
+        assert.strictEqual(routeLabelOf(stops('A', 'B', 'C', 'D')), 'A → +2 stops → D', 'the first and last, and how many between');
+        assert.strictEqual(routeLabelOf(stops('A', 'B', 'C'), { t: (key, { count }) => `${key}:${count}` }), 'A → scheduler.canvas.more-stops:1 → C', 'translated');
+        assert.strictEqual(routeLabelOf({ payload: { isMultiDrop: true, waypoints: { toArray: () => [{ name: 'X' }, { name: 'None' }] } } }), 'X', 'a record array, and no unnamed stop');
+        assert.strictEqual(this.controller.routeOf(stops('A', 'B', 'C')), 'A → +1 stop → C');
+    });
+
+    test('an order shows its time window', function (assert) {
+        assert.strictEqual(
+            this.controller.timeWindowOf({ time_window_start: new Date('2026-05-05T03:15:00Z'), time_window_end: new Date('2026-05-05T06:45:00Z') }),
+            '09:00–12:30',
+            "on the user's clock (Kathmandu, +05:45)"
+        );
+        assert.strictEqual(this.controller.timeWindowOf({ time_window_start: '2026-05-05T03:15:00Z' }), '09:00');
+        assert.strictEqual(this.controller.timeWindowOf({ time_window_end: 'nope' }), '');
+        assert.strictEqual(this.controller.timeWindowOf(null), '');
+    });
+
+    test('the select-all box selects every unscheduled order, then none', function (assert) {
+        assert.strictEqual(this.controller.unscheduledOrders.length, 2);
+        assert.false(this.controller.allSelected);
+        this.controller.toggleAllOrders();
+        assert.true(this.controller.allSelected);
+        this.controller.toggleAllOrders();
+        assert.false(this.controller.hasSelection);
     });
 });

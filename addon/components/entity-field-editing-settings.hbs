@@ -1,42 +1,17 @@
-<ContentPanel @title={{t "entity-field-editing-settings.entitiy-field-editing-settings"}} @open={{true}} @wrapperClass="bordered-classic" @panelBodyClass="p-0i">
+<Settings::Section @title={{t "entity-field-editing-settings.entitiy-field-editing-settings"}} @tip={{t "entity-field-editing-settings.entity-field-editing-settings-help-text"}}>
     <OrderConfigManager @onConfigChanged={{this.onConfigChanged}} as |Action Context|>
-        <div class="px-4 pt-3 border-b border-gray-200 dark:border-gray-700">
-            <InputGroup @name={{t "entity-field-editing-settings.select-order-config"}} @helpText={{t "entity-field-editing-settings.select-order-config-help-text"}}>
-                <DropdownButton
-                    class="order-config-select-button mr-2"
-                    @disabled={{not Context.configs}}
-                    @text={{if Context.currentConfig.name Context.currentConfig.name (t "entity-field-editing-settings.select-order-config")}}
-                    @textClass="text-sm mr-2"
-                    @buttonClass="flex-row-reverse w-44 justify-between"
-                    @icon="caret-down"
-                    @iconClass="mr-0i"
-                    @size="sm"
-                    @iconPrefix="fas"
-                    @triggerClass="hidden md:flex"
-                    as |dd|
-                >
-                    <div class="next-dd-menu mt-1 mx-0" aria-labelledby="user-menu">
-                        <div class="p-1">
-                            {{#each Context.configs as |orderConfig|}}
-                                <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd Context.selectConfig orderConfig)}}>
-                                    <div class="flex-1 flex flex-row items-center">
-                                        <div class="w-6">
-                                            <FaIcon @icon="cogs" />
-                                        </div>
-                                        <span>{{orderConfig.name}}</span>
-                                    </div>
-                                    <div>
-                                        {{#if (eq Context.currentConfig.id orderConfig.id)}}
-                                            <FaIcon @icon="check" class="text-green-500" />
-                                        {{/if}}
-                                    </div>
-                                </a>
-                            {{/each}}
-                        </div>
-                    </div>
-                </DropdownButton>
-            </InputGroup>
-        </div>
+        <Settings::Row @label={{t "entity-field-editing-settings.select-order-config"}} @tip={{t "entity-field-editing-settings.select-order-config-help-text"}}>
+            <Select
+                @value={{Context.currentConfig.id}}
+                @options={{Context.configs}}
+                @optionLabel="name"
+                @optionValue="id"
+                @disabled={{not Context.configs}}
+                @placeholder={{t "entity-field-editing-settings.select-order-config"}}
+                @onSelect={{fn this.pickConfig Context}}
+                data-settings-ignore
+            />
+        </Settings::Row>
     </OrderConfigManager>
     {{#if this.selectedOrderConfig}}
         {{#let (get this.entityEditingSettings this.selectedOrderConfig.id) as |orderConfigEntityEditingSettings|}}
@@ -47,28 +22,17 @@
                 @onToggle={{this.enableEditableEntityFields}}
             >
                 {{#if orderConfigEntityEditingSettings.is_editable}}
-                    <div class="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2">
-                        {{#let (get (get this.entityEditingSettings this.selectedOrderConfig.id) "editable_entity_fields") as |editableEntityFields|}}
-                            {{#each this.entityFields as |entityField|}}
-                                <div class="mt-1">
-                                    <Checkbox @value={{includes entityField editableEntityFields}} @label={{smart-humanize entityField}} @onToggle={{fn this.toggleFieldEditable entityField}} />
-                                </div>
-                            {{/each}}
-                        {{/let}}
+                    <div class="fleetops-card-fields-grid is-flush">
+                        {{#each this.entityFields as |entityField|}}
+                            <Checkbox
+                                @value={{includes entityField orderConfigEntityEditingSettings.editable_entity_fields}}
+                                @label={{smart-humanize entityField}}
+                                @onToggle={{fn this.toggleFieldEditable entityField}}
+                            />
+                        {{/each}}
                     </div>
                 {{/if}}
             </NavigatorAppToggleRow>
-            <div class="flex items-center justify-end px-4 py-3">
-                <Button
-                    @type="primary"
-                    @size="sm"
-                    @icon="save"
-                    @text={{t "common.save-changes"}}
-                    @onClick={{perform this.saveEntityEditingSettings}}
-                    @isLoading={{not this.saveEntityEditingSettings.isIdle}}
-                    @permission="fleet-ops update navigator-settings"
-                />
-            </div>
         {{/let}}
     {{/if}}
-</ContentPanel>
+</Settings::Section>

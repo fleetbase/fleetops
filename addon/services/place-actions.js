@@ -1,10 +1,12 @@
 import ResourceActionService from '@fleetbase/ember-core/services/resource-action';
 import leafletIcon from '@fleetbase/ember-core/utils/leaflet-icon';
+import placeMarkerIcon from '../utils/place-marker-icon';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
 import { PANEL_DEFAULTS, closePanelsThen, registeredPanelTabs } from '../utils/context-panel';
 
 export default class PlaceActionsService extends ResourceActionService {
+    @service mapManager;
     @service vendorActions;
     @service('universe/menu-service') menuService;
 
@@ -105,6 +107,11 @@ export default class PlaceActionsService extends ResourceActionService {
     };
 
     @action locate(place, options = {}) {
+        // On the canvas the place is shown on the map behind the windows; the modal is for when that map is out of view.
+        if (!options.modal && this.mapManager.showInView(place, { openCard: options.openCard })) {
+            return;
+        }
+
         const { latitude, longitude, location } = place;
 
         return this.modalsManager.show('modals/point-map', {
@@ -112,12 +119,8 @@ export default class PlaceActionsService extends ResourceActionService {
             acceptButtonText: this.intl.t('common.done'),
             hideDeclineButton: true,
             resource: place,
-            icon: leafletIcon({
-                iconUrl: place.avatar_url ?? '/engines-dist/images/building-marker.png',
-                iconSize: [40, 40],
-            }),
+            icon: leafletIcon(placeMarkerIcon(place, { size: 40, scale: 1.5 })),
             popupText: place.address,
-            tooltip: place.address,
             latitude,
             longitude,
             location,

@@ -1,7 +1,7 @@
 <Layout::Resource::Card ...attributes as |Card|>
     <Card.header class={{@headerClass}}>
         <div class="font-semibold">{{or @resource.name @resource.public_id}}</div>
-        <div class="text-gray-300 dark:text-gray-500 text-sm">{{or @resource.tracking @resource.sku @resource.internal_id}}</div>
+        <div class="text-muted text-sm">{{or @resource.tracking @resource.sku @resource.internal_id}}</div>
         {{#if (has-block "header")}}
             {{yield to="header"}}
         {{/if}}
@@ -22,7 +22,7 @@
             {{yield to="footer"}}
         {{/if}}
         <div class="mt-1">
-            <div class="text-gray-300 dark:text-gray-500 text-xs">Last Modified: {{@resource.updatedAt}}</div>
+            <div class="text-muted text-xs">Last Modified: {{@resource.updatedAt}}</div>
         </div>
     </Card.footer>
 </Layout::Resource::Card>

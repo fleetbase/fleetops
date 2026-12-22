@@ -36,6 +36,24 @@ export default class SettingsNotificationsController extends Controller {
      */
     @tracked notificationTransportMethods = ['email', 'sms'];
 
+    /** The notifications the page lists (set by the route) and the search over them. */
+    @tracked registry = [];
+    @tracked notifiables = [];
+    @tracked eventQuery = '';
+
+    /** The notifications whose name or description matches the search. */
+    get filteredRegistry() {
+        const needle = this.eventQuery.trim().toLowerCase();
+        if (!needle) {
+            return this.registry ?? [];
+        }
+        return (this.registry ?? []).filter((notification) => `${notification.name} ${notification.description ?? ''}`.toLowerCase().includes(needle));
+    }
+
+    @action updateEventQuery(event) {
+        this.eventQuery = event.target.value;
+    }
+
     /**
      * Creates an instance of ConsoleAdminNotificationsController.
      * @memberof ConsoleAdminNotificationsController

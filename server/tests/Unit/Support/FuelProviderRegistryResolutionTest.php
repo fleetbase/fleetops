@@ -33,19 +33,3 @@ test('registry resolution rejects unusable provider descriptors', function () {
     expect(fn () => $registry->resolve('wrong-contract'))
         ->toThrow(InvalidArgumentException::class, 'must implement FuelProvider');
 });
-
-test('resolved integrated vendors expose config keys through the magic getter', function () {
-    // ResolvedIntegratedVendor shares a file with IntegratedVendors, so it is
-    // not PSR-4 autoloadable on its own
-    class_exists(Fleetbase\FleetOps\Support\IntegratedVendors::class);
-
-    $vendor = new Fleetbase\FleetOps\Support\ResolvedIntegratedVendor([
-        'code' => 'lalamove',
-        'name' => 'Lalamove',
-    ]);
-
-    // Config keys resolve case-insensitively; anything else is null
-    expect($vendor->NAME)->toBe('Lalamove')
-        ->and($vendor->code)->toBe('lalamove')
-        ->and($vendor->definitelyNotAVendorKey)->toBeNull();
-});

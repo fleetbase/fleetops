@@ -19,6 +19,6 @@
     </ContentPanel>
 
     <ContentPanel @title={{t "common.map"}} @open={{true}} @wrapperClass="bordered-top">
-        <GeofenceMap @resource={{@resource}} @label={{concat @resource.name " " (t "resource.service-area")}} />
+        <GeofenceMap @resource={{@resource}} @kind={{t "resource.service-area"}} />
     </ContentPanel>
 </div>

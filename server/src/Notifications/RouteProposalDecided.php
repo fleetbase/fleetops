@@ -49,7 +49,7 @@ class RouteProposalDecided extends Notification implements ShouldQueue, SendsToP
         $this->driverPublicId = $driver->public_id;
         $this->title          = $approved ? 'Dispatch approved your route change' : 'Dispatch declined your route change';
         $this->message        = ($approved ? 'Approved: ' : 'Declined: ') . $what . '.' . ($reason ? ' "' . $reason . '"' : '');
-        $this->data = array_filter([
+        $this->data           = array_filter([
             'id'       => $manifest->public_id,
             'type'     => $approved ? 'route_proposal_approved' : 'route_proposal_declined',
             'manifest' => $manifest->public_id,
@@ -61,7 +61,7 @@ class RouteProposalDecided extends Notification implements ShouldQueue, SendsToP
             'decided_by' => $extra['decided_by'] ?? null,
             'decided_at' => $extra['decided_at'] ?? null,
             'place'      => $extra['place'] ?? null,
-            'revision' => (int) $manifest->revision,
+            'revision'   => (int) $manifest->revision,
         ], fn ($value) => $value !== null);
     }
 

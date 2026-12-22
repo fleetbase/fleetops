@@ -23,7 +23,7 @@ export default class WorkOrderActionsService extends ResourceActionService {
             const workOrder = this.createNewInstance(attributes);
             return this.resourceContextPanel.open({
                 content: 'work-order/form',
-                title: this.intl.t('common.create-a-new-resource', { resource: this.intl.t('resource.work order')?.toLowerCase() }),
+                title: this.intl.t('common.create-a-new-resource', { resource: this.intl.t('resource.work-order')?.toLowerCase() }),
                 useDefaultSaveTask: true,
                 saveOptions: {
                     callback: this.refresh,
@@ -140,7 +140,7 @@ export default class WorkOrderActionsService extends ResourceActionService {
             const workOrder = this.createNewInstance(attributes);
             return this.modalsManager.show('modals/resource', {
                 resource: workOrder,
-                title: this.intl.t('common.create-a-new-resource', { resource: this.intl.t('resource.work order')?.toLowerCase() }),
+                title: this.intl.t('common.create-a-new-resource', { resource: this.intl.t('resource.work-order')?.toLowerCase() }),
                 acceptButtonText: this.intl.t('common.create-resource', { resource: this.intl.t('resource.work-order') }),
                 component: 'work-order/form',
                 confirm: (modal) => this.modalTask.perform(modal, 'saveTask', workOrder, { refresh: true, ...saveOptions }),

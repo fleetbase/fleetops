@@ -25,7 +25,6 @@ const MODEL_NAMES = [
     'facilitator-contact',
     'facilitator-customer',
     'facilitator-driver',
-    'facilitator-integrated-vendor',
     'facilitator-vendor',
     'facilitator',
     'fleet-driver',
@@ -36,7 +35,6 @@ const MODEL_NAMES = [
     'inspection-form',
     'inspection-item-result',
     'inspection-submission',
-    'integrated-vendor',
     'issue',
     'maintenance-schedule',
     'maintenance-subject-equipment',
@@ -85,7 +83,6 @@ const ALIASES = {
     'maintenance-subject-equipment': 'equipment',
     'facilitator-vendor': 'vendor',
     'customer-vendor': 'vendor',
-    'facilitator-integrated-vendor': 'integrated-vendor',
     'facilitator-contact': 'contact',
     'facilitator-customer': 'customer',
     'customer-contact': 'contact',
@@ -96,6 +93,8 @@ const ALIASES = {
 const FIRST_CLASS = 34;
 const SUB_RECORDS = 16;
 const BASES = 3;
+/** What a map's marker that is no record says; see utils/marker-cards. */
+const MARKERS = 1;
 
 module('Unit | Utility | resource-descriptors', function (hooks) {
     setupTest(hooks);
@@ -107,8 +106,8 @@ module('Unit | Utility | resource-descriptors', function (hooks) {
 
     test('there is one descriptor per first-class resource, sub-record and polymorphic base', function (assert) {
         assert.strictEqual(MODEL_NAMES.length, 67, 'the fleetops-data model count');
-        assert.strictEqual(this.descriptors.length, FIRST_CLASS + SUB_RECORDS + BASES);
-        assert.strictEqual(getResourceDescriptors(this.owner).length, FIRST_CLASS + SUB_RECORDS + BASES);
+        assert.strictEqual(this.descriptors.length, FIRST_CLASS + SUB_RECORDS + BASES + MARKERS);
+        assert.strictEqual(getResourceDescriptors(this.owner).length, FIRST_CLASS + SUB_RECORDS + BASES + MARKERS);
         assert.deepEqual(
             this.descriptors.filter((d) => !d.key).map((d) => d),
             [],
@@ -133,7 +132,6 @@ module('Unit | Utility | resource-descriptors', function (hooks) {
         assert.strictEqual(resolveResourceKey(this.owner, 'fleet-ops:vehicle'), 'vehicle');
         assert.strictEqual(resolveResourceKey(this.owner, 'fleet-ops:maintenance-schedule'), 'maintenance-schedule');
         assert.strictEqual(resolveResourceKey(this.owner, 'Fleetbase\\FleetOps\\Models\\Vehicle'), 'vehicle');
-        assert.strictEqual(resolveResourceKey(this.owner, 'Fleetbase\\FleetOps\\Models\\IntegratedVendor'), 'integrated-vendor');
         assert.strictEqual(resolveResourceKey(this.owner, 'Fleetbase\\FleetOps\\Models\\WorkOrder'), 'work-order');
         assert.strictEqual(resolveResourceKey(this.owner, { resourceType: 'driver', name: 'stub' }), 'driver');
         assert.strictEqual(resolveResourceKey(this.owner, 'not-a-thing'), null);

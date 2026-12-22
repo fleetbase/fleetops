@@ -3,14 +3,40 @@ import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action, computed } from '@ember/object';
 import { isNone } from '@ember/utils';
-import { isValid as isValidDate } from 'date-fns';
-import { later } from '@ember/runloop';
+import { isValid as isValidDate, format as formatDate, subDays, isSameMonth } from 'date-fns';
+import { later, next } from '@ember/runloop';
 import { task } from 'ember-concurrency';
 import isObject from '@fleetbase/ember-core/utils/is-object';
 import isJson from '@fleetbase/ember-core/utils/is-json';
 import createFullCalendarEventFromOrder from '../../../utils/create-full-calendar-event-from-order';
 import createFullCalendarEventFromScheduleItem from '../../../utils/create-full-calendar-event-from-schedule-item';
-import toCalendarDate from '../../../utils/to-calendar-date';
+import initialsOf from '../../../utils/initials-of';
+import { fromWallClock, toWallClock, userTimezone } from '@fleetbase/ember-ui/utils/zoned-time';
+
+/** HTML-escape a value for the calendar's html render hooks. */
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+}
+
+/**
+ * What the window bar says the calendar shows: a day ("Tue, May 5") or a
+ * week ("May 4 – 10, 2026", "Apr 27 – May 3, 2026"). `end` is exclusive.
+ *
+ * @param {Date} start
+ * @param {Date} end
+ * @param {String} range 'day' or 'week'
+ * @returns {String}
+ */
+export function rangeLabelOf(start, end, range) {
+    if (!(start instanceof Date) || Number.isNaN(start.getTime())) {
+        return '';
+    }
+    if (range === 'day' || !(end instanceof Date)) {
+        return formatDate(start, 'EEE, MMM d');
+    }
+    const last = subDays(end, 1);
+    return `${formatDate(start, 'MMM d')} – ${formatDate(last, isSameMonth(start, last) ? 'd' : 'MMM d')}, ${formatDate(last, 'yyyy')}`;
+}
 
 // The ember-core socket service subscribes ~300 ms after listen() is called.
 const SOCKET_SUBSCRIBE_SETTLE_MS = 500;
@@ -32,16 +58,14 @@ const SOCKET_SUBSCRIBE_SETTLE_MS = 500;
  * https://github.com/vkurko/calendar/issues/576).
  *
  * The solution (as recommended by the maintainer) is to convert all UTC dates
- * to "fake local" Dates whose local fields equal the company wall-clock time
- * before passing them to the calendar.  This is done via `toCalendarDate()`.
- *
- * The same conversion is applied to:
- *   - Event start/end (order events and shift background blocks)
- *   - The `now` option (current-time indicator position)
- *   - The `date` option (which day is highlighted as "today")
+ * to "wall-clock" Dates whose local fields equal the time on the user's clock
+ * (`toCalendarDate()` / `toWallClock()`), in the zone the user sees dates in
+ * (`timezone`: their pick in the account menu, else their profile's, else the
+ * browser's). EventCalendar's `@timeZone` then moves the now line and today
+ * into that zone too.
  *
  * When the user drops or drags an event, the calendar returns a Date whose
- * local fields equal the visible wall-clock time.  `_reinterpretDateInTimezone`
+ * local fields equal the visible wall-clock time.  `fromWallClock`
  * converts that back to a true UTC instant for the API.
  *
  * Data flow:
@@ -55,7 +79,43 @@ const SOCKET_SUBSCRIBE_SETTLE_MS = 500;
  *   onCalendarDrop uses calendar.dateFromPoint(x, y) to resolve the target
  *   date and resource, then delegates to SchedulingService.assignOrder().
  */
+/** A stop's name, unless the payload has none for it. */
+function knownName(name) {
+    return name && name !== 'None' ? name : null;
+}
+
+/** What an order is called on a card: its tracking number, else its id. */
+export function orderTitleOf(order) {
+    return order?.tracking || order?.public_id || '';
+}
+
+/** "Customer · Vehicle", with whichever of the two the order has. */
+export function partiesOf(order) {
+    const customer = order?.customer_name || order?.customer?.name || null;
+    const vehicle = order?.vehicle_assigned?.displayName || order?.vehicle_assigned?.plate_number || null;
+    return [customer, vehicle].filter(Boolean).join(' · ');
+}
+
+/**
+ * An order's stops as one line: "Pickup → Dropoff", or for a multi-drop order
+ * its first and last stop with how many lie between, "A → +3 stops → F".
+ */
+export function routeLabelOf(order, intl) {
+    const waypoints = order?.payload?.isMultiDrop ? (order.payload.waypoints?.toArray?.() ?? order.payload.waypoints ?? []) : [];
+    if (waypoints.length > 0) {
+        const names = waypoints.map((stop) => knownName(stop?.name ?? stop?.street1)).filter(Boolean);
+        if (names.length <= 2) {
+            return names.join(' → ');
+        }
+        const between = names.length - 2;
+        const more = intl?.t ? intl.t('scheduler.canvas.more-stops', { count: between }) : `+${between} stops`;
+        return [names[0], more, names[names.length - 1]].join(' → ');
+    }
+    return [knownName(order?.pickupName), knownName(order?.dropoffName)].filter(Boolean).join(' → ');
+}
+
 export default class OperationsSchedulerIndexController extends Controller {
+    @service formSheet;
     @service scheduling;
     @service socket;
     @service store;
@@ -64,16 +124,20 @@ export default class OperationsSchedulerIndexController extends Controller {
     @service currentUser;
     @service intl;
     @service fetch;
+    @service canvasShell;
 
     // UI State
     @tracked calendar = null;
-    @tracked viewDate = new Date();
+    /** The day the calendar opens on: today, on the user's clock (a wall-clock Date). */
+    @tracked viewDate = toWallClock(new Date(), userTimezone(this.currentUser));
     @tracked viewRange = 'week';
     @tracked searchQuery = '';
     @tracked activeFilters = [];
     @tracked selectedOrderIds = new Set();
     @tracked drivers = [];
     @tracked sidebarCollapsed = false;
+    /** The dates the calendar shows, `{ start, end }` (end exclusive), as it reports them. */
+    @tracked visibleDates = null;
 
     // Holds the order being dragged from the sidebar so onCalendarDrop can access it.
     _draggedOrder = null;
@@ -113,10 +177,19 @@ export default class OperationsSchedulerIndexController extends Controller {
         return orders;
     }
 
-    @computed('allActiveOrders.@each.{scheduled_at,driver_assigned_uuid,status}', 'currentUser.company.timezone', 'companyTimezone')
+    @computed('allActiveOrders.@each.{driver_assigned_uuid,scheduled_at,status}', 'canvasShell.isCanvas', 'isCanvas', 'timezone')
     get calendarEvents() {
-        const tz = this.companyTimezone;
-        return this.allActiveOrders.filter((o) => !isNone(o.scheduled_at) && isValidDate(new Date(o.scheduled_at))).map((o) => createFullCalendarEventFromOrder(o, tz));
+        const tz = this.timezone;
+        const events = this.allActiveOrders.filter((o) => !isNone(o.scheduled_at) && isValidDate(new Date(o.scheduled_at))).map((o) => createFullCalendarEventFromOrder(o, tz));
+        // The canvas colours a tile by its status class (eventClassNames), not inline.
+        if (this.isCanvas) {
+            events.forEach((event) => {
+                delete event.backgroundColor;
+                delete event.borderColor;
+                delete event.textColor;
+            });
+        }
+        return events;
     }
 
     @computed('drivers.[]', 'allActiveOrders.@each.{scheduled_at,driver_assigned_uuid}')
@@ -136,9 +209,9 @@ export default class OperationsSchedulerIndexController extends Controller {
         });
     }
 
-    @computed('drivers.@each.currentShift', 'currentUser.company.timezone', 'companyTimezone')
+    @computed('drivers.@each.currentShift', 'timezone')
     get backgroundEvents() {
-        const tz = this.companyTimezone;
+        const tz = this.timezone;
         const events = [];
         this.drivers.forEach((driver) => {
             const shift = driver.currentShift;
@@ -177,7 +250,8 @@ export default class OperationsSchedulerIndexController extends Controller {
      * the duplicates here.
      */
     get calendarHeaderToolbar() {
-        return { start: '', center: 'title', end: '' };
+        // On the canvas the date is in the window bar (R1).
+        return this.isCanvas ? { start: '', center: '', end: '' } : { start: '', center: 'title', end: '' };
     }
 
     /**
@@ -192,17 +266,32 @@ export default class OperationsSchedulerIndexController extends Controller {
     }
 
     /**
+     * The zone the board shows: the one the user picked (account menu), else
+     * their profile's, else the browser's. Every date on the board, the
+     * calendar's now line and today included, is in it.
+     *
+     * @returns {string}
+     */
+    get timezone() {
+        return userTimezone(this.currentUser);
+    }
+
+    /**
      * Options passed to the EventCalendar @options arg.
      * These control display formatting only — timezone conversion is handled
      * by toCalendarDate() before events reach the calendar.
      *
      * @returns {object}
      */
-    @computed('currentUser.company.timezone')
+    @computed('currentUser.company.timezone', 'onDatesSet')
     get calendarOptions() {
         return {
-            slotLabelFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
-            eventTimeFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
+            // The window bar's date follows the calendar (R1); set after the calendar's own render.
+            datesSet: this.onDatesSet,
+            // Each order tile carries its status, which the canvas colours by.
+            eventClassNames: ({ event }) => (event?.extendedProps?.status ? [`is-${event.extendedProps.status}`] : []),
+            slotLabelFormat: { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' },
+            eventTimeFormat: { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' },
             dayHeaderFormat: { weekday: 'short', month: 'numeric', day: 'numeric' },
         };
     }
@@ -214,9 +303,9 @@ export default class OperationsSchedulerIndexController extends Controller {
      *
      * @returns {Date}
      */
-    @computed('currentUser.company.timezone', 'companyTimezone')
+    @computed('timezone')
     get calendarNow() {
-        return toCalendarDate(new Date(), this.companyTimezone);
+        return toWallClock(new Date(), this.timezone);
     }
 
     /** Full 24-hour day visible on the timeline. */
@@ -237,10 +326,61 @@ export default class OperationsSchedulerIndexController extends Controller {
      * Returns an HTML string that EventCalendar injects into the label cell.
      * Shows driver name and a full-width capacity bar.
      */
+    /** The calendar moved: the window bar's date follows, after the calendar's render. */
+    @action onDatesSet({ start, end }) {
+        next(() => {
+            if (!this.isDestroying && !this.isDestroyed) {
+                this.visibleDates = { start, end };
+            }
+        });
+    }
+
+    /** The window bar's date (R1). */
+    get rangeLabel() {
+        const { start, end } = this.visibleDates ?? {};
+        return rangeLabelOf(start ?? this.viewDate, end, this.viewRange);
+    }
+
+    /** An unscheduled row's route, "Pickup → Dropoff", with what is known of it. */
+    @action routeOf(order) {
+        return routeLabelOf(order, this.intl);
+    }
+
+    /** What an order is called: its tracking number, else its id. */
+    @action titleOf(order) {
+        return orderTitleOf(order);
+    }
+
+    /** Who an order is for and what carries it: "Acme Ltd · Truck 4", with what is known. */
+    @action partiesOf(order) {
+        return partiesOf(order);
+    }
+
+    /** An unscheduled row's time window, "09:00–12:00", or ''. */
+    @action timeWindowOf(order) {
+        const start = order?.time_window_start ? new Date(order.time_window_start) : null;
+        const end = order?.time_window_end ? new Date(order.time_window_end) : null;
+        const time = (date) => (date && isValidDate(date) ? formatDate(toWallClock(date, this.timezone), 'HH:mm') : '');
+        return [time(start), time(end)].filter(Boolean).join('–');
+    }
+
+    get isCanvas() {
+        return Boolean(this.canvasShell?.isCanvas);
+    }
+
     @action renderResourceLabel({ resource }) {
         const { driver, workload } = resource.extendedProps ?? {};
         if (!driver) return resource.title ?? '';
         const { assigned = 0, capacity = 10, percentage = 0 } = workload ?? {};
+        if (this.isCanvas) {
+            const tone = percentage >= 90 ? 'is-full' : percentage >= 70 ? 'is-busy' : '';
+            return {
+                html: `<div class="fleetops-scheduler-driver ${tone}">
+                    <div class="fleetops-scheduler-driver-name"><span class="fleetops-scheduler-avatar" aria-hidden="true">${escapeHtml(initialsOf(driver.name))}</span><strong>${escapeHtml(driver.name)}</strong></div>
+                    <div class="fleetops-scheduler-driver-load"><span class="fleetops-scheduler-load-bar"><span style="width:${Number(percentage) || 0}%"></span></span><span>${Number(assigned) || 0}/${Number(capacity) || 0}</span></div>
+                </div>`,
+            };
+        }
         const barColour = percentage >= 90 ? '#ef4444' : percentage >= 70 ? '#f59e0b' : '#6366f1';
         return {
             html: `<div class="ec-resource-label-inner" style="width:100%;box-sizing:border-box;padding:4px 8px;">
@@ -264,10 +404,18 @@ export default class OperationsSchedulerIndexController extends Controller {
     @action renderEventContent({ event }) {
         if (event.display === 'background') return null;
         const { order, status } = event.extendedProps ?? {};
-        const tracking = event.title ?? order?.tracking ?? order?.public_id ?? '';
+        const tracking = orderTitleOf(order) || event.title || '';
         const driverName = order?.driver_assigned?.name ?? order?.get?.('driver_assigned.name') ?? '';
         const destination = order?.pickupName ?? order?.get?.('pickupName') ?? '';
-        const scheduledTime = order?.scheduledAtTime ?? order?.get?.('scheduledAtTime') ?? '';
+        // The tile's own start is on the user's clock; the model's time is the browser's.
+        const scheduledTime = event.start instanceof Date && isValidDate(event.start) ? formatDate(event.start, 'HH:mm') : '';
+        if (this.isCanvas) {
+            const meta = [scheduledTime, partiesOf(order)].filter(Boolean).join(' · ');
+            const route = routeLabelOf(order, this.intl);
+            return {
+                html: `<div class="fleetops-scheduler-event"><strong>${escapeHtml(tracking)}</strong>${meta ? `<span>${escapeHtml(meta)}</span>` : ''}${route ? `<span>${escapeHtml(route)}</span>` : ''}</div>`,
+            };
+        }
         const statusLabel = status ? status.charAt(0).toUpperCase() + status.slice(1) : '';
         const metaLine = [scheduledTime, driverName].filter(Boolean).join(' · ');
         return {
@@ -303,6 +451,14 @@ export default class OperationsSchedulerIndexController extends Controller {
         const next = new Set(this.selectedOrderIds);
         next.has(orderId) ? next.delete(orderId) : next.add(orderId);
         this.selectedOrderIds = next;
+    }
+
+    get allSelected() {
+        return this.unscheduledOrders.length > 0 && this.unscheduledOrders.every((o) => this.selectedOrderIds.has(o.id));
+    }
+
+    @action toggleAllOrders() {
+        return this.allSelected ? this.clearSelection() : this.selectAllOrders();
     }
 
     @action selectAllOrders() {
@@ -436,7 +592,7 @@ export default class OperationsSchedulerIndexController extends Controller {
 
         // dateFromPoint() returns a Date whose local fields equal the wall-clock
         // time visible on screen.  Convert to a true UTC instant for the API.
-        const scheduledAt = date ? this._reinterpretDateInTimezone(date, this.companyTimezone) : new Date();
+        const scheduledAt = date ? fromWallClock(date, this.timezone) : new Date();
 
         const result = await this.scheduling.assignOrder(order, driverId, scheduledAt);
 
@@ -472,14 +628,14 @@ export default class OperationsSchedulerIndexController extends Controller {
     @action async rescheduleEventFromDrag(info) {
         const { event, revert } = info;
         const { start, end, extendedProps } = event;
-        const tz = this.companyTimezone;
+        const tz = this.timezone;
         if (extendedProps?.scheduleItem) {
             // Shift block drag — update the ScheduleItem record directly.
             const scheduleItem = extendedProps.scheduleItem;
             const newResourceId = event.resourceIds?.[0];
             try {
-                scheduleItem.set('start_at', this._reinterpretDateInTimezone(start, tz));
-                scheduleItem.set('end_at', this._reinterpretDateInTimezone(end ?? start, tz));
+                scheduleItem.set('start_at', fromWallClock(start, tz));
+                scheduleItem.set('end_at', fromWallClock(end ?? start, tz));
                 if (newResourceId) scheduleItem.set('assignee_uuid', newResourceId);
                 await scheduleItem.save();
                 this.notifications.success(this.intl.t('scheduler.shift-updated'));
@@ -493,8 +649,8 @@ export default class OperationsSchedulerIndexController extends Controller {
         const order = this.store.peekRecord('order', event.id);
         if (!order) return;
         const newDriverId = event.resourceIds?.[0] ?? order.driver_assigned_uuid;
-        const result = await this.scheduling.assignOrder(order, newDriverId, this._reinterpretDateInTimezone(start, tz));
-        const tzStart = this._reinterpretDateInTimezone(start, tz);
+        const result = await this.scheduling.assignOrder(order, newDriverId, fromWallClock(start, tz));
+        const tzStart = fromWallClock(start, tz);
         if (result.hasConflict) {
             revert();
             this._showConflictModal(order, newDriverId, tzStart, result.conflicts);
@@ -520,47 +676,33 @@ export default class OperationsSchedulerIndexController extends Controller {
         if (order) this.viewEvent(order);
     }
 
+    /** The order whose schedule sheet is open (Order::ScheduleSheet), else null. */
+    @tracked sheetOrder = null;
+
     @action viewEvent(order) {
-        this.modalsManager.show('modals/order-event', {
-            title: this.intl.t('scheduler.scheduling-for', { orderId: order.tracking ?? order.public_id }),
-            acceptButtonText: this.intl.t('common.save-changes'),
-            acceptButtonIcon: 'save',
-            hideDeclineButton: true,
-            order,
-            reschedule: (date) => {
-                if (date && typeof date.toDate === 'function') date = date.toDate();
-                order.set('scheduled_at', date);
-            },
-            unschedule: async (modalsManager, done) => {
-                modalsManager.startLoading();
-                await this.scheduling.unscheduleOrder(order);
-                done();
-            },
-            confirm: async (modalsManager, done) => {
-                modalsManager.startLoading();
-                if (!order.get('hasDirtyAttributes')) return done();
-                try {
-                    await order.save();
-                    if (order.scheduled_at) {
-                        this.notifications.success(this.intl.t('scheduler.success-message', { orderId: order.public_id, orderAt: order.scheduledAt }));
-                    } else {
-                        this.notifications.info(this.intl.t('scheduler.info-message', { orderId: order.public_id }));
-                    }
-                    done();
-                } catch (error) {
-                    this.notifications.serverError(error);
-                    modalsManager.stopLoading();
-                }
-            },
-        });
+        this.sheetOrder = order;
+    }
+
+    @action closeOrderSheet() {
+        this.sheetOrder = null;
+    }
+
+    /** The sheet moved or unscheduled its order: recompute the board's lists. */
+    @action didChangeSchedule() {
+        this._orderRevision += 1;
+    }
+
+    @action showScheduleConflict(order, driverId, scheduledAt, conflicts) {
+        this._showConflictModal(order, driverId, scheduledAt, conflicts);
     }
 
     _viewShiftEvent(event) {
         const { scheduleItem, driver } = event.extendedProps;
-        this.modalsManager.show('modals/driver-shift', {
+        this.formSheet.show('modals/driver-shift', {
             title: driver ? `${driver.name} — ${this.intl.t('scheduler.shift')}` : this.intl.t('scheduler.shift'),
             scheduleItem,
             driver,
+            timeZone: this.timezone,
             confirm: async (modalsManager, done) => {
                 modalsManager.startLoading();
                 try {
@@ -591,11 +733,12 @@ export default class OperationsSchedulerIndexController extends Controller {
     // -------------------------------------------------------------------------
 
     @action addDriverShift() {
-        this.modalsManager.show('modals/add-driver-shift', {
+        this.formSheet.show('modals/add-driver-shift', {
             title: this.intl.t('scheduler.add-shift'),
             acceptButtonText: this.intl.t('scheduler.create-shift'),
             acceptButtonIcon: 'plus',
             drivers: this.drivers,
+            timeZone: this.timezone,
             confirm: async (modalsManager, done) => {
                 modalsManager.startLoading();
                 const options = modalsManager.getOptions();
@@ -800,7 +943,7 @@ export default class OperationsSchedulerIndexController extends Controller {
      */
     @action goToToday() {
         // Use the company-local "today" so the calendar highlights the correct day.
-        this.viewDate = toCalendarDate(new Date(), this.companyTimezone);
+        this.viewDate = toWallClock(new Date(), this.timezone);
         this.calendar?.setOption('date', this.viewDate);
     }
 
@@ -874,67 +1017,5 @@ export default class OperationsSchedulerIndexController extends Controller {
             return true;
         }
         return false;
-    }
-
-    // -------------------------------------------------------------------------
-    // Timezone Utilities
-    // -------------------------------------------------------------------------
-
-    /**
-     * Converts a Date whose **local** fields represent a wall-clock time back
-     * into the correct UTC instant for that moment in the given timezone.
-     *
-     * This is the inverse of toCalendarDate().
-     *
-     * When the calendar returns a Date from dateFromPoint() or an eventDrop
-     * callback, its local fields equal the wall-clock time the user sees on
-     * screen (because we passed "fake local" Dates in and the library echoes
-     * them back the same way).  We must convert those local fields to a true
-     * UTC instant before sending to the API.
-     *
-     * Example: user drops at 22:30 on Apr 6 (visible on screen, SGT)
-     *   date.getHours() === 22, date.getDate() === 6
-     *   → returns a Date whose getUTCHours() === 14 (22:30 SGT = 14:30 UTC)
-     *
-     * @param {Date}   date      The Date returned by dateFromPoint() or eventDrop.
-     * @param {string} timezone  IANA timezone string, e.g. 'Asia/Singapore'.
-     * @returns {Date}
-     */
-    _reinterpretDateInTimezone(date, timezone) {
-        try {
-            // Read the local fields — these hold the wall-clock time the user
-            // sees on screen.
-            const y = date.getFullYear();
-            const mo = date.getMonth() + 1;
-            const d = date.getDate();
-            const h = date.getHours();
-            const mi = date.getMinutes();
-            const s = date.getSeconds();
-
-            // Build a UTC probe at the same wall-clock instant and ask Intl
-            // what offset the target timezone applies at that moment.
-            const wallClock = `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}T${String(h).padStart(2, '0')}:${String(mi).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-            const probe = new Date(`${wallClock}Z`);
-            const parts = new Intl.DateTimeFormat('en-US', {
-                timeZone: timezone,
-                year: 'numeric',
-                month: '2-digit',
-                day: '2-digit',
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit',
-                hour12: false,
-            }).formatToParts(probe);
-
-            const get = (type) => parseInt(parts.find((p) => p.type === type)?.value ?? '0', 10);
-            const tzHour = get('hour') % 24;
-            const probeLocal = Date.UTC(get('year'), get('month') - 1, get('day'), tzHour, get('minute'), get('second'));
-            const offsetMs = probe.getTime() - probeLocal;
-
-            const wallMs = Date.UTC(y, mo - 1, d, h, mi, s);
-            return new Date(wallMs + offsetMs);
-        } catch {
-            return date;
-        }
     }
 }

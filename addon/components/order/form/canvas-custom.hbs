@@ -1,0 +1,21 @@
+{{#if this.groups.length}}
+    <Order::Form::CanvasSection
+        @id="custom"
+        @title={{this.title}}
+        @icon="list-check"
+        @value={{this.line}}
+        @needs={{this.needs}}
+        @was={{@was}}
+        @isOpen={{eq @section "custom"}}
+        @onToggle={{@onToggle}}
+    >
+        {{#each this.groups as |group|}}
+            {{#if (gt this.groups.length 1)}}<h4>{{group.name}}</h4>{{/if}}
+            <div class="fleetops-nof-grid" style={{html-safe (concat "--nof-cols:" (or group.meta.grid_size 2))}}>
+                {{#each group.customFields as |customField|}}
+                    <CustomField::Input @customField={{customField}} @subject={{@subject}} @onChange={{@manager.setFieldValue}} />
+                {{/each}}
+            </div>
+        {{/each}}
+    </Order::Form::CanvasSection>
+{{/if}}

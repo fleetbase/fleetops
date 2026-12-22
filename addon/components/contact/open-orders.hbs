@@ -1,0 +1,22 @@
+{{#if this.isAllowed}}
+    <div class="fleetops-facts-block" data-test-open-orders ...attributes>
+        <div class="fleetops-facts-head">
+            <strong>{{if this.isCustomer (t "contact.orders.open-title") (t "contact.orders.handled-title")}}</strong>
+            {{#if this.summary.total}}
+                <button type="button" class="fleetops-profile-link" {{on "click" this.openAll}}>{{t "contact.orders.view-all"}}</button>
+            {{/if}}
+        </div>
+        {{#if this.summary.open.length}}
+            {{#each this.summary.open key="id" as |order|}}
+                <button type="button" class="fleetops-profile-line is-button" {{on "click" (fn this.openOrder order)}} data-test-open-order={{order.public_id}}>
+                    <FaIcon @icon="box" @fixedWidth={{true}} aria-hidden="true" />
+                    <strong>{{or order.tracking order.public_id}}</strong>
+                    <span class="fleetops-profile-line-text">{{or order.scheduledAt order.createdAt}}</span>
+                    <Badge @status={{order.status}} />
+                </button>
+            {{/each}}
+        {{else if this.summary}}
+            <p class="fleetops-profile-note">{{if this.summary.total (t "contact.orders.none-open") (t "contact.orders.none")}}</p>
+        {{/if}}
+    </div>
+{{/if}}

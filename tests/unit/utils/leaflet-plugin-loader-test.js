@@ -1,5 +1,5 @@
 import { module, test } from 'qunit';
-import ensureLeafletPluginsReady, { resetLeafletPluginLoaderForTesting } from 'dummy/utils/leaflet-plugin-loader';
+import ensureLeafletPluginsReady, { resetLeafletPluginLoaderForTesting, whenLeafletReady } from '@fleetbase/fleetops-engine/utils/leaflet-plugin-loader';
 
 function markLeafletPluginsReady(L) {
     L.Edit = {
@@ -17,6 +17,12 @@ function markLeafletPluginsReady(L) {
     };
 }
 
+/** The scripts load after `whenLeafletReady()` resolves, a few promise hops after the call. */
+const afterPromises = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+const removePluginAssets = () =>
+    Array.from(document.querySelectorAll('[data-fleetops-leaflet-plugin="true"], [data-fleetops-leaflet-plugin-stylesheet="true"]')).forEach((element) => element.remove());
+
 function findScript(src) {
     return Array.from(document.scripts).find((script) => script.getAttribute('src') === src);
 }
@@ -29,11 +35,13 @@ module('Unit | Utility | leaflet-plugin-loader', function (hooks) {
         this.basePath = 'test-leaflet';
         window.L = {};
         window.leaflet = undefined;
+        // The app's own boot (and other tests) may have added the plugin scripts already.
+        removePluginAssets();
         resetLeafletPluginLoaderForTesting();
     });
 
     hooks.afterEach(function () {
-        Array.from(document.querySelectorAll('[data-fleetops-leaflet-plugin="true"], [data-fleetops-leaflet-plugin-stylesheet="true"]')).forEach((element) => element.remove());
+        removePluginAssets();
         window.L = this.originalL;
         window.leaflet = this.originalLeaflet;
         window.fleetopsLeafletPluginsLoaded = this.originalFleetopsLeafletPluginsLoaded;
@@ -59,13 +67,14 @@ module('Unit | Utility | leaflet-plugin-loader', function (hooks) {
 
         assert.strictEqual(promiseA, promiseB);
 
+        await afterPromises();
         const contextmenuScript = findScript('/test-leaflet/leaflet.contextmenu.js');
         assert.ok(contextmenuScript);
         assert.strictEqual(document.querySelectorAll('script[src="/test-leaflet/leaflet.contextmenu.js"]').length, 1);
 
         window.L.Map = { ContextMenu: function ContextMenu() {} };
         contextmenuScript.dispatchEvent(new Event('load'));
-        await Promise.resolve();
+        await afterPromises();
 
         const drawScript = findScript('/test-leaflet/leaflet.draw-src.js');
         assert.ok(drawScript);
@@ -80,11 +89,31 @@ module('Unit | Utility | leaflet-plugin-loader', function (hooks) {
 
     test('it rejects when a plugin script fails to load', async function (assert) {
         const promise = ensureLeafletPluginsReady({ basePath: this.basePath, timeoutMs: 1000 });
+        await afterPromises();
         const contextmenuScript = findScript('/test-leaflet/leaflet.contextmenu.js');
 
         contextmenuScript.dispatchEvent(new Event('error'));
 
         await assert.rejects(promise, /Failed to load/);
         assert.false(window.fleetopsLeafletPluginsLoaded);
+    });
+
+    test('whenLeafletReady resolves at once with the Leaflet global, without polling', async function (assert) {
+        const L = await whenLeafletReady();
+        assert.strictEqual(L, window.L);
+        assert.strictEqual(window.leaflet, window.L, 'both globals name it');
+
+        window.L = undefined;
+        window.leaflet = { fromLeafletGlobal: true };
+        assert.strictEqual(await whenLeafletReady(), window.leaflet, 'a host that only sets `leaflet` works too');
+        assert.strictEqual(window.L, window.leaflet);
+    });
+
+    test('whenLeafletReady rejects once the page has loaded without Leaflet', async function (assert) {
+        window.L = undefined;
+        window.leaflet = undefined;
+        assert.strictEqual(document.readyState, 'complete', 'the test page has loaded');
+
+        await assert.rejects(whenLeafletReady(), /Leaflet global is not available/);
     });
 });

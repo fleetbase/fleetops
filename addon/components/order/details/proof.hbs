@@ -16,7 +16,7 @@
                         {{/if}}
                         {{#if (eq proof.type "scan")}}
                             <div class="flex items-center mb-2">
-                                <FaIcon @icon="qrcode" @size="2xl" class="text-blue-400" />
+                                <FaIcon @icon="qrcode" @size="2xl" class="text-accent" />
                             </div>
                         {{/if}}
                         <div class="font-semibold text-sm mb-0.5">{{proof.remarks}}</div>
@@ -27,13 +27,13 @@
             </div>
         {{else}}
             <div class="min-h-24 p-4">
-                <div class="flex items-center justify-center border border-dashed border-gray-300 dark:border-gray-600 p-6 rounded-xl bg-gray-50 dark:bg-gray-800">
+                <div class="flex items-center justify-center border border-dashed border-border p-6 rounded-xl bg-subtle">
                     <div class="text-center">
-                        <FaIcon @icon="camera-retro" @size="2x" class="text-gray-400 mb-2" />
-                        <div class="text-sm text-gray-600 dark:text-gray-400 font-medium">
+                        <FaIcon @icon="camera-retro" @size="2x" class="text-muted mb-2" />
+                        <div class="text-sm text-muted font-medium">
                             No proof of delivery
                         </div>
-                        <div class="text-xs text-gray-500 dark:text-gray-500 mt-1">
+                        <div class="text-xs text-muted mt-1">
                             Captured proof of delivery will show up here
                         </div>
                     </div>

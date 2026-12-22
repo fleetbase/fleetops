@@ -36,13 +36,25 @@ use Fleetbase\FleetOps\Models\TrackingStatus;
 use Fleetbase\FleetOps\Models\Vehicle;
 use Fleetbase\FleetOps\Models\Waypoint;
 use Fleetbase\FleetOps\Notifications\OrderPing;
+use Fleetbase\FleetOps\Support\ActivitySteps;
 use Fleetbase\FleetOps\Support\AdhocDispatch\AdhocDispatch;
+use Fleetbase\FleetOps\Support\AssignCandidates;
+use Fleetbase\FleetOps\Support\DeliveryAttempts;
+use Fleetbase\FleetOps\Support\Dispatch\RouteReassignment;
+use Fleetbase\FleetOps\Support\LabelPdf;
+use Fleetbase\FleetOps\Support\ListPreload;
+use Fleetbase\FleetOps\Support\Manifests\ManifestSequencer;
 use Fleetbase\FleetOps\Support\OrderEdit;
+use Fleetbase\FleetOps\Support\OrderEditor;
 use Fleetbase\FleetOps\Support\ResolvesOrderServiceStops;
+use Fleetbase\FleetOps\Support\Routing\MatrixProvider;
+use Fleetbase\FleetOps\Support\Routing\StopOrder;
 use Fleetbase\FleetOps\Support\Utils;
 use Fleetbase\Http\Requests\ExportRequest;
+use Fleetbase\LaravelMysqlSpatial\Types\Point;
 use Fleetbase\Models\File;
 use Fleetbase\Models\Type;
+use Fleetbase\Models\User;
 use Fleetbase\Support\Auth;
 use Fleetbase\Support\TemplateString;
 use Illuminate\Database\Eloquent\Builder;
@@ -50,6 +62,8 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
@@ -93,6 +107,11 @@ class OrderController extends FleetOpsController
      * @var string
      */
     public $indexResource = OrderIndexResource::class;
+
+    protected function preloadList(Collection $records): void
+    {
+        ListPreload::orders($records);
+    }
 
     /**
      * Handle order waypoint changes if any.
@@ -142,18 +161,6 @@ class OrderController extends FleetOpsController
                     $this->normalizeCustomerType($input);
                     $this->refuseOtherCompanysAssignments($input);
 
-                    // if service quote is applied, resolve it
-                    if ($serviceQuote instanceof ServiceQuote && $serviceQuote->fromIntegratedVendor()) {
-                        // create order with integrated vendor, then resume fleetbase order creation
-                        try {
-                            $integratedVendorOrder = $serviceQuote->integratedVendor->api()->createOrderFromServiceQuote($serviceQuote, $request);
-                        } catch (\Exception $e) {
-                            return response()->error($e->getMessage());
-                        }
-
-                        $input['integrated_vendor_order'] = $integratedVendorOrder;
-                    }
-
                     // Normalize order config + type. Invalid explicit configs must
                     // not silently fall back to the default transport config.
                     $hasExplicitOrderConfig = !empty($input['order_config_uuid']);
@@ -195,7 +202,6 @@ class OrderController extends FleetOpsController
                 },
                 function (&$request, Order &$order, &$requestInput) {
                     $input                   = $request->input('order');
-                    $isIntegratedVendorOrder = isset($requestInput['integrated_vendor_order']);
                     $serviceQuote            = ServiceQuote::resolveFromRequest($request);
 
                     $route               = Utils::get($input, 'route');
@@ -223,16 +229,6 @@ class OrderController extends FleetOpsController
                         $order->syncCustomFieldValues($customFieldValues);
                     }
 
-                    // if it's integrated vendor order apply to meta
-                    if ($isIntegratedVendorOrder) {
-                        $order->updateMeta(
-                            [
-                                'integrated_vendor'       => Utils::get($requestInput['integrated_vendor_order'], 'metadata.integrated_vendor'),
-                                'integrated_vendor_order' => $requestInput['integrated_vendor_order'],
-                            ]
-                        );
-                    }
-
                     // Check dispatch flag with backward compatibility (default true).
                     // Configs with a lifecycle that disables dispatch are never dispatched.
                     $shouldDispatch = isset($input['dispatched']) ? (bool) $input['dispatched'] : true;
@@ -255,7 +251,7 @@ class OrderController extends FleetOpsController
                 }
             );
 
-            // Surface early error responses (e.g. integrated vendor failures) as-is
+            // Surface early error responses as-is
             if ($record instanceof \Illuminate\Http\JsonResponse) {
                 return $record;
             }
@@ -338,39 +334,16 @@ class OrderController extends FleetOpsController
             return $this->errorResponse($exception->getMessage(), 422, $exception->toResponseData());
         }
 
-        if ($hasPickupInput) {
-            if ($pickup) {
-                $order->payload->setPickup($pickup, ['save' => true]);
-            } else {
-                $order->payload->removePlace('pickup', ['save' => true]);
-            }
+        if ($hasWaypointsInput && ($refusal = $order->payload->doneStopsRefusal($waypoints))) {
+            return $this->errorResponse($refusal, 422);
         }
 
-        if ($hasDropoffInput) {
-            if ($dropoff) {
-                $order->payload->setDropoff($dropoff, ['save' => true]);
-            } else {
-                $order->payload->removePlace('dropoff', ['save' => true]);
-            }
-        }
-
-        if ($hasReturnInput) {
-            if ($return) {
-                $order->payload->setReturn($return, ['save' => true]);
-            } else {
-                $order->payload->removePlace('return', ['save' => true]);
-            }
-        }
-
-        if ($hasWaypointsInput) {
-            if (!empty($waypoints)) {
-                $order->payload->updateWaypoints($waypoints);
-            } else {
-                $order->payload->removeWaypoints();
-            }
-        } elseif ($hasPickupInput || $hasDropoffInput || $hasReturnInput) {
-            $order->payload->removeWaypoints();
-        }
+        OrderEditor::applyRoute($order->payload, array_merge(
+            $hasPickupInput ? ['pickup' => $pickup] : [],
+            $hasDropoffInput ? ['dropoff' => $dropoff] : [],
+            $hasReturnInput ? ['return' => $return] : [],
+            $hasWaypointsInput ? ['waypoints' => $waypoints] : []
+        ));
 
         // Only a changed route moves the current waypoint, and an order under way keeps
         // the driver's stop; distance, time, tracking and `order.changed` follow the change
@@ -379,6 +352,55 @@ class OrderController extends FleetOpsController
         $order->load(['payload.pickup', 'payload.dropoff', 'payload.return', 'payload.waypoints']);
 
         return $this->orderResponse($order);
+    }
+
+    /**
+     * The best order for the stops of a route that is being edited: nothing is saved. The stops
+     * are given as they are on the screen, those already done left out.
+     *
+     * `keep_windows` puts being on time before the driving; `from` is where the driver is, and
+     * `starts_at` when they leave it.
+     */
+    public function bestRoute(string $id, Request $request)
+    {
+        $order = $this->findOrderRouteForEdit($id);
+        if (!$order) {
+            return $this->errorResponse('Unable to find the order.', 404);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'stops'             => 'required|array|min:2|max:60',
+            'stops.*.id'        => 'required|string',
+            'stops.*.latitude'  => 'required|numeric|between:-90,90',
+            'stops.*.longitude' => 'required|numeric|between:-180,180',
+            'from.latitude'     => 'nullable|numeric|between:-90,90',
+            'from.longitude'    => 'nullable|numeric|between:-180,180',
+            'starts_at'         => 'nullable|date',
+        ]);
+        if ($validator->fails()) {
+            return $this->errorResponse($validator->errors()->first(), 422);
+        }
+
+        $stops  = array_values($request->input('stops'));
+        $start  = Carbon::parse($request->input('starts_at', 'now'));
+        $point  = fn (array $at) => new Point((float) $at['latitude'], (float) $at['longitude']);
+        $from   = $request->filled('from.latitude') && $request->filled('from.longitude') ? $point($request->input('from')) : null;
+        $matrix = MatrixProvider::matrix([$from ?? $point($stops[0]), ...array_map($point, $stops)], $order->company_uuid);
+        if (!$from) {
+            // Wherever it starts, there is nothing to drive first.
+            $matrix['durations'][0] = array_fill(0, count($stops) + 1, 0.0);
+        }
+
+        $seconds = fn ($value) => $value ? (int) $start->diffInSeconds(Carbon::parse($value), false) : null;
+        $best    = (new StopOrder(array_map(fn (array $stop) => [
+            'pickup'  => ($stop['type'] ?? null) === 'pickup',
+            'hold'    => $stop['hold'] ?? null,
+            'opens'   => $seconds($stop['time_window_start'] ?? null),
+            'closes'  => $seconds($stop['time_window_end'] ?? null),
+            'service' => max(0, (int) ($stop['service_time'] ?? 0)),
+        ], $stops), $matrix['durations'], $request->boolean('keep_windows', true)))->best();
+
+        return response()->json(['order' => array_map(fn (int $index) => $stops[$index]['id'], $best), 'engine' => $matrix['engine']]);
     }
 
     /**
@@ -824,23 +846,29 @@ class OrderController extends FleetOpsController
         return ['order' => new $this->resource($order)];
     }
 
+    /**
+     * Each order moves through the reassignment service, so it also moves to
+     * the driver's route for its day and its old route closes up. Drivers
+     * being replaced hear through the order observer; the new driver's
+     * per-order notices are queued by the caller, so the assignment is silent.
+     */
     protected function assignDriverToOrders($orderUuids, Driver $driver): void
     {
-        // Drivers being replaced are told once the assignment is written
-        $replaced = $this->scopedToCompany(Order::whereIn('uuid', $orderUuids))
-            ->whereNotNull('driver_assigned_uuid')
-            ->where('driver_assigned_uuid', '!=', $driver->uuid)
-            ->get();
+        $reassignment = $this->routeReassignment();
+        foreach ($this->scopedToCompany(Order::whereIn('uuid', $orderUuids))->get() as $order) {
+            if ($order->driver_assigned_uuid === $driver->uuid) {
+                continue;
+            }
 
-        $this->scopedToCompany(Order::whereIn('uuid', $orderUuids))->update([
-            'driver_assigned_uuid' => $driver->uuid,
-            'updated_at'           => now(),
-        ]);
-        Order::invalidateApiCacheManually(session('company'));
-
-        foreach ($replaced as $order) {
-            $order->notifyDriverUnassigned($order->driver_assigned_uuid);
+            $reassignment->reassign($order, $driver, ['silent' => true]);
         }
+
+        Order::invalidateApiCacheManually(session('company'));
+    }
+
+    protected function routeReassignment(): RouteReassignment
+    {
+        return app(RouteReassignment::class);
     }
 
     protected function dispatchBulkAssignedDriverNotification(array $orderUuids, Driver $driver): void
@@ -994,6 +1022,30 @@ class OrderController extends FleetOpsController
             return response()->error('No order found.');
         }
 
+        // The console may say which stop it is for, when it happened, and what the team should know.
+        $chosenStop = $request->filled('waypoint') ? ActivitySteps::for($order)->stop($request->input('waypoint')) : null;
+        if ($request->filled('waypoint') && !$chosenStop) {
+            return response()->error('That stop cannot be updated now.', 422);
+        }
+        try {
+            $happenedAt = ActivitySteps::for($order)->timeFrom($request->input('occurred_at'), $chosenStop);
+        } catch (\InvalidArgumentException $exception) {
+            return response()->error($exception->getMessage(), 422);
+        }
+
+        return TrackingStatus::happenedAt($happenedAt, function () use ($order, $request, $chosenStop) {
+            $response = $this->applyActivity($order, $request, $chosenStop);
+            if ($request->filled('note') && $response instanceof OrderResource) {
+                ActivitySteps::note($order, $request->input('note'));
+            }
+
+            return $response;
+        });
+    }
+
+    /** The activity of `updateActivity`, for the stop chosen, else the one the driver is at. */
+    protected function applyActivity(Order $order, Request $request, ?array $chosenStop = null)
+    {
         $proof       = $request->input('proof');
         $bypassProof = $request->boolean('bypass_proof');
         // The console cannot file an inspection for the driver; an operator either sends the one
@@ -1029,7 +1081,7 @@ class OrderController extends FleetOpsController
         }
 
         /**
-         * @var \Fleetbase\LaravelMysqlSpatial\Types\Point
+         * @var Point
          */
         $location                = $order->getLastLocation();
         $usesServiceStopActivity = $this->payloadUsesServiceStopActivity($order->payload);
@@ -1062,10 +1114,20 @@ class OrderController extends FleetOpsController
             return response()->error('Order must be started before waypoint activity can be updated.', 422);
         }
 
+        $stopBefore = $this->payloadCurrentServiceStop($order->payload);
+        if ($chosenStop) {
+            $this->setPayloadCurrentServiceStop($order->payload, $chosenStop);
+        }
         $currentStop               = $this->ensurePayloadCurrentServiceStop($order->payload);
         $isCompletingCurrentStop   = Utils::isActivity($activity) && $activity->complete();
 
         $this->updateCurrentServiceStopActivity($order, $activity, $location, $proof);
+
+        // Another stop than the driver's was updated: the driver stays on the way to theirs.
+        $isElsewhere = $chosenStop && $stopBefore && $stopBefore['sequence'] !== $chosenStop['sequence'] && !$this->serviceStopIsComplete($order, $order->payload, $stopBefore);
+        if ($isElsewhere) {
+            $this->setPayloadCurrentServiceStop($order->payload, $stopBefore);
+        }
 
         if (Utils::isActivity($activity) && $activity->is('canceled')) {
             if ($order->driverAssigned) {
@@ -1078,7 +1140,17 @@ class OrderController extends FleetOpsController
         }
 
         if (Utils::isActivity($activity) && $activity->completesOrder()) {
-            $nextStop = $isCompletingCurrentStop ? $this->advanceCurrentServiceStopDestination($order, $order->payload) : null;
+            if ($isElsewhere) {
+                $nextStop = $stopBefore;
+            } elseif ($chosenStop) {
+                // Any stop still open keeps the order open, also one before it.
+                $nextStop = ActivitySteps::for($order)->openStopAfter($chosenStop);
+                if ($nextStop) {
+                    $this->setPayloadCurrentServiceStop($order->payload, $nextStop);
+                }
+            } else {
+                $nextStop = $isCompletingCurrentStop ? $this->advanceCurrentServiceStopDestination($order, $order->payload) : null;
+            }
 
             if (!$nextStop || !$currentStop) {
                 if ($order->driverAssigned) {
@@ -1090,6 +1162,65 @@ class OrderController extends FleetOpsController
         }
 
         return new OrderResource($order->refresh());
+    }
+
+    /**
+     * What an operator may say happened to an order, or to one of its stops (`waypoint`): the line
+     * of steps and where it stands, the next steps with what each does and who is told, how early
+     * it can have happened, and what a finished order can be put back to.
+     */
+    public function activitySteps(string $id, Request $request)
+    {
+        $order = $this->findOrderById($id, ['driverAssigned', 'payload.entities', 'payload.waypointMarkers.place', 'payload.waypointMarkers.trackingNumber.status']);
+        if (!$order) {
+            return response()->error('No order found.', 404);
+        }
+        $config = $order->ensureOrderConfig();
+        if (!$config) {
+            return response()->error('No order config found for order.');
+        }
+
+        $steps      = ActivitySteps::for($order);
+        $stop       = $steps->stop($request->input('waypoint'));
+        $isFinished = $steps->isFinished();
+        $next       = $isFinished ? collect() : $this->describedNextActivities($order, $config, $stop);
+
+        return response()->json([
+            'line'        => $steps->line($config, $stop),
+            'by_stop'     => $stop !== null,
+            'is_finished' => $isFinished,
+            'steps'       => $next->map(fn (Activity $activity) => [...$activity->toArray(), 'effects' => $steps->effects($activity, $stop)])->values(),
+            'attempt'     => [
+                'reasons' => DeliveryAttempts::REASONS,
+                'effects' => $steps->attemptEffects(),
+                'allowed' => !$isFinished && $steps->isUnderWay() && !in_array($order->status, DeliveryAttempts::SYSTEM_STATUSES, true) && data_get($stop, 'type') !== 'pickup',
+            ],
+            'own_allowed' => !$config->hasStrictTransitions() && ($stop || !$this->payloadUsesServiceStopActivity($order->payload)),
+            'corrections' => $steps->corrections($config),
+            'not_before'  => $steps->notBefore($stop)?->toISOString(),
+        ]);
+    }
+
+    /**
+     * Puts a finished order back to an earlier step, or cancels it, with the reason why.
+     */
+    public function correctActivity(string $id, Request $request)
+    {
+        $order  = $this->findOrderById($id, ['driverAssigned', 'payload.waypointMarkers.place', 'payload.waypointMarkers.trackingNumber.status']);
+        $config = $order?->ensureOrderConfig();
+        if (!$config) {
+            return response()->error('No order found.', 404);
+        }
+        $reason = trim((string) $request->input('reason'));
+        if ($reason === '') {
+            return response()->error('Say why the order is corrected.', 422);
+        }
+        $steps = ActivitySteps::for($order);
+        if (!in_array($request->input('code'), array_column($steps->corrections($config), 'code'), true)) {
+            return response()->error('The order cannot be put back to that step.', 422);
+        }
+
+        return new OrderResource($this->runTransaction(fn () => $steps->correct($config, $request->input('code'), $reason)));
     }
 
     /**
@@ -1124,11 +1255,18 @@ class OrderController extends FleetOpsController
         if (!$orderConfig) {
             return response()->error('No order config found for order.');
         }
+
+        return response()->json($this->describedNextActivities($order, $orderConfig, $stop));
+    }
+
+    /** The steps that may come next, each with the proof or inspection it needs and its words filled in. */
+    protected function describedNextActivities(Order $order, OrderConfig $orderConfig, ?array $stop): Collection
+    {
         $activities = $stop ? $this->nextActivitiesForServiceStop($order, $order->payload, $stop) : $orderConfig->nextActivity();
 
         // If activity is to complete order add proof of delivery properties if required
         // This is a temporary fix until activity is updated to handle POD on it's own
-        $activities = $activities->map(function ($activity) use ($order, $orderConfig) {
+        return $activities->map(function ($activity) use ($order, $orderConfig) {
             if ($activity->completesOrder() && $order->pod_required) {
                 $activity->set('require_pod', true);
                 $activity->set('pod_method', $order->pod_method);
@@ -1149,8 +1287,6 @@ class OrderController extends FleetOpsController
 
             return $activity;
         });
-
-        return response()->json($activities);
     }
 
     /**
@@ -1251,7 +1387,7 @@ class OrderController extends FleetOpsController
         $disk    = $request->input('disk', config('filesystems.default'));
         $bucket  = $request->input("filesystems.disks.{$disk}.bucket", config('filesystems.disks.s3.bucket'));
         $remarks = $request->input('remarks', 'Verified by Photo');
-        $data    = $metadata;
+        $data    = [...$metadata, ...$this->proofAuthor($order, $subject)];
 
         // Unreachable: the validate() above already requires `photos` to be a
         // non-empty array, so an empty payload is rejected before this point.
@@ -1278,6 +1414,16 @@ class OrderController extends FleetOpsController
         }
 
         return new ProofResource($proof);
+    }
+
+    /**
+     * Who added the proof, and whether that was after the stop or the order was finished.
+     */
+    protected function proofAuthor(Order $order, mixed $subject): array
+    {
+        $isLate = in_array($order->status, ['completed', 'canceled'], true) || ($subject instanceof Waypoint && $subject->complete);
+
+        return ['added_by' => session('user') ? User::where('uuid', session('user'))->value('name') : null, 'added_late' => (bool) $isLate];
     }
 
     /**
@@ -1587,6 +1733,50 @@ class OrderController extends FleetOpsController
     }
 
     /**
+     * The drivers that could take an order still being written, nearest to its first stop first.
+     */
+    public function draftCandidates(Request $request)
+    {
+        $point      = ManifestSequencer::pointOf($request->only(['latitude', 'longitude']));
+        $candidates = AssignCandidates::forDraft(session('company'), $point, [
+            'weight_kg'     => (float) $request->input('weight_kg'),
+            'vehicle_types' => $request->string('vehicle_types')->value(),
+            'skills'        => array_filter(explode(',', $request->string('skills')->value())),
+            'window_start'  => $request->input('window_start'),
+            'window_end'    => $request->input('window_end'),
+        ]);
+
+        return response()->json([
+            'needs'      => $candidates->needs(),
+            'candidates' => $candidates->drivers(null, $request->input('include'), max(1, $request->integer('limit') ?: 10)),
+        ]);
+    }
+
+    /**
+     * The drivers, or the vehicles, that could take an order, with what there is to weigh up; or
+     * the drivers an offer would reach (`for`: drivers, vehicles or offer).
+     */
+    public function candidates(string $id, Request $request)
+    {
+        $order = $this->findOrderById($id);
+        if (!$order) {
+            return $this->errorResponse('Order not found.', 404);
+        }
+
+        $candidates = AssignCandidates::for($order);
+        $search     = $request->string('query')->trim()->value() ?: null;
+
+        return response()->json([
+            'needs'      => $candidates->needs(),
+            'candidates' => match ($request->input('for')) {
+                'vehicles' => $candidates->vehicles($search),
+                'offer'    => $candidates->nearby(max(1, $request->integer('distance') ?: $order->getAdhocPingDistance())),
+                default    => $candidates->drivers($search),
+            },
+        ]);
+    }
+
+    /**
      * Finds and responds with the orders next activity update based on the orders configuration.
      *
      * @return \Illuminate\Http\Response
@@ -1859,6 +2049,10 @@ class OrderController extends FleetOpsController
         $type    = $request->input('type', strtok($publicId, '_'));
         $subject = null;
 
+        if ($request->filled('every')) {
+            return $this->everyLabel($publicId, (string) $request->input('every'));
+        }
+
         switch ($type) {
             case 'order':
                 $subject = $this->findOrderLabelSubject($publicId);
@@ -1902,6 +2096,38 @@ class OrderController extends FleetOpsController
     protected function makeTextResponse(string $text)
     {
         return response()->make($text);
+    }
+
+    /** Labels in one file, at most. */
+    protected const MOST_LABELS = 200;
+
+    /**
+     * The labels of an order's stops or items as one file, a label a page, in the order of the stops.
+     */
+    protected function everyLabel(string $publicId, string $every)
+    {
+        $order = $this->findOrderLabelSubject($publicId);
+        if (!$order || !in_array($every, ['stops', 'items'], true)) {
+            return response()->error('Unable to render labels.', 422);
+        }
+
+        $order->loadMissing(['payload.waypointMarkers.place', 'payload.entities']);
+        $markers = $order->payload?->waypointMarkers->sortBy('order')->values() ?? collect();
+        $places  = $markers->pluck('place_uuid')->flip();
+        $labels  = $every === 'stops'
+            ? $markers
+            : ($order->payload?->entities->sortBy(fn (Entity $entity) => $places->get($entity->destination_uuid, PHP_INT_MAX))->values() ?? collect());
+
+        if ($labels->isEmpty()) {
+            return response()->error($every === 'stops' ? 'The stops of this order have no labels of their own.' : 'There are no items on this order.', 422);
+        }
+        if ($labels->count() > static::MOST_LABELS) {
+            return response()->error('That is more than ' . static::MOST_LABELS . ' labels. Print them a stop at a time.', 422);
+        }
+
+        $pdf = LabelPdf::fromLabels($labels->map(fn ($label) => (string) $label->label())->all());
+
+        return response()->json(['data' => base64_encode($pdf->output()), 'count' => $labels->count()]);
     }
 
     protected function findOrderLabelSubject(string $id): ?Order
@@ -2118,6 +2344,11 @@ class OrderController extends FleetOpsController
      * This endpoint intentionally does NOT trigger dispatch or change the
      * order status, so it is safe to call from the scheduler UI.
      *
+     * A new driver, or a new day for an order that is on a route, goes
+     * through the reassignment service: the order moves to that driver's
+     * route for the day, its old route closes up, and both drivers are told.
+     * A time change within the same day stays a quiet save.
+     *
      * @return \Illuminate\Http\Response
      */
     #[SkipAuthorizationCheck]
@@ -2132,19 +2363,23 @@ class OrderController extends FleetOpsController
             return response()->error('No order found to schedule.');
         }
 
+        $previousDay = $order->scheduled_at?->toDateString();
         if ($scheduledAt) {
             $order->scheduled_at = \Carbon\Carbon::parse($scheduledAt);
         }
+        $day = $order->scheduled_at?->toDateString();
 
-        if ($driverId) {
-            // Resolve by uuid or public_id
-            $driver = $this->findDriverForSchedule($driverId);
-            if ($driver) {
-                $order->driver_assigned_uuid = $driver->uuid;
-            }
+        // Resolve by uuid or public_id
+        $driver = $driverId ? $this->findDriverForSchedule($driverId) : null;
+
+        $newDriver = $driver && $driver->uuid !== $order->driver_assigned_uuid;
+        $newDay    = $order->manifest_uuid && $day !== $previousDay;
+        if ($newDriver || $newDay) {
+            $driver ??= $order->driver_assigned_uuid ? $this->findDriverForSchedule($order->driver_assigned_uuid) : null;
+            $this->routeReassignment()->reassign($order, $driver, ['date' => $day]);
+        } else {
+            $order->saveQuietly();
         }
-
-        $order->saveQuietly();
         $order->invalidateApiCache();
 
         return response()->json([

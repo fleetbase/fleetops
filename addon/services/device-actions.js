@@ -89,7 +89,8 @@ export default class DeviceActionsService extends ResourceActionService {
                         label: this.intl.t('resource.device-events'),
                         component: 'device/panel-tabs/events',
                     },
-                    ...(isArray(registeredTabs) ? registeredTabs.filter((tab) => tab.component || tab.render) : []),
+                    // An extension's tab may apply to some devices only: `isVisibleFor(device)` says which.
+                    ...(isArray(registeredTabs) ? registeredTabs.filter((tab) => (tab.component || tab.render) && (typeof tab.isVisibleFor !== 'function' || tab.isVisibleFor(device))) : []),
                 ],
             });
         },

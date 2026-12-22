@@ -161,9 +161,7 @@ class OrderObserver
      */
     public function deleted(Order $order)
     {
-        if ($order->isIntegratedVendorOrder()) {
-            $order->facilitator->provider()->callback('onOrderDeleted', $order);
-        }
+        \Fleetbase\FleetOps\Support\CarrierDispatch::orderEnded($order);
 
         $this->cascadeDelete($order);
         $this->invalidateCache($order);
@@ -288,7 +286,7 @@ class OrderObserver
      */
     protected function invalidateCache(?Order $order = null): void
     {
-        LiveCacheService::invalidateMultiple(['orders', 'routes', 'coordinates']);
+        LiveCacheService::invalidateMultiple(['orders', 'routes', 'coordinates'], $order?->company_uuid);
 
         // Invalidate order-specific tracker cache if order is provided
         if ($order && $order->uuid) {

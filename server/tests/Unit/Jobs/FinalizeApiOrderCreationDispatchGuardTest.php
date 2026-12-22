@@ -190,6 +190,7 @@ function fleetopsRunQueuedDispatch(Order $order): FleetOpsQueuedDispatchJobProbe
 
 beforeEach(function () {
     FleetOpsOrderUnitDispatchRecorder::reset();
+    Fleetbase\TestSupport\DispatchRecorder::$dispatched = [];
     Carbon::setTestNow(Carbon::parse('2026-10-11 09:30:00'));
 });
 
@@ -206,8 +207,11 @@ test('queued api dispatch still dispatches an order that is waiting at created',
         ->and($order->dispatched_at->toDateTimeString())->toBe('2026-10-11 09:30:00')
         ->and($order->status)->toBe('dispatched')
         ->and($order->activityRows)->toBe(['dispatched'])
-        ->and(FleetOpsOrderUnitDispatchRecorder::$events)->toHaveCount(1)
-        ->and(FleetOpsOrderUnitDispatchRecorder::$events[0])->toBeInstanceOf(OrderDispatched::class)
+        // OrderDispatched is fired from the queue by a named job holding the order's uuid
+        ->and(Fleetbase\TestSupport\DispatchRecorder::$dispatched)->toBe([[
+            'job'       => Fleetbase\FleetOps\Jobs\FireOrderDispatched::class,
+            'arguments' => ['order-uuid', $order->getConnectionName()],
+        ]])
         ->and($job->ready)->toBe(['order-uuid']);
 });
 

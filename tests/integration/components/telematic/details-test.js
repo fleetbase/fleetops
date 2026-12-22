@@ -69,17 +69,14 @@ module('Integration | Component | telematic/details', function (hooks) {
 
         await render(hbs`<Telematic::Details @resource={{this.telematic}} />`);
 
-        const alerts = this.element.querySelectorAll('.bg-yellow-50');
+        const alerts = this.element.querySelectorAll('.fleetops-tm-callout.is-warning');
 
         assert.strictEqual(alerts.length, 3, 'every attention item renders its own alert');
-        alerts.forEach((alert) => assert.dom(alert).hasClass('w-full'));
 
         const alertList = alerts[0].parentElement;
 
-        assert.dom(alertList).hasClass('flex');
-        assert.dom(alertList).hasClass('flex-col');
-        assert.dom(alertList).hasClass('gap-3');
-        assert.strictEqual(this.element.querySelector('.lg\\:grid-cols-2'), null, 'attention items are never laid out in a two column grid');
+        assert.dom(alertList).hasClass('fleetops-tm-callouts', 'attention items stack in one column of callouts');
+        alerts.forEach((alert) => assert.strictEqual(alert.parentElement, alertList));
     });
 
     test('it confirms when nothing needs attention', async function (assert) {
@@ -91,6 +88,6 @@ module('Integration | Component | telematic/details', function (hooks) {
         await render(hbs`<Telematic::Details @resource={{this.telematic}} />`);
 
         assert.dom().includesText('No immediate attention needed');
-        assert.strictEqual(this.element.querySelectorAll('.bg-yellow-50').length, 0);
+        assert.strictEqual(this.element.querySelectorAll('.fleetops-tm-callout.is-warning').length, 0);
     });
 });

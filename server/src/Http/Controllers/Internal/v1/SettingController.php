@@ -3,8 +3,14 @@
 namespace Fleetbase\FleetOps\Http\Controllers\Internal\v1;
 
 use Fleetbase\FleetOps\Jobs\DispatchTelematicsRetentionJobs;
+use Fleetbase\FleetOps\Models\Place;
 use Fleetbase\FleetOps\Orchestration\Support\OrchestratorSettings;
 use Fleetbase\FleetOps\Support\AdhocDispatch\AdhocDispatch;
+use Fleetbase\FleetOps\Support\Geocoding;
+use Fleetbase\FleetOps\Support\Geocoding\GeocoderProviderDescriptor;
+use Fleetbase\FleetOps\Support\Geocoding\GeocoderProviderRegistry;
+use Fleetbase\FleetOps\Support\Geocoding\GeocoderSettings;
+use Fleetbase\FleetOps\Support\Geocoding\OrganizationGeocoderSettings;
 use Fleetbase\FleetOps\Support\Routing\HostPolicy;
 use Fleetbase\FleetOps\Support\Routing\OsrmConnection;
 use Fleetbase\FleetOps\Support\Routing\RoutingEngineResolver;
@@ -19,10 +25,14 @@ use Fleetbase\Models\Setting;
 use Fleetbase\Services\SmsService;
 use Fleetbase\Support\Auth;
 use Fleetbase\Support\NotificationRegistry;
+use Geocoder\Query\GeocodeQuery;
+use Geocoder\StatefulGeocoder;
+use GuzzleHttp\Client;
 use Illuminate\Database\MySqlConnection;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Psr\Http\Client\ClientInterface;
 
 /**
  * Class SettingController.
@@ -48,6 +58,13 @@ class SettingController extends Controller
             'saveAdminRoutingProviders'               => 'admin',
             'getAdminOsrmSettings'                    => 'admin',
             'saveAdminOsrmSettings'                   => 'admin',
+            'getAdminGeocoderSettings'                => 'admin',
+            'saveAdminGeocoderSettings'               => 'admin',
+            'testAdminGeocoder'                       => 'admin',
+            'getGeocoderSettings'                     => ['view geocoder-settings', 'update geocoder-settings'],
+            'saveGeocoderSettings'                    => 'update geocoder-settings',
+            'clearGeocoderSettings'                   => 'update geocoder-settings',
+            'testGeocoder'                            => 'update geocoder-settings',
             'getOsrmSettings'                         => ['view routing-settings', 'update routing-settings'],
             'saveOsrmSettings'                        => 'update routing-settings',
             'saveAdminTrackingSettings'               => 'admin',
@@ -623,6 +640,201 @@ class SettingController extends Controller
         return $this->getAdminRoutingProviders();
     }
 
+    /**
+     * The geocoder (Admin -> Platform -> Maps and routing): the chosen provider,
+     * each provider's settings without its secrets, and every registered
+     * provider with its availability, capabilities and settings schema.
+     *
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function getAdminGeocoderSettings()
+    {
+        return response()->json(GeocoderSettings::forConsole($this->geocoderProviders()));
+    }
+
+    /**
+     * Save the geocoder choice. Takes effect on every worker within
+     * GeocoderSettings::CACHE_TTL seconds. A secret submitted empty keeps the
+     * saved one.
+     *
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function saveAdminGeocoderSettings(Request $request)
+    {
+        $input     = $request->only(['provider', 'providers', 'timeout', 'google_fallback', 'organizations']);
+        $violation = GeocoderSettings::violation($input, $this->geocoderProviders());
+        if ($violation !== null) {
+            return response()->error($violation, 422);
+        }
+
+        GeocoderSettings::save($input, $this->geocoderProviders());
+
+        return $this->getAdminGeocoderSettings();
+    }
+
+    /**
+     * Look one address up with the submitted settings, saved or not, and
+     * answer with the first result or the provider's error. Google is not
+     * asked as a fallback, so the answer is the chosen provider's own.
+     *
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function testAdminGeocoder(Request $request)
+    {
+        $address = trim((string) $request->input('address'));
+        if ($address === '') {
+            return response()->error('Enter an address to look up.', 422);
+        }
+
+        $registry  = $this->geocoderProviders();
+        $key       = strtolower(trim((string) $request->input('provider')));
+        $submitted = (array) $request->input('settings', []);
+        $violation = GeocoderSettings::violation(['provider' => $key, 'providers' => [$key => $submitted]], $registry);
+        if ($violation !== null) {
+            return response()->error($violation, 422);
+        }
+
+        $descriptor = $registry->findByKey($key);
+        $timeout    = GeocoderSettings::normalize(['timeout' => $request->input('timeout')])['timeout'];
+
+        return $this->geocoderTestResponse($descriptor, $address, fn () => $descriptor->make(
+            GeocoderSettings::submittedSettings($descriptor, $submitted),
+            $this->geocoderHttpClient($key === GeocoderProviderRegistry::GOOGLE ? null : $timeout)
+        ));
+    }
+
+    /**
+     * The organization's own geocoder: whether it may have one, its choice and
+     * settings without the secrets, the providers it may choose, and the
+     * geocoder in effect. Nothing of the system's settings is returned.
+     *
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function getGeocoderSettings()
+    {
+        $company = $this->policyCompanyUuid();
+        if (!$company) {
+            return response()->error('No organization to read geocoder settings for.', 400);
+        }
+
+        return response()->json(OrganizationGeocoderSettings::forConsole($company, $this->geocoderProviders()));
+    }
+
+    /**
+     * Save the organization's own geocoder. Refused unless the administrator
+     * allows organizations that provider; every URL must be a public address
+     * (unless GEOCODER_ALLOW_PRIVATE_HOSTS is set). A secret submitted empty
+     * keeps the saved one.
+     *
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function saveGeocoderSettings(Request $request)
+    {
+        $company = $this->policyCompanyUuid();
+        if (!$company) {
+            return response()->error('No organization to save geocoder settings for.', 400);
+        }
+
+        $input     = $request->only(['provider', 'providers']);
+        $violation = OrganizationGeocoderSettings::violation($company, $input, $this->geocoderProviders());
+        if ($violation !== null) {
+            return response()->error($violation, 422);
+        }
+
+        OrganizationGeocoderSettings::save($company, $input, $this->geocoderProviders());
+
+        return $this->getGeocoderSettings();
+    }
+
+    /**
+     * Remove the organization's own geocoder and its settings, so it uses the
+     * system geocoder again. Allowed whatever the administrator's policy is.
+     *
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function clearGeocoderSettings()
+    {
+        $company = $this->policyCompanyUuid();
+        if (!$company) {
+            return response()->error('No organization to clear geocoder settings for.', 400);
+        }
+
+        OrganizationGeocoderSettings::clear($company);
+
+        return $this->getGeocoderSettings();
+    }
+
+    /**
+     * Look one address up with the organization's submitted settings, saved or
+     * not, under the same checks as saving them. Neither the system geocoder
+     * nor Google is asked, so the answer is the organization's provider's own.
+     *
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function testGeocoder(Request $request)
+    {
+        $company = $this->policyCompanyUuid();
+        if (!$company) {
+            return response()->error('No organization to test a geocoder for.', 400);
+        }
+
+        $address = trim((string) $request->input('address'));
+        if ($address === '') {
+            return response()->error('Enter an address to look up.', 422);
+        }
+
+        $registry  = $this->geocoderProviders();
+        $key       = strtolower(trim((string) $request->input('provider')));
+        $submitted = (array) $request->input('settings', []);
+        $violation = OrganizationGeocoderSettings::violation($company, ['provider' => $key, 'providers' => [$key => $submitted]], $registry);
+        if ($violation !== null) {
+            return response()->error($violation, 422);
+        }
+
+        $descriptor = $registry->findByKey($key);
+
+        return $this->geocoderTestResponse($descriptor, $address, fn () => $descriptor->make(
+            OrganizationGeocoderSettings::submittedSettings($company, $descriptor, $submitted),
+            $this->geocoderHttpClient(GeocoderSettings::settings()['timeout'], true)
+        ));
+    }
+
+    /**
+     * The answer to a test lookup: the first result for the address, or the
+     * provider's error.
+     *
+     * @param callable(): \Geocoder\Provider\Provider $make
+     *
+     * @return \Illuminate\Http\JsonResponse
+     */
+    protected function geocoderTestResponse(GeocoderProviderDescriptor $descriptor, string $address, callable $make)
+    {
+        $key = $descriptor->key;
+
+        try {
+            $found = (new StatefulGeocoder($make(), Geocoding::getLocale()))->geocodeQuery(GeocodeQuery::create($address)->withLimit(1));
+        } catch (\Throwable $e) {
+            return response()->json(['status' => 'error', 'provider' => $key, 'error' => $e->getMessage()]);
+        }
+
+        if ($found->isEmpty()) {
+            return response()->json(['status' => 'error', 'provider' => $key, 'error' => 'No result for this address.']);
+        }
+
+        $place       = Place::getAddressArray($found->first());
+        $coordinates = $found->first()->getCoordinates();
+
+        return response()->json([
+            'status'   => 'ok',
+            'provider' => $key,
+            'result'   => [
+                'address'     => implode(', ', array_filter([$place['street1'] ?? null, $place['city'] ?? null, $place['province'] ?? null, $place['postal_code'] ?? null, $place['country'] ?? null])),
+                'latitude'    => $coordinates?->getLatitude(),
+                'longitude'   => $coordinates?->getLongitude(),
+            ],
+        ]);
+    }
+
     public function getAdminTrackingSettings()
     {
         return response()->json($this->trackingDefaults());
@@ -659,6 +871,10 @@ class SettingController extends Controller
     {
         $defaults = [
             'mapProvider'                 => 'leaflet',
+            'mapTheme'                    => 'auto',
+            'leafletTilePreset'           => '',
+            'stadiaApiKey'                => '',
+            'maptilerApiKey'              => '',
             'leafletTileUrl'              => '',
             'leafletDarkTileUrl'          => '',
             'googleMapsMapType'           => 'roadmap',
@@ -761,9 +977,23 @@ class SettingController extends Controller
             $googleMapsMapType = 'roadmap';
         }
 
+        $mapTheme = data_get($settings, 'mapTheme', 'auto');
+        if (!in_array($mapTheme, ['auto', 'light', 'dark'], true)) {
+            $mapTheme = 'auto';
+        }
+
+        $leafletTilePreset = data_get($settings, 'leafletTilePreset', '');
+        if (!in_array($leafletTilePreset, ['osm', 'stadia', 'maptiler', 'custom'], true)) {
+            $leafletTilePreset = '';
+        }
+
         return [
             ...$settings,
             'mapProvider'                => $mapProvider,
+            'mapTheme'                   => $mapTheme,
+            'leafletTilePreset'          => $leafletTilePreset,
+            'stadiaApiKey'               => $this->sanitizeTileApiKey(data_get($settings, 'stadiaApiKey', '')),
+            'maptilerApiKey'             => $this->sanitizeTileApiKey(data_get($settings, 'maptilerApiKey', '')),
             'leafletTileUrl'             => $this->sanitizeTileUrl(data_get($settings, 'leafletTileUrl', '')),
             'leafletDarkTileUrl'         => $this->sanitizeTileUrl(data_get($settings, 'leafletDarkTileUrl', '')),
             'googleMapsMapType'          => $googleMapsMapType,
@@ -866,6 +1096,22 @@ class SettingController extends Controller
      * Sanitize a Leaflet XYZ tile URL template — only http(s) URLs are accepted,
      * anything else is discarded so the frontend falls back to the default tiles.
      */
+    /**
+     * A tile provider API key the organisation entered: letters, digits, '-' and '_' only,
+     * as Stadia Maps and MapTiler issue them. Anything else is dropped, since the key ends
+     * up in tile URLs.
+     */
+    protected function sanitizeTileApiKey($key): string
+    {
+        if (!is_string($key)) {
+            return '';
+        }
+
+        $key = trim($key);
+
+        return preg_match('/^[A-Za-z0-9_-]{1,128}$/', $key) ? $key : '';
+    }
+
     protected function sanitizeTileUrl($url): string
     {
         if (!is_string($url)) {
@@ -1717,6 +1963,21 @@ class SettingController extends Controller
     protected function notificationsByPackage(string $package): array
     {
         return NotificationRegistry::getNotificationsByPackage($package);
+    }
+
+    protected function geocoderProviders(): GeocoderProviderRegistry
+    {
+        return app(GeocoderProviderRegistry::class);
+    }
+
+    /**
+     * The HTTP client a geocoding provider is tested with, as it is built for
+     * every lookup: Google's without a timeout, the others with the
+     * administrator's, an organization's without following redirects.
+     */
+    protected function geocoderHttpClient(?int $timeout, bool $forOrganization = false): ClientInterface
+    {
+        return Geocoding::httpClient($timeout, $forOrganization);
     }
 
     protected function saveRoutingProviderPolicy(array $input): array

@@ -283,7 +283,7 @@ class Contact extends Model
     /**
      * Creates a new contact from an import row.
      */
-    public static function createFromImport(array $row, bool $saveInstance = false): Contact
+    public static function createFromImport(array $row, bool $saveInstance = false, string $type = 'contact'): Contact
     {
         // Filter array for null key values
         $row = array_filter($row);
@@ -299,7 +299,7 @@ class Contact extends Model
             'name'         => $name,
             'phone'        => Utils::fixPhone($phone),
             'email'        => $email,
-            'type'         => 'contact',
+            'type'         => $type,
         ]);
 
         if ($saveInstance === true) {
@@ -705,5 +705,26 @@ class Contact extends Model
         $user->setRelation('companyUser', $companyUser);
 
         return $companyUser;
+    }
+
+    /**
+     * Everyone who is not a customer: what the Contacts page lists. Customers have a page
+     * of their own; any other type (or none) the API gave a contact belongs with contacts.
+     *
+     * @param Builder $query
+     *
+     * @return Builder
+     */
+    public static function excludeCustomers($query)
+    {
+        return $query->where(fn ($query) => $query->whereNull('type')->orWhere('type', '!=', 'customer'));
+    }
+
+    /**
+     * The vendors this contact is personnel of.
+     */
+    public function vendorMemberships(): HasMany
+    {
+        return $this->hasMany(VendorPersonnel::class, 'contact_uuid', 'uuid');
     }
 }

@@ -1,44 +1,33 @@
-<div class="fleet-ops-widget fleet-ops-top-drivers flex flex-col h-full {{@class}}" ...attributes>
-    <div class="flex items-center justify-between px-3 py-1.5 border dark:border-gray-700 border-gray-200 dark:bg-gray-800 bg-gray-50 rounded-t-md shadow-sm">
-        <span class="text-xs font-bold text-black dark:text-gray-100">{{t "widget.top-drivers.title"}}</span>
-        <div class="flex gap-0.5">
-            {{#each this.sorts as |s|}}
-                <button type="button"
-                        class="text-[10px] px-1.5 py-0.5 rounded {{if (eq this.sortBy s.key) 'bg-sky-600 text-white' 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-200'}}"
-                        {{on "click" (fn this.setSort s.key)}}>
-                    {{s.label}}
-                </button>
+<section class="fleetops-dash-card" aria-label={{t "widget.top-drivers.title"}} data-test-top-drivers {{did-update this.reload @metricPeriod}} ...attributes>
+    <header class="fleetops-dash-card-title">
+        <strong>{{t "widget.top-drivers.title"}}</strong>
+        <div class="fleetops-dash-card-switch">
+            {{#each this.sorts as |sort|}}
+                <button type="button" class={{if (eq this.sortBy sort) "is-selected"}} aria-pressed={{if (eq this.sortBy sort) "true" "false"}} data-test-top-drivers-sort={{sort}} {{on "click" (fn this.setSort sort)}}>{{t (concat "widget.top-drivers.sort." sort)}}</button>
             {{/each}}
         </div>
-    </div>
-
-    <div class="flex-1 border border-t-0 dark:border-gray-700 border-gray-200 rounded-b-md bg-white dark:bg-gray-900 overflow-auto">
-        {{#if this.load.isRunning}}
-            <div class="flex items-center justify-center h-full"><Spinner /></div>
-        {{else if this.error}}
-            <div class="flex items-center justify-center h-full text-xs text-red-500">{{this.error}}</div>
-        {{else if this.data.rows.length}}
-            <div class="divide-y dark:divide-gray-700">
-                {{#each this.data.rows as |row index|}}
-                    <div class="flex items-center gap-2 px-2 py-1.5 hover:bg-gray-50 dark:hover:bg-gray-800">
-                        <span class="text-[11px] font-bold text-gray-400 w-3 text-right">{{add index 1}}</span>
-                        <div class="w-5 h-5 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center text-[9px] font-semibold text-gray-600 dark:text-gray-300 flex-shrink-0">
-                            {{first-char row.name}}
-                        </div>
-                        <div class="flex-1 min-w-0">
-                            <div class="text-[11px] font-medium text-black dark:text-gray-100 truncate leading-tight">{{row.name}}</div>
-                            <div class="text-[10px] text-gray-500 dark:text-gray-400 truncate leading-tight">
-                                {{row.orders_completed}} orders &middot; {{format-meters row.distance_m}}
-                            </div>
-                        </div>
-                        {{#if row.on_time_pct}}
-                            <Badge @status={{this.onTimeStatus row.on_time_pct}} @text={{concat row.on_time_pct "%"}} @hideIcon={{true}} @disableHumanize={{true}} @wrapperClass="text-[9px] px-1 py-0" />
-                        {{/if}}
+    </header>
+    {{#if this.error}}
+        <p class="fleetops-dash-card-note" role="alert">{{this.error}}</p>
+    {{else if this.data}}
+        <ol class="fleetops-dash-card-list">
+            {{#each this.rows as |row|}}
+                <li class="fleetops-driver-row" data-test-top-driver>
+                    <span class="fleetops-driver-rank">{{row.rank}}</span>
+                    <span class="fleetops-driver-avatar" aria-hidden="true">{{first-char row.name}}</span>
+                    <div class="fleetops-schedule-text">
+                        <span class="fleetops-schedule-driver">{{row.name}}</span>
+                        <span class="fleetops-schedule-detail">{{t "widget.top-drivers.orders" count=row.orders_completed}} · {{format-meters row.distance_m}}</span>
                     </div>
-                {{/each}}
-            </div>
-        {{else}}
-            <div class="flex items-center justify-center h-full text-[10px] text-gray-500">No driver activity in this period.</div>
-        {{/if}}
-    </div>
-</div>
+                    {{#if row.onTime}}
+                        <span class="fleetops-driver-on-time is-{{row.onTime.tone}}" title={{t "widget.top-drivers.on-time"}}>{{row.onTime.text}}</span>
+                    {{/if}}
+                </li>
+            {{else}}
+                <li class="fleetops-dash-card-empty" data-test-top-drivers-empty><FaIcon @icon="medal" aria-hidden="true" />{{t "widget.top-drivers.empty"}}</li>
+            {{/each}}
+        </ol>
+    {{else}}
+        <div class="fleetops-dash-card-loading"><Spinner /></div>
+    {{/if}}
+</section>

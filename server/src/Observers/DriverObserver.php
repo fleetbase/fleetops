@@ -60,7 +60,7 @@ class DriverObserver
      */
     public function created(Driver $driver)
     {
-        $this->invalidateLiveCache();
+        $this->invalidateLiveCache($driver);
     }
 
     /**
@@ -70,7 +70,7 @@ class DriverObserver
      */
     public function updated(Driver $driver)
     {
-        $this->invalidateLiveCache();
+        $this->invalidateLiveCache($driver);
     }
 
     /**
@@ -101,12 +101,12 @@ class DriverObserver
         // phone. A team member's account linked to the driver is left alone.
         ProfileAccountManager::releaseForProfile($this->findDriverUser($driver), $driver->company_uuid);
 
-        $this->invalidateLiveCache();
+        $this->invalidateLiveCache($driver);
     }
 
-    protected function invalidateLiveCache(): void
+    protected function invalidateLiveCache(Driver $driver): void
     {
-        LiveCacheService::invalidateMultiple(['drivers', 'operations-monitor']);
+        LiveCacheService::invalidateMultiple(['drivers', 'operations-monitor'], $driver->company_uuid);
     }
 
     protected function unassignOrders(Driver $driver): int

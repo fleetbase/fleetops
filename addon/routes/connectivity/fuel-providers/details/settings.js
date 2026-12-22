@@ -5,6 +5,6 @@ export default class ConnectivityFuelProvidersIndexDetailsSettingsRoute extends 
     @service hostRouter;
 
     redirect() {
-        return this.hostRouter.replaceWith('console.fleet-ops.connectivity.fuel-providers.edit', this.modelFor('connectivity.fuel-providers.details'));
+        return this.hostRouter.replaceWith('console.fleet-ops.connectivity.fuel-providers.index.edit', this.modelFor('connectivity.fuel-providers.details'));
     }
 }

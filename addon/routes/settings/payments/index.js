@@ -22,8 +22,8 @@ export default class SettingsPaymentsIndexRoute extends Route {
         }
     }
 
-    model() {
-        return this.fetch.get('fleet-ops/payments/payments-received', { sort: '-created_at' });
+    model({ page, limit, sort, query }) {
+        return this.fetch.get('fleet-ops/payments/payments-received', { page, limit, sort: sort ?? '-created_at', query });
     }
 
     setupController(controller) {

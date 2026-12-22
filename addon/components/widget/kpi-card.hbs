@@ -1,0 +1,22 @@
+<div class="fleetops-kpi-card {{this.toneClass}}" data-test-kpi-card={{@slug}} ...attributes>
+    <span class="fleetops-kpi-card-label">
+        {{#if @icon}}<FaIcon @icon={{@icon}} class="fleetops-kpi-card-icon" aria-hidden="true" />{{/if}}
+        {{! The link covers the card; its name is the label. }}
+        {{#if @route}}<LinkTo class="fleetops-kpi-card-link" @route={{@route}}>{{@title}}</LinkTo>{{else}}<span>{{@title}}</span>{{/if}}
+    </span>
+    <div class="fleetops-kpi-card-figure">
+        {{#if @error}}
+            <span class="fleetops-kpi-card-error" role="alert">{{@error}}</span>
+        {{else if @metrics}}
+            <strong class="fleetops-kpi-card-value">{{this.value}}{{#if this.hasTotal}}<span class="fleetops-kpi-card-total"> / {{this.total}}</span>{{/if}}</strong>
+            {{#if this.delta}}
+                <span class="fleetops-kpi-card-delta is-{{this.delta.direction}}" title={{t "widget.kpi-strip.delta"}} data-test-kpi-delta>{{this.delta.text}}</span>
+            {{/if}}
+            {{#if @caption}}
+                <span class="fleetops-kpi-card-caption">{{@caption}}</span>
+            {{/if}}
+        {{else}}
+            <Spinner />
+        {{/if}}
+    </div>
+</div>

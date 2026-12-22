@@ -3,6 +3,12 @@ import { tracked } from '@glimmer/tracking';
 import { camelize } from '@ember/string';
 import { later } from '@ember/runloop';
 import getWithDefault from '@fleetbase/ember-core/utils/get-with-default';
+import escapeHtml from '../utils/escape-html';
+
+/** The item for Leaflet's menu, which writes `text` as HTML while ours names records. The registry keeps the plain one. */
+function withSafeText(item) {
+    return typeof item?.text === 'string' ? { ...item, text: escapeHtml(item.text) } : item;
+}
 
 /**
  * Service for managing context menus in Leaflet maps.
@@ -39,7 +45,7 @@ export default class LeafletContextmenuManagerService extends Service {
         if (typeof layer.bindContextMenu === 'function') {
             layer.bindContextMenu({
                 contextmenu: true,
-                contextmenuItems,
+                contextmenuItems: contextmenuItems.map(withSafeText),
             });
         }
 
@@ -51,7 +57,7 @@ export default class LeafletContextmenuManagerService extends Service {
             // add items
             for (let i = 0; i < contextmenuItems.length; i++) {
                 const item = contextmenuItems.objectAt(i);
-                contextmenuApi.addItem(item);
+                contextmenuApi.addItem(withSafeText(item));
             }
 
             // enable contextmenu
@@ -171,7 +177,7 @@ export default class LeafletContextmenuManagerService extends Service {
                 // insert back into contextmenu
                 if (contextmenuApi) {
                     contextmenuApi.removeItem(index);
-                    contextmenuApi.insertItem(item, index);
+                    contextmenuApi.insertItem(withSafeText(item), index);
                 }
             }
         }
@@ -221,7 +227,7 @@ export default class LeafletContextmenuManagerService extends Service {
                 // insert back into contextmenu
                 if (contextmenuApi) {
                     contextmenuApi.removeItem(index);
-                    contextmenuApi.insertItem(item, index);
+                    contextmenuApi.insertItem(withSafeText(item), index);
                 }
             }
         }
@@ -312,13 +318,13 @@ export default class LeafletContextmenuManagerService extends Service {
                         if (typeof layer.unbindContextMenu === 'function') {
                             layer.unbindContextMenu().bindContextMenu({
                                 contextmenu: true,
-                                contextmenuItems,
+                                contextmenuItems: contextmenuItems.map(withSafeText),
                             });
                         } else {
                             // just bind
                             layer.bindContextMenu({
                                 contextmenu: true,
-                                contextmenuItems,
+                                contextmenuItems: contextmenuItems.map(withSafeText),
                             });
                         }
                     } catch (error) {

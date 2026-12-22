@@ -1,0 +1,238 @@
+{{! template-lint-disable require-presentational-children }}
+{{! Orchestrator::ResourcesStep — the vehicles and drivers a run takes (O2b). }}
+<div class="orch-step orch-resources" data-test-orch-resources>
+    <div class="orch-underline-tabs" role="tablist" aria-label={{t "orchestrator.canvas.step-resources"}}>
+        <button
+            type="button"
+            role="tab"
+            class="orch-underline-tab"
+            aria-selected={{if this.isVehicles "false" "true"}}
+            data-test-orch-tab="drivers"
+            {{on "click" (fn this.setTab "drivers")}}
+        >
+            <FaIcon @icon="id-card" @size="xs" />
+            {{t "orchestrator.available-drivers"}}
+            <span class="orch-muted">({{@drivers.length}})</span>
+        </button>
+        <button
+            type="button"
+            role="tab"
+            class="orch-underline-tab"
+            aria-selected={{if this.isVehicles "true" "false"}}
+            data-test-orch-tab="vehicles"
+            {{on "click" (fn this.setTab "vehicles")}}
+        >
+            <FaIcon @icon="truck" @size="xs" />
+            {{t "orchestrator.available-vehicles"}}
+            <span class="orch-muted">({{@vehicles.length}})</span>
+        </button>
+    </div>
+    <p class="orch-mode-note">{{if this.isVehicles (t "orchestrator.canvas.mode-vehicles-note") (t "orchestrator.canvas.mode-drivers-note")}}</p>
+    {{#unless this.isVehicles}}
+        <div class="orch-switch-row orch-mode-switch" data-test-orch-vehicle-constraints>
+            <Toggle @isToggled={{not @ignoreVehicleConstraints}} @onToggle={{this.toggleVehicleConstraints}} />
+            <div class="orch-switch-text">
+                <span>{{t "orchestrator.canvas.use-vehicle-limits"}}</span>
+                <small>{{if @ignoreVehicleConstraints (t "orchestrator.canvas.use-vehicle-limits-off") (t "orchestrator.canvas.use-vehicle-limits-on")}}</small>
+            </div>
+        </div>
+    {{/unless}}
+
+    <div class="orch-toolbar is-stacked">
+        <label class="orch-search">
+            <FaIcon @icon="magnifying-glass" @size="xs" />
+            <input
+                type="search"
+                placeholder={{if this.isVehicles (t "orchestrator.search-vehicles") (t "orchestrator.search-drivers")}}
+                aria-label={{if this.isVehicles (t "orchestrator.search-vehicles") (t "orchestrator.search-drivers")}}
+                value={{this.query}}
+                {{on "input" this.search}}
+            />
+        </label>
+        <div class="orch-chips" role="group" aria-label={{t "orchestrator.canvas.filter"}}>
+            {{#each this.filters as |filter|}}
+                <button type="button" class="orch-filter-chip" aria-pressed={{if filter.active "true" "false"}} {{on "click" (fn this.setFilter filter.id)}}>{{filter.label}}</button>
+            {{/each}}
+        </div>
+    </div>
+
+    <div class="orch-select-row">
+        <button
+            type="button"
+            class="orch-check is-{{this.allState}}"
+            role="checkbox"
+            aria-checked={{if (eq this.allState "all") "true" (if (eq this.allState "some") "mixed" "false")}}
+            aria-label={{t "orchestrator.canvas.select-all"}}
+            {{on "click" this.toggleAll}}
+        >
+            {{#if (eq this.allState "all")}}<FaIcon @icon="check" @size="xs" />{{else if (eq this.allState "some")}}<span class="orch-check-dash"></span>{{/if}}
+        </button>
+        <span class="orch-select-count">{{t "orchestrator.canvas.n-of-m" n=this.selectedInView m=this.rows.length}}</span>
+        <button type="button" class="orch-btn is-small" data-test-orch-select-all {{on "click" this.selectAll}}>{{t "orchestrator.canvas.select-all"}}</button>
+        <button type="button" class="orch-btn is-small" data-test-orch-select-none {{on "click" this.selectNone}}>{{t "orchestrator.canvas.none"}}</button>
+        <span class="orch-grow"></span>
+        {{#if this.isVehicles}}
+            <span class="orch-muted orch-nowrap" id="orch-start-label">{{t "orchestrator.canvas.start-from"}}</span>
+            <div class="orch-segment {{if (eq @highlight 'start') 'is-highlighted'}}" role="radiogroup" aria-labelledby="orch-start-label">
+                <button type="button" role="radio" aria-checked={{if (eq @startAt "home_hub") "false" "true"}} {{on "click" (fn @onSetStartAt "current_location")}}>{{t
+                        "orchestrator.canvas.start-current"
+                    }}</button>
+                <button type="button" role="radio" aria-checked={{if (eq @startAt "home_hub") "true" "false"}} {{on "click" (fn @onSetStartAt "home_hub")}}>{{t
+                        "orchestrator.canvas.start-depot"
+                    }}</button>
+            </div>
+        {{/if}}
+    </div>
+
+    <div class="orch-scroll">
+        {{#if @highlight}}
+            <div class="orch-warning is-block is-info" role="status" data-test-orch-resources-highlight={{@highlight}}>
+                <FaIcon @icon={{if (eq @highlight "start") "house" "truck"}} @size="xs" />
+                <span>{{if (eq @highlight "start") (t "orchestrator.canvas.fix-start-hint") (t "orchestrator.canvas.fix-vehicle-hint" count=@unplacedCount)}}</span>
+                {{#if @unplacedCount}}
+                    <button type="button" class="orch-btn is-small" disabled={{@isRerunning}} {{on "click" @onRerunUnplaced}}><FaIcon @icon="bolt" @size="xs" />
+                        {{t "orchestrator.canvas.rerun-these" count=@unplacedCount}}</button>
+                {{/if}}
+                <button type="button" class="orch-btn is-icon" aria-label={{t "orchestrator.canvas.dismiss"}} {{on "click" @onDismissHighlight}}><FaIcon @icon="xmark" @size="xs" /></button>
+            </div>
+        {{/if}}
+        {{#if (and this.isVehicles this.unlocated.length)}}
+            <div class="orch-warning" role="status" data-test-orch-no-position>
+                <FaIcon @icon="triangle-exclamation" @size="xs" />
+                <span>{{t "orchestrator.canvas.no-position-warning" count=this.unlocated.length names=(join ", " this.unlocated)}}</span>
+            </div>
+        {{/if}}
+        {{#if @isLoading}}
+            <div class="orch-empty"><Spinner /></div>
+        {{else if this.rows.length}}
+            <ul class="orch-list" role="listbox" aria-multiselectable="true" aria-label={{if this.isVehicles (t "orchestrator.available-vehicles") (t "orchestrator.available-drivers")}}>
+                {{#if this.isVehicles}}
+                    {{#each this.rows key="id" as |row|}}
+                        <li
+                            role="option"
+                            aria-selected={{if row.selected "true" "false"}}
+                            class="orch-resource {{if row.selected 'is-selected'}} {{if row.suggested 'is-suggested'}}"
+                            data-test-orch-vehicle={{row.id}}
+                            {{on "click" (fn this.toggleRow row)}}
+                        >
+                            <span class="orch-check {{if row.selected 'is-on'}}" aria-hidden="true">{{#if row.selected}}<FaIcon @icon="check" @size="xs" />{{/if}}</span>
+                            <span class="orch-resource-avatar" aria-hidden="true">
+                                <FaIcon @icon="truck" />
+                                <span class="orch-online {{if row.online 'is-on'}}"></span>
+                            </span>
+                            <div class="orch-resource-main">
+                                <div class="orch-resource-title">
+                                    <strong>{{or row.title row.id}}</strong>
+                                    {{#if row.status}}<span class="orch-pill {{if (eq row.status 'available') 'is-ok' 'is-warn'}}">{{smart-humanize row.status}}</span>{{/if}}
+                                </div>
+                                {{#if row.located}}
+                                    <div class="orch-line is-ok"><FaIcon @icon="location-dot" @size="xs" /><span>{{row.position}}</span></div>
+                                {{else}}
+                                    <div class="orch-line is-warn"><FaIcon @icon="location-dot" @size="xs" /><span>{{t "orchestrator.no-position"}}</span></div>
+                                {{/if}}
+                                <div class="orch-line {{unless row.driverName 'is-warn'}}"><FaIcon @icon="id-card" @size="xs" /><span>{{or
+                                            row.driverName
+                                            (t "orchestrator.no-driver-assigned")
+                                        }}</span></div>
+                                {{#if row.plate}}<div class="orch-line"><FaIcon @icon="hashtag" @size="xs" /><span>{{row.plate}}</span></div>{{/if}}
+                            </div>
+                            <div class="orch-resource-side">
+                                <div class="orch-line is-strong"><FaIcon @icon="weight-hanging" @size="xs" /><span>{{or row.capacity (t "orchestrator.canvas.no-capacity")}}</span></div>
+                                <div class="orch-line">
+                                    <FaIcon @icon="star" @size="xs" />
+                                    {{#if row.skills.length}}
+                                        {{#each row.skills as |skill|}}<span class="orch-pill">{{skill}}</span>{{/each}}
+                                    {{else}}
+                                        <span>{{t "orchestrator.canvas.no-skills"}}</span>
+                                    {{/if}}
+                                </div>
+                                <div class="orch-line is-strong">
+                                    <FaIcon @icon="clock" @size="xs" />
+                                    <span>
+                                        {{#if row.shift}}{{row.shift}}{{else}}{{t "orchestrator.canvas.no-shift"}}{{/if}}
+                                        {{#if row.maxTasks}} · {{t "orchestrator.canvas.max-stops" count=row.maxTasks}}{{/if}}
+                                    </span>
+                                </div>
+                                {{#if row.startLabel}}
+                                    <div class="orch-line {{if row.startWarn 'is-warn' 'is-strong'}}" title={{row.home.address}}><FaIcon @icon="house" @size="xs" /><span
+                                        >{{row.startLabel}}{{#if row.returns}} · {{t "orchestrator.canvas.returns"}}{{/if}}</span></div>
+                                {{else}}
+                                    <div class="orch-line is-warn"><FaIcon @icon="house" @size="xs" /><span>{{t "orchestrator.canvas.no-start"}}</span></div>
+                                {{/if}}
+                            </div>
+                        </li>
+                    {{/each}}
+                {{else}}
+                    {{#each this.rows key="id" as |row|}}
+                        <li
+                            role="option"
+                            aria-selected={{if row.selected "true" "false"}}
+                            class="orch-resource {{if row.selected 'is-selected'}}"
+                            data-test-orch-driver={{row.id}}
+                            {{on "click" (fn this.toggleRow row)}}
+                        >
+                            <span class="orch-check {{if row.selected 'is-on'}}" aria-hidden="true">{{#if row.selected}}<FaIcon @icon="check" @size="xs" />{{/if}}</span>
+                            <span class="orch-avatar" style={{html-safe (concat "--orch-pin:" row.color)}} aria-hidden="true">
+                                {{row.initials}}
+                                <span class="orch-online {{if row.online 'is-on'}}"></span>
+                            </span>
+                            <div class="orch-resource-main">
+                                <div class="orch-resource-title"><strong>{{row.name}}</strong></div>
+                                {{#if row.located}}
+                                    <div class="orch-line is-ok"><FaIcon @icon="location-dot" @size="xs" /><span>{{row.position}}</span></div>
+                                {{else}}
+                                    <div class="orch-line is-warn"><FaIcon @icon="location-dot" @size="xs" /><span>{{t "orchestrator.no-position"}}</span></div>
+                                {{/if}}
+                                <div class="orch-line {{unless row.hasVehicle 'is-warn'}}"><FaIcon @icon="truck" @size="xs" /><span>{{or
+                                            row.vehicleName
+                                            (t "orchestrator.canvas.no-vehicle")
+                                        }}</span></div>
+                                {{#if row.phone}}<div class="orch-line"><FaIcon @icon="phone" @size="xs" /><span>{{row.phone}}</span></div>{{/if}}
+                                {{#if row.email}}<div class="orch-line"><FaIcon @icon="envelope" @size="xs" /><span>{{row.email}}</span></div>{{/if}}
+                            </div>
+                            <div class="orch-resource-side">
+                                <div class="orch-line">
+                                    <FaIcon @icon="star" @size="xs" />
+                                    {{#if row.skills.length}}
+                                        {{#each row.skills as |skill|}}<span class="orch-pill">{{skill}}</span>{{/each}}
+                                    {{else}}
+                                        <span>{{t "orchestrator.canvas.no-skills"}}</span>
+                                    {{/if}}
+                                </div>
+                                <div class="orch-line is-strong">
+                                    <FaIcon @icon="clock" @size="xs" />
+                                    <span>{{or row.shift (t "orchestrator.canvas.no-shift-today")}}</span>
+                                </div>
+                            </div>
+                        </li>
+                    {{/each}}
+                {{/if}}
+            </ul>
+        {{else}}
+            <div class="orch-empty">{{if this.query (t "orchestrator.no-search-results") (if this.isVehicles (t "orchestrator.no-available-vehicles") (t "orchestrator.no-drivers"))}}</div>
+        {{/if}}
+    </div>
+
+    <div class="orch-selection-bar">
+        <span>{{t "orchestrator.canvas.resources-selected" vehicles=this.vehicleCount drivers=this.driverCount}}</span>
+        {{#if (or this.vehicleCount this.driverCount)}}
+            <button type="button" class="orch-link" {{on "click" this.clearSelection}}>{{t "orchestrator.canvas.clear-selection"}}</button>
+        {{else}}
+            <span class="orch-muted">{{t "orchestrator.canvas.none-ticked"}}</span>
+        {{/if}}
+    </div>
+
+    <footer class="orch-footer">
+        <span class="orch-footer-text">
+            {{t "orchestrator.canvas.resources-summary" orders=@orderCount vehicles=@runVehicleCount drivers=@runDriverCount}}{{#if this.capacityLabel}} · {{this.capacityLabel}}{{/if}}
+        </span>
+        <button type="button" class="orch-btn" {{on "click" @onBack}}>
+            <FaIcon @icon="chevron-left" @size="xs" />
+            {{t "orchestrator.canvas.step-pool"}}
+        </button>
+        <button type="button" class="orch-btn is-primary" data-test-orch-next {{on "click" @onNext}}>
+            {{t "orchestrator.canvas.step-plan"}}
+            <FaIcon @icon="chevron-right" @size="xs" />
+        </button>
+    </footer>
+</div>

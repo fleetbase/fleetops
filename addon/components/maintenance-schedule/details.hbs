@@ -2,10 +2,10 @@
 
     {{! ===== OVERVIEW ===== }}
     <ContentPanel @title="Overview" @open={{true}} @wrapperClass="bordered-top">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs dark:text-gray-100">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs">
 
             {{! — Identity — }}
-            <div class="col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-1">
+            <div class="col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-1">
                 Identity
             </div>
             <div class="field-info-container">
@@ -28,7 +28,7 @@
             </div>
 
             {{! — Assignment — }}
-            <div class="col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Assignment
             </div>
             <div class="field-info-container">
@@ -49,7 +49,7 @@
                 <div class="field-name">Default Priority</div>
                 <div class="field-value">
                     {{#if (eq @resource.default_priority "critical")}}
-                        <Badge @status="danger">Critical</Badge>
+                        <Badge @status="error">Critical</Badge>
                     {{else if (eq @resource.default_priority "high")}}
                         <Badge @status="warning">High</Badge>
                     {{else if (eq @resource.default_priority "medium")}}
@@ -64,10 +64,10 @@
 
     {{! ===== INTERVAL TRIGGERS ===== }}
     <ContentPanel @title="Interval Triggers" @open={{true}} @wrapperClass="bordered-top">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs dark:text-gray-100">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs">
 
             {{#if @resource.interval_value}}
-                <div class="col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-1">
+                <div class="col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-1">
                     Time-Based
                 </div>
                 <div class="field-info-container">
@@ -77,7 +77,7 @@
             {{/if}}
 
             {{#if @resource.interval_distance}}
-                <div class="col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+                <div class="col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                     Distance-Based
                 </div>
                 <div class="field-info-container">
@@ -87,7 +87,7 @@
             {{/if}}
 
             {{#if @resource.interval_engine_hours}}
-                <div class="col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+                <div class="col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                     Engine Hours-Based
                 </div>
                 <div class="field-info-container">
@@ -100,9 +100,9 @@
 
     {{! ===== SERVICE HISTORY & NEXT DUE ===== }}
     <ContentPanel @title="Service History & Next Due" @open={{true}} @wrapperClass="bordered-top">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs dark:text-gray-100">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs">
 
-            <div class="col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-1">
+            <div class="col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-1">
                 Last Service
             </div>
             <div class="field-info-container">
@@ -125,7 +125,7 @@
                 <div class="field-value">{{n-a @resource.last_service_engine_hours}}</div>
             </div>
 
-            <div class="col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Next Due
             </div>
             <div class="field-info-container">
@@ -153,7 +153,7 @@
     {{! ===== INSTRUCTIONS ===== }}
     {{#if @resource.instructions}}
         <ContentPanel @title="Instructions" @open={{false}} @wrapperClass="bordered-top">
-            <div class="text-xs text-gray-700 dark:text-gray-300 whitespace-pre-wrap">
+            <div class="text-xs text-text whitespace-pre-wrap">
                 {{@resource.instructions}}
             </div>
         </ContentPanel>
@@ -164,11 +164,11 @@
         <ContentPanel @title="Upcoming Schedule" @open={{true}} @wrapperClass="bordered-top" @panelBodyWrapperClass="px-0i">
             {{! Calendar header }}
             <div class="flex items-center justify-between px-6 pb-2">
-                <button type="button" class="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500 dark:text-gray-400" {{on "click" this.prevMonth}}>
+                <button type="button" class="p-1 rounded hover:bg-subtle text-muted" {{on "click" this.prevMonth}}>
                     <FaIcon @icon="chevron-left" @size="xs" />
                 </button>
-                <span class="text-xs font-semibold text-gray-700 dark:text-gray-200">{{this.calendarMonthName}}</span>
-                <button type="button" class="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500 dark:text-gray-400" {{on "click" this.nextMonth}}>
+                <span class="text-xs font-semibold text-text">{{this.calendarMonthName}}</span>
+                <button type="button" class="p-1 rounded hover:bg-subtle text-muted" {{on "click" this.nextMonth}}>
                     <FaIcon @icon="chevron-right" @size="xs" />
                 </button>
             </div>
@@ -176,7 +176,7 @@
             {{! Day-of-week header row }}
             <div class="grid grid-cols-7 text-center pb-1">
                 {{#each this.dayNames as |dayName|}}
-                    <div class="text-xs font-medium text-gray-400 dark:text-gray-500 py-1">{{dayName}}</div>
+                    <div class="text-xs font-medium text-muted py-1">{{dayName}}</div>
                 {{/each}}
             </div>
 
@@ -188,9 +188,9 @@
                             <div class="py-1">
                                 <span
                                     class="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs
-                                        {{if cell.isScheduled 'bg-blue-500 text-white font-semibold'}}
-                                        {{if cell.isToday (if cell.isScheduled 'ring-2 ring-offset-1 ring-blue-400' 'ring-2 ring-blue-400 text-blue-600 dark:text-blue-400 font-semibold')}}
-                                        {{unless cell.isCurrentMonth 'text-gray-300 dark:text-gray-600'}}
+                                        {{if cell.isScheduled 'bg-accent text-white font-semibold'}}
+                                        {{if cell.isToday (if cell.isScheduled 'ring-2 ring-offset-1 ring-accent' 'ring-2 ring-accent text-accent font-semibold')}}
+                                        {{unless cell.isCurrentMonth 'text-muted'}}
                                         "
                                 >
                                     {{cell.day}}
@@ -202,32 +202,30 @@
             </div>
 
             {{! Legend }}
-            <div class="flex items-center gap-4 px-3 py-2 border-t border-gray-100 dark:border-gray-700">
+            <div class="flex items-center gap-4 px-3 py-2 border-t border-border">
                 <div class="flex items-center gap-1.5">
-                    <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-blue-500 text-white text-xs">1</span>
-                    <span class="text-xs text-gray-500 dark:text-gray-400">Scheduled service</span>
+                    <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-accent text-white text-xs">1</span>
+                    <span class="text-xs text-muted">Scheduled service</span>
                 </div>
                 <div class="flex items-center gap-1.5">
-                    <span class="inline-flex items-center justify-center w-5 h-5 rounded-full ring-2 ring-blue-400 text-xs text-blue-600">1</span>
-                    <span class="text-xs text-gray-500 dark:text-gray-400">Today</span>
+                    <span class="inline-flex items-center justify-center w-5 h-5 rounded-full ring-2 ring-accent text-xs text-accent">1</span>
+                    <span class="text-xs text-muted">Today</span>
                 </div>
             </div>
 
             {{! Upcoming occurrences list }}
             {{#if this.upcomingOccurrences.length}}
-                <div class="px-3 pb-3 pt-1 border-t border-gray-100 dark:border-gray-700">
+                <div class="px-3 pb-3 pt-1 border-t border-border">
                     <div class="py-2">
-                        <p class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Next occurrences</p>
+                        <p class="text-xs font-semibold text-muted uppercase tracking-wide">Next occurrences</p>
                     </div>
                     <div class="space-y-1 pl-4">
                         {{#each this.upcomingOccurrences as |occurrence index|}}
                             <div class="flex items-center gap-2">
-                                <span
-                                    class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300 text-xs font-semibold flex-shrink-0"
-                                >
+                                <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-info-subtle text-accent text-xs font-semibold flex-shrink-0">
                                     {{add index 1}}
                                 </span>
-                                <span class="text-xs text-gray-700 dark:text-gray-200">
+                                <span class="text-xs text-text">
                                     {{format-date-fns occurrence "EEEE, MMMM d, yyyy"}}
                                 </span>
                             </div>
@@ -241,13 +239,13 @@
     {{! ===== REMINDER OFFSETS ===== }}
     {{#if @resource.reminder_offsets.length}}
         <ContentPanel @title="Reminder Emails" @open={{true}} @wrapperClass="bordered-top">
-            <div class="text-xs text-gray-700 dark:text-gray-300">
-                <p class="mb-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold">
+            <div class="text-xs text-text">
+                <p class="mb-2 text-[11px] uppercase tracking-wide text-muted font-semibold">
                     The default assignee will receive email reminders at:
                 </p>
                 <div class="flex flex-wrap gap-1">
                     {{#each @resource.reminder_offsets as |offset|}}
-                        <span class="inline-flex items-center bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 text-xs px-2 py-0.5 rounded">
+                        <span class="inline-flex items-center bg-info-subtle text-accent text-xs px-2 py-0.5 rounded">
                             {{offset}}
                             days before
                         </span>

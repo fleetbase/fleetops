@@ -20,6 +20,7 @@ import { PAPERS_ENDPOINTS, STATUS_RANK, formatPaperDate, dateLocale, daysUntil }
  * Read from `GET vehicles/{id}/documents`; each write returns the same shape.
  */
 export default class VehicleDetailsDocumentsComponent extends Component {
+    @service formSheet;
     @service fetch;
     @service notifications;
     @service intl;
@@ -109,7 +110,8 @@ export default class VehicleDetailsDocumentsComponent extends Component {
         }
         const count = (status) => this.slots.filter((slot) => slot.status === status).length;
         const parts = [];
-        const type = this.vehicle?.type;
+        // "food_truck" reads "food truck".
+        const type = this.vehicle?.type ? String(this.vehicle.type).replace(/[_-]+/g, ' ') : null;
         parts.push(type ? this.intl.t('vehicle-papers.panel.needed-for-type', { count: this.slots.length, type }) : this.intl.t('vehicle-papers.panel.needed', { count: this.slots.length }));
         if (count('expired')) parts.push(this.intl.t('vehicle-papers.panel.count-ended', { count: count('expired') }));
         if (count('expiring')) parts.push(this.intl.t('vehicle-papers.panel.count-ending', { count: count('expiring') }));
@@ -136,7 +138,7 @@ export default class VehicleDetailsDocumentsComponent extends Component {
     neededText(kind) {
         const full = this.fullKind(kind);
         if (full?.needed_by === 'types' && (full.vehicle_types ?? []).length) {
-            const types = full.vehicle_types;
+            const types = full.vehicle_types.map((type) => String(type).replace(/[_-]+/g, ' '));
             const list = types.length > 1 ? `${types.slice(0, -1).join(', ')} ${this.intl.t('vehicle-papers.and')} ${types[types.length - 1]}` : types[0];
             return this.intl.t('vehicle-papers.panel.needed-for-types', { types: list });
         }
@@ -304,7 +306,7 @@ export default class VehicleDetailsDocumentsComponent extends Component {
             });
         }
 
-        this.modalsManager.show('modals/vehicle-paper-form', {
+        this.formSheet.show('modals/vehicle-paper-form', {
             title: titles[mode],
             vehicleLine: this.vehicleLine,
             needed: Boolean(row.needed),
@@ -313,6 +315,8 @@ export default class VehicleDetailsDocumentsComponent extends Component {
             acceptButtonText: mode === 'renew' ? this.intl.t('vehicle-papers.form.save-renewal') : this.intl.t('vehicle-documents.save'),
             form,
             keepOpen: true,
+            sheetSize: 'lg',
+            decline: () => form.discard(),
             confirm: async (modal) => {
                 if (!form.canSave) {
                     return;

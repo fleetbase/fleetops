@@ -1,9 +1,8 @@
 <?php
 
 use Fleetbase\FleetOps\Models\Place;
-use Fleetbase\FleetOps\Support\FleetOps;
-use Fleetbase\FleetOps\Support\OrderConfig\OrderConfigTemplates;
 use Fleetbase\FleetOps\Support\Geocoding;
+use Fleetbase\FleetOps\Support\OrderConfig\OrderConfigTemplates;
 use Illuminate\Support\Str;
 
 function fleetopsTransportConfigDefaults(): array

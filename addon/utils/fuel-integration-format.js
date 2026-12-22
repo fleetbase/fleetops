@@ -1,3 +1,5 @@
+import { minorUnitFactor } from './carrier-format';
+
 export function fuelDate(value, fallback = 'Not yet') {
     if (!value) return fallback;
     const date = new Date(value);
@@ -10,8 +12,9 @@ export function fuelNumber(value) {
     return Number(value ?? 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
 }
 
+/** An amount kept in minor units (whole units for a currency without decimals), as money. */
 export function fuelMoney(amount, currency) {
-    return `${currency || 'SAR'} ${fuelNumber(Number(amount ?? 0) / 100)}`;
+    return `${currency || 'SAR'} ${fuelNumber(Number(amount ?? 0) / minorUnitFactor(currency || 'SAR'))}`;
 }
 
 export function syncRunView(run) {

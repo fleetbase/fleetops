@@ -1,0 +1,12 @@
+<Telematic::Form
+    @sheetTitle="Connect provider"
+    @resource={{this.telematic}}
+    @controller={{this}}
+    @initialProviderKey={{this.setupProvider}}
+    @saveLabel="Create connection"
+    @savingLabel="Creating connection"
+    @footerHelp="Then open it to sync devices and attach them to vehicles."
+    @isSaving={{this.save.isRunning}}
+    @onCancel={{this.cancel}}
+    @onSave={{perform this.save this.telematic}}
+/>

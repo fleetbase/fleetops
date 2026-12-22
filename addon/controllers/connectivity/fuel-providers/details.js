@@ -4,6 +4,7 @@ import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { syncRunView, fuelNumber, fuelMoney } from '../../../utils/fuel-integration-format';
 import { task, timeout } from 'ember-concurrency';
+import { FUEL_INTEGRATION_EDITABLE } from './index/edit';
 
 export default class ConnectivityFuelProvidersIndexDetailsController extends Controller {
     @service hostRouter;
@@ -13,6 +14,10 @@ export default class ConnectivityFuelProvidersIndexDetailsController extends Con
 
     @tracked activity;
     @tracked activityError;
+    /** The settings sheet's opening step while it is open over the page, else null. */
+    @tracked settingsStep = null;
+    /** The connection as it was when the settings sheet opened; Cancel puts it back. */
+    settingsSnapshot = null;
 
     get runs() {
         return (this.activity?.runs ?? []).map(syncRunView);
@@ -40,6 +45,37 @@ export default class ConnectivityFuelProvidersIndexDetailsController extends Con
     }
     get spend() {
         return (this.totals?.spend ?? []).map((row) => fuelMoney(row.amount, row.currency)).join(' · ') || 'No spend recorded';
+    }
+    /** The stat strip under the window bar. */
+    get stats() {
+        const totals = this.totals;
+        const latest = this.latestRun;
+        return [
+            {
+                label: 'Last test',
+                value: this.model?.last_tested_at ? null : 'Never',
+                date: this.model?.last_tested_at,
+                help: this.environmentLabel,
+            },
+            {
+                label: 'Last sync',
+                value: this.model?.last_synced_at ? null : 'Never',
+                date: this.model?.last_synced_at,
+                help: latest ? latest.result : 'No syncs yet',
+            },
+            {
+                label: 'Transactions',
+                value: totals ? fuelNumber(totals.transactions) : '–',
+                help: totals ? `${fuelNumber(totals.fuel_reports)} fuel reports · ${fuelNumber(totals.liters)} L` : 'Imported so far',
+            },
+            {
+                label: 'Needs matching',
+                value: totals ? fuelNumber(totals.unmatched) : '–',
+                help: 'No vehicle or order yet',
+                isWarning: Boolean(totals?.unmatched),
+                action: totals?.unmatched ? 'Open matching' : null,
+            },
+        ];
     }
     get environmentLabel() {
         return this.model?.environment === 'sandbox' ? 'Sandbox / test account' : 'Production account';
@@ -71,9 +107,9 @@ export default class ConnectivityFuelProvidersIndexDetailsController extends Con
     get tabs() {
         return [
             { route: 'connectivity.fuel-providers.details.index', label: 'Overview' },
-            { route: 'connectivity.fuel-providers.details.sync', label: 'Sync' },
-            { route: 'connectivity.fuel-providers.details.matching', label: 'Matching' },
             { route: 'connectivity.fuel-providers.details.transactions', label: 'Transactions' },
+            { route: 'connectivity.fuel-providers.details.matching', label: 'Matching' },
+            { route: 'connectivity.fuel-providers.details.sync', label: 'Sync runs' },
         ].map((tab) => ({
             ...tab,
             active: this.hostRouter.currentRouteName?.endsWith(tab.route),
@@ -116,6 +152,39 @@ export default class ConnectivityFuelProvidersIndexDetailsController extends Con
             connection: this.model,
             onTested: this.refreshActivity,
         });
+    }
+
+    /** ⚙: the connection's settings in a sheet over this page, at `step` (credentials by default). */
+    @action openSettings(step = 'credentials') {
+        if (this.settingsStep === null) {
+            this.settingsSnapshot = this.model?.getProperties?.(...FUEL_INTEGRATION_EDITABLE) ?? null;
+        }
+        this.settingsStep = typeof step === 'string' ? step : 'credentials';
+    }
+
+    @action closeSettings() {
+        if (this.saveSettings.isRunning) return;
+        if (this.settingsSnapshot && this.model && !this.model.isDestroyed) {
+            this.model.setProperties(this.settingsSnapshot);
+        }
+        this.settingsSnapshot = null;
+        this.settingsStep = null;
+    }
+
+    @task({ drop: true }) *saveSettings() {
+        try {
+            yield this.model.save();
+            this.settingsSnapshot = null;
+            this.settingsStep = null;
+            this.notifications.success('Fuel integration settings saved.');
+            yield this.refreshActivity();
+        } catch (error) {
+            this.notifications.serverError(error);
+        }
+    }
+
+    @action openMatching() {
+        return this.hostRouter.transitionTo('console.fleet-ops.connectivity.fuel-providers.details.matching', this.model);
     }
 
     @task({ drop: true }) *syncTransactions(options = {}) {

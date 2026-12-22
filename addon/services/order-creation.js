@@ -11,6 +11,8 @@ export default class OrderCreationService extends Service.extend(Evented) {
     @tracked order;
     @tracked cfManager;
     @tracked serviceQuoteOverrides = {};
+    /** An order the next new one is copied from. */
+    startFrom = null;
     orderValidationRules = {};
 
     newOrder(attrs = {}) {
@@ -25,7 +27,7 @@ export default class OrderCreationService extends Service.extend(Evented) {
     }
 
     getContext(key) {
-        return key ? this.context[key] : this.context;
+        return key ? this.context?.[key] : this.context;
     }
 
     addContext(key, value) {

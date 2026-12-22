@@ -531,7 +531,8 @@ test('greedy orchestration engine assigns nearest available vehicles and reports
         fleetopsOrder('order-overflow', (object) ['lat' => 1.302, 'lng' => 103.802], null, 0, '2026-01-01 10:00:00'),
     ]);
 
-    $result = $engine->allocate($orders, $vehicles);
+    // One order per vehicle; multiple orders per vehicle is the default.
+    $result = $engine->allocate($orders, $vehicles, ['allow_multi_order' => false]);
 
     expect($engine->getName())->toBe('Greedy (built-in)')
         ->and($engine->getIdentifier())->toBe('greedy')
@@ -550,11 +551,14 @@ test('greedy orchestration engine assigns nearest available vehicles and reports
             'sequence'   => 1,
         ])
         ->and($result['unassigned'])->toBe(['order-overflow'])
-        ->and($result['summary'])->toBe([
+        ->and($result['summary'])->toMatchArray([
             'engine'     => 'greedy',
             'assigned'   => 2,
             'unassigned' => 1,
-        ]);
+        ])
+        ->and($result['summary']['unassigned_reasons'][0]['order_id'])->toBe('order-overflow')
+        ->and(array_column($result['summary']['unassigned_reasons'][0]['details'], 'reason'))->toBe(['single_order_limit', 'single_order_limit'])
+        ->and(array_column($engine->allocate($orders, $vehicles)['assignments'], 'vehicle_id'))->toBe(['vehicle_a', 'vehicle_b', 'vehicle_a']);
 });
 
 test('greedy orchestration engine supports multi order movement and no-location fallbacks', function () {

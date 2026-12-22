@@ -1,0 +1,51 @@
+{{! The dashboard's KPI row (S2): five cards. It draws its own cards, so its grid item is bare. }}
+<div class="fleetops-kpi-strip fb-widget-bare" data-test-kpi-strip {{did-update this.reload @metricPeriod}} ...attributes>
+    <Widget::KpiCard
+        @slug="orders_created"
+        @metrics={{this.metrics}}
+        @error={{this.error}}
+        @icon="box"
+        @route={{this.routes.orders}}
+        @title={{t (concat "widget.kpi-strip.orders." this.periodKey)}}
+        @caption={{t (concat "widget.kpi-strip.orders-caption." this.periodKey)}}
+    />
+    <Widget::KpiCard
+        @slug="active_live_orders"
+        @metrics={{this.metrics}}
+        @error={{this.error}}
+        @icon="truck-fast"
+        @route={{this.routes.orders}}
+        @title={{t "widget.kpi-strip.active"}}
+        @caption={{t "widget.kpi-strip.active-caption"}}
+    />
+    <Widget::KpiCard
+        @slug="drivers_signed_on"
+        @ofSlug="total_drivers"
+        @metrics={{this.metrics}}
+        @error={{this.error}}
+        @icon="id-card"
+        @route={{this.routes.drivers}}
+        @title={{t "widget.kpi-strip.drivers"}}
+        @caption={{t "widget.kpi-strip.drivers-caption"}}
+    />
+    <Widget::KpiCard
+        @slug="orders_unscheduled"
+        @tone="info"
+        @metrics={{this.metrics}}
+        @error={{this.error}}
+        @icon="calendar-plus"
+        @route={{this.routes.scheduler}}
+        @title={{t "widget.kpi-strip.unscheduled"}}
+        @caption={{t "widget.kpi-strip.unscheduled-caption"}}
+    />
+    <Widget::KpiCard
+        @slug="stale_gps"
+        @tone="warn"
+        @metrics={{this.metrics}}
+        @error={{this.error}}
+        @icon="location-crosshairs"
+        @route={{this.routes.drivers}}
+        @title={{t "widget.kpi-strip.stale-gps"}}
+        @caption={{t "widget.kpi-strip.stale-gps-caption"}}
+    />
+</div>

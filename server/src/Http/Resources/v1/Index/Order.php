@@ -2,6 +2,7 @@
 
 namespace Fleetbase\FleetOps\Http\Resources\v1\Index;
 
+use Fleetbase\Carriers\Carriers;
 use Fleetbase\FleetOps\Support\Utils;
 use Fleetbase\Http\Resources\FleetbaseResource;
 use Fleetbase\Support\Http;
@@ -123,10 +124,23 @@ class Order extends FleetbaseResource
             'updated_at'           => $this->updated_at,
 
             // Meta flag to indicate this is an index resource
-            'meta'                 => [
+            'meta'                 => array_filter([
                 '_index_resource' => true,
-            ],
+                // the carrier that has the order, for the table's Carrier column
+                'carrier'         => $this->carrierForIndex(),
+            ]),
         ];
+    }
+
+    /** The carrier a booking put on the order, with its logo; null when none has it. */
+    protected function carrierForIndex(): ?array
+    {
+        $carrier = data_get($this, 'meta.carrier');
+        if (!is_array($carrier) || empty($carrier['name'])) {
+            return null;
+        }
+
+        return $carrier + ['logo' => empty($carrier['key']) ? null : Carriers::get($carrier['key'])?->profile()->logo];
     }
 
     /**

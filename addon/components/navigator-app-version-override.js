@@ -34,6 +34,21 @@ export default class NavigatorAppVersionOverrideComponent extends Component {
     constructor() {
         super(...arguments);
         this.load.perform();
+        this.args.onRegister?.(this);
+    }
+
+    willDestroy() {
+        super.willDestroy(...arguments);
+        this.args.onRegister?.(null, this);
+    }
+
+    /** The page's Save and Discard. */
+    saveForPage() {
+        return this.save.perform({ quiet: true });
+    }
+
+    reload() {
+        return this.load.perform();
     }
 
     empty() {
@@ -130,16 +145,19 @@ export default class NavigatorAppVersionOverrideComponent extends Component {
         this.notes = notes;
     }
 
-    @task *save() {
+    @task *save({ quiet = false } = {}) {
         try {
             this.fill(
                 yield this.fetch.post('fleet-ops/settings/navigator-app-version', {
                     navigatorAppVersion: { ios: this.ios, android: this.android, release_notes: this.notes },
                 })
             );
-            this.notifications.success(this.intl.t('navigator-app-version-override.saved'));
+            if (!quiet) {
+                this.notifications.success(this.intl.t('navigator-app-version-override.saved'));
+            }
         } catch (error) {
             this.notifications.serverError(error);
+            throw error;
         }
     }
 }

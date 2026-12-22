@@ -21,6 +21,7 @@ use Fleetbase\Traits\Searchable;
 use Fleetbase\Traits\SendsWebhooks;
 use Fleetbase\Traits\TracksApiCredential;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class Place extends Model
@@ -207,6 +208,13 @@ class Place extends Model
             return null;
         }
 
+        // Custom avatars are keyed "Custom: {file name}" and the built-in options win
+        // every other key, so only a custom key needs the files query (which ran once
+        // per serialized row, audit C-7).
+        if (!is_string($key) || !Str::startsWith($key, 'Custom: ')) {
+            return static::getAvatarOptions(includeCustom: false)->get($key);
+        }
+
         return static::getAvatarOptions()->get($key);
     }
 
@@ -215,14 +223,14 @@ class Place extends Model
      *
      * @return \Illuminate\Support\Collection
      */
-    public static function getAvatarOptions()
+    public static function getAvatarOptions(bool $includeCustom = true)
     {
         $options = [
             'basic-building.png',
         ];
 
         // Get custom avatars
-        $customAvatars = collect(File::where('type', 'place-avatar')->get()->mapWithKeys(
+        $customAvatars = collect(($includeCustom ? File::where('type', 'place-avatar')->get() : collect())->mapWithKeys(
             function ($file) {
                 $key = str_replace(['.svg', '.png'], '', 'Custom: ' . $file->original_filename);
 
@@ -251,43 +259,38 @@ class Place extends Model
     }
 
     /**
-     * Fills empty address attributes with Google address attributes.
+     * Fills empty address attributes from a geocoded address, whichever
+     * provider it came from.
      *
      * @return Place $this
      */
-    public function fillWithGoogleAddress(\Geocoder\Provider\GoogleMaps\Model\GoogleAddress $address): Place
+    public function fillWithAddress(\Geocoder\Location $address): Place
     {
-        $formattedAddress = $address->getFormattedAddress();
-
-        if (empty($this->street1) && $address) {
-            $streetAddress = trim($address->getStreetAddress() ?? $address->getStreetNumber() . ' ' . $address->getStreetName());
-
-            if (empty($streetAddress) && $formattedAddress) {
-                // fallback use `formattedAddress`
-                $streetAddress = explode(',', $formattedAddress, 3);
-                $streetAddress = isset($streetAddress[2]) ? trim($streetAddress[0] . ', ' . $streetAddress[1]) : $formattedAddress;
-            }
-
-            $this->setAttribute('street1', $streetAddress);
+        if (empty($this->street1)) {
+            $this->setAttribute('street1', static::streetFromAddress($address));
         }
 
-        if (empty($this->postal_code) && $address) {
+        if (empty($this->postal_code)) {
             $this->setAttribute('postal_code', $address->getPostalCode());
         }
 
-        if (empty($this->neighborhood) && $address) {
-            $this->setAttribute('neighborhood', $address->getNeighborhood());
+        if (empty($this->neighborhood)) {
+            $this->setAttribute('neighborhood', static::neighborhoodFromAddress($address));
         }
 
-        if (empty($this->city) && $address) {
+        if (empty($this->city)) {
             $this->setAttribute('city', $address->getLocality());
         }
 
-        if (empty($this->building) && $address) {
+        if (empty($this->building)) {
             $this->setAttribute('building', $address->getStreetNumber());
         }
 
-        if (empty($this->country) && $address) {
+        if (empty($this->province) && ($province = static::provinceFromAddress($address))) {
+            $this->setAttribute('province', $province);
+        }
+
+        if (empty($this->country)) {
             $this->setAttribute('country', $address->getCountry() instanceof \Geocoder\Model\Country ? $address->getCountry()->getCode() : null);
         }
 
@@ -299,39 +302,140 @@ class Place extends Model
     }
 
     /**
-     * Returns an array of address attributes using Google address object.
+     * Fills empty address attributes with Google address attributes.
+     *
+     * @return Place $this
      */
-    public static function getGoogleAddressArray(?\Geocoder\Provider\GoogleMaps\Model\GoogleAddress $address): array
+    public function fillWithGoogleAddress(\Geocoder\Provider\GoogleMaps\Model\GoogleAddress $address): Place
+    {
+        return $this->fillWithAddress($address);
+    }
+
+    /**
+     * Returns an array of address attributes from a geocoded address,
+     * whichever provider it came from.
+     */
+    public static function getAddressArray(?\Geocoder\Location $address): array
     {
         $attributes = ['location' => new SpatialPoint(0, 0)];
 
-        if (!$address instanceof \Geocoder\Provider\GoogleMaps\Model\GoogleAddress) {
+        if (!$address instanceof \Geocoder\Location) {
             return $attributes;
         }
 
-        $stretAddress = $address->getStreetAddress() ?? $address->getStreetNumber() . ' ' . $address->getStreetName();
-        $coordinates  = $address->getCoordinates();
+        // Google results keep the street exactly as they always had it
+        $streetAddress = $address instanceof \Geocoder\Provider\GoogleMaps\Model\GoogleAddress
+            ? $address->getStreetAddress() ?? $address->getStreetNumber() . ' ' . $address->getStreetName()
+            : static::streetFromAddress($address);
+        $coordinates   = $address->getCoordinates();
 
-        $attributes['name']         = $stretAddress;
-        $attributes['street1']      = $stretAddress;
+        $attributes['name']         = $streetAddress;
+        $attributes['street1']      = $streetAddress;
         $attributes['postal_code']  = $address->getPostalCode();
-        $attributes['neighborhood'] = $address->getNeighborhood();
+        $attributes['neighborhood'] = static::neighborhoodFromAddress($address);
         $attributes['city']         = $address->getLocality();
         $attributes['building']     = $address->getStreetNumber();
         $attributes['country']      = $address->getCountry() instanceof \Geocoder\Model\Country ? $address->getCountry()->getCode() : null;
-        $attributes['location']     = new SpatialPoint($coordinates->getLatitude(), $coordinates->getLongitude());
+
+        if ($province = static::provinceFromAddress($address)) {
+            $attributes['province'] = $province;
+        }
+
+        if ($coordinates) {
+            $attributes['location'] = new SpatialPoint($coordinates->getLatitude(), $coordinates->getLongitude());
+        }
 
         return $attributes;
     }
 
     /**
-     * Create a new Place instance from a Google Address instance and optionally save it to the database.
+     * Returns an array of address attributes using Google address object.
+     */
+    public static function getGoogleAddressArray(?\Geocoder\Provider\GoogleMaps\Model\GoogleAddress $address): array
+    {
+        return static::getAddressArray($address);
+    }
+
+    /**
+     * The street line of a geocoded address: the provider's own street address
+     * when it has one (Google), else the number and street, else the start of
+     * the provider's full address line, else the name of what was found.
+     */
+    protected static function streetFromAddress(\Geocoder\Location $address): string
+    {
+        $streetAddress = trim((string) (static::addressValue($address, ['getStreetAddress']) ?? $address->getStreetNumber() . ' ' . $address->getStreetName()));
+        if ($streetAddress !== '') {
+            return $streetAddress;
+        }
+
+        // Google calls the full line the formatted address, Nominatim the display name
+        $formattedAddress = static::addressValue($address, ['getFormattedAddress', 'getDisplayName']);
+        if ($formattedAddress) {
+            $parts = explode(',', $formattedAddress, 3);
+
+            if (!isset($parts[2])) {
+                return $formattedAddress;
+            }
+
+            // Google results keep the spacing they always had
+            return $address instanceof \Geocoder\Provider\GoogleMaps\Model\GoogleAddress ? trim($parts[0] . ', ' . $parts[1]) : trim($parts[0]) . ', ' . trim($parts[1]);
+        }
+
+        return (string) static::addressValue($address, ['getName']);
+    }
+
+    /**
+     * Google spells it neighborhood, Nominatim neighbourhood; every provider
+     * has the sub-locality.
+     */
+    protected static function neighborhoodFromAddress(\Geocoder\Location $address): ?string
+    {
+        if ($address instanceof \Geocoder\Provider\GoogleMaps\Model\GoogleAddress) {
+            return $address->getNeighborhood();
+        }
+
+        return static::addressValue($address, ['getNeighborhood', 'getNeighbourhood']) ?? $address->getSubLocality();
+    }
+
+    /**
+     * The state or province of an address from a provider other than Google,
+     * whose results never filled it.
+     */
+    protected static function provinceFromAddress(\Geocoder\Location $address): ?string
+    {
+        if ($address instanceof \Geocoder\Provider\GoogleMaps\Model\GoogleAddress) {
+            return null;
+        }
+
+        $levels = $address->getAdminLevels();
+
+        return static::addressValue($address, ['getState']) ?? ($levels->has(1) ? $levels->get(1)->getName() : null);
+    }
+
+    /**
+     * The first non-empty value among the getters a provider's address model
+     * has. Only the Location interface is common to every provider.
+     */
+    protected static function addressValue(\Geocoder\Location $address, array $getters): ?string
+    {
+        foreach ($getters as $getter) {
+            if (method_exists($address, $getter) && is_scalar($value = $address->{$getter}()) && trim((string) $value) !== '') {
+                return (string) $value;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Create a new Place instance from a geocoded address, whichever provider
+     * it came from, and optionally save it to the database.
      *
      * @return \Fleetbase\Models\Place|null
      */
-    public static function createFromGoogleAddress(\Geocoder\Provider\GoogleMaps\Model\GoogleAddress $address, bool $saveInstance = false): ?Place
+    public static function createFromAddress(\Geocoder\Location $address, bool $saveInstance = false): ?Place
     {
-        $instance = (new static())->fillWithGoogleAddress($address);
+        $instance = (new static())->fillWithAddress($address);
 
         // Before saving or returning this instance check the database for a duplicate address
         // it cannot have any owner, and must belong to this session
@@ -347,15 +451,34 @@ class Place extends Model
     }
 
     /**
+     * Create a new Place instance from a Google Address instance and optionally save it to the database.
+     *
+     * @return \Fleetbase\Models\Place|null
+     */
+    public static function createFromGoogleAddress(\Geocoder\Provider\GoogleMaps\Model\GoogleAddress $address, bool $saveInstance = false): ?Place
+    {
+        return static::createFromAddress($address, $saveInstance);
+    }
+
+    /**
+     * Inserts a new Place record into the database with attributes from a
+     * geocoded address, whichever provider it came from.
+     *
+     * @return string The UUID of the new record
+     */
+    public static function insertFromAddress(\Geocoder\Location $address)
+    {
+        return static::insertGetUuid(static::getAddressArray($address));
+    }
+
+    /**
      * Inserts a new Place record into the database with attributes from a Google Maps address.
      *
      * @return string The UUID of the new record
      */
     public static function insertFromGoogleAddress(\Geocoder\Provider\GoogleMaps\Model\GoogleAddress $address)
     {
-        $values = static::getGoogleAddressArray($address);
-
-        return static::insertGetUuid($values);
+        return static::insertFromAddress($address);
     }
 
     /**
@@ -378,7 +501,7 @@ class Place extends Model
             return $place;
         }
 
-        return static::createFromGoogleAddress($results->first(), $saveInstance);
+        return static::createFromAddress($results->first(), $saveInstance);
     }
 
     /**
@@ -392,7 +515,7 @@ class Place extends Model
             return ['street1' => $address, 'location' => new SpatialPoint(0, 0)];
         }
 
-        return static::getGoogleAddressArray($results->first());
+        return static::getAddressArray($results->first());
     }
 
     /**
@@ -636,11 +759,19 @@ class Place extends Model
      */
     public static function createFromReverseGeocodingLookup(SpatialPoint $point, $saveInstance = false): ?Place
     {
-        $results = Geocoding::reverseFromCoordinates($point->getLat(), $point->getLng());
-        $place   = $results->first();
+        // A geocoder that fails, or has no address for the point, leaves a
+        // place at the given coordinates rather than no place at all
+        try {
+            $place = Geocoding::reverseFromCoordinates($point->getLat(), $point->getLng())->first();
+        } catch (\Throwable $e) {
+            Log::warning('Reverse geocoding lookup failed: ' . $e->getMessage(), ['latitude' => $point->getLat(), 'longitude' => $point->getLng()]);
+            $place = null;
+        }
 
         if (!$place) {
             $place = (new static())->newInstance(['location' => $point]);
+        } elseif (empty($place->location)) {
+            $place->setAttribute('location', $point);
         }
 
         if ($saveInstance) {
@@ -677,7 +808,7 @@ class Place extends Model
         $results = Geocoding::lookupCoordinates($latitude, $longitude);
 
         if (!$results->isEmpty()) {
-            $instance->fillWithGoogleAddress($results->first());
+            $instance->fillWithAddress($results->first());
         }
 
         if ($saveInstance) {
@@ -716,7 +847,7 @@ class Place extends Model
             return false;
         }
 
-        $address = static::getGoogleAddressArray($results->first());
+        $address = static::getAddressArray($results->first());
         $values  = array_merge($attributes, $address);
 
         return static::insertGetUuid($values);
@@ -814,9 +945,9 @@ class Place extends Model
 
             return static::create($values);
         }
-        // If $place is a GoogleAddress object
-        elseif ($place instanceof \Geocoder\Provider\GoogleMaps\Model\GoogleAddress) {
-            return static::createFromGoogleAddress($place, $saveInstance);
+        // If $place is an address from a geocoder
+        elseif ($place instanceof \Geocoder\Location) {
+            return static::createFromAddress($place, $saveInstance);
         }
 
         return null;
@@ -852,10 +983,10 @@ class Place extends Model
             }
 
             return static::insertFromGeocodingLookup($place);
-        } elseif ($place instanceof \Geocoder\Provider\GoogleMaps\Model\GoogleAddress) {
+        } elseif ($place instanceof \Geocoder\Location) {
             // Must be tested before the array/object arm below, which would
             // otherwise swallow it and flatten it to an array
-            return static::insertFromGoogleAddress($place);
+            return static::insertFromAddress($place);
         } elseif (is_array($place) || is_object($place)) {
             // if place already exists just return uuid
             if (static::isValidPlaceUuid(data_get($place, 'uuid'))) {

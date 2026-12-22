@@ -7,10 +7,9 @@
  *
  *   - Live tracking markers with smooth animation (custom rAF interpolation)
  *   - Marker rotation via CSS transforms on AdvancedMarkerElement
- *   - Geofence drawing via DrawingManager (with fallback for deprecation)
+ *   - Geofence drawing via GoogleMapsDrawTool (Google removed the DrawingManager in 3.65)
  *   - Editable polygons and circles
  *   - Custom right-click context menus
- *   - InfoWindow popups with custom HTML
  *   - GeoJSON rendering via the Data layer
  *   - Custom tile overlays via ImageMapType
  *   - Normalized event system matching the Leaflet adapter's event names
@@ -26,8 +25,13 @@ import MapAdapterInterface from '../map-adapter-interface';
 import { getOwner } from '@ember/application';
 import { isArray } from '@ember/array';
 import { debug } from '@ember/debug';
-import { waypointIconHtml } from '../../utils/route-colors';
+import { captionAdded } from '../../utils/marker-captions';
+import { waypointCaptionHtml, waypointIconHtml } from '../../utils/route-colors';
+import escapeHtml from '../../utils/escape-html';
+import { markerBoxAt } from '../../utils/marker-card-placement';
+import GoogleMapsDrawTool from '../../utils/google-maps-draw-tool';
 import { Circle, Feature, Polygon } from '@fleetbase/fleetops-data/utils/geojson';
+import googleDarkMapStyles, { isThemedMapType } from '../../utils/google-map-theme-styles';
 
 const DEFAULT_GOOGLE_MAP_STYLES = [
     {
@@ -62,8 +66,9 @@ const DEFAULT_GOOGLE_MAP_STYLES = [
     },
 ];
 
-function buildGoogleMapStyles({ showTransitLayer = false, googleOptions = {} } = {}) {
-    const baseStyles = showTransitLayer ? DEFAULT_GOOGLE_MAP_STYLES.filter((style) => style.featureType !== 'transit') : DEFAULT_GOOGLE_MAP_STYLES;
+export function buildGoogleMapStyles({ showTransitLayer = false, googleOptions = {}, theme = 'light', mapTypeId = 'roadmap' } = {}) {
+    const transitStyles = showTransitLayer ? DEFAULT_GOOGLE_MAP_STYLES.filter((style) => style.featureType !== 'transit') : DEFAULT_GOOGLE_MAP_STYLES;
+    const baseStyles = theme === 'dark' && isThemedMapType(mapTypeId) ? [...googleDarkMapStyles(), ...transitStyles] : transitStyles;
 
     if (googleOptions.styles === undefined) {
         return baseStyles;
@@ -72,23 +77,48 @@ function buildGoogleMapStyles({ showTransitLayer = false, googleOptions = {} } =
     return [...baseStyles, ...googleOptions.styles];
 }
 
-function buildWaypointMarkerContent(label, color) {
+function buildWaypointMarkerContent(label, color, options = {}) {
     const wrapper = document.createElement('div');
     wrapper.className = 'fleetops-map-marker';
     wrapper.style.cssText = 'transform-origin: center center; display: block;';
-    wrapper.innerHTML = waypointIconHtml(label, color);
+    wrapper.innerHTML = waypointIconHtml(label, color, options);
     return wrapper;
 }
 
-function buildWaypointMarkerSvg(label, color) {
+function buildWaypointMarkerSvg(label, color, { isOutlined = false } = {}) {
+    const [fill, ink] = isOutlined ? ['white', color] : [color, 'white'];
     const svg = `
         <svg xmlns="http://www.w3.org/2000/svg" width="34" height="34" viewBox="0 0 34 34">
-            <circle cx="17" cy="17" r="15" fill="${color}" stroke="white" stroke-width="2" />
-            <text x="17" y="21" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="white">${label}</text>
+            <circle cx="17" cy="17" r="15" fill="${fill}" stroke="${ink}" stroke-width="${isOutlined ? 3 : 2}" />
+            <text x="17" y="21" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="${ink}">${escapeHtml(label)}</text>
         </svg>
     `;
 
     return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+}
+
+/**
+ * Leaflet-style fit padding as Google's `{ top, right, bottom, left }`: `padding`
+ * ([x, y]) on every side, then `paddingTopLeft` and `paddingBottomRight` ([x, y])
+ * for their sides, so a fit can keep clear of a window over one side of the map.
+ *
+ * @param {Object} options
+ * @returns {Object|null}
+ */
+export function googlePadding(options = {}) {
+    const { padding, paddingTopLeft, paddingBottomRight } = options;
+    if (!padding && !paddingTopLeft && !paddingBottomRight) return null;
+    const [x = 0, y = 0] = Array.isArray(padding) ? padding : [];
+    const result = { top: y, right: x, bottom: y, left: x };
+    if (Array.isArray(paddingTopLeft)) {
+        result.left = paddingTopLeft[0] ?? result.left;
+        result.top = paddingTopLeft[1] ?? result.top;
+    }
+    if (Array.isArray(paddingBottomRight)) {
+        result.right = paddingBottomRight[0] ?? result.right;
+        result.bottom = paddingBottomRight[1] ?? result.bottom;
+    }
+    return result;
 }
 
 export default class GoogleMapsAdapter extends MapAdapterInterface {
@@ -103,17 +133,17 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
     /** @type {Map<string, google.maps.Polygon|google.maps.Polyline|google.maps.Circle>} */
     _overlays = new Map();
 
-    /** @type {Map<string, google.maps.InfoWindow>} */
-    _popups = new Map();
-
     /** @type {Map<string, google.maps.Data>} */
     _geojsonLayers = new Map();
 
-    /** @type {google.maps.drawing.DrawingManager|null} */
-    _drawingManager = null;
+    /** @type {GoogleMapsDrawTool|null} */
+    _drawTool = null;
 
     /** @type {HTMLElement|null} DOM element for the custom draw toolbar */
     _drawControlEl = null;
+
+    /** The draw and edit bars carry the caller's prompt (`hint`), so callers need no toast. */
+    supportsDrawHints = true;
 
     /** @type {google.maps.ImageMapType|null} */
     _customTileLayer = null;
@@ -136,6 +166,9 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
     /** @type {Map<string, Function>} Active animation frame cancel functions */
     _animations = new Map();
 
+    /** Markers asked for whose library is still loading, by id. */
+    #pendingMarkers = new Map();
+
     /** @type {boolean} Whether the Google Maps API has been loaded */
     _apiLoaded = false;
 
@@ -144,6 +177,15 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
 
     /** @type {boolean} */
     _supportsAdvancedMarkers = false;
+
+    /** The map theme drawn now: 'light' or 'dark'. */
+    _theme = 'light';
+
+    /** The Map ID the map was made with, if any: its theme is fixed at creation. */
+    _mapId = null;
+
+    /** The view settings the styles were last built from. */
+    _styleOptions = {};
 
     /** @type {Object|null} */
     _drawControlConfig = null;
@@ -164,7 +206,7 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
     _contextMenuCleanup = null;
 
     /** @type {google.maps.OverlayView|null} */
-    _tooltipOverlayView = null;
+    _projectionOverlay = null;
 
     // ─── Lifecycle ─────────────────────────────────────────────────────────────
 
@@ -176,27 +218,33 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         const { AdvancedMarkerElement } = await googleMaps.maps.importLibrary('marker');
         this._advancedMarkerElementClass = AdvancedMarkerElement;
         const mergedGoogleOptions = options.googleOptions ?? {};
+        const mapTypeId = options.mapTypeId ?? googleMaps.maps.MapTypeId.ROADMAP;
+        this._theme = options.theme === 'dark' ? 'dark' : 'light';
         const mergedMapStyles = buildGoogleMapStyles({
             showTransitLayer: options.showTransitLayer,
             googleOptions: mergedGoogleOptions,
+            theme: this._theme,
+            mapTypeId,
         });
         const mapId = options.mapId ?? mergedGoogleOptions.mapId ?? this.#getConfig()?.googleMaps?.mapId ?? this.#getConfig()?.GOOGLE_MAPS_MAP_ID ?? null;
         this._supportsAdvancedMarkers = Boolean(mapId && mapId !== 'FLEETOPS_MAP');
+        this._mapId = mapId || null;
 
         this._map = new Map(element, {
             center: { lat: options.lat ?? 1.3521, lng: options.lng ?? 103.8198 },
             zoom: options.zoom ?? 12,
-            mapTypeId: options.mapTypeId ?? googleMaps.maps.MapTypeId.ROADMAP,
+            mapTypeId,
             disableDefaultUI: options.disableDefaultUI ?? true,
             gestureHandling: options.gestureHandling ?? 'greedy',
             clickableIcons: mergedGoogleOptions.clickableIcons ?? false,
             ...mergedGoogleOptions,
-            ...(mapId ? { mapId } : {}),
+            // A Map ID map takes its light or dark look from colorScheme, which can only be set here.
+            ...(mapId ? { mapId, colorScheme: this._theme === 'dark' ? 'DARK' : 'LIGHT' } : {}),
             styles: mergedMapStyles,
         });
 
         await this.applyViewSettings(options);
-        await this.#initDrawingManager();
+        this.#initDrawTool();
 
         debug('[GoogleMapsAdapter] Map initialized');
         return this._map;
@@ -223,10 +271,6 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         this._routingControls.clear();
 
         // Close all popups
-        for (const popup of this._popups.values()) {
-            popup.close();
-        }
-        this._popups.clear();
 
         // Remove context menus
         for (const el of this._contextMenuEls.values()) {
@@ -241,15 +285,15 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         this._drawControlEl = null;
         this._drawActionEl?.remove();
         this._drawActionEl = null;
-        this._drawingManager?.setMap(null);
-        this._drawingManager = null;
+        this._drawTool?.destroy();
+        this._drawTool = null;
         this._selectedOverlay = null;
         this._draftOverlays.clear();
         this._pendingDeletedDrafts.clear();
         this._contextMenuCleanup?.();
         this._contextMenuCleanup = null;
-        this._tooltipOverlayView?.setMap?.(null);
-        this._tooltipOverlayView = null;
+        this._projectionOverlay?.setMap?.(null);
+        this._projectionOverlay = null;
         this._supportsAdvancedMarkers = false;
         this._trafficLayer?.setMap(null);
         this._trafficLayer = null;
@@ -258,6 +302,28 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
 
         this._map = null;
         debug('[GoogleMapsAdapter] Map destroyed');
+    }
+
+    /**
+     * Show the map in a light or dark theme.
+     *
+     * Without a Map ID the JSON styles change in place. A Map ID map's colorScheme can
+     * only be set when it is made, so the caller has to make it again.
+     *
+     * @param {String} theme 'light' or 'dark'
+     * @return {String} 'unchanged', 'restyled' or 'recreate'
+     */
+    applyTheme(theme) {
+        const next = theme === 'dark' ? 'dark' : 'light';
+        if (!this._map || next === this._theme) return 'unchanged';
+
+        this._theme = next;
+        if (this._mapId) return 'recreate';
+
+        this._map.setOptions({
+            styles: buildGoogleMapStyles({ ...this._styleOptions, theme: next, mapTypeId: this._map.getMapTypeId() }),
+        });
+        return 'restyled';
     }
 
     invalidateSize() {
@@ -275,11 +341,14 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         const showTransitLayer = Boolean(options.showTransitLayer);
         const googleOptions = options.googleOptions ?? {};
 
+        this._styleOptions = { showTransitLayer, googleOptions };
         this._map.setMapTypeId?.(mapTypeId);
         this._map.setOptions?.({
             styles: buildGoogleMapStyles({
                 showTransitLayer,
                 googleOptions,
+                theme: this._theme,
+                mapTypeId,
             }),
         });
 
@@ -329,7 +398,9 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         const gmBounds = this.#normalizeBounds(bounds);
         if (!gmBounds) return;
         const maxZoom = Number.isFinite(options.maxZoom) ? options.maxZoom : null;
-        const padding = options.paddingBottomRight ?? options.padding ?? null;
+        const padding = googlePadding(options);
+        // `fractionalZoom`: fit closely, between whole zoom levels.
+        if (options.fractionalZoom) this.setFractionalZoom(true);
 
         if (maxZoom !== null) {
             google.maps.event.addListenerOnce(this._map, 'idle', () => {
@@ -341,7 +412,7 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         }
 
         if (padding) {
-            this._map.fitBounds(gmBounds, { right: padding[0] ?? 0, bottom: padding[1] ?? 0 });
+            this._map.fitBounds(gmBounds, padding);
         } else {
             this._map.fitBounds(gmBounds);
         }
@@ -350,6 +421,16 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
     panTo(lat, lng) {
         if (!this._map) return;
         this._map.panTo({ lat, lng });
+    }
+
+    /** Allow zoom levels between whole steps (true), or whole steps only again (false, rounding the current zoom). */
+    setFractionalZoom(enabled) {
+        if (!this._map) return;
+        this._map.setOptions({ isFractionalZoomEnabled: Boolean(enabled) });
+        if (!enabled) {
+            const zoom = this._map.getZoom?.();
+            if (Number.isFinite(zoom) && zoom !== Math.round(zoom)) this._map.setZoom(Math.round(zoom));
+        }
     }
 
     zoomIn() {
@@ -391,15 +472,26 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
     async addMarker(id, lat, lng, options = {}) {
         if (!this._map) return null;
 
+        options = { ...options, ...this.markerHandlers(id, options) };
+        if (options.card) {
+            // Its label says it; the browser's own tooltip would cover that.
+            options = { ...options, alt: options.alt ?? options.title, title: '' };
+        }
+
         if (!this._supportsAdvancedMarkers) {
             const classicMarker = this.#createClassicMarker(lat, lng, options);
             if (!classicMarker) return null;
 
-            this._markers.set(id, classicMarker);
+            this.registerMarker(id, classicMarker);
             return classicMarker;
         }
 
+        // Removed, or drawn again under the same id, while the library loads: this one is no longer wanted.
+        const turn = {};
+        this.#pendingMarkers.set(id, turn);
         const { AdvancedMarkerElement } = await google.maps.importLibrary('marker');
+        if (!this._map || this.#pendingMarkers.get(id) !== turn) return null;
+        this.#pendingMarkers.delete(id);
 
         // Build the content element — either a custom HTML element or an img icon
         let content = options.content ?? null;
@@ -434,7 +526,9 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
             content,
             title: options.title ?? '',
             zIndex: options.zIndexOffset ?? 0,
+            gmpDraggable: options.draggable === true,
         });
+        this.#bindDragEnd(marker, options);
 
         // Apply initial rotation
         if (options.rotationAngle && content) {
@@ -450,11 +544,12 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
             marker.addListener('rightclick', (event) => options.onRightClick(this.#normalizeMapEvent('rightclick', event)));
         }
 
-        if (options.tooltip && content) {
-            marker.__tooltipCleanup = this.#attachMarkerTooltip(content, options.tooltip, options.tooltipOptions ?? {});
+        if (typeof options.onHover === 'function' && content) {
+            content.addEventListener('mouseenter', () => options.onHover(true));
+            content.addEventListener('mouseleave', () => options.onHover(false));
         }
 
-        this._markers.set(id, marker);
+        this.registerMarker(id, marker);
         return marker;
     }
 
@@ -515,22 +610,77 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
 
     setMarkerRotation(id, degrees) {
         const marker = this._markers.get(id);
+        // A classic marker's image can't turn: one drawn from `iconSvg` is drawn again, turned.
+        if (marker && !marker.content && typeof marker.__iconSvg === 'function' && marker.setIcon) {
+            const icon = marker.getIcon?.();
+            marker.setIcon({ ...icon, url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(marker.__iconSvg(degrees))}` });
+            return;
+        }
         if (!marker?.content) return;
         // Apply rotation to the content element
         marker.content.style.transform = `rotate(${degrees}deg)`;
         marker.content.style.transformOrigin = 'center center';
     }
 
+    /** See `MapManagerService.markerBox`. Null until Google has drawn the map once. */
+    markerBox(id) {
+        const marker = this._markers.get(id);
+        const position = marker ? this.#extractMarkerPosition(marker) : null;
+        const projection = position ? this.#ensureProjectionOverlay()?.getProjection?.() : null;
+        const point = projection?.fromLatLngToContainerPixel?.(new google.maps.LatLng(position.lat, position.lng));
+        if (!point) return null;
+
+        // An advanced marker stands on its point; a classic one is anchored by its icon.
+        if (marker.content) {
+            const size = [marker.content.offsetWidth || 20, marker.content.offsetHeight || 20];
+            return markerBoxAt(point, size, [size[0] / 2, size[1]]);
+        }
+
+        const icon = marker.getIcon?.();
+        const size = icon?.scaledSize ?? icon?.size;
+        return markerBoxAt(point, size ? [size.width, size.height] : undefined, icon?.anchor ? [icon.anchor.x, icon.anchor.y] : null);
+    }
+
+    pointBox(at) {
+        if (!Number.isFinite(Number(at?.lat)) || !Number.isFinite(Number(at?.lng))) {
+            return null;
+        }
+        const point = this.#ensureProjectionOverlay()?.getProjection?.()?.fromLatLngToContainerPixel?.(new google.maps.LatLng(at.lat, at.lng));
+        return point ? markerBoxAt(point, [0, 0]) : null;
+    }
+
+    onPointer(layer, { move, out, click }) {
+        const at = ({ latLng }) => ({ lat: latLng.lat(), lng: latLng.lng() });
+        layer.addListener('mouseover', (event) => move(at(event)));
+        layer.addListener('mousemove', (event) => move(at(event)));
+        layer.addListener('mouseout', () => out());
+        // The map hears nothing of a click on an area or a line.
+        layer.addListener('click', (event) => click(at(event), null));
+    }
+
+    /** Show or hide a marker without taking it off the map. */
+    setMarkerVisible(id, visible) {
+        const marker = this._markers.get(id);
+        if (!marker) return;
+        if (typeof marker.setVisible === 'function') {
+            marker.setVisible(Boolean(visible));
+        } else if (marker.content) {
+            marker.content.style.visibility = visible ? '' : 'hidden';
+        }
+    }
+
     removeMarker(id) {
+        this.#pendingMarkers.delete(id);
+        this.markerCards?.remove(id);
         const marker = this._markers.get(id);
         if (marker) {
+            marker.__caption?.setMap(null);
             // Cancel animation
             const cancel = this._animations.get(id);
             if (cancel) {
                 cancel();
                 this._animations.delete(id);
             }
-            marker.__tooltipCleanup?.();
             if (typeof marker.setMap === 'function') {
                 marker.setMap(null);
             } else {
@@ -571,14 +721,11 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
             this._selectedOverlay = polygon;
         });
 
-        if (options.tooltip) {
-            polygon.__labelText = options.tooltip;
-            polygon.__labelPaths = paths;
-            polygon.__labelMarker = this.#createOverlayLabel(paths, options.tooltip);
-            polygon.__tooltipCleanup = this.#attachOverlayLabelHover(polygon, polygon.__labelMarker);
+        if (options.card) {
+            this.bindShapeCard(id, polygon, options.card);
         }
 
-        this._overlays.set(id, polygon);
+        this.#replaceOverlay(id, polygon);
         return polygon;
     }
 
@@ -587,16 +734,42 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         const path = this.#normalizeLinePath(coordinates);
         if (!path) return null;
 
+        // Google draws a dashed line as a repeated dash symbol over an invisible stroke.
+        const dash = options.dashed
+            ? [
+                  {
+                      icon: { path: 'M 0,-1 0,1', strokeOpacity: options.opacity ?? 1, strokeColor: options.color ?? '#3388ff', strokeWeight: options.weight ?? 3, scale: 2 },
+                      offset: '0',
+                      repeat: `${(options.weight ?? 3) * 4}px`,
+                  },
+              ]
+            : null;
         const polyline = new google.maps.Polyline({
             path,
             map: this._map,
             strokeColor: options.color ?? '#3388ff',
             strokeWeight: options.weight ?? 3,
-            strokeOpacity: options.opacity ?? 1,
+            strokeOpacity: dash ? 0 : (options.opacity ?? 1),
+            ...(dash ? { icons: dash } : {}),
+            zIndex: options.zIndex ?? undefined,
+            clickable: Boolean(options.card || options.onClick),
         });
 
-        this._overlays.set(id, polyline);
+        if (options.card) {
+            this.bindShapeCard(id, polyline, options.card);
+        } else if (typeof options.onClick === 'function') {
+            polyline.addListener('click', options.onClick);
+        }
+
+        this.#replaceOverlay(id, polyline);
         return polyline;
+    }
+
+    /** Move a line drawn with addPolyline to new points, in place. */
+    setPolylinePath(id, coordinates) {
+        const line = this._overlays.get(id);
+        const path = this.#normalizeLinePath(coordinates);
+        if (line?.setPath && path) line.setPath(path);
     }
 
     addCircle(id, lat, lng, radiusMeters, options = {}) {
@@ -614,18 +787,15 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
             clickable: options.clickable ?? true,
         });
 
-        this._overlays.set(id, circle);
+        this.#replaceOverlay(id, circle);
         return circle;
     }
 
     removeOverlay(id) {
+        this.markerCards?.remove(id);
         const overlay = this._overlays.get(id);
         if (overlay) {
-            overlay.__tooltipCleanup?.();
             overlay.setMap(null);
-            if (overlay.__labelMarker) {
-                this.#setOverlayLabelMap(overlay.__labelMarker, null);
-            }
             this._overlays.delete(id);
         }
     }
@@ -724,6 +894,7 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
 
         if (bounds || (isArray(waypoints) && waypoints.length > 1)) {
             this.fitBounds(bounds ?? waypoints, {
+                ...(options.paddingTopLeft ? { paddingTopLeft: options.paddingTopLeft } : {}),
                 paddingBottomRight,
                 maxZoom,
                 animate: true,
@@ -748,8 +919,6 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
     removeLayer(layer) {
         if (!layer) return;
 
-        layer.__tooltipCleanup?.();
-
         if (typeof layer.setMap === 'function') {
             layer.setMap(null);
         } else if ('map' in layer) {
@@ -773,9 +942,6 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
             layer.map = this._map;
         }
         this.#syncOverlayPresentation(layer);
-        if (layer.__labelMarker) {
-            this.#setOverlayLabelMap(layer.__labelMarker, this._map);
-        }
         layer.__hidden = false;
     }
 
@@ -786,10 +952,6 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         } else {
             layer.map = null;
         }
-        if (layer.__labelMarker) {
-            this.#setOverlayLabelMap(layer.__labelMarker, null);
-        }
-        layer.__tooltipCleanup?.hide?.();
         layer.__hidden = true;
     }
 
@@ -805,26 +967,17 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
     // ─── Drawing Tools ─────────────────────────────────────────────────────────
 
     enableDrawingMode(type, options = {}) {
-        if (!this._drawingManager) {
-            debug('[GoogleMapsAdapter] DrawingManager not initialized');
+        if (!this._drawTool) {
+            debug('[GoogleMapsAdapter] Draw tool not initialized');
             return;
         }
 
-        const modeMap = {
-            polygon: google.maps.drawing.OverlayType.POLYGON,
-            circle: google.maps.drawing.OverlayType.CIRCLE,
-            rectangle: google.maps.drawing.OverlayType.RECTANGLE,
-            polyline: google.maps.drawing.OverlayType.POLYLINE,
-            marker: google.maps.drawing.OverlayType.MARKER,
-        };
-
-        this._drawingManager.setDrawingMode(modeMap[type] ?? null);
-        this._drawingManager.setMap(this._map);
+        this._drawTool.enable(type);
         this._drawingOnCreate = typeof options.onCreate === 'function' ? options.onCreate : null;
     }
 
     disableDrawingMode() {
-        this._drawingManager?.setDrawingMode(null);
+        this._drawTool?.disable();
         this._drawingOnCreate = null;
         // Fire normalized event for listeners
         this.#fireNormalizedEvent('draw:drawstop', {});
@@ -853,27 +1006,6 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         this._drawActionEl = null;
         this.#restorePendingDeletedDrafts();
         this.disableDrawingMode();
-    }
-
-    // ─── Popups / Info Windows ─────────────────────────────────────────────────
-
-    openPopup(id, lat, lng, htmlContent) {
-        if (!this._map) return null;
-        const infoWindow = new google.maps.InfoWindow({
-            content: typeof htmlContent === 'string' ? htmlContent : htmlContent,
-            position: { lat, lng },
-        });
-        infoWindow.open({ map: this._map });
-        this._popups.set(id, infoWindow);
-        return infoWindow;
-    }
-
-    closePopup(id) {
-        const popup = this._popups.get(id);
-        if (popup) {
-            popup.close();
-            this._popups.delete(id);
-        }
     }
 
     // ─── Context Menus ─────────────────────────────────────────────────────────
@@ -1009,7 +1141,29 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         this._map.overlayMapTypes.insertAt(0, this._customTileLayer);
     }
 
+    /** One shape per id: the one before comes off the map, where nothing could reach it any more. */
+    #replaceOverlay(id, shape) {
+        const before = this._overlays.get(id);
+        if (before && before !== shape) {
+            this.#takeOff(before);
+        }
+        this._overlays.set(id, shape);
+    }
+
+    #takeOff(object) {
+        object.__caption?.setMap(null);
+        if (typeof object.setMap === 'function') {
+            object.setMap(null);
+        } else {
+            object.map = null;
+        }
+    }
+
     registerMarker(id, markerObject) {
+        const before = this._markers.get(id);
+        if (before && before !== markerObject) {
+            this.#takeOff(before);
+        }
         return super.registerMarker(id, markerObject);
     }
 
@@ -1053,7 +1207,7 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         );
     }
 
-    editPolygon(layer, { focusBounds = null } = {}) {
+    editPolygon(layer, { focusBounds = null, hint = null, saveText = 'Save', cancelText = 'Cancel' } = {}) {
         if (!layer || typeof layer.setEditable !== 'function') {
             return Promise.resolve({ type: 'unsupported' });
         }
@@ -1073,6 +1227,9 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
 
         layer.setEditable(true);
         const cleanupActionBar = this.#showEditActionBar({
+            hint,
+            saveText,
+            cancelText,
             onSave: () => {
                 const geoJson = this.#geoJsonFromOverlay(layer);
                 finalize({
@@ -1107,6 +1264,16 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         this._map?.panBy?.(x, y);
     }
 
+    pinOptions(options) {
+        return {
+            ...options,
+            content: buildWaypointMarkerContent(options.waypointLabel, options.waypointColor ?? '#2563eb', options),
+            iconSize: options.iconSize ?? [32, 32],
+            iconAnchor: options.iconAnchor ?? [16, 16],
+            zIndexOffset: options.zIndexOffset ?? 100000,
+        };
+    }
+
     #buildRouteMarkerOptions(waypoint, index, route, options) {
         if (typeof options.createMarker === 'function') {
             const customOptions = options.createMarker(waypoint, index, route);
@@ -1116,13 +1283,7 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
 
             if (customOptions && typeof customOptions === 'object') {
                 if (customOptions.waypointLabel) {
-                    return {
-                        ...customOptions,
-                        content: buildWaypointMarkerContent(customOptions.waypointLabel, customOptions.waypointColor ?? '#2563eb'),
-                        iconSize: customOptions.iconSize ?? [32, 32],
-                        iconAnchor: customOptions.iconAnchor ?? [16, 16],
-                        zIndexOffset: customOptions.zIndexOffset ?? 100000,
-                    };
+                    return this.pinOptions(customOptions);
                 }
 
                 return customOptions;
@@ -1174,7 +1335,7 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
             };
 
             const script = document.createElement('script');
-            script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=drawing,geometry,marker,routes&callback=${callbackName}&loading=async`;
+            script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=geometry,marker,routes&callback=${callbackName}&loading=async`;
             script.async = true;
             script.onerror = () => reject(new Error('[GoogleMapsAdapter] Failed to load Google Maps API'));
             document.head.appendChild(script);
@@ -1182,71 +1343,41 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
     }
 
     /**
-     * Initialize the DrawingManager (hidden by default).
+     * Set up the draw tool (off until a mode is enabled). Google removed the Drawing
+     * Library's DrawingManager in 3.65, so shapes are drawn with GoogleMapsDrawTool.
      */
-    async #initDrawingManager() {
-        try {
-            const googleMaps = window.google;
-            const { DrawingManager } = await googleMaps.maps.importLibrary('drawing');
-            this._drawingManager = new DrawingManager({
-                drawingControl: false,
-                drawingMode: null,
-                polygonOptions: {
-                    strokeColor: '#3388ff',
-                    fillColor: '#3388ff',
-                    fillOpacity: 0.2,
-                    strokeWeight: 3,
-                    editable: true,
-                    clickable: true,
-                },
-                circleOptions: {
-                    strokeColor: '#3388ff',
-                    fillColor: '#3388ff',
-                    fillOpacity: 0.2,
-                    strokeWeight: 3,
-                    editable: true,
-                    clickable: true,
-                },
-                rectangleOptions: {
-                    strokeColor: '#3388ff',
-                    fillColor: '#3388ff',
-                    fillOpacity: 0.2,
-                    strokeWeight: 3,
-                    editable: true,
-                    clickable: true,
-                },
-            });
+    #initDrawTool() {
+        const shapeOptions = {
+            strokeColor: '#3388ff',
+            fillColor: '#3388ff',
+            fillOpacity: 0.2,
+            strokeWeight: 3,
+            editable: true,
+            clickable: true,
+        };
 
-            // Bridge DrawingManager events to normalized 'draw:created' event
-            this._drawingManager.addListener('overlaycomplete', (e) => {
-                const typeMap = {
-                    [googleMaps.maps.drawing.OverlayType.POLYGON]: 'polygon',
-                    [googleMaps.maps.drawing.OverlayType.CIRCLE]: 'circle',
-                    [googleMaps.maps.drawing.OverlayType.RECTANGLE]: 'rectangle',
-                    [googleMaps.maps.drawing.OverlayType.POLYLINE]: 'polyline',
-                    [googleMaps.maps.drawing.OverlayType.MARKER]: 'marker',
-                };
-
-                const geoJson = this.#overlayToGeoJson(e.overlay, e.type);
-                this._selectedOverlay = e.overlay;
-                this._draftOverlays.add(e.overlay);
-                e.overlay.__overlayType = typeMap[e.type] ?? e.type;
-                this.#bindOverlaySelection(e.overlay);
+        this._drawTool = new GoogleMapsDrawTool(this._map, {
+            shapeOptions: { polygon: shapeOptions, rectangle: shapeOptions, circle: shapeOptions },
+            // Areas already on the map stop taking clicks while drawing, so a shape can be drawn over them.
+            getOverlays: () => [...this._overlays.values(), ...this._draftOverlays],
+            onComplete: ({ type, overlay }) => {
+                const geoJson = this.#overlayToGeoJson(overlay, type);
+                this._selectedOverlay = overlay;
+                this._draftOverlays.add(overlay);
+                overlay.__overlayType = type;
+                this.#bindOverlaySelection(overlay);
 
                 const normalizedEvent = {
-                    layerType: typeMap[e.type] ?? e.type,
-                    layer: e.overlay,
+                    layerType: type,
+                    layer: overlay,
                     geoJson,
                     toGeoJSON: () => geoJson,
                 };
 
                 this._drawingOnCreate?.(normalizedEvent);
                 this.#fireNormalizedEvent('draw:created', normalizedEvent);
-                this._drawingManager.setDrawingMode(null);
-            });
-        } catch (e) {
-            debug('[GoogleMapsAdapter] DrawingManager not available: ' + e.message);
-        }
+            },
+        });
     }
 
     #ensureDrawToolbar() {
@@ -1330,6 +1461,36 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         }
 
         actionSection.style.display = config.allowEdit || config.allowDelete ? '' : 'none';
+
+        // The prompt leads the bar, so it says what to draw where the tools are (E1).
+        this._drawControlEl.__hintSection?.remove();
+        this._drawControlEl.__hintSection = null;
+        if (config.hint) {
+            const hintSection = this.#createHint(config.hint);
+            hintSection.classList.add('fleetops-google-draw-section');
+            this._drawControlEl.insertBefore(hintSection, this._drawControlEl.firstChild);
+            this._drawControlEl.__hintSection = hintSection;
+        }
+
+        // A text "Cancel" ends the drawing session when the caller can (E1).
+        this._drawControlEl.__cancelSection?.remove();
+        this._drawControlEl.__cancelSection = null;
+        if (typeof config.onCancel === 'function') {
+            const cancelSection = document.createElement('div');
+            cancelSection.className = 'fleetops-google-draw-section fleetops-google-draw-cancel-section';
+            const cancel = document.createElement('button');
+            cancel.type = 'button';
+            cancel.className = 'fleetops-google-draw-cancel';
+            cancel.textContent = config.cancelText ?? 'Cancel';
+            cancel.addEventListener('click', (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                config.onCancel();
+            });
+            cancelSection.appendChild(cancel);
+            this._drawControlEl.appendChild(cancelSection);
+            this._drawControlEl.__cancelSection = cancelSection;
+        }
     }
 
     #createToolbarButton(icon, label, className, onClick) {
@@ -1350,7 +1511,7 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         return button;
     }
 
-    #showEditActionBar({ onSave, onCancel, onClearAll = null }) {
+    #showEditActionBar({ onSave, onCancel, onClearAll = null, hint = null, saveText = 'Save', cancelText = 'Cancel' }) {
         this._drawActionEl?.remove();
 
         const topOffset = this.#getToolbarTopOffset() + 90;
@@ -1364,24 +1525,48 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
             display:flex;
         `;
 
-        const save = this.#createActionButton('Save', onSave);
-        const cancel = this.#createActionButton('Cancel', onCancel);
+        if (hint) {
+            const hintItem = this.#createHint(hint, 'li');
+            actionBar.appendChild(hintItem);
+        }
+
+        const save = this.#createActionButton(saveText, onSave);
+        save.firstChild?.classList.add('is-primary');
+        const cancel = this.#createActionButton(cancelText, onCancel);
         const clearAll = typeof onClearAll === 'function' ? this.#createActionButton('Clear All', onClearAll) : null;
-        actionBar.appendChild(save);
         actionBar.appendChild(cancel);
         if (clearAll) {
             actionBar.appendChild(clearAll);
         }
+        actionBar.appendChild(save);
 
         this._drawActionEl = actionBar;
         this._map?.getDiv()?.appendChild(actionBar);
 
+        // Escape leaves the edit as Cancel does.
+        const onKeydown = (event) => {
+            if (event.key === 'Escape' && actionBar.isConnected) {
+                event.stopPropagation();
+                onCancel?.();
+            }
+        };
+        document.addEventListener('keydown', onKeydown);
+
         return () => {
+            document.removeEventListener('keydown', onKeydown);
             actionBar.remove();
             if (this._drawActionEl === actionBar) {
                 this._drawActionEl = null;
             }
         };
+    }
+
+    #createHint(text, tagName = 'div') {
+        const hint = document.createElement(tagName);
+        hint.className = 'fleetops-google-draw-hint';
+        hint.setAttribute('role', 'status');
+        hint.textContent = text;
+        return hint;
     }
 
     #createActionButton(label, onClick) {
@@ -1486,187 +1671,6 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         this._pendingDeletedDrafts.clear();
     }
 
-    #attachMarkerTooltip(contentEl, tooltipContent, options = {}) {
-        if (!contentEl || !tooltipContent) return null;
-
-        let tooltipEl = null;
-
-        const ensureTooltip = () => {
-            if (tooltipEl) return tooltipEl;
-            tooltipEl = document.createElement('div');
-            tooltipEl.className = 'fleetops-google-hover-tooltip';
-
-            if (options.html) {
-                tooltipEl.innerHTML = tooltipContent;
-            } else {
-                tooltipEl.textContent = tooltipContent;
-            }
-
-            document.body.appendChild(tooltipEl);
-            return tooltipEl;
-        };
-
-        const updatePosition = (event) => {
-            const el = ensureTooltip();
-            el.style.left = `${(event?.clientX ?? 0) + 12}px`;
-            el.style.top = `${(event?.clientY ?? 0) - 12}px`;
-        };
-
-        const show = (event) => {
-            const el = ensureTooltip();
-            el.style.display = 'block';
-            updatePosition(event);
-        };
-
-        const hide = () => {
-            if (tooltipEl) {
-                tooltipEl.style.display = 'none';
-            }
-        };
-
-        contentEl.addEventListener('mouseenter', show);
-        contentEl.addEventListener('mousemove', updatePosition);
-        contentEl.addEventListener('mouseleave', hide);
-
-        return () => {
-            contentEl.removeEventListener('mouseenter', show);
-            contentEl.removeEventListener('mousemove', updatePosition);
-            contentEl.removeEventListener('mouseleave', hide);
-            tooltipEl?.remove();
-            tooltipEl = null;
-        };
-    }
-
-    #createOverlayLabel(paths, text) {
-        if (!this._map || !text) return null;
-
-        const centroid = this.#getPolygonLabelPosition(paths);
-        if (!centroid) return null;
-
-        const content = document.createElement('div');
-        content.className = 'fleetops-google-polygon-label';
-        content.textContent = text;
-
-        return this.#createOverlayLabelDomOverlay(centroid, content, text);
-    }
-
-    #attachOverlayLabelHover(overlay, labelOverlay) {
-        if (!overlay || !labelOverlay) return null;
-
-        const updateCursorPosition = (event) => {
-            const domEvent = event?.domEvent;
-            if (!domEvent) return;
-
-            const mapDiv = this._map?.getDiv?.();
-            const mapRect = mapDiv?.getBoundingClientRect?.();
-            if (!mapRect) return;
-
-            const cursorOffset = 5;
-            const pointerXWithinMap = domEvent.clientX - mapRect.left;
-            const pointerYWithinMap = domEvent.clientY - mapRect.top;
-            const paneCenterX = mapRect.width / 2;
-            const paneCenterY = mapRect.height / 2;
-
-            labelOverlay.__followCursor = true;
-            labelOverlay.__cursorPoint = {
-                x: pointerXWithinMap - paneCenterX + cursorOffset,
-                y: pointerYWithinMap - paneCenterY + cursorOffset,
-            };
-            labelOverlay.draw?.();
-        };
-
-        const show = (event) => {
-            updateCursorPosition(event);
-        };
-
-        const move = (event) => {
-            updateCursorPosition(event);
-        };
-
-        const hide = () => {
-            labelOverlay.__followCursor = false;
-            labelOverlay.__cursorPoint = null;
-            labelOverlay.draw?.();
-        };
-
-        const mouseOverListener = overlay.addListener('mouseover', show);
-        const mouseMoveListener = overlay.addListener('mousemove', move);
-        const mouseOutListener = overlay.addListener('mouseout', hide);
-
-        const cleanup = () => {
-            google.maps.event.removeListener(mouseOverListener);
-            google.maps.event.removeListener(mouseMoveListener);
-            google.maps.event.removeListener(mouseOutListener);
-        };
-
-        cleanup.hide = hide;
-
-        return cleanup;
-    }
-
-    #createOverlayLabelDomOverlay(position, content, title) {
-        const overlay = new google.maps.OverlayView();
-
-        overlay.position = position;
-        overlay.content = content;
-        overlay.title = title;
-        overlay.__container = null;
-        overlay.__followCursor = false;
-        overlay.__cursorPoint = null;
-
-        overlay.onAdd = () => {
-            const container = document.createElement('div');
-            container.style.position = 'absolute';
-            container.style.transform = 'translate(-50%, -50%)';
-            container.style.pointerEvents = 'none';
-            container.appendChild(overlay.content);
-            overlay.__container = container;
-            overlay.getPanes()?.overlayMouseTarget?.appendChild(container);
-        };
-
-        overlay.draw = () => {
-            const container = overlay.__container;
-            if (!container) return;
-
-            if (overlay.__followCursor && overlay.__cursorPoint) {
-                container.style.position = 'absolute';
-                container.style.transform = 'translate(0, 0)';
-                container.style.left = `${overlay.__cursorPoint.x}px`;
-                container.style.top = `${overlay.__cursorPoint.y}px`;
-                return;
-            }
-
-            const projection = overlay.getProjection?.();
-            if (!projection || !overlay.position) return;
-
-            const point = projection.fromLatLngToDivPixel(new google.maps.LatLng(overlay.position.lat, overlay.position.lng));
-            if (!point) return;
-
-            container.style.position = 'absolute';
-            container.style.transform = 'translate(-50%, -50%)';
-            container.style.left = `${point.x}px`;
-            container.style.top = `${point.y}px`;
-        };
-
-        overlay.onRemove = () => {
-            overlay.__container?.remove();
-            overlay.__container = null;
-        };
-
-        return overlay;
-    }
-
-    #setOverlayLabelMap(label, map) {
-        if (!label) return;
-
-        if (typeof label.setMap === 'function') {
-            label.setMap(map);
-            return;
-        }
-
-        label.map = map;
-    }
-
     #syncOverlayPresentation(layer) {
         if (!layer) return;
 
@@ -1677,65 +1681,6 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
                 visible: true,
             });
         }
-
-        if (layer.__labelText && !layer.__labelMarker) {
-            const currentPaths = this.#extractPolygonPaths(layer) ?? layer.__labelPaths;
-            layer.__labelPaths = currentPaths;
-            layer.__labelMarker = this.#createOverlayLabel(currentPaths, layer.__labelText);
-        }
-
-        if (layer.__labelMarker) {
-            const labelPaths = this.#extractPolygonPaths(layer) ?? layer.__labelPaths;
-            if (labelPaths) {
-                layer.__labelPaths = labelPaths;
-                const centroid = this.#getPolygonLabelPosition(labelPaths);
-                if (centroid) {
-                    layer.__labelMarker.position = centroid;
-                    layer.__labelMarker.draw?.();
-                }
-            }
-
-            if (layer.__labelMarker.content) {
-                layer.__labelMarker.content.textContent = layer.__labelText ?? layer.__labelMarker.title ?? '';
-            }
-
-            layer.__labelMarker.title = layer.__labelText ?? layer.__labelMarker.title ?? '';
-        }
-    }
-
-    #extractPolygonPaths(layer) {
-        if (!layer || typeof layer.getPath !== 'function') return null;
-
-        const path = layer.getPath()?.getArray?.() ?? [];
-        const points = path
-            .map((point) => ({
-                lat: typeof point.lat === 'function' ? point.lat() : point.lat,
-                lng: typeof point.lng === 'function' ? point.lng() : point.lng,
-            }))
-            .filter((point) => Number.isFinite(point.lat) && Number.isFinite(point.lng));
-
-        return points.length >= 3 ? points : null;
-    }
-
-    #getPolygonLabelPosition(paths) {
-        const firstRing = isArray(paths?.[0]) ? paths[0] : paths;
-        if (!isArray(firstRing) || firstRing.length === 0) return null;
-
-        const totals = firstRing.reduce(
-            (acc, point) => {
-                acc.lat += point.lat;
-                acc.lng += point.lng;
-                acc.count += 1;
-                return acc;
-            },
-            { lat: 0, lng: 0, count: 0 }
-        );
-
-        if (totals.count === 0) return null;
-        return {
-            lat: totals.lat / totals.count,
-            lng: totals.lng / totals.count,
-        };
     }
 
     #normalizeBounds(bounds) {
@@ -1849,14 +1794,14 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
      * @returns {Object|null}
      */
     #overlayToGeoJson(overlay, type) {
-        if (type === google.maps.drawing.OverlayType.POLYGON) {
+        if (type === 'polygon') {
             const path = overlay.getPath().getArray();
             const coords = path.map((p) => [p.lng(), p.lat()]);
             coords.push(coords[0]); // Close the ring
             return new Polygon([coords]);
         }
 
-        if (type === google.maps.drawing.OverlayType.RECTANGLE) {
+        if (type === 'rectangle') {
             const bounds = overlay.getBounds();
             const ne = bounds.getNorthEast();
             const sw = bounds.getSouthWest();
@@ -1871,13 +1816,13 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
             return new Polygon([coords]);
         }
 
-        if (type === google.maps.drawing.OverlayType.CIRCLE) {
+        if (type === 'circle') {
             const center = overlay.getCenter();
             const radius = overlay.getRadius();
             return new Circle([center.lng(), center.lat()], radius);
         }
 
-        if (type === google.maps.drawing.OverlayType.POLYLINE) {
+        if (type === 'polyline') {
             const path = overlay.getPath().getArray();
             const coords = path.map((p) => [p.lng(), p.lat()]);
             return new Feature({
@@ -1894,15 +1839,15 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         if (!overlay) return null;
 
         if (typeof overlay.getPath === 'function') {
-            return this.#overlayToGeoJson(overlay, google.maps.drawing.OverlayType.POLYGON);
+            return this.#overlayToGeoJson(overlay, 'polygon');
         }
 
         if (typeof overlay.getBounds === 'function' && typeof overlay.getCenter !== 'function') {
-            return this.#overlayToGeoJson(overlay, google.maps.drawing.OverlayType.RECTANGLE);
+            return this.#overlayToGeoJson(overlay, 'rectangle');
         }
 
         if (typeof overlay.getCenter === 'function' && typeof overlay.getRadius === 'function') {
-            return this.#overlayToGeoJson(overlay, google.maps.drawing.OverlayType.CIRCLE);
+            return this.#overlayToGeoJson(overlay, 'circle');
         }
 
         return null;
@@ -1928,22 +1873,6 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
     }
 
     /**
-     * Map normalized draw event name to Google Maps DrawingManager event.
-     *
-     * @param {string} normalizedEvent
-     * @returns {string}
-     */
-    #drawEvent(normalizedEvent) {
-        const map = {
-            'draw:created': 'overlaycomplete',
-            'draw:edited': 'overlaycomplete',
-            'draw:deleted': 'overlaycomplete',
-            'draw:drawstop': 'drawingmode_changed',
-        };
-        return map[normalizedEvent] ?? normalizedEvent;
-    }
-
-    /**
      * Normalize a Google Maps map event to a cross-provider event object.
      *
      * @param {string} event - Original event name
@@ -1957,22 +1886,6 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
             type: event,
             latlng,
             originalEvent: gmEvent.domEvent ?? gmEvent,
-            _gmEvent: gmEvent,
-        };
-    }
-
-    /**
-     * Normalize a Google Maps drawing event.
-     *
-     * @param {string} event
-     * @param {*} gmEvent
-     * @returns {Object}
-     */
-    #normalizeDrawEvent(event, gmEvent) {
-        return {
-            type: event,
-            layer: gmEvent?.overlay ?? null,
-            layerType: gmEvent?.type ?? null,
             _gmEvent: gmEvent,
         };
     }
@@ -2044,19 +1957,63 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
             menu.appendChild(el);
         });
 
+        menu.setAttribute('role', 'menu');
         document.body.appendChild(menu);
+        this.#keepMenuOnScreen(menu, domEvent?.clientX ?? 0, domEvent?.clientY ?? 0);
 
         const close = (e) => {
             if (!menu.contains(e.target)) {
-                menu.remove();
-                document.removeEventListener('click', close);
+                this.closeContextMenu();
+            }
+        };
+        const onKeydown = (e) => {
+            if (e.key === 'Escape') {
+                e.stopPropagation();
+                this.closeContextMenu();
             }
         };
         setTimeout(() => document.addEventListener('click', close), 0);
+        document.addEventListener('keydown', onKeydown, true);
         this._contextMenuCleanup = () => {
             menu.remove();
             document.removeEventListener('click', close);
+            document.removeEventListener('keydown', onKeydown, true);
         };
+    }
+
+    /**
+     * Opens the menu toward the room it has: left of the pointer near the right edge,
+     * above it near the bottom (clear of the taskbar), and scrolling when taller than
+     * the window allows.
+     */
+    #keepMenuOnScreen(menu, x, y) {
+        const margin = 8;
+        const bottomInset = this.#bottomChromeInset();
+        const maxHeight = Math.max(120, window.innerHeight - bottomInset - margin * 2);
+        menu.style.maxHeight = `${maxHeight}px`;
+        menu.style.overflowY = 'auto';
+
+        const { width, height } = menu.getBoundingClientRect();
+        let left = x;
+        let top = y;
+        if (left + width > window.innerWidth - margin) {
+            left = Math.max(margin, x - width);
+        }
+        if (top + height > window.innerHeight - bottomInset - margin) {
+            top = Math.max(margin, Math.min(y - height, window.innerHeight - bottomInset - margin - height));
+        }
+        menu.style.left = `${Math.round(left)}px`;
+        menu.style.top = `${Math.round(top)}px`;
+    }
+
+    /** The height the canvas taskbar takes from the bottom of the window, if it is there. */
+    #bottomChromeInset() {
+        const taskbar = document.querySelector('.fb-taskbar');
+        const rect = taskbar?.getBoundingClientRect?.();
+        if (!rect || rect.height === 0 || rect.top >= window.innerHeight) {
+            return 0;
+        }
+        return Math.max(0, window.innerHeight - rect.top);
     }
 
     #normalizeLatLngPoint(point) {
@@ -2138,10 +2095,20 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
                 marker.setPosition(position);
             } else {
                 marker.position = position;
+                marker.__caption?.draw();
             }
         } catch (error) {
             debug(`[GoogleMapsAdapter] Failed to set marker position: ${error.message}`);
         }
+    }
+
+    #bindDragEnd(marker, { onDragEnd }) {
+        if (typeof onDragEnd !== 'function') return;
+
+        marker.addListener('dragend', (event) => {
+            const { lat, lng } = event.latLng;
+            onDragEnd({ lat: typeof lat === 'function' ? event.latLng.lat() : lat, lng: typeof lng === 'function' ? event.latLng.lng() : lng });
+        });
     }
 
     #createClassicMarker(lat, lng, options = {}) {
@@ -2149,13 +2116,13 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         const markerOptions = {
             map: this._map,
             position,
-            title: options.title ?? options.tooltip ?? '',
+            title: options.title ?? '',
             zIndex: options.zIndexOffset ?? (options.waypointLabel ? 100000 : 0),
         };
 
         if (options.waypointLabel) {
             markerOptions.icon = {
-                url: buildWaypointMarkerSvg(options.waypointLabel, options.waypointColor ?? '#2563eb'),
+                url: buildWaypointMarkerSvg(options.waypointLabel, options.waypointColor ?? '#2563eb', options),
                 scaledSize: new google.maps.Size(34, 34),
                 anchor: new google.maps.Point(17, 17),
             };
@@ -2172,7 +2139,14 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
             markerOptions.optimized = false;
         }
 
-        const marker = new google.maps.Marker(markerOptions);
+        const marker = new google.maps.Marker({ ...markerOptions, draggable: options.draggable === true });
+        this.#bindDragEnd(marker, options);
+        if (options.waypointLabel && (options.caption || options.isOn)) {
+            this.#attachPinOverlay(marker, options);
+        }
+        if (typeof options.iconSvg === 'function') {
+            marker.__iconSvg = options.iconSvg;
+        }
 
         if (typeof options.onClick === 'function') {
             marker.addListener('click', options.onClick);
@@ -2182,88 +2156,122 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
             marker.addListener('rightclick', (event) => options.onRightClick(this.#normalizeMapEvent('rightclick', event)));
         }
 
-        if (options.tooltip) {
-            marker.__tooltipCleanup = this.#attachClassicMarkerTooltip(marker, options.tooltip, options.tooltipOptions ?? {});
+        if (typeof options.onHover === 'function') {
+            marker.addListener('mouseover', () => options.onHover(true));
+            marker.addListener('mouseout', () => options.onHover(false));
         }
 
         return marker;
     }
 
-    #attachClassicMarkerTooltip(marker, tooltipContent, options = {}) {
-        if (!marker || !tooltipContent || !this._map) return null;
+    /**
+     * A classic marker is an image, so its caption and ring are drawn over it: an overlay that
+     * follows the marker and goes with it.
+     */
+    #attachPinOverlay(marker, { caption, isOn }) {
+        const overlay = new google.maps.OverlayView();
+        const element = document.createElement('div');
+        element.className = 'fleetops-marker-overlay';
+        element.innerHTML = `<i class="${isOn ? 'is-on' : ''}"></i>${waypointCaptionHtml(caption)}`;
 
-        let tooltipEl = null;
-
-        const ensureTooltip = () => {
-            if (tooltipEl) return tooltipEl;
-
-            tooltipEl = document.createElement('div');
-            tooltipEl.className = options.className || 'fleetops-google-hover-tooltip';
-
-            tooltipEl.innerHTML = options.html ? tooltipContent : `<div class="fleetops-google-hover-tooltip__title">${tooltipContent}</div>`;
-
-            Object.assign(tooltipEl.style, {
-                position: 'fixed',
-                display: 'none',
-                zIndex: options.zIndex || 9999,
-                pointerEvents: 'none',
-            });
-
-            document.body.appendChild(tooltipEl);
-
-            return tooltipEl;
+        overlay.onRemove = () => element.remove();
+        overlay.onAdd = () => {
+            overlay.getPanes().floatPane.appendChild(element);
+            captionAdded();
         };
-
-        const positionTooltip = (event) => {
-            const domEvent = event?.domEvent;
-
-            if (!domEvent) return false;
-
-            const el = ensureTooltip();
-
-            const offsetX = options.offsetX ?? 12;
-            const offsetY = options.offsetY ?? 12;
-
-            el.style.left = `${domEvent.clientX + offsetX}px`;
-            el.style.top = `${domEvent.clientY + offsetY}px`;
-
-            return true;
-        };
-
-        const show = (event) => {
-            const el = ensureTooltip();
-            el.style.display = positionTooltip(event) ? 'block' : 'none';
-        };
-
-        const move = (event) => {
-            if (!tooltipEl) return;
-
-            tooltipEl.style.display = positionTooltip(event) ? 'block' : 'none';
-        };
-
-        const hide = () => {
-            if (tooltipEl) {
-                tooltipEl.style.display = 'none';
+        overlay.draw = () => {
+            const point = overlay.getProjection()?.fromLatLngToDivPixel(marker.getPosition?.() ?? new google.maps.LatLng(this.#extractMarkerPosition(marker)));
+            if (point) {
+                element.style.left = `${point.x}px`;
+                element.style.top = `${point.y}px`;
             }
         };
-
-        const mouseOverListener = marker.addListener('mouseover', show);
-        const mouseMoveListener = marker.addListener('mousemove', move);
-        const mouseOutListener = marker.addListener('mouseout', hide);
-
-        return () => {
-            google.maps.event.removeListener(mouseOverListener);
-            google.maps.event.removeListener(mouseMoveListener);
-            google.maps.event.removeListener(mouseOutListener);
-
-            tooltipEl?.remove();
-            tooltipEl = null;
-        };
+        overlay.setMap(this._map);
+        if (typeof marker.getPosition !== 'function') {
+            return overlay;
+        }
+        marker.addListener('position_changed', () => overlay.draw());
+        marker.addListener('map_changed', () => overlay.setMap(marker.getMap()));
+        marker.addListener('visible_changed', () => (element.hidden = !marker.getVisible()));
+        return overlay;
     }
 
-    #ensureTooltipOverlayView() {
-        if (this._tooltipOverlayView || !this._map) {
-            return this._tooltipOverlayView;
+    /**
+     * Draws a marker larger, on a round badge with a ring (`mapManager.setMarkerFocus`). An
+     * advanced marker's drawing is an element, styled by a class; a classic marker is an
+     * image, so it is drawn larger over a badge that follows it.
+     *
+     * @param {String} id
+     * @param {Boolean} on
+     */
+    setMarkerFocus(id, on) {
+        const marker = this.getMarker(id);
+        if (!marker) {
+            return;
+        }
+        if (marker.content) {
+            marker.content.classList.toggle('fleetops-map-marker-focus', on);
+            return;
+        }
+        if (on && !marker.__focusBadge) {
+            marker.__focusBadge = this.#attachFocusBadge(marker);
+            const icon = marker.getIcon?.();
+            if (icon?.url && !icon.url.startsWith('data:')) {
+                marker.__focusIcon = icon;
+                marker.__focusZIndex = marker.getZIndex?.();
+                marker.setIcon({ ...icon, size: new google.maps.Size(26, 26), scaledSize: new google.maps.Size(26, 26), anchor: new google.maps.Point(13, 13) });
+                marker.setZIndex?.(100001);
+            }
+        } else if (!on && marker.__focusBadge) {
+            marker.__focusBadge.listeners.forEach((listener) => listener.remove());
+            marker.__focusBadge.setMap(null);
+            marker.__focusBadge = null;
+            if (marker.__focusIcon) {
+                marker.setIcon(marker.__focusIcon);
+                marker.setZIndex?.(marker.__focusZIndex);
+                marker.__focusIcon = null;
+            }
+        }
+    }
+
+    /** The round badge under a classic marker drawn larger: an overlay that follows it. */
+    #attachFocusBadge(marker) {
+        const overlay = new google.maps.OverlayView();
+        const element = document.createElement('div');
+        element.className = 'fleetops-map-marker-badge';
+        const draw = () => {
+            const point = overlay.getProjection()?.fromLatLngToDivPixel(marker.getPosition());
+            if (point) {
+                element.style.left = `${point.x}px`;
+                element.style.top = `${point.y}px`;
+            }
+        };
+        overlay.onRemove = () => element.remove();
+        overlay.onAdd = () => overlay.getPanes().overlayLayer.appendChild(element);
+        overlay.draw = draw;
+        overlay.element = element;
+        overlay.setMap(marker.getMap());
+        overlay.listeners = [
+            marker.addListener('position_changed', draw),
+            marker.addListener('map_changed', () => overlay.setMap(marker.getMap())),
+            marker.addListener('visible_changed', () => (element.hidden = !marker.getVisible())),
+        ];
+        return overlay;
+    }
+
+    drawMarkerCaption(marker, caption) {
+        const html = waypointCaptionHtml(caption);
+        if (marker.__captionHtml === html) {
+            return;
+        }
+        marker.__caption?.setMap(null);
+        marker.__captionHtml = html;
+        marker.__caption = html ? this.#attachPinOverlay(marker, { caption }) : null;
+    }
+
+    #ensureProjectionOverlay() {
+        if (this._projectionOverlay || !this._map) {
+            return this._projectionOverlay;
         }
 
         const overlayView = new google.maps.OverlayView();
@@ -2274,7 +2282,7 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
 
         overlayView.setMap(this._map);
 
-        this._tooltipOverlayView = overlayView;
+        this._projectionOverlay = overlayView;
 
         return overlayView;
     }

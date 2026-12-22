@@ -1,0 +1,19 @@
+{{! A record's form (`@options.component` with `@options.resource`): a modal, or a sheet through FormSheetService. }}
+<Modals::FormFrame
+    @inSheet={{@inSheet}}
+    @modalIsOpened={{@modalIsOpened}}
+    @modalId={{@modalId}}
+    @options={{@options}}
+    @confirm={{@onConfirm}}
+    @decline={{@onDecline}}
+    @sheetBodyClass="is-flush"
+    @modalClass="flb-resource-modal"
+>
+    <div class={{@options.wrapperClass}}>
+        {{#let (or @options.render @options.component) as |render|}}
+            {{#if render}}
+                {{component render resource=@options.resource}}
+            {{/if}}
+        {{/let}}
+    </div>
+</Modals::FormFrame>

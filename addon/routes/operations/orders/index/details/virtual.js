@@ -20,5 +20,7 @@ export default class OperationsOrdersIndexDetailsVirtualRoute extends Route {
         super.setupController(...arguments);
         controller.resource = this.modelFor('operations.orders.index.details');
         controller.detailsController = this.controllerFor('operations.orders.index.details');
+        // Beside the order: the breadcrumb and the window still say which order.
+        controller.detailsController.syncCanvasContext?.();
     }
 }

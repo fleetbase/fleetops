@@ -4,12 +4,12 @@ namespace Fleetbase\FleetOps\Models;
 
 use Fleetbase\Casts\Json;
 use Fleetbase\Casts\PolymorphicType;
-use Fleetbase\FleetOps\Events\OrderCanceled;
 use Fleetbase\FleetOps\Events\OrderCompleted;
-use Fleetbase\FleetOps\Events\OrderDispatched;
 use Fleetbase\FleetOps\Events\OrderDriverAssigned;
 use Fleetbase\FleetOps\Events\OrderDriverUnassigned;
 use Fleetbase\FleetOps\Flow\Activity;
+use Fleetbase\FleetOps\Jobs\FireOrderCanceled;
+use Fleetbase\FleetOps\Jobs\FireOrderDispatched;
 use Fleetbase\FleetOps\Notifications\OrderUnassigned;
 use Fleetbase\FleetOps\Support\DriverMatching;
 use Fleetbase\FleetOps\Support\LabelPdf;
@@ -215,7 +215,7 @@ class Order extends Model
      * They mirror OrderFilter::queryForInternal()'s eager loads and whereHas
      * membership, the payload relation's own `with`, Payload's `$with` and the
      * public query's loads. customer and facilitator are morphTo relations, so
-     * their tables (contacts, vendors, integrated_vendors) are named instead;
+     * their tables (contacts, vendors) are named instead;
      * a vendor loads its place, which payload.pickup already covers. files
      * (customer photo, vendor logo) is left out: every upload writes it, and a
      * new photo is set by writing the contact's or vendor's own row.
@@ -237,7 +237,6 @@ class Order extends Model
         'vehicleAssigned',
         'contacts',
         'vendors',
-        'integrated_vendors',
     ];
 
     /**
@@ -246,18 +245,18 @@ class Order extends Model
      * @var array
      */
     protected $casts = [
-        'meta'              => Json::class,
-        'options'           => Json::class,
-        'customer_type'     => PolymorphicType::class,
-        'facilitator_type'  => PolymorphicType::class,
-        'dispatched'        => 'boolean',
-        'adhoc'             => 'boolean',
-        'started'           => 'boolean',
-        'pod_required'      => 'boolean',
-        'scheduled_at'      => 'datetime',
-        'dispatched_at'     => 'datetime',
+        'meta'               => Json::class,
+        'options'            => Json::class,
+        'customer_type'      => PolymorphicType::class,
+        'facilitator_type'   => PolymorphicType::class,
+        'dispatched'         => 'boolean',
+        'adhoc'              => 'boolean',
+        'started'            => 'boolean',
+        'pod_required'       => 'boolean',
+        'scheduled_at'       => 'datetime',
+        'dispatched_at'      => 'datetime',
         'driver_assigned_at' => 'datetime',
-        'started_at'        => 'datetime',
+        'started_at'         => 'datetime',
         // Orchestrator
         'required_skills'       => Json::class,
         'time_window_start'     => 'datetime',
@@ -543,6 +542,14 @@ class Order extends Model
     }
 
     /**
+     * The carrier bookings this order has had; at most one of them is open.
+     */
+    public function carrierBookings(): HasMany
+    {
+        return $this->hasMany(CarrierBooking::class, 'order_uuid', 'uuid')->latest('id');
+    }
+
+    /**
      * @return MorphTo
      */
     public function facilitator(): MorphTo|Builder
@@ -668,16 +675,6 @@ class Order extends Model
     public function getFacilitatorIsVendorAttribute()
     {
         return $this->facilitator_type === Vendor::class;
-    }
-
-    /**
-     * True of the facilitator is a integrated vendor `facilitator_is_integrated_vendor`.
-     *
-     * @return bool
-     */
-    public function getFacilitatorIsIntegratedVendorAttribute()
-    {
-        return $this->facilitator_type === IntegratedVendor::class;
     }
 
     /**
@@ -948,16 +945,6 @@ class Order extends Model
     public function getIsNotDispatchedAttribute(): bool
     {
         return $this->dispatched_at === null;
-    }
-
-    /**
-     * Indicates whether the order is from an integrated vendor.
-     *
-     * @return bool returns true if the order is from an integrated vendor, false otherwise
-     */
-    public function getIsIntegratedVendorOrderAttribute()
-    {
-        return $this->isIntegratedVendorOrder();
     }
 
     /**
@@ -1423,7 +1410,9 @@ class Order extends Model
         // same moment would be a second notification about one action.
         \Fleetbase\FleetOps\Support\OrderDriverPushes::dispatching($this);
 
-        dispatch(fn () => event(new OrderDispatched($this)))->afterCommit();
+        // A named job (not a queued closure) that reads the order again, so the event
+        // survives a deploy between dispatch and run (audit Q-3)
+        FireOrderDispatched::dispatch($this->uuid, $this->getConnectionName())->afterCommit();
 
         return $this;
     }
@@ -1514,7 +1503,7 @@ class Order extends Model
 
     /**
      * Cancels the order.
-     * Sets the order status to 'canceled' and handles cancellation for integrated vendor orders.
+     * Sets the order status to 'canceled'.
      *
      * @return mixed the result of the OrderCanceled event
      */
@@ -1557,21 +1546,13 @@ class Order extends Model
             OrderOffers::withdraw($this);
         }
 
-        if ($this->isIntegratedVendorOrder()) {
-            $api = $this->facilitator->api();
-
-            if (method_exists($api, 'cancelFromFleetbaseOrder')) {
-                $api->cancelFromFleetbaseOrder($this);
-            }
-        }
+        // An order that is with a carrier is called off there too.
+        \Fleetbase\FleetOps\Support\CarrierDispatch::orderEnded($this);
 
         // The event carries the activity when a reason was given, so the canceled
         // notifications (which read the activity details) include it.
-        return dispatch(function () use ($reasonActivity) {
-            $event           = new OrderCanceled($this);
-            $event->activity = $reasonActivity;
-            event($event);
-        })->afterCommit();
+        // A named job (not a queued closure), see dispatch()
+        return FireOrderCanceled::dispatch($this->uuid, $this->getConnectionName(), $reasonActivity)->afterCommit();
     }
 
     /**
@@ -1692,7 +1673,8 @@ class Order extends Model
     public function complete(?Proof $proof = null): self
     {
         $doesntHaveCompletedActivity = TrackingStatus::where(['tracking_number_uuid' => $this->tracking_number_uuid, 'code' => 'COMPLETED'])->doesntExist();
-        if ($doesntHaveCompletedActivity) {
+        // An order put back to an earlier step has one from the first time.
+        if ($doesntHaveCompletedActivity || !OrderEditPolicy::for($this)->isTerminal()) {
             $activity = $this->config()->getCompletedActivity();
 
             $this->updateActivity($activity, $proof);
@@ -2037,16 +2019,6 @@ class Order extends Model
         }
 
         return $this;
-    }
-
-    /**
-     * Determines if the order is from an integrated vendor.
-     *
-     * @return bool returns true if the order is from an integrated vendor, false otherwise
-     */
-    public function isIntegratedVendorOrder()
-    {
-        return $this->facilitator_is_integrated_vendor === true;
     }
 
     /**

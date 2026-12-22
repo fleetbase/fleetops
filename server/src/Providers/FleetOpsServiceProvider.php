@@ -61,7 +61,10 @@ class FleetOpsServiceProvider extends CoreServiceProvider
      */
     public $commands = [
         \Fleetbase\FleetOps\Console\Commands\DispatchAdhocOrders::class,
+        \Fleetbase\FleetOps\Console\Commands\FollowCarrierBookings::class,
+        \Fleetbase\FleetOps\Console\Commands\OverflowToCarriers::class,
         \Fleetbase\FleetOps\Console\Commands\DispatchOrders::class,
+        \Fleetbase\FleetOps\Console\Commands\MoveSampleFleet::class,
         \Fleetbase\FleetOps\Console\Commands\CreateOrderConfig::class,
         \Fleetbase\FleetOps\Console\Commands\TrackOrderDistanceAndTime::class,
         \Fleetbase\FleetOps\Console\Commands\FixDriverCompanies::class,
@@ -137,6 +140,15 @@ class FleetOpsServiceProvider extends CoreServiceProvider
             \Fleetbase\FleetOps\Support\FuelProviders\FuelProviderRegistry::class,
             fn () => new \Fleetbase\FleetOps\Support\FuelProviders\FuelProviderRegistry()
         );
+
+        // Register the geocoder provider registry as a singleton so the system
+        // administrator can choose between Google and the geocoders extensions
+        // add. Extensions register providers from their own service providers
+        // with callAfterResolving(GeocoderProviderRegistry::class, ...).
+        $this->app->singleton(
+            \Fleetbase\FleetOps\Support\Geocoding\GeocoderProviderRegistry::class,
+            fn () => new \Fleetbase\FleetOps\Support\Geocoding\GeocoderProviderRegistry()
+        );
     }
 
     /**
@@ -154,6 +166,9 @@ class FleetOpsServiceProvider extends CoreServiceProvider
         \Fleetbase\FleetOps\Support\Manifests\ManifestHooks::register();
         $this->registerCommands();
 
+        // Carriers tell Fleetbase about their bookings; the ones Fleet-Ops made are its own to follow.
+        \Fleetbase\Carriers\Carriers::listen(\Fleetbase\FleetOps\Support\CarrierDispatch::MODULE, [\Fleetbase\FleetOps\Support\CarrierDispatch::class, 'heard']);
+
         // What a driver's own token may do on the public API (core asks for every request
         // signed with a person's token). Every FleetOps v1 action must be listed in
         // RestrictDriverToken::RULES, or a driver's token is refused it.
@@ -163,8 +178,13 @@ class FleetOpsServiceProvider extends CoreServiceProvider
         $this->scheduleCommands(function ($schedule) {
             $schedule->command('fleetops:dispatch-orders')->everyMinute()->withoutOverlapping()->storeOutputInDb();
             $schedule->command('fleetops:dispatch-adhoc')->everyMinute()->withoutOverlapping()->storeOutputInDb();
+            // Runs for about a minute, moving sample drivers every 10 seconds; in the
+            // background so the scheduler's other commands are not held up behind it.
+            $schedule->command('fleetops:move-sample-fleet')->everyMinute()->withoutOverlapping(2)->runInBackground();
             $schedule->command('fleetops:update-estimations')->everyTenMinutes()->withoutOverlapping();
             $schedule->command('fleetops:purge-service-quotes')->daily()->withoutOverlapping();
+            $schedule->command('fleetops:follow-carrier-bookings')->everyMinute()->withoutOverlapping(5);
+            $schedule->command('fleetops:overflow-to-carriers')->everyMinute()->withoutOverlapping(5);
             $schedule->command('fleetops:process-maintenance-triggers')->daily()->withoutOverlapping()->storeOutputInDb();
             $schedule->command('fleetops:send-maintenance-reminders')->daily()->withoutOverlapping()->storeOutputInDb();
             $schedule->command('fleetops:process-operational-alerts')->everyMinute()->withoutOverlapping()->storeOutputInDb();
@@ -313,6 +333,7 @@ class FleetOpsServiceProvider extends CoreServiceProvider
             \Fleetbase\FleetOps\Notifications\DriverChangedRoute::class,
             \Fleetbase\FleetOps\Notifications\VehiclePaperAlert::class,
             \Fleetbase\FleetOps\Notifications\VehiclePapersSummary::class,
+            \Fleetbase\FleetOps\Notifications\ManifestPublished::class,
         ]);
 
         // Register Notifiables

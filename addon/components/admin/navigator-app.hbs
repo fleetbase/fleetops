@@ -1,5 +1,173 @@
-{{! The instance's Navigator app: linking phones to this server, and App Review access for the app stores. Both are the instance administrator's to run and share. }}
-<div class="space-y-6">
-    <NavigatorAppLink />
-    <NavigatorAppReviewSettings @showOrganization={{true}} />
+{{! NV1: the Navigator app this instance serves. The link and QR, the address and token it carries, the update policy every organization inherits, and the build identity. Review access and Share link are per organization: Fleet-Ops settings › Navigator app. }}
+<div class="fleetops-nv" data-test-navigator-instance>
+    <Settings::Section @title="App link" data-test-navigator-instance-link>
+        {{#if this.loadLink.isRunning}}
+            <Settings::Row><Skeleton @width="50%" @height="12px" /></Settings::Row>
+        {{else if this.linkFailed}}
+            <Settings::Row @label="The link could not be made" @sub="The server has no organization or platform token to put in it yet." />
+        {{else if this.link}}
+            <div class="fb-settings-row fleetops-nv-link">
+                <img src={{this.link.qrCode}} alt="QR code that points the Navigator app at this server" width="126" height="126" class="fleetops-nv-qr" />
+                <div class="fleetops-nv-link-body">
+                    <span class="fb-settings-muted">Drivers scan this to point the Navigator app at this server; they then sign in to their own organization.</span>
+                    <div class="fleetops-nv-field">
+                        <span class="fleetops-nv-field-label">Deep link</span>
+                        <span class="fleetops-nv-mono-box" title={{this.link.deepLink}}>{{this.link.deepLink}}</span>
+                    </div>
+                    <div class="fleetops-nv-actions">
+                        <Button @size="xs" @icon="copy" @text="Copy deep link" @onClick={{fn this.copy this.link.deepLink "Deep link copied."}} />
+                        <Button @size="xs" @icon="copy" @text="Copy web link · 30 min" @onClick={{fn this.copy this.link.linkUrl "Web link copied. It works for 30 minutes."}} />
+                        <Button @size="xs" @icon="download" @text="Download QR" @onClick={{this.downloadQrCode}} />
+                    </div>
+                </div>
+            </div>
+            <Settings::Row @sub={{this.serverSub}} data-test-navigator-instance-host>
+                <:label>
+                    Server address in the link
+                    <span class="console-admin-pill is-violet">backend gap</span>
+                </:label>
+                <:default>
+                    {{#if this.hostMismatch}}
+                        <span class="console-admin-pill is-warn" title="The link sends phones to a different address than the one the API answers on"><span
+                                class="console-admin-pill-dot"
+                            ></span>Check</span>
+                    {{else}}
+                        <span class="console-admin-pill is-ok"><span class="console-admin-pill-dot"></span>Matches</span>
+                    {{/if}}
+                    <Button @size="xs" @text="Override…" @disabled={{true}} @helpText="Needs a host override setting on the server (backend gap). Today the link uses url()->secure." />
+                </:default>
+            </Settings::Row>
+            <Settings::Row @label="Platform token" @sub={{this.tokenSub}}>
+                {{#if this.tokenConfigured}}
+                    <span class="console-admin-pill is-ok"><span class="console-admin-pill-dot"></span>Configured</span>
+                {{else}}
+                    <span class="console-admin-pill is-warn"><span class="console-admin-pill-dot"></span>Not set</span>
+                {{/if}}
+                <Button @size="xs" @icon="arrow-up-right-from-square" @text="API access" @onClick={{this.openApiAccess}} />
+            </Settings::Row>
+        {{/if}}
+    </Settings::Section>
+
+    <Settings::Section @title="Update policy" data-test-navigator-update-policy>
+        <:actions>
+            {{#if this.isEditingPolicy}}
+                <Button @size="xs" @text="Cancel" @onClick={{this.cancelPolicy}} @disabled={{this.savePolicy.isRunning}} />
+                <Button @size="xs" @type="primary" @icon="check" @text="Save policy" @onClick={{perform this.savePolicy}} @isLoading={{this.savePolicy.isRunning}} />
+            {{else}}
+                <Button @size="xs" @icon="sliders" @text="Edit policy" @onClick={{this.editPolicy}} @disabled={{this.loadPolicy.isRunning}} />
+            {{/if}}
+        </:actions>
+        <:default>
+            <div class="fb-settings-table-scroll">
+                <table class="fb-settings-table fleetops-nv-policy {{if this.isEditingPolicy 'is-editing'}}">
+                    <thead>
+                        <tr>
+                            <th>Platform</th>
+                            <th>Minimum</th>
+                            <th>Latest</th>
+                            <th>Required from</th>
+                            <th>Store URL</th>
+                            <th>Install URL</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{#each this.policyRows as |platform|}}
+                            <tr data-test-navigator-policy-row={{platform.key}}>
+                                <td class="is-strong">{{platform.title}}</td>
+                                {{#if this.isEditingPolicy}}
+                                    <td><input
+                                            type="text"
+                                            class="form-input"
+                                            aria-label="{{platform.title}} minimum version"
+                                            placeholder="3.0.0"
+                                            value={{platform.values.minimum_version}}
+                                            {{on "input" (fn this.setField platform.key "minimum_version")}}
+                                        /></td>
+                                    <td><input
+                                            type="text"
+                                            class="form-input"
+                                            aria-label="{{platform.title}} latest version"
+                                            placeholder="3.1.0"
+                                            value={{platform.values.latest_version}}
+                                            {{on "input" (fn this.setField platform.key "latest_version")}}
+                                        /></td>
+                                    <td><input
+                                            type="date"
+                                            class="form-input"
+                                            aria-label="{{platform.title}} required from"
+                                            value={{platform.values.required_from}}
+                                            {{on "input" (fn this.setField platform.key "required_from")}}
+                                        /></td>
+                                    <td><input
+                                            type="url"
+                                            class="form-input"
+                                            aria-label="{{platform.title}} store link"
+                                            placeholder={{platform.storePlaceholder}}
+                                            value={{platform.values.store_url}}
+                                            {{on "input" (fn this.setField platform.key "store_url")}}
+                                        /></td>
+                                    <td><input
+                                            type="url"
+                                            class="form-input"
+                                            aria-label="{{platform.title}} direct install link"
+                                            placeholder="https://…"
+                                            value={{platform.values.install_url}}
+                                            {{on "input" (fn this.setField platform.key "install_url")}}
+                                        /></td>
+                                {{else}}
+                                    <td class="fleetops-nv-mono">{{or platform.values.minimum_version "—"}}</td>
+                                    <td class="fleetops-nv-mono">{{or platform.values.latest_version "—"}}</td>
+                                    <td>{{or platform.values.required_from "—"}}</td>
+                                    <td class="is-muted" title={{platform.values.store_url}}>{{or platform.values.store_url "—"}}</td>
+                                    <td class="is-muted" title={{platform.values.install_url}}>{{or platform.values.install_url "—"}}</td>
+                                {{/if}}
+                            </tr>
+                        {{/each}}
+                    </tbody>
+                </table>
+            </div>
+            <Settings::Row @label="Release notes" @sub="Up to 3 “what’s new” lines shown with the update, 120 characters each" @stacked={{this.isEditingPolicy}}>
+                {{#if this.isEditingPolicy}}
+                    <div class="fleetops-version-notes">
+                        {{#each this.notes as |note index|}}
+                            <input
+                                type="text"
+                                maxlength="120"
+                                class="form-input"
+                                aria-label="What's new line {{index}}"
+                                value={{note}}
+                                placeholder="Faster sign-in"
+                                {{on "input" (fn this.setNote index)}}
+                            />
+                        {{/each}}
+                    </div>
+                {{else}}
+                    {{#if this.notesCount}}
+                        <span class="console-admin-pill">{{this.notesCount}} {{if (eq this.notesCount 1) "line" "lines"}}</span>
+                    {{else}}
+                        <span class="console-admin-pill">None</span>
+                    {{/if}}
+                    <Button @size="xs" @text="Edit" @onClick={{this.editPolicy}} />
+                {{/if}}
+            </Settings::Row>
+            <Settings::Row @label="Organizations overriding this" @sub="Fleet-Ops org settings › Navigator app › App version">
+                <span class="console-admin-pill" title="No endpoint counts the organizations with their own version override yet (backend gap)">Unknown</span>
+            </Settings::Row>
+        </:default>
+    </Settings::Section>
+
+    <Settings::Section @title="Build and push identity (read only)" data-test-navigator-identity>
+        <Settings::Row @label="Link scheme · app identifier" @sub="NAVIGATOR_APP_LINK_SCHEME, NAVIGATOR_APP_IDENTIFIER">
+            <span class="fleetops-nv-mono">{{this.linkScheme}}</span>
+        </Settings::Row>
+        <Settings::Row @sub="APN_* and FIREBASE_CREDENTIALS from env">
+            <:label>
+                Default push (APNs, FCM)
+                <span class="console-admin-pill is-violet">backend gap</span>
+            </:label>
+            <:default>
+                <span class="console-admin-pill">Not shown today</span>
+            </:default>
+        </Settings::Row>
+    </Settings::Section>
 </div>

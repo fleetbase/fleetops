@@ -35,7 +35,8 @@ export default class ManagementVehiclesIndexRoute extends Route {
     };
 
     model(params) {
-        // Include the related records rendered by the vehicle table and cards.
-        return this.store.query('vehicle', { ...params, with: ['currentTrailers', 'devices'] });
+        // Include the related records rendered by the vehicle table and cards;
+        // compact leaves out the devices' last readings.
+        return this.store.query('vehicle', { ...params, with: ['currentTrailers', 'devices'], compact: 1 });
     }
 }

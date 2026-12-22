@@ -1,0 +1,20 @@
+{{! A fuel integration's settings: the same steps as connecting it, in a sheet over the hub. }}
+<Sheet @title={{concat "Edit " (or @model.name @model.provider)}} @width="lg" @onClose={{this.cancel}} class="fleetops-fi-sheet" data-test-fuel-edit-sheet>
+    <:header as |sheet|>
+        <div class="fleetops-fi-sheet-head">
+            <h2 id={{sheet.titleId}} class="fb-sheet-title">Edit {{or @model.name @model.provider}}</h2>
+            <button type="button" class="fb-window-tool" data-test-fuel-view {{on "click" this.view}}><FaIcon @icon="eye" @size="xs" /> View</button>
+        </div>
+    </:header>
+    <:body>
+        <FuelIntegration::Form
+            @resource={{@model}}
+            @isEditing={{true}}
+            @saveLabel="Save changes"
+            @footerHelp="Changes apply to the next test, sync and match."
+            @isSaving={{this.save.isRunning}}
+            @onCancel={{this.cancel}}
+            @onSave={{perform this.save @model}}
+        />
+    </:body>
+</Sheet>

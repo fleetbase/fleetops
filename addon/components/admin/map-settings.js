@@ -27,8 +27,9 @@ export default class AdminMapSettingsComponent extends Component {
         }
     }
 
+    /** From the Select (an option) or, in a System admin section, a native select's change event. */
     @action selectMapProvider(option) {
-        this.mapProvider = option?.value ?? option ?? 'leaflet';
+        this.mapProvider = option?.target?.value ?? option?.value ?? option ?? 'leaflet';
     }
 
     @task *saveSettings() {

@@ -8,7 +8,7 @@ import SyncRoute from '@fleetbase/fleetops-engine/routes/connectivity/fuel-provi
 import MatchingController from '@fleetbase/fleetops-engine/controllers/connectivity/fuel-providers/details/matching';
 import SettingsRoute from '@fleetbase/fleetops-engine/routes/connectivity/fuel-providers/details/settings';
 import DetailsRoute from '@fleetbase/fleetops-engine/routes/connectivity/fuel-providers/details';
-import EditRoute from '@fleetbase/fleetops-engine/routes/connectivity/fuel-providers/edit';
+import EditRoute from '@fleetbase/fleetops-engine/routes/connectivity/fuel-providers/index/edit';
 import TransactionRoute from '@fleetbase/fleetops-engine/routes/management/fuel-transactions/index/details';
 
 module('Unit | fuel integration | details', function (hooks) {
@@ -52,7 +52,7 @@ module('Unit | fuel integration | details', function (hooks) {
             'service:host-router',
             class extends Service {
                 replaceWith(route, model) {
-                    assert.strictEqual(route, 'console.fleet-ops.connectivity.fuel-providers.edit');
+                    assert.strictEqual(route, 'console.fleet-ops.connectivity.fuel-providers.index.edit');
                     assert.strictEqual(model, connection);
                 }
             }

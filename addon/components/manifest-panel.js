@@ -5,8 +5,16 @@ import { action } from '@ember/object';
 import { A } from '@ember/array';
 import { task } from 'ember-concurrency';
 import { format } from 'date-fns';
+import { colorForId } from '../utils/route-colors';
+import { lateMinutes } from '../utils/route-timing';
 
 const DONE = ['completed', 'skipped'];
+
+function hhmm(value, shiftMs = 0) {
+    if (!value) return null;
+    const date = new Date(new Date(value).getTime() + shiftMs);
+    return isNaN(date) ? null : format(date, 'HH:mm');
+}
 
 /** The message and code of a refusal the internal API answered (`rawError`). */
 function refusalOf(error) {
@@ -31,6 +39,11 @@ function refusalOf(error) {
  * History: every change, newest first, with a one-click Revert on the driver's.
  *
  * Args: @manifestId, @liveTick (bumped by the board on `manifest.changed`), @onClose, @onChanged.
+ * On the canvas (S1, `@canvas`) it is a Sheet: a stats strip, the tabs, the driver's change
+ * waiting for approval as a banner over the waypoints, the stops done compact and the
+ * stops to go draggable. `@row` is the route's day row (its state, lateness and each stop's
+ * timing) and `@onPlan(plan)` hears each plan read, so the board can draw its locks and the
+ * proposed order on the map.
  */
 export default class ManifestPanelComponent extends Component {
     @service fetch;
@@ -147,6 +160,180 @@ export default class ManifestPanelComponent extends Component {
         this.proposals = plan.proposals ?? [];
         this.settings = plan.settings ?? {};
         this.openStops = A(this.stops.filter((stop) => !DONE.includes(stop.status)));
+        if (typeof this.args.onPlan === 'function') {
+            this.args.onPlan(plan);
+        }
+    }
+
+    /* -- Canvas (S1) --------------------------------------------------------------- */
+
+    get color() {
+        return colorForId(this.manifest?.driver?.id ?? this.manifest?.id ?? '');
+    }
+
+    get avatarStyle() {
+        return `--route: ${this.color};`;
+    }
+
+    get initials() {
+        return String(this.manifest?.driver?.name ?? '')
+            .split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((part) => part[0].toUpperCase())
+            .join('');
+    }
+
+    /** The route's state from its day row, else from its status. */
+    get state() {
+        return this.args.row?.state ?? (this.manifest?.status === 'completed' ? 'completed' : 'scheduled');
+    }
+
+    get stateLabel() {
+        const label = this.intl.t(`live-map-drawer.route-listing.state.${this.state}`);
+        return this.lateBy ? `${label} · +${this.lateBy} min` : label;
+    }
+
+    /** How late the route runs now, in minutes (its day row's `late_s`). */
+    get lateBy() {
+        return this.state === 'completed' ? null : lateMinutes(this.args.row?.late_s);
+    }
+
+    get shiftMs() {
+        return (this.lateBy ?? 0) * 60000;
+    }
+
+    get subtitle() {
+        const manifest = this.manifest;
+        if (!manifest) return '';
+        const driver = manifest.driver;
+        return [
+            manifest.id,
+            manifest.vehicle?.plate_number,
+            manifest.vehicle?.name,
+            driver ? this.intl.t(driver.online ? 'manifest-panel.canvas.online' : 'manifest-panel.canvas.offline') : null,
+        ]
+            .filter(Boolean)
+            .join(' · ');
+    }
+
+    get missedCount() {
+        return this.stops.filter((stop) => stop.status === 'skipped').length;
+    }
+
+    /** Finish: the plan's finish moved by how late the route runs; the plan beside it when they differ. */
+    get finishLive() {
+        if (this.state === 'completed') return hhmm(this.manifest?.completed_at ?? this.manifest?.finish_at);
+        return hhmm(this.manifest?.finish_at, this.shiftMs);
+    }
+
+    get finishPlan() {
+        return this.lateBy ? hhmm(this.manifest?.finish_at) : null;
+    }
+
+    get optimisedAt() {
+        return hhmm(this.manifest?.optimized_at);
+    }
+
+    /** "VROOM · 1 locked, 1 pinned" */
+    get engineSummary() {
+        const engine = this.settings?.optimisation_engine;
+        const locked = this.openStops.filter((stop) => stop.locked && stop.locked_by !== 'driver').length;
+        const pinned = this.openStops.filter((stop) => stop.locked && stop.locked_by === 'driver').length;
+        const parts = [];
+        if (locked) parts.push(this.intl.t('manifest-panel.canvas.locked-count', { count: locked }));
+        if (pinned) parts.push(this.intl.t('manifest-panel.canvas.pinned-count', { count: pinned }));
+        const counts = parts.join(', ');
+        if (engine && counts) return `${String(engine).toUpperCase()} · ${counts}`;
+        return engine ? String(engine).toUpperCase() : counts;
+    }
+
+    get firstProposal() {
+        return this.proposals[0] ?? null;
+    }
+
+    /** Each stop's timing (on time, delayed, not visited, current, upcoming): the day row's, else its status. */
+    @action timingOf(stop) {
+        const row = (this.args.row?.stops ?? []).find((entry) => entry.id === stop.id);
+        if (row?.timing) return row.timing;
+        if (stop.status === 'skipped') return 'not_visited';
+        if (stop.status === 'completed') return 'on_time';
+        return stop.id === this.manifest?.current_stop_id ? 'current' : 'upcoming';
+    }
+
+    /** A stop done: when it was reached and how late, from its plan. */
+    @action doneTime(stop) {
+        return hhmm(stop.actual_arrival ?? stop.eta) ?? '—';
+    }
+
+    @action doneLate(stop) {
+        if (!stop.actual_arrival || !stop.eta) return null;
+        const late = Math.round((new Date(stop.actual_arrival) - new Date(stop.eta)) / 60000);
+        return late > 0 && this.timingOf(stop) === 'delayed' ? late : null;
+    }
+
+    /** A stop to go: its arrival estimate, moved by how late the route runs. */
+    @action etaOf(stop) {
+        return hhmm(stop.eta, this.shiftMs);
+    }
+
+    @action windowOf(stop) {
+        if (stop.window_end) {
+            return stop.window_start ? `${hhmm(stop.window_start)} – ${hhmm(stop.window_end)}` : this.intl.t('manifest-panel.canvas.until', { time: hhmm(stop.window_end) });
+        }
+        return stop.eta ? this.intl.t('manifest-panel.canvas.plan', { time: hhmm(stop.eta) }) : '';
+    }
+
+    @action isCurrent(stop) {
+        return stop.status === 'arrived' || stop.id === this.manifest?.current_stop_id;
+    }
+
+    /** The number a stop takes in the driver's proposed order, when it moves there. */
+    @action proposedNumber(stop) {
+        const proposal = this.proposals.find((entry) => ['sequence', 'pin'].includes(entry.change));
+        const before = proposal?.detail?.before ?? [];
+        const after = proposal?.detail?.after ?? [];
+        const index = after.findIndex((entry) => entry.id === stop.id);
+        if (index < 0 || before[index]?.id === stop.id) return null;
+        return this.stops.find((entry) => entry.id === before[index]?.id)?.sequence ?? null;
+    }
+
+    /**
+     * Pickups-first routes: consecutive pickups at one place are one "Load" in the sheet.
+     * By stop id: the first of each run with its size, and the rest folded under it.
+     */
+    get loads() {
+        const loads = new Map();
+        const placeOf = (stop) => stop?.place_uuid ?? stop?.place?.uuid ?? null;
+        let leader = null;
+        for (const stop of this.stops) {
+            const place = placeOf(stop);
+            const isPickup = stop.role === 'pickup' && place;
+            if (isPickup && leader && placeOf(leader) === place && DONE.includes(leader.status) === DONE.includes(stop.status)) {
+                loads.get(leader.id).count += 1;
+                loads.set(stop.id, { leaderId: leader.id });
+                continue;
+            }
+            leader = isPickup ? stop : null;
+            if (leader) loads.set(stop.id, { count: 1 });
+        }
+        return loads;
+    }
+
+    /** How many pickups a Load row stands for (2 or more), else 0. */
+    @action loadCount(stop) {
+        const count = this.loads.get(stop.id)?.count ?? 0;
+        return count > 1 ? count : 0;
+    }
+
+    @action isFolded(stop) {
+        return Boolean(this.loads.get(stop.id)?.leaderId);
+    }
+
+    /** FLE2177…646SG: a tracking number shortened to its ends. */
+    @action shortRef(order) {
+        const ref = String(order?.tracking_number ?? order?.id ?? '');
+        return ref.length > 14 ? `${ref.slice(0, 7)}…${ref.slice(-4)}` : ref;
     }
 
     changed(plan) {
@@ -440,6 +627,11 @@ export default class ManifestPanelComponent extends Component {
     }
 
     /* -- Words --------------------------------------------------------------------- */
+
+    /** Show a stop on the map: the page closes in on it. */
+    @action focusStop(stop) {
+        this.args.onFocusStop?.(stop);
+    }
 
     @action roleOf(stop) {
         if (stop.kind && stop.kind !== 'order_point') return this.intl.t(`manifest-panel.kind.${stop.kind}`);

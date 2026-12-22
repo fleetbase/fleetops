@@ -5,9 +5,9 @@
         </RegistryYield>
         <div class="fleetops-card-title">
             <div class="font-semibold flex-1 truncate" data-test-driver-name>{{or @resource.name @resource.display_name}}</div>
-            <FaIcon @icon="circle" @size="xs" class="fleetops-card-title-indicator {{if @resource.online 'text-green-500' 'text-gray-400'}}" data-test-driver-online-indicator />
+            <FaIcon @icon="circle" @size="xs" class="fleetops-card-title-indicator {{if @resource.online 'text-ok' 'text-muted'}}" data-test-driver-online-indicator />
         </div>
-        <div class="text-gray-400 dark:text-gray-500 text-sm w-full truncate">{{n-a @resource.phone @resource.public_id}}</div>
+        <div class="text-muted text-sm w-full truncate">{{n-a @resource.phone @resource.public_id}}</div>
         {{#if (has-block "header")}}
             {{yield to="header"}}
         {{/if}}

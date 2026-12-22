@@ -405,13 +405,15 @@ test('driver loading notifiable resolution and dispatch helpers', function () {
     expect($order->assignDriver('driver_ordhelp1'))->toBe($order);
 
     // First dispatch marks the order dispatched exactly once
-    $GLOBALS['fleetopsOrderModelDispatches'] = [];
+    Fleetbase\TestSupport\DispatchRecorder::$dispatched = [];
     $order->firstDispatch();
+    $fired = fn () => array_values(array_filter(Fleetbase\TestSupport\DispatchRecorder::$dispatched, fn ($entry) => $entry['job'] === Fleetbase\FleetOps\Jobs\FireOrderDispatched::class));
     expect((int) $connection->table('orders')->value('dispatched'))->toBe(1)
-        ->and($GLOBALS['fleetopsOrderModelDispatches'])->toHaveCount(1);
+        ->and($fired())->toHaveCount(1)
+        ->and($fired()[0]['arguments'])->toBe(['order-1', $order->getConnectionName()]);
 
     $order->firstDispatch();
-    expect($GLOBALS['fleetopsOrderModelDispatches'])->toHaveCount(1);
+    expect($fired())->toHaveCount(1);
 });
 
 test('file attachment and route persistence map inputs onto records', function () {

@@ -38,7 +38,7 @@ class WorkOrderFilter extends Filter
         $this->builder->where('target_type', Vehicle::class)->where('target_uuid', $uuid ?? '');
     }
 
-    /** Alias for {@see vehicle()}. */
+    /** Alias for the vehicle filter. */
     public function vehicleUuid(?string $vehicle)
     {
         $this->vehicle($vehicle);

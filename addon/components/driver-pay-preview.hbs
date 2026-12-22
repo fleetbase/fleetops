@@ -23,12 +23,12 @@
         {{#if this.failed}}
             <div class="driver-pay-alert driver-pay-alert--danger">{{t "driver-pay.preview-failed"}}</div>
         {{else if this.hasNothing}}
-            <p class="text-sm text-gray-500 dark:text-gray-400">{{t "driver-pay.preview-no-orders"}}</p>
+            <p class="text-sm text-muted">{{t "driver-pay.preview-no-orders"}}</p>
         {{else if this.result}}
             {{#if this.order}}
                 <div class="flex flex-col gap-0.5">
-                    <span class="font-mono text-xs text-gray-500 dark:text-gray-400">{{or this.order.tracking_number this.order.id}}</span>
-                    <span class="text-sm text-gray-800 dark:text-gray-100">{{this.orderFacts}}</span>
+                    <span class="font-mono text-xs text-muted">{{or this.order.tracking_number this.order.id}}</span>
+                    <span class="text-sm text-text">{{this.orderFacts}}</span>
                 </div>
             {{/if}}
             {{#if this.hasNoFee}}
@@ -49,7 +49,7 @@
                     <b class="tabular-nums text-lg">{{this.totalText}}</b>
                 </div>
             </div>
-            <span class="text-xs leading-5 text-gray-500 dark:text-gray-400">{{t "driver-pay.preview-footer"}}</span>
+            <span class="text-xs leading-5 text-muted">{{t "driver-pay.preview-footer"}}</span>
         {{else}}
             <div class="flex items-center justify-center py-6"><Spinner /></div>
         {{/if}}

@@ -100,8 +100,8 @@ class OrderPing extends Notification implements ShouldQueue, SendsToPushApps
         $this->order     = $order->setRelations([]);
         $this->distance  = $distance;
         $this->expiresAt = $expiresAt instanceof \DateTimeInterface ? \Illuminate\Support\Carbon::instance($expiresAt)->toISOString() : (is_string($expiresAt) && $expiresAt !== '' ? $expiresAt : null);
-        $this->title    = $pickupName ? 'New order at ' . $pickupName : 'New incoming order!';
-        $this->message  = $this->distance ? 'New order available for pickup about ' . Utils::formatMeters($this->distance, false) . ' away' : 'New order is available for pickup.';
+        $this->title     = $pickupName ? 'New order at ' . $pickupName : 'New incoming order!';
+        $this->message   = $this->distance ? 'New order available for pickup about ' . Utils::formatMeters($this->distance, false) . ' away' : 'New order is available for pickup.';
         if ($items > 0) {
             $this->message .= ' · ' . $items . ' ' . ($items === 1 ? 'item' : 'items');
         }

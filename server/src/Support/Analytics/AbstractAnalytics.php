@@ -38,6 +38,10 @@ abstract class AbstractAnalytics
      */
     public static function resolvePeriod(?string $period, ?\DateTimeInterface $start, ?\DateTimeInterface $end, int $defaultDays = 30): array
     {
+        if ($period === 'today') {
+            return [Carbon::now()->startOfDay()->toDateTime(), Carbon::now()->toDateTime()];
+        }
+
         if ($period !== null && $period !== '') {
             $days = match ($period) {
                 '7d'    => 7,

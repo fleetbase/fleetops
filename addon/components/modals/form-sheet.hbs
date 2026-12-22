@@ -1,0 +1,4 @@
+{{! A form modal's fields in a sheet (FormSheetService): the modal component itself, told it is in a sheet. }}
+<div class="fleetops-form-sheet" data-test-form-sheet>
+    {{component @overlay.formComponent options=@overlay.formOptions inSheet=true modalIsOpened=true onConfirm=@overlay.formSheet.accept onDecline=@overlay.formSheet.decline}}
+</div>

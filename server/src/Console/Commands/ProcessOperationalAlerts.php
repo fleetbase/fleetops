@@ -2,6 +2,7 @@
 
 namespace Fleetbase\FleetOps\Console\Commands;
 
+use Fleetbase\FleetOps\Events\OrderRunningLate;
 use Fleetbase\FleetOps\Models\Order;
 use Fleetbase\FleetOps\Models\Position;
 use Fleetbase\FleetOps\Notifications\LateDeparture;
@@ -73,6 +74,8 @@ class ProcessOperationalAlerts extends Command
                     if ($this->processProlongedStoppage($order, $settings, $dryRun)) {
                         $triggered++;
                     }
+
+                    $this->processRunningLate($order, $settings, $dryRun);
                 }
             });
 
@@ -115,6 +118,70 @@ class ProcessOperationalAlerts extends Command
             'scheduled_at'         => $order->scheduled_at,
             'grace_period_minutes' => $graceMinutes,
         ], $dryRun);
+    }
+
+    /**
+     * Tells the rest of the system, once per order, that the order is running late
+     * (`OrderRunningLate`), whether or not the operator's own late-departure alert is on:
+     * it has not started within the grace period after its scheduled time, or it has
+     * started and its estimated arrival at the last stop is past the end of its time
+     * window by more than the grace period.
+     *
+     * The estimate is the order's `time` (seconds from the driver to the last stop), as
+     * `fleetops:update-estimations` last set it; one older than 30 minutes is not used.
+     */
+    protected function processRunningLate(Order $order, array $settings, bool $dryRun): bool
+    {
+        $metaKey = 'operational_alerts.running_late.notified_at';
+        if ($order->getMeta($metaKey)) {
+            return false;
+        }
+
+        // A draft, failed or returned order is not on its way, so it cannot be running late.
+        if (in_array($order->status, ['draft', 'failed', 'returned', 'returning'], true)) {
+            return false;
+        }
+
+        $graceMinutes = (int) data_get($settings, 'late_departures.grace_period_minutes', 15);
+        $reason       = null;
+        $minutesLate  = null;
+
+        if ($order->scheduled_at && !$order->started_at && !$order->started) {
+            $due = Carbon::parse($order->scheduled_at);
+            if ($due->copy()->addMinutes($graceMinutes)->isPast()) {
+                $reason      = OrderRunningLate::LATE_DEPARTURE;
+                $minutesLate = (int) $due->diffInMinutes(Carbon::now());
+            }
+        } elseif (($order->started || $order->started_at) && $order->time_window_end && is_numeric($order->time) && (float) $order->time > 0 && $order->updated_at) {
+            $estimatedAt = Carbon::parse($order->updated_at);
+            if ($estimatedAt->copy()->addMinutes(30)->isFuture()) {
+                $eta       = $estimatedAt->copy()->addSeconds((int) $order->time);
+                $windowEnd = Carbon::parse($order->time_window_end);
+                if ($eta->greaterThan($windowEnd->copy()->addMinutes($graceMinutes))) {
+                    $reason      = OrderRunningLate::ETA_PAST_WINDOW;
+                    $minutesLate = (int) $windowEnd->diffInMinutes($eta);
+                }
+            }
+        }
+
+        if (!$reason) {
+            return false;
+        }
+
+        if (!$dryRun) {
+            // Marked before the event, so a listener that fails never makes it fire twice.
+            $order->setMeta('operational_alerts.running_late', [
+                'notified_at'  => Carbon::now()->toDateTimeString(),
+                'reason'       => $reason,
+                'minutes_late' => $minutesLate,
+            ]);
+            $order->saveQuietly();
+            $order->invalidateApiCache();
+
+            event(new OrderRunningLate($order, $minutesLate, $reason));
+        }
+
+        return true;
     }
 
     protected function processRouteDeviation(Order $order, array $settings, bool $dryRun): bool

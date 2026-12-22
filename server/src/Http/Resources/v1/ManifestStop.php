@@ -68,6 +68,9 @@ class ManifestStop extends FleetbaseResource
             'customer'             => $role['customer'] ?? null,
             // Free-form notes the app writes when a stop is skipped or changed.
             'meta'                 => $this->meta,
+            // The stop's place by uuid, without loading it: consecutive pickups with the same
+            // place_uuid are one Load (a pickups-first route loads at a hub, then delivers).
+            'place_uuid'           => $this->when(Http::isInternalRequest(), $this->place_uuid),
             'place'                => new Place($this->whenLoaded('place')),
             'order'                => $this->when($this->relationLoaded('order') && $this->order, fn () => [
                 'id'              => data_get($this->order, 'public_id'),

@@ -1,0 +1,23 @@
+<div class="fleetops-nof-row {{if @row.isOpen 'is-open'}} {{if @isLast 'is-last'}}" data-test-stop-row={{@row.label}}>
+    <span
+        class="fleetops-nof-number {{if @row.isPickup 'is-pickup'}} {{if @canDrag 'can-drag'}} {{if @row.needsPlace 'is-ghost'}}"
+        title={{if @canDrag "Drag to reorder"}}
+        draggable={{if @canDrag "true"}}
+    >{{@row.label}}</span>
+    <button type="button" class="fleetops-nof-row-open" aria-expanded={{if @row.isOpen "true" "false"}} {{on "click" (fn @onOpen @row.key)}}>
+        <span class="fleetops-nof-row-main">
+            {{#if @row.role}}<span>{{@row.role}}</span>{{/if}}
+            <b class={{if @row.needsPlace "fleetops-nof-muted"}}>{{@row.title}}</b>
+            {{#if @row.customer}}
+                <span><span class="fleetops-nof-customer is-tone-{{@row.customer.tone}}"><span>{{@row.customer.name}}</span></span> · {{@row.line}}</span>
+            {{else if @row.line}}
+                <span>{{@row.line}}</span>
+            {{/if}}
+        </span>
+        {{#if @row.time}}
+            <span class="fleetops-nof-row-time"><b>{{@row.time}}</b>{{#if @row.note}}<span class="is-{{@row.note.tone}}">{{@row.note.text}}</span>{{/if}}</span>
+        {{/if}}
+        <FaIcon @icon="chevron-right" @size="xs" class="fleetops-nof-muted" aria-hidden="true" />
+    </button>
+</div>
+{{#unless @isLast}}<div class="fleetops-nof-leg">{{@row.leg}}</div>{{/unless}}

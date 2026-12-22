@@ -5,7 +5,9 @@ import { action } from '@ember/object';
 import { PANEL_DEFAULTS, closePanelsThen, registeredPanelTabs } from '../utils/context-panel';
 
 export default class VehicleActionsService extends ResourceActionService {
+    @service formSheet;
     @service('universe/menu-service') menuService;
+    @service mapManager;
     @service fetch;
     @service maintenanceScheduleActions;
     @service workOrderActions;
@@ -215,7 +217,7 @@ export default class VehicleActionsService extends ResourceActionService {
     }
 
     @action attachDevice(vehicle, options = {}) {
-        this.modalsManager.show('modals/attach-device', {
+        this.formSheet.show('modals/attach-device', {
             title: this.intl.t('vehicle.prompts.attach-device-title', { vehicleName: vehicle.displayName ?? vehicle.name }),
             acceptButtonText: this.intl.t('vehicle.actions.attach-device'),
             acceptButtonIcon: 'link',
@@ -288,7 +290,7 @@ export default class VehicleActionsService extends ResourceActionService {
     @action attachEquipment(vehicle, options = {}) {
         const vehicleName = vehicle.displayName ?? vehicle.display_name ?? vehicle.name;
 
-        this.modalsManager.show('modals/attach-equipment', {
+        this.formSheet.show('modals/attach-equipment', {
             title: this.intl.t('trailer.prompts.attach-equipment-title', { resourceName: vehicleName }),
             acceptButtonText: this.intl.t('vehicle.actions.attach-equipment'),
             acceptButtonIcon: 'link',
@@ -417,6 +419,11 @@ export default class VehicleActionsService extends ResourceActionService {
     }
 
     @action locate(vehicle, options = {}) {
+        // On the canvas the vehicle is shown on the map behind the windows; the modal is for when that map is out of view.
+        if (!options.modal && this.mapManager.showInView(vehicle, { openCard: options.openCard })) {
+            return;
+        }
+
         const { latitude, longitude, location } = vehicle;
 
         this.modalsManager.show('modals/point-map', {
@@ -425,7 +432,6 @@ export default class VehicleActionsService extends ResourceActionService {
             hideDeclineButton: true,
             resource: vehicle,
             popupText: `${vehicle.displayName} (${vehicle.public_id})`,
-            tooltip: vehicle.positionString,
             icon: leafletIcon({
                 iconUrl: vehicle.avatar ?? config?.defaultValues?.vehicleAvatar,
                 iconSize: [40, 40],
@@ -466,7 +472,7 @@ export default class VehicleActionsService extends ResourceActionService {
      */
     detailsMenuItems(vehicle, { onDeleted } = {}) {
         return [
-            { text: this.intl.t('vehicle.actions.locate-vehicle'), icon: 'location-dot', fn: () => this.locate(vehicle), permission: 'fleet-ops view vehicle' },
+            { id: 'locate', text: this.intl.t('vehicle.actions.locate-vehicle'), icon: 'location-dot', fn: () => this.locate(vehicle), permission: 'fleet-ops view vehicle' },
             { text: this.intl.t('vehicle.actions.attach-device'), icon: 'link', fn: () => this.attachDevice(vehicle), permission: 'fleet-ops update vehicle' },
             ...(Number(vehicle?.assigned_orders_count) > 0
                 ? [{ text: this.intl.t('vehicle.actions.unassign-orders'), icon: 'truck-ramp-box', fn: () => this.unassignOrders(vehicle), permission: 'fleet-ops update vehicle' }]

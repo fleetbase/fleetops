@@ -1,8 +1,11 @@
 import ResourceActionService, { service } from '@fleetbase/ember-core/services/resource-action';
-import { action } from '@ember/object';
+import { action, get } from '@ember/object';
+import config from 'ember-get-config';
 import { isArray } from '@ember/array';
 import { debug } from '@ember/debug';
 import { task } from 'ember-concurrency';
+import { format } from 'date-fns';
+import { rescheduleOrders, dayFrom } from '../utils/reschedule-orders';
 
 export default class OrderActionsService extends ResourceActionService {
     @service store;
@@ -133,6 +136,21 @@ export default class OrderActionsService extends ResourceActionService {
         }
     }
 
+    /** Saves a whole route, as `routeInput` gives it. */
+    /** What may be changed in an order at its status, and why not the rest. */
+    editRules(order) {
+        return this.fetch.get(`orders/${order.id}/edit`);
+    }
+
+    /** Everything changed in its form, in one save. */
+    saveEdit(order, input) {
+        return this.fetch.post(`orders/${order.id}/edit`, input);
+    }
+
+    putRoute(order, input) {
+        return this.fetch.patch(`orders/route/${order.id}`, input);
+    }
+
     @action cancel(order, options = {}) {
         this.modalsManager.confirm({
             title: this.intl.t('order.prompts.cancel-title'),
@@ -236,6 +254,50 @@ export default class OrderActionsService extends ResourceActionService {
         });
     }
 
+    /**
+     * Move the selected orders to another day (and time): each keeps its own time of day unless
+     * one is set for all, and its time window moves with it. Orders on a route for their old
+     * day leave it (the scheduler's endpoint). See utils/reschedule-orders.
+     */
+    @action bulkReschedule(selected = []) {
+        const orders = [...new Set([...(isArray(selected) ? selected : []), ...(this.tableContext?.getSelectedRows?.() ?? [])])].filter(Boolean);
+        if (!orders.length) return;
+        let choice = null;
+
+        return this.modalsManager.show('modals/bulk-reschedule-orders', {
+            title: this.intl.t('orchestrator.reschedule.title', { count: orders.length }),
+            acceptButtonText: this.intl.t('orchestrator.reschedule.apply', { count: orders.length }),
+            acceptButtonIcon: 'calendar-check',
+            acceptButtonScheme: 'primary',
+            acceptButtonDisabled: true,
+            orders,
+            day: dayFrom(1),
+            onChange: (next) => {
+                choice = next;
+                this.modalsManager.setOption('acceptButtonDisabled', !next);
+            },
+            confirm: async (modal) => {
+                if (!choice) return;
+                modal.startLoading();
+                const { done, failed } = await rescheduleOrders(this.fetch, orders, choice);
+                const day = format(new Date(`${choice.day}T12:00:00`), 'EEE d MMM');
+                if (failed.length) {
+                    this.notifications.warning(this.intl.t('orchestrator.reschedule.partly', { done: done.length, failed: failed.length, day }));
+                    modal.stopLoading();
+                    return;
+                }
+                this.notifications.success(this.intl.t('orchestrator.reschedule.done', { count: done.length, day }));
+                this.tableContext?.untoggleSelectAll?.();
+                modal.done();
+                try {
+                    await this.hostRouter.refresh();
+                } catch (error) {
+                    debug('Could not refresh the orders after rescheduling: ' + error?.message);
+                }
+            },
+        });
+    }
+
     @action bulkCancel(selected = []) {
         selected = [...(isArray(selected) ? selected : []), ...this.tableContext.getSelectedRows()];
         if (!selected) return;
@@ -331,12 +393,15 @@ export default class OrderActionsService extends ResourceActionService {
     }
 
     @action optimizeOrderRoutes(selected = []) {
-        selected = [...(isArray(selected) ? selected : []), ...this.tableContext.getSelectedRows()];
-        if (!selected) return;
+        // The orders given, else the orders table's selection (an order's own page has no table).
+        const given = isArray(selected) ? selected : [];
+        const orders = given.length ? given : this.tableContext.table ? this.tableContext.getSelectedRows() : [];
+        if (!orders.length) return;
 
         return this.hostRouter.transitionTo('console.fleet-ops.operations.routes.index.new', {
             queryParams: {
-                selectedOrders: selected,
+                // The routes page reads their public ids, comma separated.
+                selectedOrders: orders.map((order) => order.public_id).join(','),
             },
         });
     }
@@ -433,6 +498,21 @@ export default class OrderActionsService extends ResourceActionService {
         });
     }
 
+    /**
+     * Gives the order to a driver, a vehicle or a facilitator (or takes it from them, with null),
+     * saving nothing else of it. `relation` is `driver_assigned`, `vehicle_assigned` or
+     * `facilitator`; `record` is the one the order shows afterwards.
+     */
+    async assign(order, relation, record, type = null) {
+        await this.fetch.put(
+            `orders/${order.id}`,
+            { [`${relation}_uuid`]: record?.id ?? null, ...(record && type ? { [`${relation}_type`]: type } : {}) },
+            { normalizeToEmberData: true, normalizeModelType: 'order' }
+        );
+        // The answer leaves out what is no longer there.
+        order.set(relation, record ?? null);
+    }
+
     @action async assignDriver(order) {
         if (order.canLoadDriver) {
             await order.loadDriver();
@@ -523,10 +603,33 @@ export default class OrderActionsService extends ResourceActionService {
         });
     }
 
-    @action async viewLabel(order) {
+    /** Every stop's label, or every item's, in one file: `what` is `stops` or `items`. */
+    @action viewEveryLabel(order, what) {
+        return this.viewLabel(order, { title: what === 'stops' ? 'Labels of the stops' : 'Labels of the items', every: what });
+    }
+
+    /**
+     * Sends a photo as proof of a stop, or of the whole order when there is no `subject`.
+     *
+     * @returns {Promise<Object>} the proof
+     */
+    async uploadProof(order, subject, file, { receivedBy = '', remarks = 'Verified by Photo' } = {}) {
+        const headers = this.fetch.getHeaders();
+        delete headers['Content-Type'];
+        const url = [get(config, 'API.host'), get(config, 'API.namespace'), `orders/${order.id}/capture-photo`, subject].filter(Boolean).join('/');
+        const response = await file.upload(url, {
+            data: receivedBy ? { remarks: `Received by ${receivedBy}`, 'data[received_by]': receivedBy } : { remarks },
+            headers,
+            withCredentials: true,
+        });
+        const body = await response.json();
+        return body.proof ?? body.data ?? body;
+    }
+
+    @action async viewLabel(order, { title, every } = {}) {
         // render dialog to display label within
         this.modalsManager.show(`modals/order-label`, {
-            title: this.intl.t('order.fields.order-label'),
+            title: title ?? this.intl.t('order.fields.order-label'),
             modalClass: 'modal-xl',
             acceptButtonText: this.intl.t('common.done'),
             hideDeclineButton: true,
@@ -537,7 +640,7 @@ export default class OrderActionsService extends ResourceActionService {
             // load the pdf label from base64
             // eslint-disable-next-line no-undef
             const fileReader = new FileReader();
-            const { data: pdfStream } = await this.fetch.get(`orders/label/${order.public_id}?format=base64`);
+            const { data: pdfStream } = await this.fetch.get(`orders/label/${order.public_id}?format=base64${every ? `&every=${every}` : ''}`);
             // eslint-disable-next-line no-undef
             const base64 = await fetch(`data:application/pdf;base64,${pdfStream}`);
             const blob = await base64.blob();

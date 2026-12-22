@@ -265,7 +265,7 @@ class TrailerController extends Controller
 
         // A driver uncouples only what is behind their own vehicle.
         if (static::callerDriver()) {
-            $active = $this->activeConnectionQuery($trailer)->first();
+            $active  = $this->activeConnectionQuery($trailer)->first();
             $vehicle = $active ? Vehicle::where('uuid', $active->connector_uuid)->first() : null;
             if ($active && (!$vehicle || !static::callerMayUseVehicle($vehicle))) {
                 return response()->json(['error' => 'A driver can detach a trailer only from the vehicle they are assigned to.'], 403);

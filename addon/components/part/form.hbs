@@ -28,14 +28,14 @@
                     @disabled={{cannot-write @resource}}
                 />
                 <div class="px-1">
-                    <span class="text-gray-300 dark:text-gray-600 text-xs">Supports JPG, PNG, GIF up to 10 MB</span>
+                    <span class="text-muted text-xs">Supports JPG, PNG, GIF up to 10 MB</span>
                 </div>
             </div>
         </div>
 
         <div class="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-2 no-input-group-padding text-xs">
             {{! Part Identification }}
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-1">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-1">
                 Part Details
             </div>
             <InputGroup @name="Name">
@@ -58,7 +58,7 @@
             </InputGroup>
 
             {{! Type & Status }}
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Type & Status
             </div>
             <InputGroup @name="Type">
@@ -108,14 +108,14 @@
     {{! ===== INVENTORY ===== }}
     <ContentPanel @title="Inventory" @open={{true}} @wrapperClass="bordered-top">
         <div class="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-2 no-input-group-padding text-xs">
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-1">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-1">
                 Stock Levels
             </div>
             <InputGroup @name="Quantity On Hand">
                 <Input @value={{@resource.quantity_on_hand}} @type="number" class="w-full form-input" placeholder="Current stock quantity" disabled={{cannot-write @resource}} />
             </InputGroup>
 
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Pricing
             </div>
             <InputGroup @name="Currency">
@@ -139,7 +139,7 @@
     {{! ===== COMPATIBILITY ===== }}
     <ContentPanel @title="Compatibility" @open={{true}} @wrapperClass="bordered-top">
         <div class="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-2 no-input-group-padding text-xs">
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-1">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-1">
                 Compatible Asset
             </div>
             <InputGroup @name="Asset Type">
@@ -187,7 +187,7 @@
     {{! ===== VENDOR & WARRANTY ===== }}
     <ContentPanel @title="Vendor & Warranty" @open={{true}} @wrapperClass="bordered-top">
         <div class="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-2 no-input-group-padding text-xs">
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-1">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-1">
                 Supplier
             </div>
             <InputGroup @name="Vendor" @wrapperClass="col-span-2">
@@ -208,7 +208,7 @@
                 </ModelSelect>
             </InputGroup>
 
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Warranty
             </div>
             <InputGroup @name="Warranty" @wrapperClass="col-span-2">

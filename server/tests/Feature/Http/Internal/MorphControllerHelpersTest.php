@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 
 /**
  * Covers the MorphController protected helper bodies: query builders for
- * contacts, vendors and integrated vendors, paginator construction, input
+ * contacts and vendors, paginator construction, input
  * normalization, url/json helpers and the contact/vendor resource wrappers.
  */
 if (!class_exists('Illuminate\\Pagination\\LengthAwarePaginator', false)) {
@@ -44,7 +44,6 @@ function fleetopsMorphHelpersBoot(): SQLiteConnection
     $tables = [
         'contacts'           => ['uuid', 'public_id', 'company_uuid', 'user_uuid', 'name', 'email', 'phone', 'type', 'meta', '_key'],
         'vendors'            => ['uuid', 'public_id', 'company_uuid', 'name', 'email', 'phone', 'type', 'meta', '_key'],
-        'integrated_vendors' => ['uuid', 'public_id', 'company_uuid', 'provider', 'credentials', 'options', 'sandbox', 'status', '_key'],
     ];
     foreach ($tables as $table => $columns) {
         $schema->create($table, function ($blueprint) use ($columns) {
@@ -81,7 +80,6 @@ test('morph controller helpers build queries paginators inputs and resources', f
     $connection = fleetopsMorphHelpersBoot();
     $connection->table('contacts')->insert(['uuid' => 'contact-morph-1', 'company_uuid' => 'company-1', 'name' => 'Morph Contact']);
     $connection->table('vendors')->insert(['uuid' => 'vendor-morph-1', 'company_uuid' => 'company-1', 'name' => 'Morph Vendor']);
-    $connection->table('integrated_vendors')->insert(['uuid' => 'iv-morph-1', 'company_uuid' => 'company-1', 'provider' => 'lalamove']);
 
     $controller = new MorphController();
     $helper     = function (string $method, ...$arguments) use ($controller) {
@@ -93,9 +91,7 @@ test('morph controller helpers build queries paginators inputs and resources', f
 
     // Query builders hit their base tables
     expect($helper('newContactQuery')->count())->toBe(1)
-        ->and($helper('newVendorQuery')->count())->toBe(1)
-        ->and($helper('newIntegratedVendorQuery', 'company-1')->count())->toBe(1)
-        ->and($helper('newIntegratedVendorQuery', 'company-2')->count())->toBe(0);
+        ->and($helper('newVendorQuery')->count())->toBe(1);
 
     // Paginator construction keeps totals and page geometry
     $paginator = $helper('newLengthAwarePaginator', collect(['a', 'b']), 10, 2, 1, ['path' => '/int/v1/morph-search']);

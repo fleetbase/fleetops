@@ -3,6 +3,7 @@ import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
 import isMenuItemActive from '@fleetbase/ember-ui/utils/is-menu-item-active';
+import { CANVAS_PAGES_FLAG } from '../../utils/fleet-ops-pages';
 
 const SECTION_REGISTRY_KEYS = {
     operations: 'universeOperationsMenuItems',
@@ -64,7 +65,7 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
                 label: this.intl.t('menu.resources'),
                 icon: 'truck',
                 route: 'management',
-                defaultRoute: 'management.index',
+                defaultRoute: 'management.drivers',
                 requiresVisibleChildren: true,
                 keywords: ['drivers', 'vehicles', 'fleets', 'contacts', 'places'],
                 children: this.resourcesItems,
@@ -74,7 +75,7 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
                 label: this.intl.t('menu.maintenance'),
                 icon: 'cog',
                 route: 'maintenance',
-                defaultRoute: 'maintenance.index',
+                defaultRoute: 'maintenance.inspection-forms',
                 requiresVisibleChildren: true,
                 keywords: ['work orders', 'equipment', 'parts'],
                 children: this.maintenanceItems,
@@ -104,7 +105,7 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
                 label: this.intl.t('menu.settings'),
                 icon: 'gear',
                 route: 'settings',
-                defaultRoute: 'settings.index',
+                defaultRoute: 'settings.navigator-app',
                 requiresVisibleChildren: true,
                 keywords: ['configuration', 'navigator', 'map', 'routing', 'notifications'],
                 children: this.settingsItems,
@@ -138,19 +139,12 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
 
     get resourcesItems() {
         return this.withRegistryItems('management', [
-            this.createHubItem(this.intl.t('menu.radar'), 'satellite-dish', 'management.index', 'fleet-ops list driver', 'fleet-ops see driver', [
-                'radar',
-                'needs attention',
-                'resources hub',
-                'triage',
-                'handover',
-                'shift changes',
-            ]),
             this.createItem('menu.drivers', 'id-card', 'management.drivers', 'fleet-ops list driver', 'fleet-ops see driver', ['driver', 'online drivers']),
             this.createItem('menu.vehicles', 'truck', 'management.vehicles', 'fleet-ops list vehicle', 'fleet-ops see vehicle', ['vehicle', 'track vehicles', 'online vehicles']),
             this.createItem('menu.trailers', 'trailer', 'management.trailers', 'fleet-ops list trailer', 'fleet-ops see trailer', ['trailer', 'towed asset', 'reefer', 'flatbed']),
             this.createItem('menu.fleets', 'user-group', 'management.fleets', 'fleet-ops list fleet', 'fleet-ops see fleet', ['fleet', 'teams']),
             this.createItem('menu.vendors', 'warehouse', 'management.vendors', 'fleet-ops list vendor', 'fleet-ops see vendor'),
+            this.createItem('resource.customers', 'user-tie', 'management.customers', 'fleet-ops list contact', 'fleet-ops see contact'),
             this.createItem('menu.contacts', 'address-book', 'management.contacts', 'fleet-ops list contact', 'fleet-ops see contact'),
             this.createItem('menu.places', 'location-dot', 'management.places', 'fleet-ops list place', 'fleet-ops see place'),
             this.createItem('menu.fuel-reports', 'gas-pump', 'management.fuel-reports', 'fleet-ops list fuel-report', 'fleet-ops see fuel-report'),
@@ -161,11 +155,6 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
 
     get maintenanceItems() {
         return this.withRegistryItems('maintenance', [
-            this.createHubItem('Maintenance Hub', 'wrench', 'maintenance.index', 'fleet-ops list work-order', 'fleet-ops see work-order', [
-                'maintenance hub',
-                'service readiness',
-                'maintenance control panel',
-            ]),
             this.createItem('menu.inspection-forms', 'clipboard-check', 'maintenance.inspection-forms', 'fleet-ops list inspection-form', 'fleet-ops see inspection-form', [
                 'dvir',
                 'checklist',
@@ -208,6 +197,7 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
             this.createItem('menu.fuel-providers', 'gas-pump', 'connectivity.fuel-providers', 'fleet-ops list fuel-provider-connection', 'fleet-ops see fuel-provider-connection', [
                 'fuel integrations',
             ]),
+            this.createItem('menu.carriers', 'truck-fast', 'connectivity.carriers', 'fleet-ops list carrier', 'fleet-ops see carrier', ['couriers', 'overflow', 'dhl', 'lalamove']),
             this.createItem('menu.devices', 'hard-drive', 'connectivity.devices', 'fleet-ops list device', 'fleet-ops see device'),
             this.createItem('menu.sensors', 'temperature-full', 'connectivity.sensors', 'fleet-ops list sensor', 'fleet-ops see sensor'),
             this.createItem('menu.events', 'stream', 'connectivity.events', 'fleet-ops list device-event', 'fleet-ops see device-event'),
@@ -229,7 +219,6 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
 
     get settingsItems() {
         return this.withRegistryItems('settings', [
-            this.createHubItem('Settings Hub', 'sliders', 'settings.index', null, null, ['settings hub', 'configuration dashboard', 'setup focus']),
             this.createItem('menu.navigator-app', 'location-arrow', 'settings.navigator-app', 'fleet-ops view navigator-settings', 'fleet-ops see navigator-settings'),
             {
                 ...this.createItem('driver-pay.menu', 'money-bill-wave', 'settings.driver-pay', 'fleet-ops view navigator-settings', 'fleet-ops see navigator-settings', [
@@ -310,7 +299,8 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
     createMenuItemsFromUniverseRegistry() {
         const registeredMenuItems = this.menuService.getMenuItems('engine:fleet-ops');
 
-        this.universeMenuPanels = this.menuService.getMenuPanels('engine:fleet-ops');
+        // The canvas shell's page tree (utils/fleet-ops-pages) is this sidebar's own pages; list only other extensions' panels.
+        this.universeMenuPanels = this.menuService.getMenuPanels('engine:fleet-ops').filter((panel) => !panel?.[CANVAS_PAGES_FLAG]);
         this.universeMenuItems = registeredMenuItems.filter((menuItem) => menuItem.section === undefined);
         this.universeOperationsMenuItems = registeredMenuItems.filter((menuItem) => menuItem.section === 'operations');
         this.universeManagementMenuItems = registeredMenuItems.filter((menuItem) => menuItem.section === 'management');
@@ -432,18 +422,17 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
             'operations.routes': 0.5,
             'operations.order-config': 3,
             'operations.service-rates': 4,
-            'management.index': 0,
             'management.drivers': 1,
             'management.vehicles': 2,
             'management.trailers': 3,
             'management.fleets': 4,
             'management.vendors': 5,
+            'management.customers': 5.5,
             'management.contacts': 6,
             'management.places': 7,
             'management.fuel-reports': 8,
             'management.fuel-transactions': 9,
             'management.issues': 10,
-            'maintenance.index': 0,
             'maintenance.schedules': 1,
             'maintenance.papers': 1.5,
             'maintenance.work-orders': 2,
@@ -452,13 +441,13 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
             'maintenance.parts': 5,
             'connectivity.telematics': 0,
             'connectivity.fuel-providers': 1,
+            'connectivity.carriers': 1.5,
             'connectivity.devices': 2,
             'connectivity.sensors': 3,
             'connectivity.events': 4,
             'analytics.index': 0,
             'analytics.reports': 1,
             'analytics.delivery-attempts': 2,
-            'settings.index': 0,
             'settings.navigator-app': 1,
             'settings.driver-pay': 1,
             'settings.vehicle-papers': 1,

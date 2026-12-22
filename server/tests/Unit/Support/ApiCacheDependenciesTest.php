@@ -7,7 +7,6 @@ use Fleetbase\FleetOps\Models\DeviceEvent;
 use Fleetbase\FleetOps\Models\Driver;
 use Fleetbase\FleetOps\Models\FleetDriver;
 use Fleetbase\FleetOps\Models\FleetVehicle;
-use Fleetbase\FleetOps\Models\IntegratedVendor;
 use Fleetbase\FleetOps\Models\Order;
 use Fleetbase\FleetOps\Models\Payload;
 use Fleetbase\FleetOps\Models\ServiceArea;
@@ -162,7 +161,7 @@ test('declared api cache dependencies resolve to relations or to the tables of m
 
     expect($named)->toEqualCanonicalizing(array_map(fn (string $target) => (new $target())->getTable(), $morphTargets));
 })->with([
-    'order'        => [Order::class, [Contact::class, Vendor::class, IntegratedVendor::class]],
+    'order'        => [Order::class, [Contact::class, Vendor::class]],
     'driver'       => [Driver::class, []],
     'vehicle'      => [Vehicle::class, []],
     'device'       => [Device::class, [Vehicle::class, Trailer::class]],

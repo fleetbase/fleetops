@@ -164,7 +164,7 @@ export default class TrackingPageComponent extends Component {
     @task *boot() {
         try {
             this.page = yield this.fetch.get('track/config', this.query(), REQUEST_OPTIONS);
-            this.applyLocale(this.page?.company);
+            yield this.applyLocale(this.page?.company);
         } catch {
             this.screen = 'unavailable';
             return;
@@ -489,7 +489,8 @@ export default class TrackingPageComponent extends Component {
         const preferred = this.urlSearchParams.get('lang') || company?.default_locale;
         if (!this.localeApplied && preferred && company?.locales?.includes(preferred)) {
             this.localeApplied = true;
-            this.intl.setLocale([preferred]);
+            // Settles once the language is there: the console downloads it on use.
+            return this.intl.setLocale([preferred]);
         }
     }
 

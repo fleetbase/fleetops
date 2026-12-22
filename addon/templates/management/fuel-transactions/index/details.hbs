@@ -1,75 +1,78 @@
-<div class="flex h-full flex-col bg-gray-50 dark:bg-gray-900">
-    <header class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 bg-white px-4 py-3 dark:border-gray-700 dark:bg-gray-900">
-        <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-2">
-                <h1 class="text-lg font-bold text-gray-900 dark:text-gray-100">Fuel purchase {{@model.provider_transaction_id}}</h1>
-                <FuelTransactionStatus @status={{@model.sync_status}} />
-            </div>
-            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{@model.provider}} · {{n-a @model.station_name}}</p>
-        </div>
-        <div class="flex items-center gap-2">
-            <Button @icon="arrow-left" @text="Back" @size="sm" @onClick={{transition-to "management.fuel-transactions.index"}} />
-            <Button @icon="rotate" @text="Reprocess" @size="sm" @onClick={{fn this.confirmAction "reprocess"}} />
-        </div>
-    </header>
-    <div class="min-h-0 flex-1 overflow-y-auto p-4">
-        <div class="grid grid-cols-1 items-start gap-4 md:grid-cols-5">
-            <div class="min-w-0 space-y-3 md:col-span-3">
-                {{#each this.purchaseGroups as |group|}}
-                    <section class="overflow-hidden rounded-md border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
-                        <h2 class="border-b border-gray-200 px-3 py-2 text-sm font-semibold text-gray-900 dark:border-gray-700 dark:text-gray-100">{{group.title}}</h2>
-                        <dl class="grid grid-cols-1 gap-x-6 gap-y-3 p-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
-                            {{#each group.rows as |row|}}
-                                <div class="min-w-0"><dt class="text-xs text-gray-500 dark:text-gray-400">{{row.label}}</dt><dd
-                                        class="break-words text-gray-900 dark:text-gray-100"
-                                    >{{row.value}}</dd></div>
-                            {{/each}}
-                        </dl>
-                    </section>
-                {{/each}}
-            </div>
-            <section class="min-w-0 overflow-hidden rounded-md border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800 md:col-span-2">
-                <h2 class="border-b border-gray-200 px-3 py-2 text-sm font-semibold text-gray-900 dark:border-gray-700 dark:text-gray-100">Matching & review</h2>
-                <div class="space-y-3 p-3">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div class="min-w-0"><div class="text-xs text-gray-500 dark:text-gray-400">Vehicle</div><div class="mt-1 break-words text-sm text-gray-900 dark:text-gray-100">
-                                {{#if this.vehicleResource}}
-                                    <Vehicle::Pill @vehicle={{this.vehicleResource}} />
-                                {{else}}
-                                    Not matched
-                                {{/if}}
-                            </div></div>
-                        <Button @text={{if @model.vehicle_uuid "Change" "Match"}} @size="xs" @onClick={{fn this.confirmAction "vehicle"}} />
-                    </div>
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div class="min-w-0"><div class="text-xs text-gray-500 dark:text-gray-400">Order / Trip</div><div class="mt-1 break-words text-sm text-gray-900 dark:text-gray-100">
-                                {{#if this.orderResource}}
-                                    <Order::Pill @order={{this.orderResource}} />
-                                {{else}}
-                                    Not matched
-                                {{/if}}
-                            </div></div>
-                        <Button @text={{if @model.order_uuid "Change" "Match"}} @size="xs" @onClick={{fn this.confirmAction "order"}} />
-                    </div>
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div class="min-w-0"><div class="text-xs text-gray-500 dark:text-gray-400">Fuel Report</div><div class="mt-1 break-words text-sm text-gray-900 dark:text-gray-100">
-                                {{#if this.fuelReportResource}}
-                                    <FuelReport::Pill @fuelReport={{this.fuelReportResource}} />
-                                {{else}}
-                                    Not created
-                                {{/if}}
-                            </div></div>
-                        {{#if @model.fuel_report_id}}<Button @text="Open" @size="xs" @onClick={{this.openFuelReport}} />{{/if}}
-                    </div>
-                    <div class="border-t border-gray-200 pt-3 dark:border-gray-700">
-                        <p class="mb-2 text-xs text-gray-500 dark:text-gray-400">Review this purchase or exclude it from automatic matching.</p>
-                        <div class="flex flex-wrap gap-2">
-                            <Button @icon="check" @text="Mark Reviewed" @type="success" @size="xs" @disabled={{eq @model.sync_status "reviewed"}} @onClick={{fn this.confirmAction "reviewed"}} />
-                            <Button @icon="ban" @text="Ignore" @type="danger" @size="xs" @disabled={{eq @model.sync_status "ignored"}} @onClick={{fn this.confirmAction "ignored"}} />
-                        </div>
-                    </div>
+<Layout::Resource::Panel
+    @sheetWidth="lg"
+    @resource={{@model}}
+    @controller={{this}}
+    @headerTitle={{concat "Fuel purchase " @model.provider_transaction_id}}
+    @headerComponent={{component "fuel-transaction/panel-header" resource=@model actionButtons=this.actionButtons}}
+    @actionButtons={{this.actionButtons}}
+    @onPressCancel={{transition-to "management.fuel-transactions.index"}}
+    @headerClass="no-bottom-border"
+>
+    <div class="fleetops-fuel-tx">
+        <div class="fleetops-stat-strip is-boxed is-three" data-test-fuel-tx-stats>
+            {{#each this.stats as |stat|}}
+                <div class="fleetops-stat">
+                    <span class="fleetops-stat-label">{{stat.label}}</span>
+                    <span class="fleetops-stat-value is-small">{{stat.value}}</span>
+                    <span class="fleetops-stat-help">{{stat.help}}</span>
                 </div>
-            </section>
+            {{/each}}
         </div>
+
+        <Settings::Section @title="Matching & review">
+            <div class="fleetops-fuel-tx-match">
+                <span class="fleetops-fuel-tx-match-icon"><FaIcon @icon="truck" @size="sm" /></span>
+                <span class="fleetops-fuel-tx-match-text">
+                    <span class="fb-settings-muted">Vehicle</span>
+                    {{#if this.vehicleResource}}
+                        <Vehicle::Pill @vehicle={{this.vehicleResource}} />
+                    {{else}}
+                        <span class="fb-settings-muted">Not matched</span>
+                        {{#if @model.plate_number}}<span class="fb-settings-muted">Plate on receipt <code>{{@model.plate_number}}</code></span>{{/if}}
+                    {{/if}}
+                </span>
+                <Button @text={{if @model.vehicle_uuid "Change" "Match"}} @type={{unless @model.vehicle_uuid "primary"}} @size="xs" @onClick={{fn this.confirmAction "vehicle"}} />
+            </div>
+            <div class="fleetops-fuel-tx-match">
+                <span class="fleetops-fuel-tx-match-icon"><FaIcon @icon="route" @size="sm" /></span>
+                <span class="fleetops-fuel-tx-match-text">
+                    <span class="fb-settings-muted">Order / trip</span>
+                    {{#if this.orderResource}}
+                        <Order::Pill @order={{this.orderResource}} />
+                    {{else}}
+                        <span class="fb-settings-muted">Not matched</span>
+                    {{/if}}
+                </span>
+                <Button @text={{if @model.order_uuid "Change" "Match"}} @size="xs" @onClick={{fn this.confirmAction "order"}} />
+            </div>
+            <div class="fleetops-fuel-tx-match">
+                <span class="fleetops-fuel-tx-match-icon"><FaIcon @icon="file-lines" @size="sm" /></span>
+                <span class="fleetops-fuel-tx-match-text">
+                    <span class="fb-settings-muted">Fuel report</span>
+                    {{#if this.fuelReportResource}}
+                        <FuelReport::Pill @fuelReport={{this.fuelReportResource}} />
+                    {{else}}
+                        <span class="fb-settings-muted">Not created</span>
+                    {{/if}}
+                </span>
+                {{#if @model.fuel_report_id}}<Button @text="Open" @size="xs" @onClick={{this.openFuelReport}} />{{/if}}
+            </div>
+            <div class="fleetops-fuel-tx-review">
+                <span class="fb-settings-muted">Checked it yourself?</span>
+                <Button @icon="ban" @text="Ignore" @type="link" @size="xs" @disabled={{eq @model.sync_status "ignored"}} @onClick={{fn this.confirmAction "ignored"}} />
+                <Button @icon="check" @text="Mark reviewed" @size="xs" @disabled={{eq @model.sync_status "reviewed"}} @onClick={{fn this.confirmAction "reviewed"}} />
+            </div>
+        </Settings::Section>
+
+        {{#each this.purchaseGroups as |group|}}
+            <Settings::Section @title={{group.title}}>
+                <dl class="fleetops-fuel-tx-kv">
+                    {{#each group.rows as |row|}}
+                        <dt>{{row.label}}</dt>
+                        <dd>{{row.value}}</dd>
+                    {{/each}}
+                </dl>
+            </Settings::Section>
+        {{/each}}
     </div>
-</div>
+</Layout::Resource::Panel>

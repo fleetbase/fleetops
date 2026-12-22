@@ -1,87 +1,78 @@
 <div class="fleet-ops-widget fleet-ops-live-fleet flex flex-col h-full {{@class}}" ...attributes>
-    <div class="flex items-center justify-between px-3 py-1.5 border dark:border-gray-700 border-gray-200 dark:bg-gray-800 bg-gray-50 rounded-t-md shadow-sm">
-        <span class="text-xs font-bold text-black dark:text-gray-100">{{t "widget.live-fleet.title"}}</span>
-        <div class="flex items-center gap-3 text-[10px] text-gray-500 dark:text-gray-400">
+    <div class="fleet-ops-live-fleet-head flex items-center justify-between px-3 py-1.5 border border-border bg-subtle rounded-t-md shadow-sm">
+        <span class="text-xs font-bold text-text">{{t "widget.live-fleet.title"}}</span>
+        <div class="flex items-center gap-3 text-[10px] text-muted">
             <span class="flex items-center" title="Drivers"><FaIcon @icon="id-card" class="mr-1" />{{this.drivers.length}}</span>
             <span class="flex items-center" title="Vehicles"><FaIcon @icon="truck" class="mr-1" />{{this.vehicles.length}}</span>
             <span class="flex items-center" title="Active orders"><FaIcon @icon="bolt" class="mr-1" />{{this.activeOrderCount}}</span>
-            <button type="button" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200" {{on "click" this.refresh}}>
+            <button type="button" class="text-muted hover:text-text" {{on "click" this.refresh}}>
                 <FaIcon @icon="rotate" class={{if this.load.isRunning "animate-spin"}} />
             </button>
+            {{#if this.canOpenAsTab}}
+                <button type="button" class="fleet-ops-live-fleet-open" data-test-live-fleet-open-tab {{on "click" this.openAsTab}}>↗ {{t "widget.live-fleet.open-as-tab"}}</button>
+            {{/if}}
         </div>
     </div>
 
-    <div class="flex-1 relative border border-t-0 dark:border-gray-700 border-gray-200 rounded-b-md overflow-hidden min-h-0 bg-gray-100 dark:bg-gray-900">
+    <div class="fleet-ops-live-fleet-body flex-1 relative border border-t-0 border-border rounded-b-md overflow-hidden min-h-0 bg-subtle">
         <div class="fleetbase-leaflet-map-container w-full h-full" {{set-container-dimensions}}>
-            <LeafletMap
-                class="w-full h-full"
-                @lat={{get this.center 0}}
-                @lng={{get this.center 1}}
-                @zoom={{this.zoom}}
-                @zoomControl={{true}}
-                @onLoad={{this.onMapLoad}}
-                @scrollWheelZoom={{false}}
-                {{set-container-dimensions}}
-                as |layers|
-            >
-                <layers.tile @url={{this.tileUrl}} />
+            <Map::PlainCards class="h-full w-full" @onOpen={{this.openRecord}} as |onLayer|>
+                <LeafletMap
+                    class="w-full h-full"
+                    @lat={{get this.center 0}}
+                    @lng={{get this.center 1}}
+                    @zoom={{this.zoom}}
+                    @zoomControl={{true}}
+                    @onLoad={{this.onMapLoad}}
+                    @scrollWheelZoom={{false}}
+                    {{set-container-dimensions}}
+                    as |layers|
+                >
+                    <layers.themed-tile @source={{(map-tile-source)}} />
 
-                {{#if this.load.isIdle}}
-                    {{! Drivers — fleetops' rotating tracking-marker matches the operational
-                         live-map's look and animates on heading changes. The popup and tooltip
-                         are the live map's own cards, fed from each marker's index-resource card. }}
-                    {{#each this.drivers as |driver|}}
-                        <layers.tracking-marker
-                            @id={{driver.uuid}}
-                            @publicId={{driver.public_id}}
-                            @location={{array driver.lat driver.lng}}
-                            @rotationAngle={{driver.heading}}
-                            @icon={{icon iconUrl=(or driver.vehicle_avatar driver.avatar_url "/engines-dist/images/map-marker.png") iconSize=(array 28 28) iconAnchor=(array 14 28)}}
-                            @draggable={{false}}
-                            as |marker|
-                        >
-                            <marker.popup @maxWidth="500" @minWidth="225">
-                                <Map::MarkerCard::Driver @driver={{or driver.card driver}} />
-                            </marker.popup>
-                            <marker.tooltip @permanent={{false}} @sticky={{true}} @direction="top">
-                                <Map::MarkerCard::Driver @driver={{or driver.card driver}} @variant="tooltip" />
-                            </marker.tooltip>
-                        </layers.tracking-marker>
-                    {{/each}}
+                    {{#if this.load.isIdle}}
+                        {{! Drivers — fleetops' rotating tracking-marker matches the operational
+                             live-map's look and animates on heading changes. The label and card
+                             are the live map's own, fed from each marker's index resource. }}
+                        {{#each this.drivers key="uuid" as |driver|}}
+                            <layers.tracking-marker
+                                @id={{driver.uuid}}
+                                @publicId={{driver.public_id}}
+                                @location={{array driver.lat driver.lng}}
+                                @rotationAngle={{driver.heading}}
+                                @icon={{icon iconUrl=(or driver.vehicle_avatar driver.avatar_url "/engines-dist/images/map-marker.png") iconSize=(array 28 28) iconAnchor=(array 14 28)}}
+                                @draggable={{false}}
+                                @onAdd={{fn onLayer (hash id=driver.uuid type="driver" record=driver.record)}}
+                            />
+                        {{/each}}
 
-                    {{! Vehicles — also rendered via tracking-marker so the heading
-                         animation applies on telematics-driven position updates. }}
-                    {{#each this.vehicles as |vehicle|}}
-                        <layers.tracking-marker
-                            @id={{vehicle.uuid}}
-                            @publicId={{vehicle.public_id}}
-                            @location={{array vehicle.lat vehicle.lng}}
-                            @rotationAngle={{vehicle.heading}}
-                            @icon={{icon iconUrl=(or vehicle.avatar_url vehicle.photo_url "/engines-dist/images/map-marker.png") iconSize=(array 28 28) iconAnchor=(array 14 28)}}
-                            @draggable={{false}}
-                            as |marker|
-                        >
-                            <marker.popup @maxWidth="500" @minWidth="225">
-                                <Map::MarkerCard::Vehicle @vehicle={{or vehicle.card vehicle}} />
-                            </marker.popup>
-                            <marker.tooltip @permanent={{false}} @sticky={{true}} @direction="top">
-                                <Map::MarkerCard::Vehicle @vehicle={{or vehicle.card vehicle}} @variant="tooltip" />
-                            </marker.tooltip>
-                        </layers.tracking-marker>
-                    {{/each}}
-                {{/if}}
-            </LeafletMap>
+                        {{! Vehicles — also rendered via tracking-marker so the heading
+                             animation applies on telematics-driven position updates. }}
+                        {{#each this.vehicles key="uuid" as |vehicle|}}
+                            <layers.tracking-marker
+                                @id={{vehicle.uuid}}
+                                @publicId={{vehicle.public_id}}
+                                @location={{array vehicle.lat vehicle.lng}}
+                                @rotationAngle={{vehicle.heading}}
+                                @icon={{icon iconUrl=(or vehicle.avatar_url vehicle.photo_url "/engines-dist/images/map-marker.png") iconSize=(array 28 28) iconAnchor=(array 14 28)}}
+                                @draggable={{false}}
+                                @onAdd={{fn onLayer (hash id=vehicle.uuid type="vehicle" record=vehicle.record)}}
+                            />
+                        {{/each}}
+                    {{/if}}
+                </LeafletMap>
+            </Map::PlainCards>
         </div>
 
         {{#if this.load.isRunning}}
-            <div class="absolute inset-0 flex items-center justify-center bg-white/70 dark:bg-gray-900/70 z-[400]">
+            <div class="absolute inset-0 flex items-center justify-center bg-surface z-[400]">
                 <Spinner />
             </div>
         {{else if this.error}}
-            <div class="absolute inset-0 flex items-center justify-center text-xs text-red-500 z-[400]">{{this.error}}</div>
+            <div class="absolute inset-0 flex items-center justify-center text-xs text-critical z-[400]">{{this.error}}</div>
         {{else if (not this.totalMarkerCount)}}
             <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
-                <div class="text-center text-[11px] text-gray-500 dark:text-gray-400 bg-white/90 dark:bg-gray-900/90 rounded-md px-3 py-2 shadow-sm">
+                <div class="text-center text-[11px] text-muted bg-surface rounded-md px-3 py-2 shadow-sm">
                     <FaIcon @icon="map-location-dot" class="text-xl block mb-1 opacity-50" />
                     No active drivers or vehicles to display.
                 </div>

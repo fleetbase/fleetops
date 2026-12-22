@@ -7,10 +7,12 @@ use Fleetbase\FleetOps\Http\Controllers\FleetOpsController;
 use Fleetbase\FleetOps\Http\Resources\v1\Place as PlaceResource;
 use Fleetbase\FleetOps\Imports\PlaceImport;
 use Fleetbase\FleetOps\Models\Place;
+use Fleetbase\FleetOps\Support\ListPreload;
 use Fleetbase\FleetOps\Support\PlaceSearch;
 use Fleetbase\Http\Requests\ExportRequest;
 use Fleetbase\Http\Requests\ImportRequest;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -22,6 +24,11 @@ class PlaceController extends FleetOpsController
      * @var string
      */
     public $resource = 'place';
+
+    protected function preloadList(Collection $records): void
+    {
+        ListPreload::places($records);
+    }
 
     /**
      * Handle post save transactions.

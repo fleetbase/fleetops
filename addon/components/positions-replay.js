@@ -8,6 +8,7 @@ import { guidFor } from '@ember/object/internals';
 import { htmlSafe } from '@ember/template';
 import { startOfWeek, endOfWeek, format } from 'date-fns';
 import getModelName from '@fleetbase/ember-core/utils/get-model-name';
+import { positionCard } from '../utils/marker-card-content';
 
 export default class PositionsReplayComponent extends Component {
     @service store;
@@ -16,6 +17,7 @@ export default class PositionsReplayComponent extends Component {
     @service notifications;
     @service location;
     @service mapSettings;
+    @service intl;
 
     /** Component ID */
     id = guidFor(this);
@@ -30,10 +32,6 @@ export default class PositionsReplayComponent extends Component {
     @tracked latitude = this.args.resource.latitude || this.location.getLatitude();
     @tracked longitude = this.args.resource.longitude || this.location.getLongitude();
     @tracked zoom = 14;
-    get tileUrl() {
-        return this.mapSettings.getLeafletTileUrl('light');
-    }
-
     /** Computed properties - read state from service */
     get isReplaying() {
         return this.positionPlayback.isPlaying;
@@ -296,8 +294,13 @@ export default class PositionsReplayComponent extends Component {
         }
     }
 
-    @action onTrackingMarkerAdded(resource, { target: layer }) {
-        this.#setResourceLayer(resource, layer);
+    @action onTrackingMarkerAdded(onLayer, resource, event) {
+        this.#setResourceLayer(resource, event.target);
+        onLayer({ id: resource.id, type: this.resourceType, record: resource }, event);
+    }
+
+    @action positionAdded(onLayer, position, index, event) {
+        onLayer({ id: position.id, card: () => positionCard(this.intl, position, index, this.totalPositions) }, event);
     }
 
     /** Tasks */
@@ -335,7 +338,8 @@ export default class PositionsReplayComponent extends Component {
                 const lastFiveBounds = bounds.slice(-5);
                 this.map.flyToBounds(lastFiveBounds, {
                     animate: true,
-                    zoom: 16,
+                    // Five readings at one spot have no size to fit, and need a limit.
+                    maxZoom: 16,
                 });
             }
 

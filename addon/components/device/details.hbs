@@ -1,13 +1,13 @@
-<div class="flex flex-col gap-3 p-3" ...attributes>
-    <section class="overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
+<div class="fleetops-device-details flex flex-col gap-3 p-3" ...attributes>
+    <section class="overflow-hidden rounded-md border border-border bg-surface shadow-sm">
         <div class="flex flex-col gap-3 p-3 lg:flex-row lg:items-start lg:justify-between">
             <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
-                    <h2 class="truncate text-base font-bold text-gray-900 dark:text-gray-100">{{this.displayName}}</h2>
+                    <h2 class="truncate text-base font-bold text-text">{{this.displayName}}</h2>
                     <Badge @status={{this.connectionTone}}>{{smart-humanize this.connectionLabel}}</Badge>
                     <Badge @status={{this.attachmentTone}}>{{this.attachmentLabel}}</Badge>
                 </div>
-                <div class="mt-2 flex flex-wrap gap-2 text-xs text-gray-500 dark:text-gray-300">
+                <div class="mt-2 flex flex-wrap gap-2 text-xs text-muted">
                     <span>Last seen: {{n-a (format-date-fns this.lastSeenLabel "dd MMM yyyy, HH:mm")}}</span>
                     <span>Provider: {{n-a (titleize this.providerLabel)}}</span>
                     <span>Signal: {{n-a this.signalLabel}}</span>
@@ -16,23 +16,23 @@
             </div>
 
             {{#if this.providerIcon}}
-                <div class="flex flex-shrink-0 items-center gap-2 rounded-md border border-gray-100 bg-gray-50 px-3 py-2 dark:border-gray-700 dark:bg-gray-800/70">
+                <div class="flex flex-shrink-0 items-center gap-2 rounded-md border border-border bg-subtle px-3 py-2">
                     <Image src={{this.providerIcon}} class="h-6 w-6 rounded" />
-                    <span class="text-xs font-semibold text-gray-700 dark:text-gray-200">{{n-a this.providerLabel}}</span>
+                    <span class="text-xs font-semibold text-text">{{n-a this.providerLabel}}</span>
                 </div>
             {{/if}}
         </div>
     </section>
 
-    <section class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+    <section class="fleetops-device-kpi-grid">
         {{#each this.metrics as |metric|}}
-            <div class="fleet-ops-widget fleet-ops-kpi-tile fleetops-connectivity-kpi-tile {{metric.accentClass}} relative min-h-[82px] overflow-hidden rounded-md border bg-white shadow-sm dark:bg-gray-800">
+            <div class="fleet-ops-widget fleet-ops-kpi-tile fleetops-connectivity-kpi-tile {{metric.accentClass}} relative min-h-[82px] overflow-hidden rounded-md border bg-surface shadow-sm">
                 <div class="flex h-full items-start justify-between gap-2 p-3">
                     <div class="min-w-0">
-                        <div class="truncate text-[10px] font-bold uppercase text-gray-500 dark:text-gray-400">{{metric.label}}</div>
-                        <div class="mt-1 truncate text-lg font-extrabold leading-none text-gray-900 dark:text-gray-50">{{metric.value}}</div>
+                        <div class="truncate text-[10px] font-bold uppercase text-muted">{{metric.label}}</div>
+                        <div class="mt-1 truncate text-lg font-extrabold leading-none text-text">{{metric.value}}</div>
                         {{#if metric.meta}}
-                            <div class="mt-1 truncate text-xs text-gray-500 dark:text-gray-300">{{metric.meta}}</div>
+                            <div class="mt-1 truncate text-xs text-muted">{{metric.meta}}</div>
                         {{/if}}
                     </div>
                     <div class="fleetops-connectivity-kpi-icon flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md text-[13px]">
@@ -43,10 +43,10 @@
         {{/each}}
     </section>
 
-    <section class="grid grid-cols-1 gap-3 xl:grid-cols-2">
-        <div class="overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
-            <div class="border-b border-gray-200 px-3 py-2 dark:border-gray-700">
-                <h3 class="text-sm font-bold text-gray-900 dark:text-gray-100">Operational Snapshot</h3>
+    <section class="fleetops-device-panel-grid">
+        <div class="overflow-hidden rounded-md border border-border bg-surface shadow-sm">
+            <div class="border-b border-border px-3 py-2">
+                <h3 class="text-sm font-bold text-text">Operational Snapshot</h3>
             </div>
             <div class="grid grid-cols-1 gap-2 p-3 sm:grid-cols-2">
                 <div class="field-info-container">
@@ -76,9 +76,9 @@
             </div>
         </div>
 
-        <div class="overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
-            <div class="border-b border-gray-200 px-3 py-2 dark:border-gray-700">
-                <h3 class="text-sm font-bold text-gray-900 dark:text-gray-100">Critical Details</h3>
+        <div class="overflow-hidden rounded-md border border-border bg-surface shadow-sm">
+            <div class="border-b border-border px-3 py-2">
+                <h3 class="text-sm font-bold text-text">Critical Details</h3>
             </div>
             <div class="grid grid-cols-1 gap-2 p-3 sm:grid-cols-2">
                 <div class="field-info-container">

@@ -28,6 +28,7 @@ export default class ManagementDriversIndexRoute extends Route {
     };
 
     model(params) {
-        return this.store.query('driver', { ...params });
+        // Compact: a row shows its vehicle's name and photo, not the whole vehicle and user.
+        return this.store.query('driver', { ...params, compact: 1 });
     }
 }

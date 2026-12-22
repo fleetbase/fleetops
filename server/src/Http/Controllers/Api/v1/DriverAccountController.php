@@ -81,7 +81,7 @@ class DriverAccountController extends Controller
 
             CompanyUser::where(['company_uuid' => $company->uuid, 'user_uuid' => $user->uuid])->delete();
 
-            $user = User::withTrashed()->where('uuid', $user->uuid)->first();
+            $user            = User::withTrashed()->where('uuid', $user->uuid)->first();
             $otherMembership = CompanyUser::where('user_uuid', $user->uuid)->where('company_uuid', '!=', $company->uuid)->first();
 
             if ($otherMembership) {

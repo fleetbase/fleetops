@@ -80,12 +80,12 @@
 
         <ContentPanel @title="Geofence Triggers" @open={{true}} @wrapperClass="bordered-top">
             <div class="space-y-4">
-                <p class="text-sm text-gray-500 dark:text-gray-400">
+                <p class="text-sm text-muted">
                     Configure when this {{if (eq @options.selectedLayerType "Zone") "zone" "service area"}} fires active geofence events. Entry and exit events are dispatched to webhooks, WebSocket channels, and the notification system whenever a driver crosses the boundary.
                 </p>
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div class="flex items-start space-x-3 p-3 rounded-lg border border-gray-200 dark:border-gray-700">
+                    <div class="flex items-start space-x-3 p-3 rounded-lg border border-border">
                         <div class="flex-shrink-0 mt-0.5">
                             <Toggle
                                 @isToggled={{@options.layerOptions.trigger_on_entry}}
@@ -93,14 +93,14 @@
                             />
                         </div>
                         <div>
-                            <p class="text-sm font-medium text-gray-900 dark:text-white">Trigger on Entry</p>
-                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                            <p class="text-sm font-medium text-text">Trigger on Entry</p>
+                            <p class="text-xs text-muted mt-0.5">
                                 Fire a <code class="font-mono">geofence.entered</code> event when a driver enters this {{if (eq @options.selectedLayerType "Zone") "zone" "service area"}}.
                             </p>
                         </div>
                     </div>
 
-                    <div class="flex items-start space-x-3 p-3 rounded-lg border border-gray-200 dark:border-gray-700">
+                    <div class="flex items-start space-x-3 p-3 rounded-lg border border-border">
                         <div class="flex-shrink-0 mt-0.5">
                             <Toggle
                                 @isToggled={{@options.layerOptions.trigger_on_exit}}
@@ -108,8 +108,8 @@
                             />
                         </div>
                         <div>
-                            <p class="text-sm font-medium text-gray-900 dark:text-white">Trigger on Exit</p>
-                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                            <p class="text-sm font-medium text-text">Trigger on Exit</p>
+                            <p class="text-xs text-muted mt-0.5">
                                 Fire a <code class="font-mono">geofence.exited</code> event when a driver leaves this {{if (eq @options.selectedLayerType "Zone") "zone" "service area"}}.
                             </p>
                         </div>

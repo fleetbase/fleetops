@@ -1,3 +1,4 @@
-<Layout::Section::Body class="overflow-y-scroll-i h-full" data-test-fleet-ops-maintenance-papers>
+{{! Maintenance › Papers in its own window: the fleet's papers matrix scrolls inside it. }}
+<div class="fleetops-window-page" data-test-fleet-ops-maintenance-papers {{window-claim}}>
     <VehiclePapers::Fleet @filter={{this.filter}} @query={{this.query}} @page={{this.page}} @onChangeParams={{this.changeParams}} />
-</Layout::Section::Body>
+</div>

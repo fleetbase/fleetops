@@ -1,8 +1,8 @@
 <div class="flex flex-col gap-3 p-3" ...attributes>
     <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
-            <h2 class="text-base font-bold text-gray-900 dark:text-gray-100">Sensor Inventory</h2>
-            <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-300">Recent sensor readings and health for this device.</p>
+            <h2 class="text-base font-bold text-text">Sensor Inventory</h2>
+            <p class="mt-0.5 text-xs text-muted">Recent sensor readings and health for this device.</p>
         </div>
         <Button @icon="refresh" @size="xs" @onClick={{this.refreshSensors}} @isLoading={{this.loadSensors.isRunning}} />
     </div>

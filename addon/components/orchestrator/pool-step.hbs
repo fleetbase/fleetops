@@ -1,0 +1,214 @@
+{{! template-lint-disable require-presentational-children }}
+{{! Orchestrator::PoolStep — the day's orders to plan (O1). }}
+<div class="orch-step orch-pool {{if this.isDraggingFile 'is-dropping'}}" data-test-orch-pool {{on "dragover" this.dragOver}} {{on "dragleave" this.dragLeave}} {{on "drop" this.drop}}>
+    <div class="orch-section-head">
+        <span class="orch-eyebrow">{{t "orchestrator.canvas.pool"}}</span>
+        <Orchestrator::DayPicker @day={{@day}} @dayLabel={{@dayLabel}} @dayRelative={{@dayRelative}} @onShiftDay={{@onShiftDay}} @onSetDay={{@onSetDay}} />
+        <span class="orch-grow"></span>
+        <button
+            type="button"
+            class="orch-btn"
+            aria-expanded={{if this.cardFieldsOpen "true" "false"}}
+            aria-haspopup="dialog"
+            title={{t "orchestrator.canvas.card-fields-title"}}
+            data-test-orch-card-fields
+            {{on "click" this.toggleCardFields}}
+        >
+            <FaIcon @icon="sliders" @size="xs" />
+            {{t "orchestrator.canvas.card-fields"}}
+        </button>
+        <button type="button" class="orch-btn" {{on "click" this.newOrder}}>
+            <FaIcon @icon="plus" @size="xs" />
+            {{t "orchestrator.canvas.new-order"}}
+        </button>
+    </div>
+
+    <div class="orch-toolbar">
+        <div class="orch-tabs" role="tablist" aria-label={{t "orchestrator.canvas.pool-filter"}}>
+            {{#each this.filters as |filter|}}
+                <button
+                    type="button"
+                    role="tab"
+                    class="orch-tab {{if filter.warn 'is-warn'}}"
+                    aria-selected={{if filter.active "true" "false"}}
+                    data-test-orch-pool-filter={{filter.id}}
+                    {{on "click" (fn this.setFilter filter.id)}}
+                >{{filter.label}} <span class="orch-tab-count">{{filter.count}}</span></button>
+            {{/each}}
+        </div>
+        <label class="orch-search">
+            <FaIcon @icon="magnifying-glass" @size="xs" />
+            <input type="search" placeholder={{t "orchestrator.canvas.search-orders"}} aria-label={{t "orchestrator.canvas.search-orders"}} value={{this.query}} {{on "input" this.search}} />
+        </label>
+    </div>
+
+    <div class="orch-scroll">
+        {{#if @isLoading}}
+            <div class="orch-empty"><Spinner /></div>
+        {{else if this.rows.length}}
+            {{#if (eq this.filter "to-fix")}}
+                <div class="orch-warning is-block" role="status">
+                    <FaIcon @icon="triangle-exclamation" @size="xs" />
+                    <span>{{t "orchestrator.canvas.to-fix-hint"}}</span>
+                </div>
+                <ul class="orch-list orch-fix-list" aria-label={{t "orchestrator.canvas.pool-filter-to-fix"}}>
+                    {{#each this.rows key="id" as |row|}}
+                        <li class="orch-order is-to-fix" data-test-orch-order={{row.id}}>
+                            <div class="orch-order-main">
+                                <div class="orch-order-top">
+                                    <strong class="orch-mono">{{row.tracking}}</strong>
+                                    {{#each row.problems as |problem|}}<span class="orch-pill is-warn">{{problem}}</span>{{/each}}
+                                </div>
+                                <div class="orch-order-sub">{{or row.address "—"}}</div>
+                                {{#if row.customer}}<div class="orch-order-sub is-customer"><FaIcon @icon="user" @size="xs" /> {{row.customer}}</div>{{/if}}
+                            </div>
+                            <button type="button" class="orch-btn is-small" data-test-orch-open-to-fix={{row.id}} {{on "click" (fn this.openOrder row)}}>{{t
+                                    "orchestrator.canvas.open-to-fix"
+                                }}</button>
+                        </li>
+                    {{/each}}
+                </ul>
+            {{else}}
+                {{#each this.groups key="id" as |group|}}
+                    {{#if group.header}}
+                        <div class="orch-import-group" data-test-orch-import-batch={{group.id}}>
+                            <FaIcon @icon="file-import" @size="xs" />
+                            <span class="orch-import-group-label">{{group.label}}</span>
+                            {{#if group.byMinute}}<span class="orch-muted" title={{t "orchestrator.canvas.import-by-minute"}}>·
+                                    {{t "orchestrator.canvas.import-by-minute-short"}}</span>{{/if}}
+                            <span class="orch-grow"></span>
+                            <button type="button" class="orch-link" {{on "click" (fn this.tickImport group)}}>{{if
+                                    group.allSelected
+                                    (t "orchestrator.canvas.untick-import")
+                                    (t "orchestrator.canvas.tick-import")
+                                }}</button>
+                        </div>
+                    {{/if}}
+                    <ul class="orch-list" role="listbox" aria-multiselectable="true" aria-label={{if group.header group.label (t "orchestrator.canvas.pool")}}>
+                        {{#each group.rows key="id" as |row|}}
+                            <li
+                                role="option"
+                                aria-selected={{if row.selected "true" "false"}}
+                                class="orch-order {{if row.selected 'is-selected'}} {{if row.toFix 'is-to-fix'}}"
+                                draggable="true"
+                                data-test-orch-order={{row.id}}
+                                {{on "click" (fn this.toggle row.order)}}
+                                {{on "dragstart" (fn @onDragStart row.order)}}
+                            >
+                                <span class="orch-check {{if row.selected 'is-on'}}" aria-hidden="true">{{#if row.selected}}<FaIcon @icon="check" @size="xs" />{{/if}}</span>
+                                <div class="orch-order-main">
+                                    <div class="orch-order-top">
+                                        <strong class="orch-mono">{{row.tracking}}</strong>
+                                        {{#if row.imported}}<span class="orch-tag">{{t "orchestrator.canvas.imported"}}</span>{{/if}}
+                                        {{#if (gt row.stops 2)}}<span class="orch-tag">{{t "orchestrator.stops-count" count=row.stops}}</span>{{/if}}
+                                        {{#each row.problems as |problem|}}<span class="orch-pill is-warn">{{problem}}</span>{{/each}}
+                                    </div>
+                                    <div class="orch-order-sub">{{or row.address "—"}}</div>
+                                    {{#if row.customer}}<div class="orch-order-sub is-customer"><FaIcon @icon="user" @size="xs" /> {{row.customer}}</div>{{/if}}
+                                    {{#if row.fields.length}}
+                                        <dl class="orch-order-fields">
+                                            {{#each row.fields as |field|}}
+                                                <div><dt>{{field.label}}</dt><dd title={{field.value}}>{{field.value}}</dd></div>
+                                            {{/each}}
+                                        </dl>
+                                    {{/if}}
+                                </div>
+                                <div class="orch-order-side">
+                                    {{#if row.window}}<span>{{row.window}}</span>{{/if}}
+                                    {{#if row.weight}}<span
+                                            class="orch-muted"
+                                            title={{if row.weightSource (t "orchestrator.canvas.weight-source" source=row.weightSource)}}
+                                        >{{row.weight}}</span>{{/if}}
+                                </div>
+                            </li>
+                        {{/each}}
+                    </ul>
+                {{/each}}
+            {{/if}}
+        {{else}}
+            <button type="button" class="orch-dropzone {{if this.isDraggingFile 'is-active'}}" data-test-orch-dropzone {{on "click" this.openImport}}>
+                <span class="orch-dropzone-icon"><FaIcon @icon="arrow-up-from-bracket" /></span>
+                <strong>{{t "orchestrator.canvas.drop-title"}}</strong>
+                <span>{{t "orchestrator.canvas.drop-formats"}}</span>
+                <span>{{t "orchestrator.canvas.drop-dated" day=@dayLabel}}</span>
+            </button>
+            <div class="orch-center">
+                <button type="button" class="orch-btn" {{on "click" this.downloadTemplate}}>{{t "orchestrator.canvas.download-template"}}</button>
+            </div>
+        {{/if}}
+    </div>
+
+    {{#if this.cardFieldsOpen}}
+        <div
+            class="orch-popover orch-card-fields-pop"
+            role="dialog"
+            aria-label={{t "orchestrator.canvas.card-fields-title"}}
+            data-test-orch-card-fields-pop
+            {{on "keydown" this.cardFieldsKey}}
+        >
+            <div class="orch-popover-head">
+                <strong>{{t "orchestrator.canvas.card-fields-title"}}</strong>
+                <span class="orch-grow"></span>
+                <button type="button" class="orch-btn is-icon" aria-label={{t "orchestrator.canvas.close"}} {{on "click" this.closeCardFields}}><FaIcon @icon="xmark" @size="xs" /></button>
+            </div>
+            <p class="orch-popover-hint">{{t "orchestrator.canvas.card-fields-hint"}}</p>
+            <div class="orch-popover-body">
+                <Orchestrator::CardFieldsSettings @embedded={{true}} @onRegister={{this.registerCardFields}} @onSaved={{this.cardFieldsSaved}} />
+            </div>
+            <div class="orch-popover-foot">
+                <button type="button" class="orch-btn" {{on "click" this.closeCardFields}}>{{t "orchestrator.canvas.cancel"}}</button>
+                <button type="button" class="orch-btn is-primary" data-test-orch-card-fields-save {{on "click" this.saveCardFields}}>{{t "orchestrator.canvas.save"}}</button>
+            </div>
+        </div>
+    {{/if}}
+
+    {{#if this.selectedCount}}
+        <div class="orch-selection-bar">
+            <span>{{t "orchestrator.canvas.orders-ticked" count=this.selectedCount}}</span>
+            <button type="button" class="orch-link" {{on "click" @onClear}}>{{t "orchestrator.canvas.clear-selection"}}</button>
+            <span class="orch-grow"></span>
+            {{#if @onReschedule}}
+                <button
+                    type="button"
+                    class="orch-btn is-small"
+                    aria-expanded={{if this.rescheduleOpen "true" "false"}}
+                    aria-haspopup="dialog"
+                    data-test-orch-pool-reschedule
+                    {{on "click" this.toggleReschedule}}
+                >
+                    <FaIcon @icon="calendar-day" @size="xs" />
+                    {{t "orchestrator.reschedule.action"}}
+                </button>
+            {{/if}}
+        </div>
+        {{#if this.rescheduleOpen}}
+            <Orchestrator::RescheduleForm
+                class="is-above"
+                @count={{this.selectedCount}}
+                @day={{this.nextDay}}
+                @hint={{t "orchestrator.reschedule.pool-hint"}}
+                @isRunning={{@isRescheduling}}
+                @onApply={{this.reschedule}}
+                @onCancel={{this.closeReschedule}}
+            />
+        {{/if}}
+    {{/if}}
+
+    <footer class="orch-footer">
+        <span class="orch-footer-text">
+            {{t "orchestrator.canvas.in-pool" count=@orders.length}}
+            {{#if @undatedCount}}<span class="orch-muted"> · {{t "orchestrator.canvas.undated" count=@undatedCount}}</span>{{/if}}
+        </span>
+        <button type="button" class="orch-btn is-icon" aria-label={{t "orchestrator.canvas.refresh"}} title={{t "orchestrator.canvas.refresh"}} {{on "click" @onRefresh}}>
+            <FaIcon @icon="rotate" @size="xs" />
+        </button>
+        <button type="button" class="orch-btn" data-test-orch-import {{on "click" this.openImport}}>
+            <FaIcon @icon="arrow-up-from-bracket" @size="xs" />
+            {{t "orchestrator.canvas.import"}}
+        </button>
+        <button type="button" class="orch-btn is-primary" data-test-orch-next {{on "click" @onNext}}>
+            {{t "orchestrator.canvas.step-resources"}}
+            <FaIcon @icon="chevron-right" @size="xs" />
+        </button>
+    </footer>
+</div>

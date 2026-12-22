@@ -3,6 +3,10 @@
 namespace Fleetbase\FleetOps\Http\Controllers\Internal\v1;
 
 use Fleetbase\FleetOps\Support\Analytics\AbstractAnalytics;
+use Fleetbase\FleetOps\Support\Analytics\DashboardActivity;
+use Fleetbase\FleetOps\Support\Analytics\DashboardAttention;
+use Fleetbase\FleetOps\Support\Analytics\DashboardSchedule;
+use Fleetbase\FleetOps\Support\Analytics\DashboardStatusBars;
 use Fleetbase\FleetOps\Support\Analytics\FuelEfficiency;
 use Fleetbase\FleetOps\Support\Analytics\FuelProviderSummary;
 use Fleetbase\FleetOps\Support\Analytics\GeofenceViolations;
@@ -99,6 +103,27 @@ class AnalyticsController extends Controller
     public function liveFleet(Request $request)
     {
         return $this->run($request, LiveFleet::class);
+    }
+
+    /** The dashboard's cards (S2): orders by status, needs attention, today's schedule, activity. */
+    public function dashboardStatus(Request $request)
+    {
+        return $this->run($request, DashboardStatusBars::class, defaultDays: 1);
+    }
+
+    public function dashboardAttention(Request $request)
+    {
+        return $this->run($request, DashboardAttention::class);
+    }
+
+    public function dashboardSchedule(Request $request)
+    {
+        return $this->run($request, DashboardSchedule::class);
+    }
+
+    public function dashboardActivity(Request $request)
+    {
+        return $this->run($request, DashboardActivity::class);
     }
 
     /**

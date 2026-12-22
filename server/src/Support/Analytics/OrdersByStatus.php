@@ -6,18 +6,28 @@ use Fleetbase\FleetOps\Models\Order;
 use Illuminate\Support\Carbon;
 
 /**
- * Daily count of orders bucketed by status. One stacked bar per day, with
- * a fixed status palette so the colour coding stays consistent over time.
+ * Daily count of orders by status. One stacked bar per day, in the colours the
+ * dashboard's "Orders by status" card uses. Every order counts: a status that is
+ * not one of the groups is an order on its way.
  */
 class OrdersByStatus extends AbstractAnalytics
 {
     /** Status → display label + colour for stacked bars. */
     private const STATUS_PALETTE = [
-        'completed'   => ['label' => 'Completed',   'color' => '#22c55e'],
-        'in_progress' => ['label' => 'In Progress', 'color' => '#3485e2'],
-        'dispatched'  => ['label' => 'Dispatched',  'color' => '#8b5cf6'],
-        'canceled'    => ['label' => 'Canceled',    'color' => '#ef4444'],
-        'failed'      => ['label' => 'Failed',      'color' => '#f59e0b'],
+        'completed'   => ['label' => 'Completed',   'color' => '#4ADE80'],
+        'in_progress' => ['label' => 'In Progress', 'color' => '#2DD4BF'],
+        'dispatched'  => ['label' => 'Dispatched',  'color' => '#818CF8'],
+        'created'     => ['label' => 'Created',     'color' => '#60A5FA'],
+        'canceled'    => ['label' => 'Canceled',    'color' => '#94A3B8'],
+        'failed'      => ['label' => 'Failed',      'color' => '#F59E0B'],
+    ];
+
+    /** Other names for a finished order, by the group it counts in. */
+    private const ALIASES = [
+        'cancelled'      => 'canceled',
+        'order_canceled' => 'canceled',
+        'expired'        => 'canceled',
+        'returned'       => 'failed',
     ];
 
     public function get(): array
@@ -25,7 +35,11 @@ class OrdersByStatus extends AbstractAnalytics
         $start = $this->start ?? Carbon::now()->subDays(14)->toDateTime();
         $end   = $this->end ?? Carbon::now()->toDateTime();
 
-        $rows = $this->statusRows($start, $end);
+        $counts = [];
+        foreach ($this->statusRows($start, $end) as $row) {
+            $group                        = self::group((string) $row->status);
+            $counts[$row->bucket][$group] = ($counts[$row->bucket][$group] ?? 0) + (int) $row->total;
+        }
 
         $cursor    = Carbon::instance($start)->startOfDay();
         $endDay    = Carbon::instance($end)->startOfDay();
@@ -35,8 +49,7 @@ class OrdersByStatus extends AbstractAnalytics
         while ($cursor <= $endDay) {
             $labels[] = $cursor->format('M j');
             foreach (array_keys(self::STATUS_PALETTE) as $status) {
-                $match               = $rows->first(fn ($r) => $r->bucket === $cursor->format('Y-m-d') && $r->status === $status);
-                $byStatus[$status][] = $match ? (int) $match->total : 0;
+                $byStatus[$status][] = $counts[$cursor->format('Y-m-d')][$status] ?? 0;
             }
             $cursor->addDay();
         }
@@ -56,11 +69,18 @@ class OrdersByStatus extends AbstractAnalytics
         ];
     }
 
+    /** The group a status counts in. */
+    protected static function group(string $status): string
+    {
+        $status = self::ALIASES[$status] ?? $status;
+
+        return isset(self::STATUS_PALETTE[$status]) ? $status : 'in_progress';
+    }
+
     protected function statusRows(\DateTimeInterface $start, \DateTimeInterface $end)
     {
         return Order::where('company_uuid', $this->company->uuid)
             ->whereBetween('created_at', [$start, $end])
-            ->whereIn('status', array_keys(self::STATUS_PALETTE))
             ->selectRaw('DATE(created_at) as bucket, status, COUNT(*) as total')
             ->groupBy('bucket', 'status')
             ->orderBy('bucket')

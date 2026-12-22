@@ -1,0 +1,25 @@
+{{#each @fields as |field|}}
+    <Settings::Row @label={{field.label}} @tip={{field.help}} @for={{field.id}} @indent={{true}} data-test-geocoder-field={{field.key}}>
+        {{#if field.isSelect}}
+            <select id={{field.id}} class="form-select form-input" disabled={{@disabled}} {{on "change" (fn @onChange field.key)}}>
+                {{#each field.options as |choice|}}
+                    <option value={{choice.value}} selected={{eq choice.value field.value}}>{{choice.label}}</option>
+                {{/each}}
+            </select>
+        {{else}}
+            <input
+                id={{field.id}}
+                type={{field.inputType}}
+                class="form-input"
+                value={{field.value}}
+                placeholder={{field.placeholder}}
+                autocomplete="off"
+                disabled={{@disabled}}
+                {{on "input" (fn @onChange field.key)}}
+            />
+        {{/if}}
+        {{#if (and field.secretSet (not @disabled))}}
+            <Button @size="xs" @icon="trash" @text="Remove" @onClick={{fn @onRemoveSecret field.key}} data-settings-edit data-test-geocoder-remove-secret={{field.key}} />
+        {{/if}}
+    </Settings::Row>
+{{/each}}

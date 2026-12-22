@@ -261,7 +261,12 @@ test('the VROOM client posts the problem to the organisation server and reads it
 test('a manifest keeps its revision, count, status and completion', function () {
     covManifests_Db::driver();
     covManifests_Db::insert('vehicles', ['uuid' => 'vehicle-1', 'public_id' => 'vehicle_one', 'company_uuid' => 'company-1', 'make' => 'Ford', 'model' => 'Transit', 'name' => 'Van 1']);
-    $manifest = covManifests_Db::manifest(['status' => 'draft', 'vehicle_uuid' => 'vehicle-1', 'stop_count' => 5]);
+    // A draft is the dispatcher's: neither the driver opening it nor working a stop starts it.
+    $draft = covManifests_Db::manifest(['uuid' => 'plan', 'public_id' => 'plan', 'status' => 'draft']);
+    expect($draft->activate()->status)->toBe('draft')
+        ->and($draft->markStarted()->status)->toBe('draft');
+
+    $manifest = covManifests_Db::manifest(['status' => 'published', 'vehicle_uuid' => 'vehicle-1', 'stop_count' => 5]);
     covManifests_Db::stop('a', 1, ['status' => 'completed']);
     covManifests_Db::stop('b', 2);
 

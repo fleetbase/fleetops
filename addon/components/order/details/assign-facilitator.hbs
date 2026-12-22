@@ -1,0 +1,63 @@
+<SheetFlyout @title="Assign a facilitator" @onClose={{@onClose}} class="fleetops-od-flyout" data-test-order-assign="facilitator">
+    <:body>
+        <div class="fleetops-od-find">
+            <label class="fleetops-od-search">
+                <FaIcon @icon="magnifying-glass" @size="sm" aria-hidden="true" />
+                <input type="search" placeholder="Vendor or person" aria-label="Vendor or person" value={{this.query}} {{on "input" this.search}} />
+                {{#if this.load.isRunning}}<Spinner />{{/if}}
+            </label>
+            <div class="fleetops-od-filters" role="group" aria-label="Show">
+                {{#each this.filters key="key" as |filter|}}
+                    <button
+                        type="button"
+                        class={{if filter.isOn "is-on"}}
+                        aria-pressed={{if filter.isOn "true" "false"}}
+                        {{on "click" (fn this.setFilter filter.key)}}
+                    >{{filter.label}}</button>
+                {{/each}}
+            </div>
+        </div>
+        <div class="fleetops-od-cards">
+            {{#each this.rows key="id" as |row|}}
+                <div class="fleetops-od-card {{if row.isChosen 'is-on'}}" data-test-candidate={{row.id}}>
+                    <button type="button" class="fleetops-od-card-head" aria-pressed={{if row.isChosen "true" "false"}} {{on "click" (fn this.choose row.id)}}>
+                        <i class="fleetops-od-radio" aria-hidden="true"></i>
+                        <span class="fleetops-od-tile" aria-hidden="true">
+                            {{or row.initials "–"}}
+                        </span>
+                        <span class="fleetops-od-person-main"><strong>{{row.name}}</strong><span>{{row.line}}</span></span>
+                        {{#if row.isCurrent}}<b class="is-quiet">Has it</b>{{/if}}
+                    </button>
+                    {{#if (and row.isChosen row.open)}}
+                        <div class="fleetops-od-card-body">
+                            <dl class="fleetops-od-facts"><div><dt>Orders with them</dt><dd>{{row.open}} open</dd></div></dl>
+                        </div>
+                    {{/if}}
+                </div>
+            {{else}}
+                {{#unless this.load.isRunning}}<p class="fleetops-od-none">{{if this.query "Nothing found for that." "None yet."}}</p>{{/unless}}
+            {{/each}}
+        </div>
+        <button type="button" class="fleetops-od-next" {{on "click" this.create}}>
+            <FaIcon @icon="plus" @size="sm" aria-hidden="true" />
+            <b>New facilitator</b>
+            <span>A company or a person</span>
+            <FaIcon @icon="chevron-right" @size="xs" aria-hidden="true" />
+        </button>
+    </:body>
+    <:footer>
+        <span class="fleetops-od-none">Who carries the order</span>
+        <span class="fleetops-od-push">
+            <Button
+                @type={{if this.canAssign "primary" "default"}}
+                @icon="check"
+                @text={{this.assignLabel}}
+                @permission="fleet-ops update order"
+                @disabled={{not this.canAssign}}
+                @isLoading={{this.assign.isRunning}}
+                @onClick={{perform this.assign}}
+                data-test-assign-save
+            />
+        </span>
+    </:footer>
+</SheetFlyout>

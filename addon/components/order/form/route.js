@@ -5,6 +5,7 @@ import { action, get } from '@ember/object';
 import { task } from 'ember-concurrency';
 import { colorForId, routeColorForStatus, routeStyleForStatus } from '../../../utils/route-colors';
 import { buildRoutePointMarkerPresentation, buildRoutePointsFromPayload, describeRoutePoint } from '../../../utils/route-visualization';
+import { orderStopCard } from '../../../utils/marker-card-content';
 import preparePlaceForSave from '../../../utils/prepare-place-for-save';
 
 const ORDER_ROUTE_PREVIEW_PADDING_BOTTOM_RIGHT = [420, 0];
@@ -23,6 +24,7 @@ export default class OrderFormRouteComponent extends Component {
     @service placeActions;
     @service orderCreation;
     @service orderPresentation;
+    @service intl;
     @tracked multipleWaypoints = false;
     @tracked routingControl;
     @tracked route;
@@ -38,8 +40,11 @@ export default class OrderFormRouteComponent extends Component {
 
     /** A presentation profile may hide multi-drop routing and rename the route panel. */
     get allowsMultipleWaypoints() {
-        const hidden = this.args.hiddenFields ?? this.orderPresentation.hiddenFieldsFor(this.args.resource);
-        return !hidden.includes('multiple-waypoints');
+        return !this.hiddenFields.includes('multiple-waypoints');
+    }
+
+    get hiddenFields() {
+        return this.args.hiddenFields ?? this.orderPresentation.hiddenFieldsFor(this.args.resource);
     }
 
     get profileTitle() {
@@ -264,7 +269,8 @@ export default class OrderFormRouteComponent extends Component {
             },
             createMarker: (_waypoint, index) => {
                 const routePoint = this.routePoints[index];
-                return buildRoutePointMarkerPresentation(routePoint, routeColor);
+                const { label } = describeRoutePoint(routePoint, routeColor);
+                return buildRoutePointMarkerPresentation(routePoint, routeColor, { card: () => orderStopCard(this.intl, routePoint, label) });
             },
             onRouteFound: (route) => this.setRoute(route),
             removeOptions: {

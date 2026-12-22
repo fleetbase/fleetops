@@ -13,9 +13,9 @@ test('getting started support exposes checklist and generic recommendations', fu
 
     expect($support)
         ->toContain("'key'         => 'add_driver'")
+        ->toContain("'key'         => 'driver_app'")
         ->toContain("'key'         => 'create_order'")
-        ->toContain("'key'         => 'assign_driver'")
-        ->toContain("'key'         => 'update_activity'")
+        ->toContain("'key'         => 'add_extensions'")
         ->toContain("'profile_source'  => 'generic'")
         ->toContain("'recommendations' => \$this->recommendations()");
 });

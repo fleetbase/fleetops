@@ -36,7 +36,7 @@
         </div>
     </ContentPanel>
     <ContentPanel @title={{t "custom-entity.fields.measurements"}} @open={{true}} @wrapperClass="bordered-top">
-        <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">{{t "order-config-manager.entities.size-help"}}</p>
+        <p class="text-xs text-muted mb-3">{{t "order-config-manager.entities.size-help"}}</p>
         <div class="grid grid-cols-2 gap-2">
             <InputGroup @name={{t "custom-entity.fields.length"}} @helpText={{t "custom-entity.fields.length-text"}} @wrapperClass="mb-2">
                 <UnitInput class="w-full" @value={{@resource.length}} @unit={{@resource.dimensions_unit}} @canSelectUnit={{true}} @onUnitChange={{this.updateCustomEntityDimensionsUnit}} />

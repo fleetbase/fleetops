@@ -2,42 +2,44 @@ import { module, test } from 'qunit';
 import { setupTest } from 'dummy/tests/helpers';
 import Service from '@ember/service';
 
-class FetchStubService extends Service {
-    get(url) {
-        if (url.startsWith('fleet-ops/radar/items')) {
-            return Promise.resolve({ items: [], groups: [], counts: {}, summary: {}, meta: { total: 0, page: 1, pages: 1 }, snooze_schedule: [], sources: {} });
-        }
-        if (url.startsWith('fleet-ops/radar/summary')) {
-            return Promise.resolve({ summary: {}, counts: {} });
-        }
+class HostRouterStubService extends Service {
+    replacements = [];
 
-        return Promise.resolve({ actions: [] });
+    replaceWith(route) {
+        this.replacements.push(route);
+        return route;
     }
 }
 
-class DocsPanelStubService extends Service {
-    open() {}
-}
-
-module('Unit | Route | fleet-ops hub index routes', function (hooks) {
+module('Unit | Route | fleet-ops section index routes', function (hooks) {
     setupTest(hooks);
 
     hooks.beforeEach(function () {
-        this.owner.register('service:fetch', FetchStubService);
-        this.owner.register('service:docs-panel', DocsPanelStubService);
+        this.owner.register('service:host-router', HostRouterStubService);
     });
 
-    test('it registers the FleetOps hub route templates', function (assert) {
-        assert.ok(this.owner.resolveRegistration('template:management/index'), 'radar template is registered');
-        assert.ok(this.owner.resolveRegistration('controller:management/index'), 'radar controller is registered');
-        assert.ok(this.owner.resolveRegistration('route:maintenance/index'), 'maintenance hub route is registered');
-        assert.ok(this.owner.resolveRegistration('controller:maintenance/index'), 'maintenance hub controller is registered');
-        assert.ok(this.owner.resolveRegistration('template:maintenance/index'), 'maintenance hub template is registered');
+    test('it keeps the analytics dashboard route and template', function (assert) {
         assert.ok(this.owner.resolveRegistration('route:analytics/index'), 'analytics hub route is registered');
         assert.ok(this.owner.resolveRegistration('template:analytics/index'), 'analytics hub template is registered');
-        assert.ok(this.owner.resolveRegistration('route:settings/index'), 'settings hub route is registered');
-        assert.ok(this.owner.resolveRegistration('controller:settings/index'), 'settings hub controller is registered');
-        assert.ok(this.owner.resolveRegistration('template:settings/index'), 'settings hub template is registered');
+    });
+
+    test('section indexes without a landing page redirect to their first page', function (assert) {
+        const hostRouter = this.owner.lookup('service:host-router');
+        const redirects = {
+            'management/index': 'console.fleet-ops.management.drivers',
+            'maintenance/index': 'console.fleet-ops.maintenance.inspection-forms',
+            'settings/index': 'console.fleet-ops.settings.navigator-app',
+        };
+
+        for (const [name, target] of Object.entries(redirects)) {
+            const route = this.owner.lookup(`route:${name}`);
+
+            assert.strictEqual(route.beforeModel(), target, `${name} replaces itself with ${target}`);
+            assert.notOk(this.owner.resolveRegistration(`template:${name}`), `${name} has no template`);
+            assert.notOk(this.owner.resolveRegistration(`controller:${name}`), `${name} has no controller`);
+        }
+
+        assert.deepEqual(hostRouter.replacements, Object.values(redirects));
     });
 
     test('resource action target routes expose hub query params', function (assert) {
@@ -52,19 +54,5 @@ module('Unit | Route | fleet-ops hub index routes', function (hooks) {
         assert.true(devicesController.queryParams.includes('telematic'), 'devices controller keeps telematic in URL state');
         assert.deepEqual(workOrdersRoute.queryParams.status, { refreshModel: true }, 'work orders route refreshes status filters');
         assert.deepEqual(workOrdersRoute.queryParams.priority, { refreshModel: true }, 'work orders route refreshes priority filters');
-    });
-
-    test('the maintenance hub controller normalizes action query values for LinkTo', function (assert) {
-        const maintenanceController = this.owner.lookup('controller:maintenance/index');
-
-        maintenanceController.hub = {
-            actions: [
-                { key: 'null-query', route: 'maintenance.schedules', query: null },
-                { key: 'object-query', route: 'maintenance.work-orders', query: { status: 'open' } },
-            ],
-        };
-
-        assert.deepEqual(maintenanceController.actions[0].query, {}, 'null maintenance action query becomes an object');
-        assert.deepEqual(maintenanceController.actions[1].query, { status: 'open' }, 'object maintenance action query is preserved');
     });
 });

@@ -88,6 +88,10 @@ module('Unit | Controller | settings/map', function (hooks) {
         assert.deepEqual(fetch.lastPost.payload, {
             settings: {
                 mapProvider: 'google',
+                mapTheme: 'auto',
+                leafletTilePreset: 'osm',
+                stadiaApiKey: '',
+                maptilerApiKey: '',
                 leafletTileUrl: '',
                 leafletDarkTileUrl: '',
                 googleMapsMapType: 'satellite',
@@ -168,5 +172,46 @@ module('Unit | Controller | settings/map', function (hooks) {
         assert.strictEqual(controller.defaultCenterInputKey, inputKey + 1);
         controller.setDefaultMapCenter();
         assert.strictEqual(controller.defaultMapLatitude, null);
+    });
+
+    test('it loads and saves the map theme, tile style and keys', async function (assert) {
+        class MapSettingsWithTilesStubService extends Service {
+            load() {
+                return Promise.resolve({ mapProvider: 'leaflet', mapTheme: 'dark', leafletTileUrl: 'https://t.test/{z}/{x}/{y}.png', maptilerApiKey: 'm' });
+            }
+
+            applySettings(settings) {
+                return settings;
+            }
+        }
+        this.owner.unregister('service:map-settings');
+        this.owner.register('service:map-settings', MapSettingsWithTilesStubService);
+
+        const controller = this.owner.lookup('controller:settings/map');
+        await controller.getSettings.last;
+
+        assert.strictEqual(controller.mapTheme, 'dark');
+        assert.strictEqual(controller.leafletTilePreset, 'custom', 'a saved custom URL without a preset is custom');
+        assert.strictEqual(controller.maptilerApiKey, 'm');
+        assert.strictEqual(controller.stadiaApiKey, '');
+        assert.deepEqual(
+            controller.mapThemeOptions.map((o) => o.value),
+            ['auto', 'light', 'dark']
+        );
+        assert.deepEqual(
+            controller.leafletTilePresetOptions.map((o) => o.value),
+            ['osm', 'stadia', 'maptiler', 'custom']
+        );
+
+        controller.selectMapTheme('light');
+        controller.selectLeafletTilePreset('stadia');
+        controller.stadiaApiKey = '  s  ';
+        await controller.saveSettings.perform();
+
+        const { settings } = this.owner.lookup('service:fetch').lastPost.payload;
+        assert.strictEqual(settings.mapTheme, 'light');
+        assert.strictEqual(settings.leafletTilePreset, 'stadia');
+        assert.strictEqual(settings.stadiaApiKey, 's', 'keys are trimmed');
+        assert.strictEqual(settings.maptilerApiKey, 'm');
     });
 });

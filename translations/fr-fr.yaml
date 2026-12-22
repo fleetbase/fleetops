@@ -54,6 +54,7 @@ common:
   "yes": Oui
   "no": Non
 menu:
+  carriers: Carriers
   operations: Opérations
   dashboard: Tableau de bord
   orders: Commandes
@@ -124,8 +125,6 @@ resource:
   facilitator-contacts: Contacts facilitateurs
   facilitator-customer: Client facilitateur
   facilitator-customers: Clients facilitateurs
-  facilitator-integrated-vendor: Vendeur intégré facilitateur
-  facilitator-integrated-vendors: Fournisseurs Intégrés du Facilitateur
   facilitator-vendor: Fournisseur du Facilitateur
   facilitator-vendors: Fournisseurs du Facilitateur
   facilitator: Facilitateur
@@ -136,8 +135,6 @@ resource:
   fleets: Flottes
   fuel-report: Rapport de Carburant
   fuel-reports: Rapports de Carburant
-  integrated-vendor: Fournisseur Intégré
-  integrated-vendors: Fournisseurs Intégrés
   issue: Problème
   issues: Problèmes
   maintenance: Maintenance
@@ -1124,8 +1121,6 @@ vehicle:
     description: Équipements actuellement attachés à ce véhicule.
 vendor:
   fields:
-    setup-vendor: Configurer le fournisseur
-    choose-vendor: Choisir un fournisseur intégré
     email-help-text: L'email du fournisseur, cela peut être utilisé pour envoyer des
       emails au fournisseur.
     name-help-text: Le nom du fournisseur, généralement le nom d'une entreprise.
@@ -1141,32 +1136,6 @@ vendor:
     vendor-details: Détails du fournisseur
     website-help-text: Le site web du fournisseur, ajoutez éventuellement le site
       web du fournisseur pour référence.
-integrated-vendor:
-  fields:
-    provider: Fournisseur
-    credentials: Identifiants
-    credentials-configure-help-text: Fournissez éventuellement votre propre {param}
-      pour configurer ce fournisseur.
-    options: Options
-    choose-vendor: Choisir un fournisseur intégré
-    select-integrated: Sélectionnez un fournisseur intégré.
-    advanced-options: Options avancées
-    cancel-credentials: Annuler la réinitialisation des identifiants
-    sensitive-credentials: Les identifiants sensibles ne peuvent être que réinitialisés,
-      pour mettre à jour les identifiants vous devez les saisir à nouveau.
-    reset-credentials: Cliquez ici pour réinitialiser les identifiants
-    sandbox: Bac à sable
-    webhook: URL du webhook
-    webhook-help-text: Les fournisseurs intégrés nécessitent généralement ceci pour
-      que Fleetbase puisse recevoir des mises à jour d'activité sur la commande. Ne
-      changez pas sauf si vous savez ce que vous faites ! Modifier ceci peut casser
-      vos mises à jour de commande !
-    host: Hôte personnalisé
-    host-help-text: Fournissez éventuellement un hôte personnalisé à utiliser pour
-      cette intégration.
-    namespace: Espace de noms personnalisé
-    namespace-help-text: Fournissez éventuellement un espace de noms personnalisé
-      ou une version d'API à utiliser pour l'intégration.
 zone:
   fields:
     details: Détails de la zone
@@ -1710,43 +1679,6 @@ modals:
     torque-rpm: Couple du moteur (rpm)
     fuel-type: Type de carburant
     fuel-cap: Capacité du réservoir (L)
-  vendor-details:
-    sandbox: Environnement de test
-    host: Hôte
-    namespace: Espace de noms
-  vendor-form:
-    choose-vendor: Choisir un fournisseur intégré
-    create-vendor: Créer un fournisseur personnalisé
-    credentials: Identifiants
-    options: Options
-    hide-advanced: Masquer les options avancées
-    show-advanced: Afficher les options avancées
-    custom-host: Hôte personnalisé
-    host-text: Fournissez éventuellement un hôte personnalisé qui doit être utilisé
-      pour cette intégration.
-    custom-namespace: Espace de noms personnalisé
-    namespace-text: Fournissez éventuellement un espace de noms ou une version d'API
-      personnalisée qui doit être utilisée pour l'intégration.
-    webhook: URL du webhook
-    webhook-text: Les fournisseurs intégrés nécessitent généralement ceci afin que
-      Fleetbase puisse recevoir des mises à jour d'activité sur la commande. Ne modifiez
-      pas sauf si vous savez ce que vous faites ! Modifier ceci peut interrompre vos
-      mises à jour de commande !
-    cancel-credentials: Annuler la réinitialisation des identifiants
-    reset-message: Les identifiants sensibles ne peuvent être que réinitialisés, pour
-      mettre à jour les identifiants vous devez les saisir à nouveau.
-    optionally: Fournissez éventuellement le vôtre
-    configure-vendor: pour configurer ce fournisseur.
-    select: Sélectionner
-    sandbox: Environnement de test
-    name-text: Le nom du fournisseur, généralement le nom d'une entreprise.
-    email-text: L'email du fournisseur, cela peut être utilisé pour envoyer des emails
-      au fournisseur.
-    phone-text: Le numéro de téléphone du fournisseur, cela peut être utilisé pour
-      envoyer des SMS ou messages au fournisseur.
-    website-text: Le site web du fournisseur, ajoutez éventuellement le site web du
-      fournisseur pour référence.
-    select-address: Sélectionner une adresse
   zone-form:
     name: Nom de la zone
     name-text: Définissez un nom d'affichage pour la zone.
@@ -1810,13 +1742,6 @@ driver-card:
   no-fleets: Aucune flotte
 global-search:
   search: Recherche par mot-clé...
-integrated-order-details:
-  order-id: ID de commande
-  quotation-id: ID de devis
-  driver-id: ID du conducteur
-  link: Lien partageable
-  price-breakdown: Détail des prix
-  metadata: Métadonnées
 geofence:
   prompts:
     use-draw-controls-create-service-area: Utilisez les contrôles de dessin à droite

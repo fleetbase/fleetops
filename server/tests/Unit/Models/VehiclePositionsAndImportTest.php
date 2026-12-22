@@ -79,7 +79,7 @@ function fleetopsVehiclePositionBoot(): SQLiteConnection
         'places'    => ['uuid', 'public_id', 'company_uuid', 'name', 'location', 'meta', 'type'],
         'waypoints' => ['uuid', 'public_id', 'company_uuid', 'payload_uuid', 'place_uuid', 'order', 'type'],
         'entities'  => ['uuid', 'public_id', 'company_uuid', 'payload_uuid', 'destination_uuid', 'name', 'type'],
-        'files'     => ['uuid', 'public_id', 'company_uuid', 'name', 'path', 'disk', 'bucket', 'type'],
+        'files'     => ['uuid', 'public_id', 'company_uuid', 'name', 'path', 'disk', 'bucket', 'type', 'original_filename'],
         'companies' => ['uuid', 'public_id', 'name', 'country'],
     ];
     foreach ($tables as $table => $columns) {
@@ -217,4 +217,18 @@ test('import rows parse vehicle names and assign resolved drivers', function () 
     ]);
     expect($withDriver)->toBeInstanceOf(Vehicle::class)
         ->and($connection->table('drivers')->where('uuid', 'driver-1')->value('vehicle_uuid'))->toBe($withDriver->uuid);
+});
+
+test('a custom avatar key reads the uploaded vehicle avatars while built-in keys skip them', function () {
+    $connection = fleetopsVehiclePositionBoot();
+    $connection->table('files')->insert([
+        'uuid'              => '66666666-6666-4666-8666-666666666666',
+        'public_id'         => 'file_customvan',
+        'company_uuid'      => 'company-1',
+        'type'              => 'vehicle-avatar',
+        'original_filename' => 'reefer.svg',
+    ]);
+
+    expect(Vehicle::getAvatar('Custom: reefer'))->toBe('66666666-6666-4666-8666-666666666666')
+        ->and(Vehicle::getAvatar('Custom: missing'))->toBeNull();
 });

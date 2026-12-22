@@ -9,11 +9,12 @@ import { debug } from '@ember/debug';
 import { task, timeout } from 'ember-concurrency';
 import { Control as RoutingControl } from '@fleetbase/leaflet-routing-machine';
 import engineService from '@fleetbase/ember-core/decorators/engine-service';
-import { DEFAULT_LEAFLET_TILE_URL } from '../../utils/leaflet-tile-url';
 import registerComponent from '@fleetbase/ember-core/utils/register-component';
 import OrderProgressCardComponent from '../order-progress-card';
 import DisplayPlaceComponent from '../display-place';
 import CustomerCreateOrderFormComponent from './create-order-form';
+import MapPlainCardsComponent from '../map/plain-cards';
+import consoleRouter from '../../utils/console-router';
 
 const MAP_TARGET_FOCUS_PADDING_BOTTOM_RIGHT = [200, 0];
 const MAP_TARGET_FOCUS_REFOCUS_PANBY = [150, 0];
@@ -25,7 +26,11 @@ export default class CustomerOrdersComponent extends Component {
     @service universe;
     @service urlSearchParams;
     @service customerSession;
-    @service hostRouter;
+    /** Wherever this is rendered: in the engine, or in a panel the console renders. */
+    get hostRouter() {
+        return consoleRouter(this);
+    }
+    @service intl;
     @service leafletRoutingControl;
     @engineService('@fleetbase/fleetops-engine') movementTracker;
     @engineService('@fleetbase/fleetops-engine') location;
@@ -39,7 +44,6 @@ export default class CustomerOrdersComponent extends Component {
     @tracked longitude;
     @tracked route;
     @tracked query;
-    @tracked tileSourceUrl = DEFAULT_LEAFLET_TILE_URL;
     @tracked scheduledAt;
     @tracked deliveryInstructions = {};
 
@@ -55,6 +59,7 @@ export default class CustomerOrdersComponent extends Component {
         registerComponent(owner, OrderProgressCardComponent, { as: 'order-progress-card' });
         registerComponent(owner, DisplayPlaceComponent, { as: 'display-place' });
         registerComponent(owner, CustomerCreateOrderFormComponent, { as: 'customer/create-order-form' });
+        registerComponent(owner, MapPlainCardsComponent, { as: 'map/plain-cards' });
         // hack - just stick currentUser serivce on the location work
         if (this.location && typeof this.location === 'object') {
             this.location.currentUser = this.currentUser;
@@ -240,7 +245,7 @@ export default class CustomerOrdersComponent extends Component {
         }
     }
 
-    @action displayOrderRoute() {
+    @action async displayOrderRoute() {
         const waypoints = this.getRouteCoordinatesFromOrder(this.selectedOrder);
         if (this.cannotRouteWaypoints(waypoints)) {
             return;
@@ -256,6 +261,12 @@ export default class CustomerOrdersComponent extends Component {
         }
 
         const routingService = this.currentUser.getOption('routing', { router: 'valhalla' }).router;
+        // The router's extension may load on first use; a newer route request supersedes this one.
+        const request = (this._routeRequest = {});
+        await this.leafletRoutingControl.ensure?.(routingService);
+        if (this._routeRequest !== request || this.isDestroying || this.isDestroyed || !this.map) {
+            return;
+        }
         const { router, formatter } = this.leafletRoutingControl.get(routingService);
 
         this.routeControl = new RoutingControl({
@@ -306,6 +317,23 @@ export default class CustomerOrdersComponent extends Component {
     @action resetOrderRoute() {
         this.removeRouteControl();
         this.displayOrderRoute();
+    }
+
+    /** The customer sees who brings their order and where they are, and opens nothing from it. */
+    @action driverAdded(onLayer, driver, event) {
+        onLayer(
+            {
+                id: driver.id,
+                card: () => ({
+                    name: driver.name,
+                    line: [this.intl.t(driver.online ? 'live-map.card.online' : 'live-map.card.offline'), driver.positionString].filter(Boolean).join(' · '),
+                    tone: driver.online ? 'on' : 'off',
+                    labelOnly: true,
+                }),
+            },
+            event
+        );
+        this.startTrackingDriverPosition(event);
     }
 
     @action startTrackingDriverPosition(event) {
@@ -432,6 +460,7 @@ export default class CustomerOrdersComponent extends Component {
     }
 
     removeRouteControl() {
+        this._routeRequest = null;
         if (this.routeControl && this.routeControl instanceof RoutingControl) {
             this.routeControl.remove();
         }

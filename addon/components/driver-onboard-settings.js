@@ -20,6 +20,25 @@ export default class DriverOnboardSettingsComponent extends Component {
         this.companyId = this.currentUser.companyId;
         this.getDriverOnboardSettings.perform();
         this.loadJoinCode.perform();
+        this.args.onRegister?.(this);
+    }
+
+    willDestroy() {
+        super.willDestroy(...arguments);
+        this.args.onRegister?.(null, this);
+    }
+
+    /** The page's Save and Discard. */
+    saveForPage() {
+        return this.saveDriverOnboardSettings.perform();
+    }
+
+    reload() {
+        return this.getDriverOnboardSettings.perform();
+    }
+
+    get driverOnboardMethodOptions() {
+        return this.driverOnboardMethods.map((value) => ({ value, label: this.intl.t(`driver-onboard-settings.method-${value}`) }));
     }
 
     get showsJoinCode() {
@@ -41,6 +60,14 @@ export default class DriverOnboardSettingsComponent extends Component {
         } catch (error) {
             this.notifications.serverError(error);
         }
+    }
+
+    @action copyJoinLink() {
+        if (!this.join?.joinLink) {
+            return;
+        }
+        navigator.clipboard?.writeText(this.join.joinLink);
+        this.notifications.success('Join link copied.');
     }
 
     @action downloadJoinQrCode() {
@@ -83,7 +110,7 @@ export default class DriverOnboardSettingsComponent extends Component {
             driverOnboardSettingsResponse = yield this.fetch.post('fleet-ops/settings/driver-onboard-settings', { driverOnboardSettings });
         } catch (error) {
             this.notifications.serverError(error);
-            return;
+            throw error;
         }
 
         if (driverOnboardSettingsResponse && driverOnboardSettings && driverOnboardSettings.enableDriverOnboardFromApp == false) {

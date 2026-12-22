@@ -7,10 +7,14 @@ import { isArray } from '@ember/array';
 import { htmlSafe } from '@ember/template';
 import { startOfWeek, endOfWeek, format } from 'date-fns';
 import getModelName from '@fleetbase/ember-core/utils/get-model-name';
-import ensureLeafletDrawEditNamespace from '../../../utils/leaflet-draw-namespace-guard';
 import { buildTrackableOption } from '../../../utils/trackable-option';
+import { positionCard } from '../../../utils/marker-card-content';
 
 const L = window.leaflet || window.L;
+
+/** A past position on the map. */
+const DOT_SIZE = 8;
+const DOT_URL = `data:image/svg+xml;charset=UTF-8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><circle cx="4" cy="4" r="3.5" fill="#2563eb" stroke="#fff"/></svg>')}`;
 
 export default class MapDrawerPositionListingComponent extends Component {
     @service mapManager;
@@ -28,8 +32,7 @@ export default class MapDrawerPositionListingComponent extends Component {
     @tracked selectedOrder = null;
     @tracked dateFilter = [format(startOfWeek(new Date(), { weekStartsOn: 1 }), 'yyyy-MM-dd'), format(endOfWeek(new Date(), { weekStartsOn: 1 }), 'yyyy-MM-dd')];
     @tracked replaySpeed = '1';
-    @tracked positionsLayer = null;
-    @tracked positionOverlayIds = [];
+    positionOverlayIds = [];
     @tracked selectedTrackableModelName = null;
 
     /** Computed properties - read state from service */
@@ -186,9 +189,7 @@ export default class MapDrawerPositionListingComponent extends Component {
         this.#resumeViewportReload();
 
         // Remove our layer group from the map
-        this.#clearPositionsLayer(true);
-        this.positionsLayer = null;
-        this.positionOverlayIds = [];
+        this.#clearPositions();
     }
 
     @action onResourceSelected(trackable) {
@@ -370,40 +371,11 @@ export default class MapDrawerPositionListingComponent extends Component {
     }
 
     /** Position Rendering */
-    #ensurePositionsLayer() {
-        if (this.mapManager.isGoogleMaps) {
-            return true;
+    #clearPositions() {
+        for (const id of this.positionOverlayIds) {
+            this.mapManager.removeMarker(id);
         }
-
-        if (!this.leafletMapManager.map) return null;
-
-        if (!this.positionsLayer) {
-            this.positionsLayer = L.layerGroup();
-            this.positionsLayer.addTo(this.leafletMapManager.map);
-        }
-        return this.positionsLayer;
-    }
-
-    #clearPositionsLayer(removeFromMap = false) {
-        if (this.mapManager.isGoogleMaps) {
-            for (const overlayId of this.positionOverlayIds) {
-                this.mapManager.removeMarker(overlayId);
-            }
-            this.positionOverlayIds = [];
-            return;
-        }
-
-        if (this.positionsLayer) {
-            if (removeFromMap && this.leafletMapManager.map) {
-                this.positionsLayer.removeFrom(this.leafletMapManager.map);
-            } else {
-                try {
-                    this.positionsLayer.clearLayers();
-                } catch {
-                    // Ignore teardown race when Leaflet renderer is already gone.
-                }
-            }
-        }
+        this.positionOverlayIds = [];
     }
 
     #addPositionMarker(pos, index) {
@@ -411,45 +383,19 @@ export default class MapDrawerPositionListingComponent extends Component {
         const lng = parseFloat(pos.longitude);
         if (!this.#isValidLatLng(lat, lng)) return;
 
-        if (this.mapManager.isGoogleMaps) {
-            const overlayId = `position-history:${this.resource?.id ?? 'resource'}:${index}`;
-            const dot = document.createElement('div');
-            dot.className = 'fleetops-position-history-dot';
-            dot.title = `Position ${index + 1}`;
+        const id = `position-history:${this.resource?.id ?? 'resource'}:${index}`;
+        const dot = document.createElement('div');
+        dot.className = 'fleetops-position-history-dot';
 
-            this.mapManager.addMarker(overlayId, lat, lng, {
-                content: dot,
-                title: `Position ${index + 1}`,
-                onClick: () => this.onPositionClicked(pos),
-            });
-            this.positionOverlayIds = [...this.positionOverlayIds, overlayId];
-            return;
-        }
-
-        ensureLeafletDrawEditNamespace(L);
-        ensureLeafletDrawEditNamespace();
-        const marker = L.circleMarker([lat, lng], {
-            radius: 3,
-            color: '#3b82f6',
-            fillColor: '#3b82f6',
-            fillOpacity: 0.6,
+        this.mapManager.addMarker(id, lat, lng, {
+            content: dot,
+            // For Leaflet, and Google without a map id, which draw images.
+            iconUrl: DOT_URL,
+            iconSize: [DOT_SIZE, DOT_SIZE],
+            iconAnchor: [DOT_SIZE / 2, DOT_SIZE / 2],
+            card: () => positionCard(this.intl, pos, index, this.positions.length),
         });
-
-        // Popup content (mirrors your template)
-        const html = `<div class="text-xs">
-        <div><strong>Position ${index + 1}</strong></div>
-        <div>Time: ${pos.timestamp ?? ''}</div>
-        <div>Speed: ${pos.speedKmh ?? 'N/A'} km/h</div>
-        <div>Heading: ${pos.heading ?? 'N/A'}°</div>
-        <div>Altitude: ${pos.altitude ?? 'N/A'} m</div>
-        </div>`;
-
-        marker.bindPopup(html);
-
-        // Click handler -> reuse your action
-        marker.on('click', () => this.onPositionClicked(pos));
-
-        marker.addTo(this.positionsLayer);
+        this.positionOverlayIds.push(id);
     }
 
     #isValidLatLng(lat, lng) {
@@ -458,12 +404,11 @@ export default class MapDrawerPositionListingComponent extends Component {
 
     #renderPositionsOnMap({ fitLast = 0, minZoom = 15, maxZoom = 18 } = {}) {
         if ((!this.mapManager.isGoogleMaps && !this.leafletMapManager.map) || !this.positions?.length) {
-            this.#clearPositionsLayer(false);
+            this.#clearPositions();
             return;
         }
 
-        this.#ensurePositionsLayer();
-        this.#clearPositionsLayer(false);
+        this.#clearPositions();
 
         const latlngs = [];
         this.positions.forEach((pos, i) => {

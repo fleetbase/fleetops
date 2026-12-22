@@ -243,7 +243,7 @@ class DriverPay
                 $tip     = static::minor($set['tip'] ?? data_get($meta, 'tip'), 0);
                 $pay     = $base + $extra + $attempt;
             }
-            $hold    = filter_var($set['hold'] ?? false, FILTER_VALIDATE_BOOLEAN);
+            $hold     = filter_var($set['hold'] ?? false, FILTER_VALIDATE_BOOLEAN);
             $adjusted = $stored['adjustment'] ?? null;
 
             $cash    = $payload && (int) $payload->cod_amount > 0 && in_array(strtolower((string) $payload->cod_payment_method), ['', 'cash', 'cod'], true);
@@ -291,11 +291,11 @@ class DriverPay
             return ['visible' => false, 'shows_pay' => false, 'target' => null, 'cash_held' => $cash];
         }
 
-        $timezone   = static::timezoneOf($driver, $timezone);
+        $timezone    = static::timezoneOf($driver, $timezone);
         [$from, $to] = static::period($period, $timezone);
-        $jobs       = static::jobs($driver, $from, $to, $settings);
-        $counted    = $jobs->where('status', '!=', 'on_hold');
-        $currency   = $settings['currency'] ?? $jobs->pluck('currency')->filter()->first() ?? ($cash[0]['currency'] ?? null);
+        $jobs        = static::jobs($driver, $from, $to, $settings);
+        $counted     = $jobs->where('status', '!=', 'on_hold');
+        $currency    = $settings['currency'] ?? $jobs->pluck('currency')->filter()->first() ?? ($cash[0]['currency'] ?? null);
 
         // One bar per day of the period (a month has up to 31).
         $bars = [];

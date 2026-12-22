@@ -3,7 +3,7 @@
     @title={{t "widget.kpi-aov.title"}}
     @icon="receipt"
     @format="money"
-    @period="30d"
+    @period={{or @metricPeriod "30d"}}
     @showDelta={{true}}
     @showSparkline={{true}}
     ...attributes

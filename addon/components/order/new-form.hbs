@@ -1,0 +1,127 @@
+{{! F1: the new order beside the live map. Who, the route and how it is handled are in view; everything else is one line until it is opened. }}
+<div class="fleetops-nof fleetops-nof-ui" data-test-new-order-form ...attributes>
+    {{#if this.profile}}
+        {{! An order type with an extension presentation profile has its own form: its sections beside an index, and a footer of its own. }}
+        <Order::ProfileForm
+            @resource={{@resource}}
+            @profile={{this.profile}}
+            @controller={{@controller}}
+            @onCreate={{@onCreate}}
+            @isCreating={{@isCreating}}
+            @onCancel={{@onCancel}}
+            @onReady={{this.setProfileForm}}
+        />
+    {{else}}
+        <div class="fleetops-nof-body">
+            <Order::Form::CanvasOrder
+                @resource={{@resource}}
+                @controller={{@controller}}
+                @startsAt={{this.startsAt}}
+                @isDispatched={{this.isDispatched}}
+                @onToggleDispatch={{this.toggleDispatch}}
+                @onCustomFieldsReady={{this.setCustomFields}}
+                @onUseOrder={{this.useOrder}}
+                @createLabels={{this.createLabels}}
+                @onCreate={{this.startCreate}}
+                @onEditCustomer={{this.startEditCustomer}}
+                @isCarriersOpen={{this.isCarriersOpen}}
+                @onOpenCarriers={{this.openCarriers}}
+                @onCloseCarriers={{this.closeFlyout}}
+            />
+            <Order::Form::CanvasRoute
+                @resource={{@resource}}
+                @controller={{@controller}}
+                @flyout={{this.flyout}}
+                @onOpenStop={{this.openStop}}
+                @onClose={{this.closeFlyout}}
+                @onReady={{this.setRouteForm}}
+                @onMode={{this.setMode}}
+                @createLabels={{this.createLabels}}
+                @onCreate={{this.startCreate}}
+            />
+            <Order::Form::CanvasSection
+                @id="items"
+                @title="Items"
+                @icon="box"
+                @chevron="chevron-right"
+                @value={{this.itemsLine}}
+                @isOpen={{this.isItemsOpen}}
+                @onToggle={{this.toggleItems}}
+            />
+            <Order::Form::CanvasSchedule
+                @resource={{@resource}}
+                @controller={{@controller}}
+                @section={{this.section}}
+                @onToggle={{this.toggleSection}}
+                @startsAt={{this.startsAt}}
+                @isDispatched={{this.isDispatched}}
+            />
+            <Order::Form::CanvasQuote
+                @resource={{@resource}}
+                @controller={{@controller}}
+                @section={{this.section}}
+                @onToggle={{this.toggleSection}}
+                @value={{if this.selectedQuote (format-currency this.selectedQuote.amount this.selectedQuote.currency) (or this.carrierTotal "None")}}
+            />
+            {{#if @resource.order_config}}
+                <Order::Form::CanvasCustom @manager={{this.customFields}} @subject={{@resource.order_config}} @section={{this.section}} @onToggle={{this.toggleSection}} />
+            {{/if}}
+            <Order::Form::CanvasDocuments @resource={{@resource}} @controller={{@controller}} @section={{this.section}} @onToggle={{this.toggleSection}} />
+            <RegistryYield @registry="fleet-ops:component:order:form:end" as |RegistryComponent|>
+                <div class="fleetops-nof-slot is-end">
+                    <RegistryComponent @order={{@resource}} @resource={{@resource}} />
+                </div>
+            </RegistryYield>
+        </div>
+
+        {{#if (eq this.flyout.kind "create")}}
+            {{#each (array this.flyout.request) key="@identity" as |request|}}
+                <Order::Form::CreateFlyout @request={{request}} @onUse={{this.useCreated}} @onClose={{this.closeFlyout}} />
+            {{/each}}
+        {{/if}}
+
+        {{#if this.isCarriersOpen}}
+            <Order::Form::CarrierFlyout @resource={{@resource}} @onClose={{this.closeFlyout}} />
+        {{/if}}
+
+        {{#if this.isItemsOpen}}
+            <SheetFlyout @title="Items" @width={{420}} @onClose={{this.closeFlyout}} @bodyClass="fleetops-nof-ui" data-test-items-flyout>
+                <:badge><span class="fleetops-nof-muted">whole order</span></:badge>
+                <:body>
+                    <div class="fleetops-nof-part">
+                        <Order::Form::CanvasItems @resource={{@resource}} @controller={{@controller}} @stops={{this.stops}} />
+                    </div>
+                </:body>
+                <:footer>
+                    <b>{{this.items.countLine}}</b>
+                    <span class="fleetops-nof-muted">{{this.items.kgLine}}</span>
+                </:footer>
+            </SheetFlyout>
+        {{/if}}
+    {{/if}}
+
+    {{#unless this.profile}}
+        <footer class="fleetops-nof-foot">
+            <div class="fleetops-nof-grow">
+                <b class="fleetops-nof-total">{{if this.selectedQuote (format-currency this.selectedQuote.amount this.selectedQuote.currency) (or this.carrierTotal "No Service Quote")}}</b>
+                {{#if this.requiredLine}}
+                    <button type="button" class="fleetops-nof-link is-critical" {{on "click" this.goToRequired}} data-test-new-order-required>{{this.requiredLine}}</button>
+                {{else if this.warningLine}}
+                    <span class="fleetops-nof-warn">{{this.warningLine}}</span>
+                {{else if this.carrierLine}}
+                    <span class="fleetops-nof-muted" data-test-new-order-carrier>{{this.carrierLine}}</span>
+                {{/if}}
+            </div>
+            <Button
+                @type="primary"
+                @icon={{if this.carrier "truck-fast" (if this.isDispatched "paper-plane" "check")}}
+                @text={{if this.carrier "Create and book" (if this.isDispatched "Create and dispatch" "Create order")}}
+                @disabled={{not this.canCreate}}
+                @isLoading={{@isCreating}}
+                @onClick={{this.create}}
+                @permission="fleet-ops create order"
+                data-test-new-order-create
+            />
+        </footer>
+    {{/unless}}
+</div>

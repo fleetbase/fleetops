@@ -168,7 +168,7 @@ function fleetOpsRecordedRoutes(): FleetOpsRouteRecorder
     return $recorder;
 }
 
-test('fleetops route file registers public internal analytics metrics and hub routes', function () {
+test('fleetops route file registers public internal analytics and metrics routes', function () {
     $recorder = fleetOpsRecordedRoutes();
     $actions  = array_column($recorder->routes, 'action');
     $uris     = array_column($recorder->routes, 'uri');
@@ -180,8 +180,6 @@ test('fleetops route file registers public internal analytics metrics and hub ro
         ->toContain('OrderController@dispatchOrder')
         ->toContain('AnalyticsController@operationsPulse')
         ->toContain('MetricsController@show')
-        ->toContain('HubController@resources')
-        ->toContain('HubController@maintenance')
         ->toContain('TelematicWebhookController@handle')
         ->toContain('TelematicWebhookController@ingest')
         ->toContain('fleetbaseRoutes');
@@ -192,7 +190,6 @@ test('fleetops route file registers public internal analytics metrics and hub ro
         ->toContain('v1/fuel-transactions/{id}/match-vehicle')
         ->toContain('int/v1/fleet-ops/analytics/operations-pulse')
         ->toContain('int/v1/fleet-ops/metrics/{slug}')
-        ->toContain('int/v1/fleet-ops/hubs/resources')
         ->toContain('public/inspections/forms/{id}')
         ->toContain('public/inspections/forms/{id}/submit')
         ->toContain('public/inspections/forms/{id}/files');

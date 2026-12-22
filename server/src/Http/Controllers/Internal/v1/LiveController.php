@@ -15,11 +15,15 @@ use Fleetbase\FleetOps\Models\Order;
 use Fleetbase\FleetOps\Models\Place;
 use Fleetbase\FleetOps\Models\Route;
 use Fleetbase\FleetOps\Models\Vehicle;
+use Fleetbase\FleetOps\Support\CompactRequest;
+use Fleetbase\FleetOps\Support\ListPreload;
 use Fleetbase\FleetOps\Support\LiveCacheService;
 use Fleetbase\FleetOps\Support\LiveOrderQuery;
 use Fleetbase\FleetOps\Support\Utils;
 use Fleetbase\FleetOps\Traits\AuthorizesMethods;
 use Fleetbase\Http\Controllers\Controller;
+use Illuminate\Contracts\Support\Responsable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
@@ -49,11 +53,11 @@ class LiveController extends Controller
     /**
      * Get coordinates for active orders.
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function coordinates()
     {
-        return LiveCacheService::remember('coordinates', [], function () {
+        return $this->rememberJson('coordinates', [], ['fleet-ops list order'], function () {
             $coordinates = [];
 
             // Fetch active orders for the current company
@@ -82,11 +86,11 @@ class LiveController extends Controller
     /**
      * Get active routes for the current company.
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function routes()
     {
-        return LiveCacheService::remember('routes', [], function () {
+        return $this->rememberJson('routes', [], ['fleet-ops list route'], function () {
             // Fetch routes that are not canceled or completed and have an assigned driver
             $routes = Route::where('company_uuid', session('company'))
                 ->whereHas(
@@ -134,7 +138,7 @@ class LiveController extends Controller
             'unassigned'   => $unassigned,
         ];
 
-        return LiveCacheService::remember('orders', $cacheParams, function () use ($exclude, $active, $unassigned) {
+        return $this->rememberJson('orders', $cacheParams, ['fleet-ops list order'], function () use ($exclude, $active, $unassigned) {
             $query = LiveOrderQuery::make(session('company'), [
                 'exclude'        => $exclude,
                 'active'         => $active,
@@ -146,6 +150,7 @@ class LiveController extends Controller
             $query->latest();
 
             $orders = $query->get();
+            ListPreload::orders($orders);
 
             return OrderIndexResource::collection($orders);
         });
@@ -154,17 +159,18 @@ class LiveController extends Controller
     /**
      * Get drivers for the current company.
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function drivers(Request $request)
     {
         $bounds      = $this->normalizeLiveBounds($request);
         $limit       = $this->normalizeLiveLimit($request);
-        $cacheParams = ['bounds' => $bounds, 'limit' => $limit];
+        $cacheParams = ['bounds' => $bounds, 'limit' => $limit, 'compact' => CompactRequest::wants($request)];
 
-        return LiveCacheService::remember('drivers', $cacheParams, function () use ($bounds, $limit) {
+        return $this->rememberJson('drivers', $cacheParams, ['fleet-ops list driver'], function () use ($bounds, $limit) {
             $query = Driver::where(['company_uuid' => session('company')])
-                ->with(['user', 'vehicle.devices'])
+                ->with(['user', 'vehicle.devices', 'currentOrder'])
+                ->withMax('positions as last_position_at', 'created_at')
                 ->applyDirectivesForPermissions('fleet-ops list driver');
 
             $this->applyLiveLocationGuards($query);
@@ -173,6 +179,7 @@ class LiveController extends Controller
             $query->orderByDesc('updated_at')->orderByDesc('id')->limit($limit);
 
             $drivers = $query->get();
+            ListPreload::drivers($drivers);
 
             return DriverResource::collection($drivers);
         });
@@ -181,7 +188,7 @@ class LiveController extends Controller
     /**
      * Get vehicles for the current company.
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function vehicles(Request $request)
     {
@@ -189,7 +196,7 @@ class LiveController extends Controller
         $limit       = $this->normalizeLiveLimit($request);
         $cacheParams = ['bounds' => $bounds, 'limit' => $limit];
 
-        return LiveCacheService::remember('vehicles', $cacheParams, function () use ($bounds, $limit) {
+        return $this->rememberJson('vehicles', $cacheParams, ['fleet-ops list vehicle'], function () use ($bounds, $limit) {
             // Fetch vehicles that are online
             $query = Vehicle::where(['company_uuid' => session('company')])
                 ->with(['devices', 'driver', 'currentTrailers'])
@@ -201,6 +208,7 @@ class LiveController extends Controller
             $query->orderByDesc('updated_at')->orderByDesc('id')->limit($limit);
 
             $vehicles = $query->get();
+            ListPreload::indexVehicles($vehicles);
 
             return VehicleIndexResource::collection($vehicles);
         });
@@ -289,7 +297,7 @@ class LiveController extends Controller
                     'fleets_count'   => $fleets->count(),
                 ],
             ];
-        });
+        }, null, ['fleet-ops list driver', 'fleet-ops list vehicle', 'fleet-ops list fleet']);
     }
 
     protected function serializeMonitorDriver(Driver $driver): array
@@ -382,7 +390,7 @@ class LiveController extends Controller
     /**
      * Get places based on filters for the current company.
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function places(Request $request)
     {
@@ -395,7 +403,7 @@ class LiveController extends Controller
             'limit'  => $limit,
         ]);
 
-        return LiveCacheService::remember('places', $cacheParams, function () use ($request, $bounds, $limit) {
+        return $this->rememberJson('places', $cacheParams, ['fleet-ops list place'], function () use ($request, $bounds, $limit) {
             // Query places based on filters
             $query = Place::where(['company_uuid' => session('company')])
                 ->filter(new PlaceFilter($request))
@@ -410,6 +418,30 @@ class LiveController extends Controller
 
             return PlaceIndexResource::collection($places);
         });
+    }
+
+    /**
+     * Remember an endpoint's JSON answer, not the resource or response that renders it.
+     *
+     * A cached resource collection is unserialized and rendered again on every
+     * hit, lazy loading its relations row by row (audit B-13); the rendered JSON
+     * is served as is. The answer is computed without the cache when the user has
+     * directives on `$permissions` (see LiveCacheService::remember()).
+     *
+     * @param string[] $permissions
+     */
+    protected function rememberJson(string $endpoint, array $params, array $permissions, \Closure $build): JsonResponse
+    {
+        $json = LiveCacheService::remember($endpoint, $params, function () use ($build) {
+            $response = $build();
+            if ($response instanceof Responsable) {
+                $response = $response->toResponse(request());
+            }
+
+            return $response->getContent();
+        }, null, $permissions);
+
+        return JsonResponse::fromJsonString($json);
     }
 
     protected function normalizeLiveBounds(Request $request): ?array

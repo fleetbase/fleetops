@@ -3,10 +3,10 @@
         <div class="flex">
             <div>
                 <div class="flex items-center justify-center p-3 rounded-md bg-gray-600 shadow mr-4">
-                    <FaIcon @icon="cloud-download" class="text-blue-400" @size="2x" />
+                    <FaIcon @icon="cloud-download" class="text-accent" @size="2x" />
                 </div>
             </div>
-            <div class="flex-1 dark:text-gray-100">
+            <div class="flex-1">
                 <p class="text-base mb-2">{{t "modals.install-prompt.message" htmlSafe=true extensionName=@options.extensionName}}</p>
                 <small>{{t "modals.install-prompt.sub-message"}}</small>
             </div>

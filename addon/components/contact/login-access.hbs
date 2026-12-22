@@ -1,0 +1,17 @@
+<div class="fleetops-facts-block" data-test-login-access={{this.state}} ...attributes>
+    <div class="fleetops-facts-head">
+        <strong>{{@title}}</strong>
+        {{#unless (eq this.state "none")}}<span class="fleetops-facts-state is-{{this.tone}}">{{this.label}}</span>{{/unless}}
+    </div>
+    <p class="fleetops-profile-note">{{this.text}}</p>
+    {{#if (or this.loginActions.length this.canOpenIam)}}
+        <div class="fleetops-profile-actions">
+            {{#each this.loginActions as |item|}}
+                <Button @size="xs" @text={{item.text}} @onClick={{item.fn}} @disabled={{cannot-write @resource}} data-test-login-action={{item.name}} />
+            {{/each}}
+            {{#if this.canOpenIam}}
+                <Button @size="xs" @text={{t "contact.login.actions.open-iam"}} @onClick={{this.openIam}} />
+            {{/if}}
+        </div>
+    {{/if}}
+</div>

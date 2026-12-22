@@ -1,16 +1,36 @@
-<Layout::Section::Header @title={{t "settings.navigator-app.navigator-app-settings"}} />
-
-<Layout::Section::Body class="overflow-y-scroll-i h-full">
-    <div class="container mx-auto">
-        <div class="max-w-3xl my-10 mx-auto space-y-6">
-            {{! What drivers can do in the app, in groups: orders and issues, route, own work, failed deliveries, shifts and hours. }}
-            <NavigatorAppDisplaySettings />
-            {{! How drivers sign up and what they may edit on an order's items. Driver pay has its own page (Settings › Driver pay). }}
-            <DriverOnboardSettings />
-            <EntityFieldEditingSettings />
-            {{! Telling drivers a newer app is out, and when they must install it. }}
-            <NavigatorAppVersionOverride />
-        </div>
+<Settings::Page @title={{t "settings.navigator-app.navigator-app-settings"}}>
+    {{! NV2/NV3: one page in tabs. Every tab stays rendered, so the settings bar saves and discards the whole page at once; only the current one shows. }}
+    <p class="fb-settings-muted">How the driver app works for {{this.currentUser.companyName}} · fleet-ops update navigator-settings</p>
+    <nav class="fleetops-nv-tabs" aria-label="Navigator app settings" data-test-navigator-settings-tabs>
+        {{#each this.tabs as |tab|}}
+            <button
+                type="button"
+                class="fleetops-nv-tab {{if (eq tab.id this.currentTab) 'is-active'}}"
+                aria-current={{if (eq tab.id this.currentTab) "page"}}
+                data-settings-ignore
+                data-test-navigator-settings-tab={{tab.id}}
+                {{on "click" (fn this.setTab tab.id)}}
+            >{{tab.label}}</button>
+        {{/each}}
+    </nav>
+    {{! What drivers can do in the app, grouped by job with a count per group. }}
+    <div class="fleetops-nv-pane" hidden={{not-eq this.currentTab "driver-experience"}} data-test-navigator-settings-pane="driver-experience">
+        <NavigatorAppDisplaySettings @onRegister={{this.registerSection}} />
     </div>
-    <Spacer @height="200px" />
-</Layout::Section::Body>
+    {{! How drivers sign up, the join code and QR, and sending the app link to drivers. }}
+    <div class="fleetops-nv-pane" hidden={{not-eq this.currentTab "onboarding"}} data-test-navigator-settings-pane="onboarding">
+        <DriverOnboardSettings @onRegister={{this.registerSection}} />
+    </div>
+    {{! What drivers may edit on an order's items. Driver pay has its own page (Settings › Driver pay). }}
+    <div class="fleetops-nv-pane" hidden={{not-eq this.currentTab "item-editing"}} data-test-navigator-settings-pane="item-editing">
+        <EntityFieldEditingSettings @onRegister={{this.registerSection}} />
+    </div>
+    {{! This organization's own version policy; most organizations inherit the instance's (System admin › Platform › Navigator app). }}
+    <div class="fleetops-nv-pane" hidden={{not-eq this.currentTab "app-version"}} data-test-navigator-settings-pane="app-version">
+        <NavigatorAppVersionOverride @onRegister={{this.registerSection}} />
+    </div>
+    {{! App store review access: a test number and code for Apple and Google reviewers. }}
+    <div class="fleetops-nv-pane" hidden={{not-eq this.currentTab "review-access"}} data-test-navigator-settings-pane="review-access">
+        <NavigatorAppReviewSettings />
+    </div>
+</Settings::Page>

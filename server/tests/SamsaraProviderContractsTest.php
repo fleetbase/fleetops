@@ -68,15 +68,17 @@ test('samsara provider fetches devices with cursor pagination and details', func
             'data'       => [['id' => 'veh-1'], ['id' => 'veh-2']],
             'pagination' => ['hasNextPage' => true, 'endCursor' => 'cursor-2'],
         ],
+        ['data' => [['id' => 'veh-1', 'gps' => ['latitude' => 1.5, 'longitude' => 103.5]]]],
         [
             'data'       => [['id' => 'veh-3']],
             'pagination' => ['hasNextPage' => false, 'endCursor' => 'cursor-3'],
         ],
+        ['data' => []],
         ['data' => ['id' => 'veh-99', 'name' => 'Vehicle 99']],
     ];
 
     expect($provider->fetchDevices(['limit' => 2]))->toBe([
-        'devices'     => [['id' => 'veh-1'], ['id' => 'veh-2']],
+        'devices'     => [['id' => 'veh-1', 'gps' => ['latitude' => 1.5, 'longitude' => 103.5]], ['id' => 'veh-2']],
         'next_cursor' => 'cursor-2',
         'has_more'    => true,
     ])
@@ -88,7 +90,9 @@ test('samsara provider fetches devices with cursor pagination and details', func
         ->and($provider->fetchDeviceDetails('veh-99'))->toBe(['id' => 'veh-99', 'name' => 'Vehicle 99'])
         ->and($provider->requests)->toBe([
             ['GET', '/fleet/vehicles', ['limit' => 2]],
+            ['GET', '/fleet/vehicles/stats', ['types' => 'gps', 'vehicleIds' => 'veh-1,veh-2']],
             ['GET', '/fleet/vehicles', ['limit' => 2, 'after' => 'cursor-2']],
+            ['GET', '/fleet/vehicles/stats', ['types' => 'gps', 'vehicleIds' => 'veh-3']],
             ['GET', '/fleet/vehicles/veh-99', []],
         ]);
 });
@@ -263,10 +267,127 @@ test('samsara provider exposes credential schema webhook support and rate limits
             'requests_per_minute' => 60,
             'burst_size'          => 10,
         ])
-        ->and($schema)->toHaveCount(2)
+        ->and($schema)->toHaveCount(3)
         ->and($schema[0]['name'])->toBe('api_token')
         ->and($schema[0]['required'])->toBeTrue()
         ->and($schema[0]['validation'])->toBe('required|string|min:20')
         ->and($schema[1]['name'])->toBe('webhook_secret')
-        ->and($schema[1]['required'])->toBeFalse();
+        ->and($schema[1]['required'])->toBeFalse()
+        ->and($schema[2]['name'])->toBe('region')
+        ->and($schema[2]['advanced'])->toBeTrue();
+});
+
+test('samsara provider keeps the inventory when the positions call is refused, and picks the region host', function () {
+    $provider                  = new FleetOpsSamsaraProviderProbe();
+    $provider->queuedResponses = [['data' => [['id' => 'veh-1']], 'pagination' => ['hasNextPage' => false]]];
+    $provider->authenticateForTest(['api_token' => 'token', 'region' => ' EU ']);
+
+    $failingStats = new class extends FleetOpsSamsaraProviderProbe {
+        protected function request(string $method, string $endpoint, array $data = []): array
+        {
+            if ($endpoint === '/fleet/vehicles/stats') {
+                throw new RuntimeException('forbidden');
+            }
+
+            return parent::request($method, $endpoint, $data);
+        }
+    };
+    $failingStats->queuedResponses = [['data' => [['id' => 'veh-1']], 'pagination' => ['hasNextPage' => false]]];
+
+    expect(SamsaraProvider::baseUrlFor([]))->toBe('https://api.samsara.com')
+        ->and(SamsaraProvider::baseUrlFor(['region' => ' EU ']))->toBe('https://api.eu.samsara.com')
+        ->and(SamsaraProvider::baseUrlFor(['region' => 'mars']))->toBe('https://api.samsara.com')
+        ->and($failingStats->fetchDevices()['devices'])->toBe([['id' => 'veh-1']]);
+});
+
+test('samsara provider takes single-object event webhooks and alert webhooks', function () {
+    $provider = new SamsaraProvider();
+    $single   = $provider->processWebhook([
+        'eventId'   => 'evt-1',
+        'eventType' => 'VehicleLocationUpdated',
+        'data'      => ['vehicle' => ['id' => '42', 'name' => 'Van'], 'location' => ['latitude' => 51.5, 'longitude' => -0.1], 'time' => '2026-12-22T08:00:00Z'],
+    ]);
+    $alert = $provider->processWebhook([
+        'eventId'   => 'alert-9',
+        'eventType' => 'Alert',
+        'event'     => [
+            'alertConditionDescription' => 'Harsh braking',
+            'startMs'                   => 1766390400000,
+            'device'                    => ['id' => '7', 'name' => 'Truck 7'],
+        ],
+    ]);
+
+    expect($single['devices'])->toHaveCount(1)
+        ->and($single['events'])->toHaveCount(1)
+        ->and($single['events'][0])->toMatchArray([
+            'device_id'   => '42',
+            'event_type'  => 'VehicleLocationUpdated',
+            'external_id' => 'evt-1',
+            'location'    => ['lat' => 51.5, 'lng' => -0.1],
+        ])
+        ->and($alert['devices'][0]['device_id'])->toBe('7')
+        ->and($alert['events'][0])->toMatchArray([
+            'external_id' => 'alert-9',
+            'device_id'   => '7',
+            'event_type'  => 'alert',
+            'severity'    => 'warning',
+            'message'     => 'Harsh braking',
+            'state'       => 'open',
+            'occurred_at' => '2025-12-22 08:00:00',
+        ]);
+});
+
+test('samsara provider checks samsara signatures', function () {
+    $provider  = new SamsaraProvider();
+    $secret    = base64_encode('s3cret');
+    $body      = '{"eventType":"Alert"}';
+    $timestamp = (string) time();
+    $headers   = [
+        'x-samsara-signature' => ['v1=' . hash_hmac('sha256', 'v1:' . $timestamp . ':' . $body, 's3cret')],
+        'x-samsara-timestamp' => [$timestamp],
+    ];
+    $stale    = (string) (time() - 3600);
+    $oldHeads = [
+        'X-Samsara-Signature' => 'v1=' . hash_hmac('sha256', 'v1:' . $stale . ':' . $body, 's3cret'),
+        'X-Samsara-Timestamp' => $stale,
+    ];
+
+    expect($provider->webhookSignatureMatches($body, $headers, ['webhook_secret' => $secret]))->toBeTrue()
+        ->and($provider->webhookSignatureMatches($body . ' ', $headers, ['webhook_secret' => $secret]))->toBeFalse()
+        ->and($provider->webhookSignatureMatches($body, [], ['webhook_secret' => $secret]))->toBeFalse()
+        ->and($provider->webhookSignatureMatches($body, $oldHeads, ['webhook_secret' => $secret]))->toBeFalse()
+        ->and($provider->webhookSignatureMatches($body, [], []))->toBeNull();
+});
+
+test('samsara provider asks for no positions when the page has no vehicle ids', function () {
+    $provider                  = new FleetOpsSamsaraProviderProbe();
+    $provider->queuedResponses = [['data' => [['name' => 'No id'], 'junk'], 'pagination' => ['hasNextPage' => false]]];
+
+    expect($provider->fetchDevices()['devices'])->toBe([['name' => 'No id'], 'junk'])
+        // only the inventory call: no stats call without ids
+        ->and(array_column($provider->requests, 1))->toBe(['/fleet/vehicles']);
+});
+
+test('samsara provider reads alert batches as alerts and skips items that are not objects', function () {
+    $provider = new SamsaraProvider();
+    $batch    = $provider->processWebhook([
+        'eventId'   => 'batch-1',
+        'eventType' => 'AlertIncident',
+        'data'      => [
+            'not an item',
+            ['vehicle' => ['id' => '11', 'name' => 'Reefer'], 'alertConditionDescription' => 'Door open', 'startMs' => 1766390400000],
+        ],
+    ]);
+    $described = $provider->processWebhook([
+        'eventId'   => 'batch-2',
+        'eventType' => 'VehicleStatus',
+        'data'      => [['vehicleId' => '12', 'alertConditionDescription' => 'Engine fault', 'startMs' => 1766390400000]],
+    ]);
+
+    expect($batch['devices'])->toHaveCount(1)
+        ->and($batch['devices'][0]['device_id'])->toBe('11')
+        ->and($batch['events'])->toHaveCount(1)
+        ->and($batch['events'][0])->toMatchArray(['device_id' => '11', 'event_type' => 'alert', 'message' => 'Door open'])
+        ->and($described['devices'])->toBe([])
+        ->and($described['events'][0])->toMatchArray(['device_id' => '12', 'event_type' => 'alert', 'message' => 'Engine fault']);
 });

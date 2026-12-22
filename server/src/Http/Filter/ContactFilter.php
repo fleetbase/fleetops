@@ -2,6 +2,7 @@
 
 namespace Fleetbase\FleetOps\Http\Filter;
 
+use Fleetbase\FleetOps\Models\Contact;
 use Fleetbase\FleetOps\Support\Utils;
 use Fleetbase\Http\Filter\Filter;
 
@@ -49,6 +50,14 @@ class ContactFilter extends Filter
     public function type(?string $type)
     {
         $this->builder->searchWhere('type', $type);
+    }
+
+    /** `without_customers=1`: everyone but customers, whatever their type. */
+    public function withoutCustomers($withoutCustomers)
+    {
+        if (Utils::castBoolean($withoutCustomers)) {
+            Contact::excludeCustomers($this->builder);
+        }
     }
 
     public function email(?string $email)

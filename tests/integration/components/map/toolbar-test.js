@@ -42,6 +42,8 @@ module('Integration | Component | map/toolbar', function (hooks) {
         this.owner.register('service:order-list-overlay', OrderListOverlayStubService);
         this.owner.register('service:map-drawer', ToggleStubService);
         this.owner.register('service:global-search', ToggleStubService);
+        // Made before rendering, so the tooltips do not create it mid-render.
+        this.owner.lookup('service:intl').setLocale(['en-us']);
     });
 
     test('it requests the live active order metric', async function (assert) {
@@ -60,5 +62,22 @@ module('Integration | Component | map/toolbar', function (hooks) {
         await render(hbs`<Map::Toolbar />`);
 
         assert.dom('.active-orders-count').hasText('3');
+    });
+
+    test('on the canvas the header and global search stand in for its create and search buttons', async function (assert) {
+        class CanvasShellStubService extends Service {
+            isCanvas = false;
+        }
+        this.owner.register('service:canvas-shell', CanvasShellStubService);
+
+        await render(hbs`<Map::Toolbar />`);
+        assert.dom('#map-toolbar-create-order-button').exists('classic layout keeps them');
+        assert.dom('#map-toolbar-search-button').exists();
+
+        this.owner.lookup('service:canvas-shell').isCanvas = true;
+        await render(hbs`<Map::Toolbar />`);
+        assert.dom('#map-toolbar-create-order-button').doesNotExist();
+        assert.dom('#map-toolbar-search-button').doesNotExist();
+        assert.dom('#map-toolbar-view-orders-button').exists('the rest stay');
     });
 });

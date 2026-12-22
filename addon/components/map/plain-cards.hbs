@@ -1,0 +1,4 @@
+<div class="fleetops-plain-map" {{did-update this.bindMarkers @markers}} ...attributes>
+    {{yield this.cards.layerAdded}}
+    <Map::MarkerCards @cards={{this.cards}} @plain={{true}} />
+</div>

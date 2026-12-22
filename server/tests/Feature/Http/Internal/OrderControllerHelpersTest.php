@@ -97,6 +97,8 @@ function fleetopsInternalOrderHelpersBoot(): SQLiteConnection
     $schema = $connection->getSchemaBuilder();
     $tables = [
         'orders'           => ['uuid', 'public_id', 'company_uuid', 'payload_uuid', 'tracking_number_uuid', 'driver_assigned_uuid', 'status'],
+        'manifests'        => ['uuid', 'public_id', 'company_uuid', 'driver_uuid', 'vehicle_uuid', 'status', 'scheduled_date', 'stop_count', 'revision', 'meta'],
+        'manifest_stops'   => ['uuid', 'public_id', 'manifest_uuid', 'order_uuid', 'place_uuid', 'waypoint_uuid', 'kind', 'role', 'status', 'sequence', 'locked'],
         'contacts'         => ['uuid', 'public_id', 'company_uuid', 'name', 'type'],
         'vendors'          => ['uuid', 'public_id', 'company_uuid', 'name'],
         'drivers'          => ['uuid', 'public_id', 'company_uuid', 'user_uuid'],

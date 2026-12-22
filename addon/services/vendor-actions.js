@@ -1,7 +1,6 @@
 import ResourceActionService from '@fleetbase/ember-core/services/resource-action';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
-import { normalizeProvider, buildIntegrationPayload } from '../utils/vendor-integration';
 import { PANEL_DEFAULTS, closePanelsThen, registeredPanelTabs } from '../utils/context-panel';
 
 export default class VendorActionsService extends ResourceActionService {
@@ -92,29 +91,6 @@ export default class VendorActionsService extends ResourceActionService {
             });
         },
     };
-
-    @action createVendorIntegration(provider, opts = {}) {
-        const normalized = normalizeProvider(provider);
-        if (!normalized) {
-            this.notifications.error('Invalid vendor provider configuration.');
-            return null;
-        }
-
-        const payload = buildIntegrationPayload(normalized);
-        const record = this.store.createRecord('integrated-vendor', { ...payload, provider_options: provider });
-
-        if (opts.autoSave) {
-            // Return a promise if caller wants immediate persistence
-            return record.save().catch((e) => {
-                this.notifications.error('Failed to create integration.');
-                // bubble up so caller can handle
-                throw e;
-            });
-        }
-
-        return record;
-    }
-
     @action async viewPlace(vendor) {
         const place = await vendor.place;
         if (place) {

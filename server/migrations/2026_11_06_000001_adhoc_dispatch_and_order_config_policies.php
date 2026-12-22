@@ -100,7 +100,7 @@ return new class extends Migration {
     /**
      * Add each column the table doesn't have yet, in the order given.
      *
-     * @param array<string, \Closure(Blueprint): mixed> $columns
+     * @param array<string, Closure(Blueprint): mixed> $columns
      */
     private function addMissingColumns(string $table, array $columns): void
     {

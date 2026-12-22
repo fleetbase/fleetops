@@ -50,6 +50,106 @@ const FIELD_META = {
     created_at: { icon: 'calendar-plus', highlight: 'text-gray-500 dark:text-gray-400' },
 };
 
+/** A card's date: "Dec 14, 09:30". */
+export function formatCardDate(date) {
+    if (!date) return null;
+    try {
+        return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(date));
+    } catch {
+        return String(date);
+    }
+}
+
+/** One standard card field of an order: { label, value } (value null when the order has none). */
+export function resolveStandardField(order, key, intl) {
+    const t = (k) => {
+        try {
+            return intl.t(`orchestrator.${k}`);
+        } catch {
+            return k;
+        }
+    };
+    const map = {
+        tracking: { label: t('field-tracking'), value: order.tracking ?? order.public_id },
+        status: { label: t('field-status'), value: order.status },
+        scheduled_at: { label: t('scheduled'), value: order.scheduled_at ? formatCardDate(order.scheduled_at) : null },
+        customer: { label: t('customer'), value: order.customer?.name },
+        type: { label: t('field-type'), value: order.type },
+        notes: { label: t('field-notes'), value: order.notes },
+        priority: { label: t('field-priority'), value: order.orchestrator_priority != null ? String(order.orchestrator_priority) : null },
+        dropoff: { label: t('dropoff'), value: order.payload?.dropoff?.address ?? order.dropoff_name },
+        pickup: { label: t('pickup'), value: order.payload?.pickup?.address ?? order.pickup_name },
+        driver_assigned: { label: t('driver-assigned'), value: order.driver_assigned?.name },
+        vehicle_assigned: { label: t('vehicle-assigned'), value: order.vehicle_assigned?.display_name ?? order.vehicle_assigned?.name },
+        created_at: { label: t('created'), value: order.created_at ? formatCardDate(order.created_at) : null },
+    };
+    return map[key] ?? { label: key, value: order[key] != null ? String(order[key]) : null };
+}
+
+/**
+ * The fields an order card shows, as the card-field settings choose them
+ * ({ standard: [], byConfig: { [configUuid]: [] }, meta: [] }); the defaults
+ * without settings. Each is { key, label, value, icon?, iconClass?, highlight? }.
+ */
+export function resolveCardFields(order, cardFields, intl) {
+    if (!cardFields) {
+        return DEFAULT_FIELDS.map(({ key, icon, iconClass, highlight }) => {
+            const { value, label } = resolveStandardField(order, key, intl);
+            if (!value) return null;
+            return { key, label, value, icon, iconClass, highlight };
+        }).filter(Boolean);
+    }
+
+    const fields = [];
+
+    for (const key of cardFields.standard ?? []) {
+        const { value, label } = resolveStandardField(order, key, intl);
+        if (!value) continue;
+        const meta = FIELD_META[key] ?? {};
+        fields.push({ key, label, value, ...meta });
+    }
+
+    const configUuid = order.order_config_uuid;
+    if (configUuid && cardFields.byConfig?.[configUuid]) {
+        for (const fieldKey of cardFields.byConfig[configUuid]) {
+            let label = fieldKey;
+            let value = null;
+
+            const cfvCollection = order.custom_field_values ?? order.customFieldValues ?? [];
+            const cfvArray = typeof cfvCollection?.toArray === 'function' ? cfvCollection.toArray() : isArray(cfvCollection) ? cfvCollection : [];
+
+            for (const cfv of cfvArray) {
+                const cf = cfv.custom_field ?? (typeof cfv.customField?.get === 'function' ? cfv.customField : null) ?? cfv.customField ?? null;
+
+                const cfName = cf?.name ?? cf?.get?.('name') ?? '';
+                const cfLabel = cf?.label ?? cf?.get?.('label') ?? '';
+
+                if (cfName !== fieldKey && cfLabel !== fieldKey) continue;
+
+                const rawVal = cfv.value ?? null;
+                if (rawVal !== null && rawVal !== undefined) {
+                    label = cfLabel || cfName || fieldKey;
+                    value = typeof rawVal === 'object' ? JSON.stringify(rawVal) : String(rawVal);
+                }
+                break;
+            }
+
+            if (value !== null && value !== '') {
+                fields.push({ key: `config:${fieldKey}`, label, value });
+            }
+        }
+    }
+
+    for (const key of cardFields.meta ?? []) {
+        const val = order.meta?.[key];
+        if (val !== undefined && val !== null) {
+            fields.push({ key: `meta:${key}`, label: key, value: String(val) });
+        }
+    }
+
+    return fields;
+}
+
 export default class OrchestratorOrderPoolComponent extends Component {
     @service intl;
 
@@ -293,64 +393,7 @@ export default class OrchestratorOrderPoolComponent extends Component {
      * arguments from HBS:  {{#each (this.resolvedCardFields order) as |field|}}
      */
     @action resolvedCardFields(order) {
-        const cardFields = this.args.cardFields;
-
-        if (!cardFields) {
-            return DEFAULT_FIELDS.map(({ key, icon, iconClass, highlight }) => {
-                const { value, label } = this._resolveStandardFieldFull(order, key);
-                if (!value) return null;
-                return { label, value, icon, iconClass, highlight };
-            }).filter(Boolean);
-        }
-
-        const fields = [];
-
-        for (const key of cardFields.standard ?? []) {
-            const { value, label } = this._resolveStandardFieldFull(order, key);
-            if (!value) continue;
-            const meta = FIELD_META[key] ?? {};
-            fields.push({ label, value, ...meta });
-        }
-
-        const configUuid = order.order_config_uuid;
-        if (configUuid && cardFields.byConfig?.[configUuid]) {
-            for (const fieldKey of cardFields.byConfig[configUuid]) {
-                let label = fieldKey;
-                let value = null;
-
-                const cfvCollection = order.custom_field_values ?? order.customFieldValues ?? [];
-                const cfvArray = typeof cfvCollection?.toArray === 'function' ? cfvCollection.toArray() : isArray(cfvCollection) ? cfvCollection : [];
-
-                for (const cfv of cfvArray) {
-                    const cf = cfv.custom_field ?? (typeof cfv.customField?.get === 'function' ? cfv.customField : null) ?? cfv.customField ?? null;
-
-                    const cfName = cf?.name ?? cf?.get?.('name') ?? '';
-                    const cfLabel = cf?.label ?? cf?.get?.('label') ?? '';
-
-                    if (cfName !== fieldKey && cfLabel !== fieldKey) continue;
-
-                    const rawVal = cfv.value ?? null;
-                    if (rawVal !== null && rawVal !== undefined) {
-                        label = cfLabel || cfName || fieldKey;
-                        value = typeof rawVal === 'object' ? JSON.stringify(rawVal) : String(rawVal);
-                    }
-                    break;
-                }
-
-                if (value !== null && value !== '') {
-                    fields.push({ label, value });
-                }
-            }
-        }
-
-        for (const key of cardFields.meta ?? []) {
-            const val = order.meta?.[key];
-            if (val !== undefined && val !== null) {
-                fields.push({ label: key, value: String(val) });
-            }
-        }
-
-        return fields;
+        return resolveCardFields(order, this.args.cardFields, this.intl);
     }
 
     @action priorityBadgeStatus(priority) {
@@ -360,36 +403,10 @@ export default class OrchestratorOrderPoolComponent extends Component {
     }
 
     _resolveStandardFieldFull(order, key) {
-        const t = (k) => {
-            try {
-                return this.intl.t(`orchestrator.${k}`);
-            } catch {
-                return k;
-            }
-        };
-        const map = {
-            tracking: { label: t('field-tracking'), value: order.tracking ?? order.public_id },
-            status: { label: t('field-status'), value: order.status },
-            scheduled_at: { label: t('scheduled'), value: order.scheduled_at ? this._formatDate(order.scheduled_at) : null },
-            customer: { label: t('customer'), value: order.customer?.name },
-            type: { label: t('field-type'), value: order.type },
-            notes: { label: t('field-notes'), value: order.notes },
-            priority: { label: t('field-priority'), value: order.orchestrator_priority != null ? String(order.orchestrator_priority) : null },
-            dropoff: { label: t('dropoff'), value: order.payload?.dropoff?.address ?? order.dropoff_name },
-            pickup: { label: t('pickup'), value: order.payload?.pickup?.address ?? order.pickup_name },
-            driver_assigned: { label: t('driver-assigned'), value: order.driver_assigned?.name },
-            vehicle_assigned: { label: t('vehicle-assigned'), value: order.vehicle_assigned?.display_name ?? order.vehicle_assigned?.name },
-            created_at: { label: t('created'), value: order.created_at ? this._formatDate(order.created_at) : null },
-        };
-        return map[key] ?? { label: key, value: order[key] != null ? String(order[key]) : null };
+        return resolveStandardField(order, key, this.intl);
     }
 
     _formatDate(date) {
-        if (!date) return null;
-        try {
-            return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(date));
-        } catch {
-            return String(date);
-        }
+        return formatCardDate(date);
     }
 }

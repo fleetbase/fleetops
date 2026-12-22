@@ -1,7 +1,7 @@
 <ContentPanel @title={{t "order.fields.service"}} @open={{true}} @wrapperClass="bordered-top">
     <div>
         {{#if this.hasServiceQuoteOverride}}
-            <div class="rounded-md border border-blue-200 bg-blue-50 px-3 py-3 text-blue-800 dark:border-blue-800 dark:bg-blue-900 dark:text-blue-100">
+            <div class="rounded-md border border-accent bg-info-subtle px-3 py-3 text-accent">
                 <div class="flex items-start justify-between gap-3">
                     <div>
                         <div class="text-sm font-semibold">{{this.serviceQuoteOverride.title}}</div>
@@ -17,22 +17,22 @@
                         <Spinner class="text-sm flex flex-row items-center" @iconClass="mr-2" @loadingMessage="Generating contract quote..." />
                     </div>
                 {{else if this.overrideQuote}}
-                    <div class="mt-3 rounded-md border border-blue-300 bg-blue-600/20 text-blue-50 dark:border-blue-600 dark:bg-blue-950/30">
-                        <div class="border-b border-blue-300 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-blue-100/80 dark:border-blue-700 dark:text-blue-200/80">
+                    <div class="mt-3 rounded-md border border-accent bg-accent text-accent">
+                        <div class="border-b border-accent px-3 py-2 text-xs font-semibold uppercase tracking-wide text-accent">
                             {{t "order.fields.breakdown"}}
                         </div>
-                        <div class="divide-y divide-blue-300/70 dark:divide-blue-700">
+                        <div class="divide-y divide-accent">
                             {{#each this.overrideQuoteItems as |item|}}
                                 <div class="flex flex-col gap-1 px-3 py-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
-                                    <span class="min-w-0 whitespace-normal break-words text-sm font-semibold text-blue-50 dark:text-blue-100 w-3/4">{{item.details}}</span>
-                                    <span class="shrink-0 text-right text-sm font-medium text-blue-50 dark:text-blue-100">
+                                    <span class="min-w-0 whitespace-normal break-words text-sm font-semibold text-accent w-3/4">{{item.details}}</span>
+                                    <span class="shrink-0 text-right text-sm font-medium text-accent">
                                         {{format-currency item.amount this.overrideCurrency}}
                                     </span>
                                 </div>
                             {{/each}}
                             <div class="flex flex-col gap-1 px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-                                <span class="font-semibold text-blue-50 dark:text-blue-100">{{t "common.total"}}</span>
-                                <span class="shrink-0 text-right font-semibold text-blue-50 dark:text-blue-100">
+                                <span class="font-semibold text-accent">{{t "common.total"}}</span>
+                                <span class="shrink-0 text-right font-semibold text-accent">
                                     {{format-currency this.overrideQuote.amount this.overrideCurrency}}
                                 </span>
                             </div>
@@ -50,9 +50,8 @@
                 @helpText={{t "order.fields.service-help-text"}}
             />
             {{#if @resource.servicable}}
-            <div>
-                <div class="space-y-2">
-                    {{#unless @resource.facilitator.isIntegratedVendor}}
+                <div>
+                    <div class="space-y-2">
                         <InputGroup @name={{t "order.fields.select-service-rate"}} @helpText={{t "order.fields.service-quotes-help-text"}}>
                             <div class="fleetbase-model-select fleetbase-power-select ember-model-select">
                                 <PowerSelect
@@ -71,90 +70,86 @@
                                 </PowerSelect>
                             </div>
                         </InputGroup>
-                    {{/unless}}
-                    <div class="flex flex-row justify-end">
-                        <Button
-                            @icon="refresh"
-                            @text={{t "order.fields.refresh-button"}}
-                            @isLoading={{this.isLoadingServiceQuotes}}
-                            @disabled={{not this.selectedRate}}
-                            @onClick={{perform this.getServiceQuotes this.selectedRate}}
-                        />
-                    </div>
-                </div>
-                {{#if this.shouldShowServiceQuotesLoader}}
-                    <div class="flex items-center justify-center py-5">
-                        <Spinner class="text-sm dark:text-gray-100 flex flex-row items-center" @iconClass="mr-2" @loadingMessage={{t "order.fields.loading-message"}} />
-                    </div>
-                {{else}}
-                    <InfoBlock class="my-3" @text={{t "order.fields.service-quote-info"}} />
-                    {{#if (and this.isAutoRefreshingServiceQuotes this.hasServiceQuotes)}}
-                        <div class="my-3 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-blue-700 dark:border-blue-800 dark:bg-blue-900 dark:text-blue-100">
-                            <Spinner
-                                class="text-sm flex flex-row items-center"
-                                @iconClass="mr-2"
-                                @loadingMessage={{t "order.fields.updating-service-quotes-message"}}
+
+                        <div class="flex flex-row justify-end">
+                            <Button
+                                @icon="refresh"
+                                @text={{t "order.fields.refresh-button"}}
+                                @isLoading={{this.isLoadingServiceQuotes}}
+                                @disabled={{not this.selectedRate}}
+                                @onClick={{perform this.getServiceQuotes this.selectedRate}}
                             />
                         </div>
-                    {{/if}}
-                    <div class="radio-group-condensed -space-y-px">
-                        {{#each this.serviceQuotes as |serviceQuote|}}
-                            <div class="radio-group-item shadow-sm flex-col pl-0i pr-0i {{if (eq @resource.service_quote_uuid serviceQuote.uuid) 'is-checked'}}">
-                                <div class="flex flex-row items-center mb-2.5 px-4">
-                                    <RadioButton
-                                        @radioClass="focus:ring-blue-500 h-6 w-6 text-blue-500"
-                                        @radioId={{serviceQuote.uuid}}
-                                        @value={{serviceQuote.uuid}}
-                                        @groupValue={{@resource.service_quote_uuid}}
-                                        @name="serviceQuote"
-                                        @changed={{fn (mut @resource.service_quote_uuid)}}
-                                    />
-                                    <label for={{serviceQuote.uuid}} class="ml-3 flex-1 text-sm">{{serviceQuote.public_id}} ({{serviceQuote.service_rate_name}})</label>
-                                    <Badge @hideStatusDot={{true}} @status="info">
-                                        {{serviceQuote.request_id}}
-                                    </Badge>
-                                </div>
-                                <div class="next-table-wrapper no-scroll h-auto table-fluid rounded-none">
-                                    <table class="table table-fixed flex-1">
-                                        <thead>
-                                            <tr>
-                                                <th class="text-left">{{t "order.fields.breakdown"}}</th>
-                                                <th></th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {{#each serviceQuote.items as |item|}}
+                    </div>
+                    {{#if this.shouldShowServiceQuotesLoader}}
+                        <div class="flex items-center justify-center py-5">
+                            <Spinner class="text-sm flex flex-row items-center" @iconClass="mr-2" @loadingMessage={{t "order.fields.loading-message"}} />
+                        </div>
+                    {{else}}
+                        <InfoBlock class="my-3" @text={{t "order.fields.service-quote-info"}} />
+                        {{#if (and this.isAutoRefreshingServiceQuotes this.hasServiceQuotes)}}
+                            <div class="my-3 rounded-md border border-accent bg-info-subtle px-3 py-2 text-accent">
+                                <Spinner class="text-sm flex flex-row items-center" @iconClass="mr-2" @loadingMessage={{t "order.fields.updating-service-quotes-message"}} />
+                            </div>
+                        {{/if}}
+                        <div class="radio-group-condensed -space-y-px">
+                            {{#each this.serviceQuotes as |serviceQuote|}}
+                                <div class="radio-group-item shadow-sm flex-col pl-0i pr-0i {{if (eq @resource.service_quote_uuid serviceQuote.uuid) 'is-checked'}}">
+                                    <div class="flex flex-row items-center mb-2.5 px-4">
+                                        <RadioButton
+                                            @radioClass="focus:ring-accent h-6 w-6 text-accent"
+                                            @radioId={{serviceQuote.uuid}}
+                                            @value={{serviceQuote.uuid}}
+                                            @groupValue={{@resource.service_quote_uuid}}
+                                            @name="serviceQuote"
+                                            @changed={{fn (mut @resource.service_quote_uuid)}}
+                                        />
+                                        <label for={{serviceQuote.uuid}} class="ml-3 flex-1 text-sm">{{serviceQuote.public_id}} ({{serviceQuote.service_rate_name}})</label>
+                                        <Badge @hideStatusDot={{true}} @status="info">
+                                            {{serviceQuote.request_id}}
+                                        </Badge>
+                                    </div>
+                                    <div class="next-table-wrapper no-scroll h-auto table-fluid rounded-none">
+                                        <table class="table table-fixed flex-1">
+                                            <thead>
                                                 <tr>
-                                                    <td>
-                                                        <span class="font-semibold">{{item.details}}</span>
+                                                    <th class="text-left">{{t "order.fields.breakdown"}}</th>
+                                                    <th></th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {{#each serviceQuote.items as |item|}}
+                                                    <tr>
+                                                        <td>
+                                                            <span class="font-semibold">{{item.details}}</span>
+                                                        </td>
+                                                        <td>
+                                                            <span>{{format-currency item.amount serviceQuote.currency}}</span>
+                                                        </td>
+                                                    </tr>
+                                                {{/each}}
+                                                <tr class="border-b-0">
+                                                    <td class="border-b-0">
+                                                        <span class="font-semibold">{{t "common.total"}}</span>
                                                     </td>
-                                                    <td>
-                                                        <span>{{format-currency item.amount serviceQuote.currency}}</span>
+                                                    <td class="border-b-0">
+                                                        <span>{{format-currency serviceQuote.amount serviceQuote.currency}}</span>
                                                     </td>
                                                 </tr>
-                                            {{/each}}
-                                            <tr class="border-b-0">
-                                                <td class="border-b-0">
-                                                    <span class="font-semibold">{{t "common.total"}}</span>
-                                                </td>
-                                                <td class="border-b-0">
-                                                    <span>{{format-currency serviceQuote.amount serviceQuote.currency}}</span>
-                                                </td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
+                                            </tbody>
+                                        </table>
+                                    </div>
                                 </div>
-                            </div>
-                        {{else}}
-                            <InfoBlock
-                                class="my-2 px-4 py-1.5 warning"
-                                @blockClass="flex flex-row items-center"
-                                @text={{if @resource.payload.payloadCoordinates.length (t "order.fields.no-service-quotes") (t "order.fields.input-order-routes")}}
-                            />
-                        {{/each}}
-                    </div>
-                {{/if}}
-            </div>
+                            {{else}}
+                                <InfoBlock
+                                    class="my-2 px-4 py-1.5 warning"
+                                    @blockClass="flex flex-row items-center"
+                                    @text={{if @resource.payload.payloadCoordinates.length (t "order.fields.no-service-quotes") (t "order.fields.input-order-routes")}}
+                                />
+                            {{/each}}
+                        </div>
+                    {{/if}}
+                </div>
             {{/if}}
         {{/if}}
     </div>

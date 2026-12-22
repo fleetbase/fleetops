@@ -2,6 +2,8 @@
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
+import { debug } from '@ember/debug';
+import loadJointJs from '../utils/load-jointjs';
 
 export default class JointGraphComponent extends Component {
     @tracked el;
@@ -25,7 +27,18 @@ export default class JointGraphComponent extends Component {
         this.responsive = responsive;
     }
 
-    @action setupGraph(el) {
+    @action async setupGraph(el) {
+        // JointJS loads with the first graph (A6), not on every Fleet-Ops boot.
+        try {
+            await loadJointJs();
+        } catch (error) {
+            debug(`[joint-graph] ${error.message}`);
+            return;
+        }
+        if (this.isDestroying || this.isDestroyed) {
+            return;
+        }
+
         this.sizeGrid(el);
         this.createGraph(el);
     }

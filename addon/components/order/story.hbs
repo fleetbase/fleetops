@@ -1,0 +1,78 @@
+<section class="fleetops-story" aria-label="Activity" data-test-order-story ...attributes>
+    <div class="fleetops-story-head">
+        <div class="fb-segmented fleetops-story-seg" role="radiogroup" aria-label="Show">
+            {{#each this.storyFilters as |filter|}}
+                <button
+                    type="button"
+                    role="radio"
+                    aria-checked={{if filter.isSelected "true" "false"}}
+                    data-test-activity-filter={{filter.id}}
+                    {{on "click" (fn this.setFilter filter.id)}}
+                >{{filter.label}}</button>
+            {{/each}}
+        </div>
+        {{yield}}
+    </div>
+
+    <ol class="fleetops-story-list" role="feed" aria-busy={{if @source.isLoaded "false" "true"}} data-test-activity-list>
+        {{#if @source.hasFailed}}
+            <li class="fleetops-story-note"><Comments::LoadFailed @source={{@source}} /></li>
+        {{/if}}
+        {{#each this.storyItems as |item|}}
+            {{#if item.isLead}}
+                <li class="fleetops-story-item is-{{item.kind}}" data-test-story-lead={{item.kind}}>
+                    <span class="fleetops-story-dot is-{{if (eq item.kind 'now') 'teal' 'next'}}" aria-hidden="true">
+                        {{#if (eq item.kind "now")}}<FaIcon @icon="location-arrow" @size="xs" />{{/if}}
+                    </span>
+                    <div class="fleetops-story-body">
+                        <div class="fleetops-story-line">
+                            <strong>{{item.title}}</strong>
+                            <span class="fleetops-story-time">{{item.time}}</span>
+                        </div>
+                        {{#if item.detail}}<span class="fleetops-story-detail">{{item.detail}}</span>{{/if}}
+                    </div>
+                </li>
+            {{else if (eq item.kind "change")}}
+                <li class="fleetops-story-item" data-test-activity-change>
+                    <span class="fleetops-story-dot is-{{item.tone}}" aria-hidden="true"><FaIcon @icon={{item.icon}} @size="xs" /></span>
+                    <div class="fleetops-story-body">
+                        <div class="fleetops-story-line">
+                            <strong>{{item.change.title}}</strong>
+                            <time class="fleetops-story-time">{{item.time}}</time>
+                        </div>
+                        {{#if item.change.detail}}<span class="fleetops-story-detail">{{item.change.detail}}</span>{{/if}}
+                        {{#if item.change.proofs.length}}
+                            <div class="fleetops-story-proofs">
+                                {{#each item.change.proofs as |proof|}}
+                                    {{#if (eq proof.type "signature")}}
+                                        <a href={{proof.raw}} target="_blank" rel="noopener noreferrer" class="fleetops-story-proof is-signature" download>
+                                            <img src={{proof.raw}} alt="Signature {{proof.remarks}}" />
+                                        </a>
+                                    {{else if (eq proof.type "photo")}}
+                                        <a href={{proof.url}} target="_blank" rel="noopener noreferrer" class="fleetops-story-proof">
+                                            <img src={{proof.url}} alt={{or proof.remarks "Proof of delivery"}} />
+                                        </a>
+                                    {{else}}
+                                        <span class="fleetops-story-proof is-scan" title={{or proof.remarks "Scan"}}><FaIcon @icon="qrcode" /></span>
+                                    {{/if}}
+                                {{/each}}
+                            </div>
+                        {{/if}}
+                    </div>
+                </li>
+            {{else}}
+                <li class="fleetops-story-item is-comment">
+                    <Comments::Conversation @comment={{item.comment}} @source={{@source}} @isTeamOnly={{true}} />
+                </li>
+            {{/if}}
+        {{else}}
+            {{#if (or @source.isLoaded @source.hasFailed)}}
+                <li class="fleetops-story-note" data-test-activity-empty>{{this.emptyText}}</li>
+            {{/if}}
+        {{/each}}
+    </ol>
+
+    {{#if @source}}
+        <div class="fb-comments-foot"><Comments::Composer @isTeamOnly={{true}} @onSubmit={{@source.post}} /></div>
+    {{/if}}
+</section>

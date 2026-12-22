@@ -1,11 +1,13 @@
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
-import { action } from '@ember/object';
+import { action, get } from '@ember/object';
 import { isArray } from '@ember/array';
 import { later } from '@ember/runloop';
 import { task } from 'ember-concurrency';
 import isObject from '@fleetbase/ember-core/utils/is-object';
+import humanize from '@fleetbase/ember-core/utils/humanize';
+import { fieldTypeIcon, groupColumns, fieldSpan, nextFieldSpan } from '@fleetbase/ember-ui/utils/custom-field-layout';
 import contextComponentCallback from '@fleetbase/ember-core/utils/context-component-callback';
 
 /**
@@ -64,12 +66,50 @@ export default class OrderConfigManagerCustomFieldsComponent extends Component {
      * @action
      */
     @action selectGridSize(group, size) {
-        if (!isObject(group.meta)) {
-            group.set('meta', {});
-        }
-        group.meta.grid_size = size;
+        // A new meta object, so the group's card sees the change at once.
+        group.set('meta', { ...(isObject(group.meta) ? group.meta : {}), grid_size: size });
 
-        return group.save();
+        return group.save().catch((error) => this.notifications.serverError(error));
+    }
+
+    /**
+     * The groups, each with its column count and its fields as the card shows them: type icon and
+     * label, what the field offers, and how many of the group's columns it spans.
+     */
+    get layout() {
+        return (this.groups ?? []).map((group) => {
+            const columns = groupColumns(group);
+            const fields = get(group, 'customFields') ?? [];
+            return {
+                group,
+                columns,
+                fields: fields.map((field) => {
+                    const span = fieldSpan(field, columns);
+                    const options = isArray(field.options) ? field.options.length : 0;
+                    return {
+                        field,
+                        span,
+                        isFullRow: span >= columns,
+                        icon: fieldTypeIcon(field.type),
+                        typeLabel: humanize(field.type ?? ''),
+                        meta: options ? this.intl.t('order-config-manager.custom-fields.option-count', { count: options }) : null,
+                    };
+                }),
+            };
+        });
+    }
+
+    /** The width chip: the field spans one more column, or back to one from a full row. */
+    @task *cycleFieldSpan(item, columns, event) {
+        event?.stopPropagation?.();
+        const { field } = item;
+        field.set('meta', { ...(isObject(field.meta) ? field.meta : {}), colSpan: nextFieldSpan(item.span, columns) });
+
+        try {
+            yield field.save();
+        } catch (error) {
+            this.notifications.serverError(error);
+        }
     }
 
     /**

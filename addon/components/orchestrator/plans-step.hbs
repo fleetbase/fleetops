@@ -1,0 +1,129 @@
+{{! Orchestrator::PlansStep — the day's plan runs (O9). }}
+<div class="orch-step orch-plans" data-test-orch-plans>
+    <div class="orch-toolbar">
+        <div class="orch-tabs" role="tablist" aria-label={{t "orchestrator.canvas.step-plans"}}>
+            {{#each this.filters as |filter|}}
+                <button type="button" role="tab" class="orch-tab" aria-selected={{if filter.active "true" "false"}} {{on "click" (fn this.setFilter filter.id)}}>{{filter.label}}
+                    <span class="orch-tab-count">{{filter.count}}</span></button>
+            {{/each}}
+        </div>
+    </div>
+
+    <div class="orch-scroll orch-pad">
+        <div class="orch-section-head is-tight">
+            <span class="orch-eyebrow">{{t "orchestrator.canvas.runs-of-day" day=@dayLabel count=@runs.length}}</span>
+        </div>
+        {{#if @isLoading}}
+            <div class="orch-empty"><Spinner /></div>
+        {{else}}
+            {{#each this.rows key="id" as |row|}}
+                <div class="orch-card orch-run {{if row.isOpen 'is-open'}}" data-test-orch-run={{row.id}}>
+                    <button type="button" class="orch-run-head" aria-expanded={{if row.isOpen "true" "false"}} {{on "click" (fn this.choose row)}}>
+                        <span class="orch-run-title">
+                            <strong class="orch-run-time">{{row.time}}</strong>
+                            <span class="orch-mono orch-muted orch-run-id">{{row.id}}</span>
+                            <span class="orch-grow"></span>
+                            {{#if row.isCommitted}}
+                                <span class="orch-pill is-ok"><FaIcon @icon="check" @size="xs" /> {{t "orchestrator.canvas.committed"}}</span>
+                            {{else}}
+                                <span class="orch-pill">{{t "orchestrator.canvas.draft"}}</span>
+                            {{/if}}
+                        </span>
+                        <span class="orch-run-stats">
+                            <span class="orch-run-stat {{if row.run.unassigned 'is-warn' (if row.allPlaced 'is-ok')}}">
+                                <strong>{{row.run.placed}}/{{row.run.orders}}</strong>
+                                {{t "orchestrator.canvas.placed"}}
+                            </span>
+                            <span class="orch-run-stat"><strong>{{row.routeCount}}</strong> {{t "orchestrator.canvas.n-routes-word" count=row.routeCount}}</span>
+                            {{#if row.distance}}<span class="orch-run-stat"><strong>{{row.distance}}</strong></span>{{/if}}
+                            {{#if row.duration}}<span class="orch-run-stat">{{t "orchestrator.canvas.driving" time=row.duration}}</span>{{/if}}
+                        </span>
+                        {{#if row.routes.length}}
+                            <span class="orch-run-people">
+                                {{#each row.routes key="vehicle_id" as |route|}}
+                                    <span class="orch-run-person">
+                                        <span class="orch-avatar">{{route.initials}}</span>
+                                        <span class="orch-run-person-text">
+                                            <strong>{{route.name}}</strong>
+                                            <span class="orch-muted">{{if route.driver route.vehicle ""}}{{if (and route.driver route.vehicle) " · "}}{{route.figures}}</span>
+                                        </span>
+                                    </span>
+                                {{/each}}
+                                {{#if row.moreRoutes}}
+                                    <span class="orch-muted orch-run-more">{{t "orchestrator.canvas.more-routes" count=row.moreRoutes}}</span>
+                                {{/if}}
+                            </span>
+                        {{/if}}
+                        <span class="orch-run-foot orch-muted">
+                            {{#if row.engine}}<span>{{row.engine}}{{#if row.mode}} · {{row.mode}}{{/if}}</span>{{/if}}
+                            <span class="orch-grow"></span>
+                            <span>
+                                {{#if row.isCommitted}}
+                                    {{t "orchestrator.canvas.committed-by" time=row.committedTime name=(or row.run.created_by "—")}}
+                                {{else}}
+                                    {{t "orchestrator.canvas.run-by" name=(or row.run.created_by "—")}}
+                                {{/if}}
+                            </span>
+                        </span>
+                    </button>
+                    {{#if row.isOpen}}
+                        {{#if @isOpening}}
+                            <div class="orch-empty"><Spinner /></div>
+                        {{else}}
+                            {{#if @openedRunRows.length}}
+                                <ul class="orch-run-routes">
+                                    {{#each @openedRunRows key="vehicleId" as |route|}}
+                                        <li>
+                                            <button
+                                                type="button"
+                                                class="orch-run-route {{if (eq @selectedStop.vehicleId route.vehicleId) 'is-selected'}}"
+                                                {{on "click" (fn this.pickStop route)}}
+                                            >
+                                                <span class="orch-swatch" style={{html-safe (concat "--orch-pin:" route.color)}}></span>
+                                                <strong>{{route.name}}</strong>
+                                                <span class="orch-muted">{{route.vehicleLabel}}</span>
+                                                <span class="orch-grow"></span>
+                                                <span>{{t "orchestrator.stops-count" count=route.stopCount}}</span>
+                                                {{#if route.startFinish}}<span class="orch-muted">{{route.startFinish}}</span>{{/if}}
+                                            </button>
+                                        </li>
+                                    {{/each}}
+                                </ul>
+                            {{/if}}
+                            <div class="orch-run-actions">
+                                {{#if row.isCommitted}}
+                                    <button type="button" class="orch-btn" data-test-orch-adjust {{on "click" this.adjust}}>
+                                        <FaIcon @icon="route" @size="xs" />
+                                        {{t "orchestrator.canvas.adjust-in-routes"}}
+                                    </button>
+                                {{else}}
+                                    <button type="button" class="orch-btn is-primary" data-test-orch-open-review {{on "click" this.review}}>
+                                        {{t "orchestrator.canvas.open-in-review"}}
+                                    </button>
+                                {{/if}}
+                            </div>
+                        {{/if}}
+                    {{/if}}
+                </div>
+            {{else}}
+                <div class="orch-empty is-text">{{t "orchestrator.canvas.no-runs" day=@dayLabel}}</div>
+            {{/each}}
+        {{/if}}
+    </div>
+
+    <footer class="orch-footer">
+        <button type="button" class="orch-btn" {{on "click" (fn @onShiftDay -1)}}>
+            <FaIcon @icon="chevron-left" @size="xs" />
+            {{t "orchestrator.canvas.previous-day"}}
+        </button>
+        <span class="orch-grow"></span>
+        <button type="button" class="orch-btn" {{on "click" (fn @onShiftDay 1)}}>
+            {{t "orchestrator.canvas.next-day"}}
+            <FaIcon @icon="chevron-right" @size="xs" />
+        </button>
+        <button type="button" class="orch-btn is-primary" {{on "click" @onNewPlan}}>
+            <FaIcon @icon="plus" @size="xs" />
+            {{t "orchestrator.canvas.new-plan"}}
+        </button>
+    </footer>
+</div>

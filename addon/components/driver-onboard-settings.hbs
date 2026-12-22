@@ -1,24 +1,20 @@
-<ContentPanel @title={{t "driver-onboard-settings.driver-onboard-settings"}} @open={{true}} @wrapperClass="bordered-classic" @panelBodyClass="p-0i">
+<Settings::Section @title={{t "driver-onboard-settings.driver-onboard-settings"}} @tip={{t "driver-onboard-settings.sign-up-help"}}>
     {{#if this.driverOnboardSettingsLoaded}}
         <NavigatorAppToggleRow
             @label={{t "driver-onboard-settings.enable-driver-onboard-from-app"}}
             @description={{t "driver-onboard-settings.enable-driver-onboard-from-app-help-text"}}
             @isToggled={{this.driverOnboardSettings.enableDriverOnboardFromApp}}
             @onToggle={{this.enableDriverOnboard}}
-        >
-            {{#if this.driverOnboardSettings.enableDriverOnboardFromApp}}
-                <InputGroup @name={{t "driver-onboard-settings.select-onboard-method"}} @helpText={{t "driver-onboard-settings.select-onboard-method-help-text"}} @wrapperClass="mb-0">
-                    <Select
-                        class="w-full flex-1"
-                        @value={{this.driverOnboardSettings.driverOnboardAppMethod}}
-                        @options={{this.driverOnboardMethods}}
-                        @placeholder={{t "driver-onboard-settings.select-onboard-method"}}
-                        @onSelect={{this.selectDriverOnboardMethod}}
-                    />
-                </InputGroup>
-            {{/if}}
-        </NavigatorAppToggleRow>
+        />
         {{#if this.driverOnboardSettings.enableDriverOnboardFromApp}}
+            <Settings::Row @label={{t "driver-onboard-settings.select-onboard-method"}} @tip={{t "driver-onboard-settings.select-onboard-method-help-text"}} @indent={{true}}>
+                <Settings::Choice
+                    @label={{t "driver-onboard-settings.select-onboard-method"}}
+                    @value={{this.driverOnboardSettings.driverOnboardAppMethod}}
+                    @options={{this.driverOnboardMethodOptions}}
+                    @onChange={{this.selectDriverOnboardMethod}}
+                />
+            </Settings::Row>
             <NavigatorAppToggleRow
                 @label={{t "driver-onboard-settings.require-driver-to-upload-onboard-documents"}}
                 @description={{t "driver-onboard-settings.require-driver-to-upload-onboard-documents-help-text"}}
@@ -31,52 +27,48 @@
                         @placeholder={{t "driver-onboard-settings.enter-document-name"}}
                         @onDataChanged={{this.onOnboardDocumentsChanged}}
                         @addButtonText={{t "driver-onboard-settings.add-onboard-document"}}
-                    >
-                        <InputLabel @labelText={{t "driver-onboard-settings.required-onboard-documents"}} @helpText={{t "driver-onboard-settings.required-onboard-documents-help-text"}} />
-                    </ArrayInput>
+                    />
                 {{/if}}
             </NavigatorAppToggleRow>
         {{/if}}
-        {{#if this.showsJoinCode}}
-            <div class="p-4 border-b border-gray-200 dark:border-gray-700">
-                <p class="text-sm dark:text-gray-200 text-gray-800 mb-1 font-semibold">{{t "driver-onboard-settings.join-title"}}</p>
-                <p class="text-xs dark:text-gray-400 text-gray-600 mb-3">{{t "driver-onboard-settings.join-help"}}</p>
-                <div class="flex flex-col md:flex-row md:items-start gap-6">
-                    <div class="flex flex-col items-center shrink-0">
-                        <div class="p-3 rounded-lg bg-white border border-gray-200 dark:border-gray-700">
-                            <img src={{this.join.qrCode}} alt={{t "driver-onboard-settings.join-qr-alt"}} width="180" height="180" class="block" />
-                        </div>
-                        <div class="mt-3">
-                            <Button @size="xs" @icon="download" @text={{t "driver-onboard-settings.join-download"}} @onClick={{this.downloadJoinQrCode}} />
-                        </div>
-                    </div>
-                    <div class="flex-1 min-w-0">
-                        <InputGroup @name={{t "driver-onboard-settings.join-code"}} @helpText={{t "driver-onboard-settings.join-code-help"}}>
-                            <ClickToCopy class="inline-block px-4 py-2 border rounded-md bg-gray-100 shadow-sm dark:bg-gray-700 border-gray-200 dark:border-gray-800 font-mono text-lg tracking-widest" @value={{this.join.joinCode}}>{{this.join.joinCode}}</ClickToCopy>
-                        </InputGroup>
-                        <Button
-                            @size="xs"
-                            @icon="rotate"
-                            @text={{t "driver-onboard-settings.join-replace"}}
-                            @onClick={{perform this.rotateJoinCode}}
-                            @isLoading={{this.rotateJoinCode.isRunning}}
-                            @permission="fleet-ops update navigator-settings"
-                        />
-                        <p class="text-xs dark:text-gray-400 text-gray-600 mt-2">{{t "driver-onboard-settings.join-replace-help"}}</p>
-                    </div>
-                </div>
-            </div>
-        {{/if}}
-        <div class="flex items-center justify-end px-4 py-3">
-            <Button
-                @type="primary"
-                @size="sm"
-                @icon="save"
-                @text={{t "common.save-changes"}}
-                @onClick={{perform this.saveDriverOnboardSettings}}
-                @isLoading={{not this.saveDriverOnboardSettings.isIdle}}
-                @permission="fleet-ops update navigator-settings"
-            />
-        </div>
+    {{else}}
+        <Settings::Row><Skeleton @width="50%" @height="12px" /></Settings::Row>
     {{/if}}
-</ContentPanel>
+</Settings::Section>
+
+{{! NV3: the organization's join link as a QR (the instance link plus its join code), and sending the app link to drivers. }}
+<Settings::Section @title="Join code and QR" data-test-navigator-join>
+    {{#if this.showsJoinCode}}
+        <div class="fb-settings-row fleetops-nv-link">
+            <img src={{this.join.qrCode}} alt={{t "driver-onboard-settings.join-qr-alt"}} width="110" height="110" class="fleetops-nv-qr" />
+            <div class="fleetops-nv-link-body">
+                <span class="fb-settings-muted">The instance link plus its join code: scanning connects the app to this server and starts sign-up for this organization.</span>
+                <div class="fleetops-nv-actions">
+                    <ClickToCopy
+                        class="form-input fb-settings-copy is-code"
+                        @value={{this.join.joinCode}}
+                        title={{t "driver-onboard-settings.join-code-help"}}
+                    >{{this.join.joinCode}}</ClickToCopy>
+                    {{#if this.join.joinLink}}
+                        <Button @size="xs" @icon="copy" @text="Copy link" @onClick={{this.copyJoinLink}} />
+                    {{/if}}
+                    <Button @size="xs" @icon="download" @text={{t "driver-onboard-settings.join-download"}} @onClick={{this.downloadJoinQrCode}} />
+                    <Button
+                        @size="xs"
+                        @icon="rotate"
+                        @text="New code…"
+                        @helpText={{t "driver-onboard-settings.join-replace-help"}}
+                        @onClick={{perform this.rotateJoinCode}}
+                        @isLoading={{this.rotateJoinCode.isRunning}}
+                        @permission="fleet-ops update navigator-settings"
+                    />
+                </div>
+                <NavigatorAppShare />
+            </div>
+        </div>
+    {{else}}
+        <Settings::Row @label="No join code" @sub="Drivers get one when sign-up from the app is on and they start with a join code.">
+            <NavigatorAppShare />
+        </Settings::Row>
+    {{/if}}
+</Settings::Section>

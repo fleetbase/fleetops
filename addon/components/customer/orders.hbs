@@ -24,7 +24,7 @@
                     <div class="customer-orders-list-content overflow-y-scroll pl-2 pr-4 pt-2" {{set-height "680px"}}>
                         <div class="space-y-4">
                             {{#if this.loadCustomerOrders.isRunning}}
-                                <Spinner @loadingMessage="Loading orders..." @loadingMessageClass="dark:text-gray-100 test-sm ml-2" class="flex flex-row items-center" />
+                                <Spinner @loadingMessage="Loading orders..." @loadingMessageClass="test-sm ml-2" class="flex flex-row items-center" />
                             {{/if}}
                             {{#each this.orders as |order|}}
                                 <OrderProgressCard
@@ -44,52 +44,34 @@
                 {{#if (or this.selectedOrder this.newOrder)}}
                     {{#if this.mapReady}}
                         <div class="customer-live-map-wrapper">
-                            <LeafletMap
-                                class={{@mapClass}}
-                                @lat={{this.latitude}}
-                                @lng={{this.longitude}}
-                                @zoom={{this.zoom}}
-                                @zoomControl={{@zoomControl}}
-                                @onLoad={{this.setupMap}}
-                                ...attributes
-                                as |layers|
-                            >
-                                <layers.tile @url={{this.tileSourceUrl}} />
-                                {{#if this.selectedOrder}}
-                                    {{#let this.selectedOrder.driver_assigned as |driver|}}
-                                        {{#if driver}}
-                                            <layers.tracking-marker
-                                                @id={{driver.id}}
-                                                @publicId={{driver.public_id}}
-                                                @location={{driver.coordinates}}
-                                                @rotationAngle={{driver.heading}}
-                                                @icon={{icon iconUrl=(or driver.vehicle_avatar (config "defaultValues.vehicleAvatar")) iconSize=(array 24 24)}}
-                                                @onAdd={{this.startTrackingDriverPosition}}
-                                                as |marker|
-                                            >
-                                                <marker.popup @maxWidth="500" @minWidth="225">
-                                                    <div class="flex flex-row">
-                                                        <div class="flex-1">
-                                                            <div class="text-xs font-semibold">{{driver.name}}</div>
-                                                            <div class="text-xs">Status:
-                                                                <span class="{{if driver.online 'text-green-500' 'text-red-400'}}">{{if driver.online "Online" "Offline"}}</span></div>
-                                                            <div class="text-xs truncate">Pos: {{driver.positionString}}</div>
-                                                        </div>
-                                                    </div>
-                                                </marker.popup>
-                                                <marker.tooltip @permanent={{false}} @sticky={{true}}>
-                                                    <div class="flex items-center space-x-1">
-                                                        <div class="text-xs font-semibold">{{driver.name}}</div>
-                                                        <div>•</div>
-                                                        <div class="text-xs {{if driver.online 'text-green-500' 'text-red-400'}}">{{if driver.online "Online" "Offline"}}</div>
-                                                    </div>
-                                                    <div class="text-xs truncate"><FaIcon @icon="location-dot" @size="xs" class="mr-0.5" />{{driver.positionString}}</div>
-                                                </marker.tooltip>
-                                            </layers.tracking-marker>
-                                        {{/if}}
-                                    {{/let}}
-                                {{/if}}
-                            </LeafletMap>
+                            <Map::PlainCards class="h-full w-full" as |onLayer|>
+                                <LeafletMap
+                                    class={{@mapClass}}
+                                    @lat={{this.latitude}}
+                                    @lng={{this.longitude}}
+                                    @zoom={{this.zoom}}
+                                    @zoomControl={{@zoomControl}}
+                                    @onLoad={{this.setupMap}}
+                                    ...attributes
+                                    as |layers|
+                                >
+                                    <layers.themed-tile @source={{(map-tile-source)}} />
+                                    {{#if this.selectedOrder}}
+                                        {{#let this.selectedOrder.driver_assigned as |driver|}}
+                                            {{#if driver}}
+                                                <layers.tracking-marker
+                                                    @id={{driver.id}}
+                                                    @publicId={{driver.public_id}}
+                                                    @location={{driver.coordinates}}
+                                                    @rotationAngle={{driver.heading}}
+                                                    @icon={{icon iconUrl=(or driver.vehicle_avatar (config "defaultValues.vehicleAvatar")) iconSize=(array 24 24)}}
+                                                    @onAdd={{fn this.driverAdded onLayer driver}}
+                                                />
+                                            {{/if}}
+                                        {{/let}}
+                                    {{/if}}
+                                </LeafletMap>
+                            </Map::PlainCards>
 
                             {{#if isCreatingOrder}}
                                 <Customer::CreateOrderForm
@@ -134,7 +116,7 @@
                                                     <div>
                                                         <div
                                                             class="rounded-md
-                                                                {{if order.has_driver_assigned 'bg-green-300 text-green-900' 'bg-yellow-300 text-yellow-900'}}
+                                                                {{if order.has_driver_assigned 'bg-ok-subtle text-ok' 'bg-warn-subtle text-warn'}}
                                                                 px-2 py-0.5 text-xs flex-grow-0"
                                                         >
                                                             {{#if order.has_driver_assigned}}
@@ -156,7 +138,7 @@
                                                         </div>
                                                     {{else}}
                                                         <div class="px-10 py-2 flex items-center justify-center">
-                                                            <p class="text-red-600 dark:text-red-100">{{t "order.fields.no-order-activity"}}</p>
+                                                            <p class="text-critical">{{t "order.fields.no-order-activity"}}</p>
                                                         </div>
                                                     {{/each}}
                                                 </div>
@@ -225,7 +207,7 @@
                                                                     <div class="flex flex-col items-end flex-grow-0 space-y-1">
                                                                         <ClickToCopy
                                                                             @value={{group.waypoint.tracking}}
-                                                                            class="rounded-md bg-yellow-300 text-yellow-900 px-2 py-0.5 text-xs flex-grow-0 truncate"
+                                                                            class="rounded-md bg-warn-subtle text-warn px-2 py-0.5 text-xs flex-grow-0 truncate"
                                                                         >
                                                                             <span>{{t "order.fields.tracking"}}</span>
                                                                             <span>{{group.waypoint.tracking}}</span>
@@ -265,7 +247,7 @@
                                                                 </div>
                                                             </div>
                                                         {{else}}
-                                                            <div class="text-xs text-gray-500 px-2">None</div>
+                                                            <div class="text-xs text-muted px-2">None</div>
                                                         {{/each}}
                                                     </div>
                                                 {{else}}
@@ -296,7 +278,7 @@
                                                                 </div>
                                                             </div>
                                                         {{else}}
-                                                            <div class="text-xs text-gray-500 px-2">None</div>
+                                                            <div class="text-xs text-muted px-2">None</div>
                                                         {{/each}}
                                                     </div>
                                                 {{/if}}
@@ -356,7 +338,7 @@
                         </div>
                     {{else}}
                         <div class="flex-1 w-full h-full flex items-center justify-center">
-                            <Spinner @loadingMessage="Loading order details..." @loadingMessageClass="dark:text-gray-100 test-sm ml-2" class="flex flex-row items-center" />
+                            <Spinner @loadingMessage="Loading order details..." @loadingMessageClass="test-sm ml-2" class="flex flex-row items-center" />
                         </div>
                     {{/if}}
                 {{else}}

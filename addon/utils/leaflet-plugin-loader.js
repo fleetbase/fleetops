@@ -61,27 +61,33 @@ export function hasLeafletPluginsReady() {
     return Boolean(leaflet && hasLeafletDrawPlugins(leaflet) && hasLeafletContextmenuPlugin(leaflet));
 }
 
-function waitForLeafletGlobal({ timeoutMs = 8000 } = {}) {
+/**
+ * Resolves with the Leaflet global. Leaflet ships in vendor.js, ahead of the
+ * app, so it is normally there at once; a host that loads it with a script of
+ * its own is waited for until the page has loaded (A-14: this used to poll).
+ *
+ * @return {Promise<Object>}
+ */
+export function whenLeafletReady() {
     const leaflet = normalizeLeafletGlobal();
     if (leaflet) {
         return Promise.resolve(leaflet);
     }
 
-    return new Promise((resolve, reject) => {
-        const startedAt = Date.now();
-        const interval = setInterval(() => {
-            const leaflet = normalizeLeafletGlobal();
-            if (leaflet) {
-                clearInterval(interval);
-                resolve(leaflet);
-                return;
-            }
+    const missing = () => new Error('[Fleet-Ops Leaflet] Leaflet global is not available');
+    if (typeof document === 'undefined' || document.readyState === 'complete') {
+        return Promise.reject(missing());
+    }
 
-            if (timeoutMs != null && Date.now() - startedAt >= timeoutMs) {
-                clearInterval(interval);
-                reject(new Error('[Fleet-Ops Leaflet] Leaflet global is not available'));
-            }
-        }, 50);
+    return new Promise((resolve, reject) => {
+        window.addEventListener(
+            'load',
+            () => {
+                const leaflet = normalizeLeafletGlobal();
+                return leaflet ? resolve(leaflet) : reject(missing());
+            },
+            { once: true }
+        );
     });
 }
 
@@ -190,7 +196,7 @@ export default function ensureLeafletPluginsReady(options = {}) {
     window.fleetopsLeafletPluginsLoaded = false;
     stylesheets.forEach((stylesheet) => appendStylesheet(assetPath(basePath, stylesheet)));
 
-    pluginReadyPromise = waitForLeafletGlobal({ timeoutMs })
+    pluginReadyPromise = whenLeafletReady()
         .then(() =>
             scripts.reduce((promise, script) => {
                 return promise.then(() => {

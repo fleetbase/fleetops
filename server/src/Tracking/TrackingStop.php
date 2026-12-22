@@ -19,6 +19,7 @@ class TrackingStop implements \JsonSerializable
         public bool $completed = false,
         public ?int $sequence = null,
         public ?string $trackingNumberUuid = null,
+        public ?string $statusAt = null,
     ) {
     }
 
@@ -40,6 +41,8 @@ class TrackingStop implements \JsonSerializable
             'public_id'            => $this->publicId,
             'type'                 => $this->type,
             'status'               => $this->status,
+            // When it got this status: for a completed stop, when it was done.
+            'status_at'            => $this->statusAt,
             'completed'            => $this->completed,
             'sequence'             => $this->sequence,
             'tracking_number_uuid' => $this->trackingNumberUuid,

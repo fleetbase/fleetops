@@ -17,7 +17,7 @@
                     {{#if @resource.is_active}}
                         <Badge @status="success">Active</Badge>
                     {{else if @resource.is_expired}}
-                        <Badge @status="danger">Expired</Badge>
+                        <Badge @status="error">Expired</Badge>
                     {{else}}
                         <Badge @status="default">Inactive</Badge>
                     {{/if}}
@@ -55,7 +55,7 @@
                 <div class="field-name">Days Remaining</div>
                 <div class="field-value">
                     {{#if @resource.is_expired}}
-                        <Badge @status="danger">Expired</Badge>
+                        <Badge @status="error">Expired</Badge>
                     {{else if @resource.days_remaining}}
                         {{@resource.days_remaining}}
                         days

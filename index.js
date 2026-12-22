@@ -19,6 +19,13 @@ module.exports = buildEngine({
         enabled: !(process.argv.includes('test') && process.cwd() === __dirname),
     },
 
+    // buildEngine takes an engine's options at this level, not under `options`. An addon's own
+    // `import('x')` is only compiled for ember-auto-import with this plugin (its static imports
+    // need none): utils/spreadsheet-library.
+    babel: {
+        plugins: [require.resolve('ember-auto-import/babel-plugin')],
+    },
+
     treeForLeaflet: function () {
         const alwaysExclude = ['LICENSE', 'package.json', 'example.html'];
         const leafletAddons = [

@@ -55,7 +55,7 @@
 
                 {{#each this.draftParameters as |parameter|}}
                     <InputGroup @name={{smart-humanize parameter.name}} @helpText={{parameter.description}}>
-                        <input class="form-input w-full" value={{parameter.value}} aria-label={{smart-humanize parameter.name}} {{on "input" (fn this.setParam parameter.name)}} />
+                        <input class="form-input w-full" value={{parameter.value}} placeholder={{smart-humanize parameter.name}} aria-label={{smart-humanize parameter.name}} {{on "input" (fn this.setParam parameter.name)}} />
                     </InputGroup>
                 {{/each}}
 

@@ -75,6 +75,13 @@ export default class AdminRoutingSettingsComponent extends Component {
         this.osrmEnvironmentHost = settings.environment_host ?? null;
     }
 
+    /**
+     * The OSRM row's one line in System admin: where an empty host falls back to.
+     */
+    get osrmSub() {
+        return this.osrmEnvironmentHost ? `Organizations use it unless they set their own · empty uses ${this.osrmEnvironmentHost}` : 'Organizations use it unless they set their own';
+    }
+
     get osrmHelpText() {
         const environment = this.osrmEnvironmentHost ? ` Empty uses OSRM_HOST (${this.osrmEnvironmentHost}).` : '';
 
@@ -168,6 +175,13 @@ export default class AdminRoutingSettingsComponent extends Component {
             stale_location_threshold_seconds: Number(this.trackingStaleLocationThresholdSeconds) || 300,
             default_vehicle_speed_kph: Number(this.trackingDefaultVehicleSpeedKph) || 35,
         };
+    }
+
+    /**
+     * A native select or input in System admin's rows writes its value to the named property.
+     */
+    @action setField(property, event) {
+        this[property] = event.target.value;
     }
 
     @action toggleTrackingAdvancedSettings() {

@@ -14,6 +14,7 @@ import ensureLeafletDrawEditNamespace from '../utils/leaflet-draw-namespace-guar
 
 const L = window.L;
 export default class ServiceAreasService extends Service {
+    @service formSheet;
     @service store;
     @service modalsManager;
     @service notifications;
@@ -427,7 +428,7 @@ export default class ServiceAreasService extends Service {
      * @param {Object} options - Additional options for the edit (optional).
      */
     @action editServiceAreaDetails(serviceArea, options = {}) {
-        this.modalsManager.show('modals/service-area-form', {
+        this.formSheet.show('modals/service-area-form', {
             title: 'Edit Service Area',
             acceptButtonText: this.intl.t('common.save-changes'),
             acceptButtonIcon: 'save',
@@ -541,7 +542,7 @@ export default class ServiceAreasService extends Service {
      * @returns {Promise} A promise that resolves when the zone is successfully saved.
      */
     @action editZone(zone, serviceArea, options = {}) {
-        this.modalsManager.show('modals/zone-form', {
+        this.formSheet.show('modals/zone-form', {
             title: 'Edit Zone',
             acceptButtonText: this.intl.t('common.save-changes'),
             acceptButtonIcon: 'save',

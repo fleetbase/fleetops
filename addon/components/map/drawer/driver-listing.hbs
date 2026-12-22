@@ -1,19 +1,28 @@
-<div class="flex flex-row items-center px-5 py-2 border-b border-gray-200 dark:border-gray-700">
-    <div>
-        <Input @value={{this.query}} @type="text" class="form-input form-input-sm w-60" placeholder={{t "live-map-drawer.driver-listing.message"}} />
-    </div>
+<Map::Drawer::Toolbar>
+    <label class="fleetops-route-listing-search">
+        <FaIcon @icon="magnifying-glass" aria-hidden="true" />
+        <Input
+            @value={{this.query}}
+            @type="search"
+            aria-label={{t "live-map-drawer.driver-listing.message"}}
+            placeholder={{t "live-map-drawer.driver-listing.message"}}
+            data-test-scope-search
+        />
+    </label>
+</Map::Drawer::Toolbar>
+<div class="fleetops-scope-table">
+    <Table
+        @rows={{this.filteredDrivers}}
+        @columns={{this.columns}}
+        @searchQuery={{this.query}}
+        @emptyStateComponent={{component
+            "table/empty-state"
+            variant="compact"
+            icon="id-card"
+            title="No drivers visible"
+            description="Drivers appear here when they are available in the live map context."
+            filteredTitle="No drivers match this search"
+            filteredDescription="Adjust the search to find another driver."
+        }}
+    />
 </div>
-<Table
-    @rows={{this.filteredDrivers}}
-    @columns={{this.columns}}
-    @searchQuery={{this.query}}
-    @emptyStateComponent={{component
-        "table/empty-state"
-        variant="compact"
-        icon="id-card"
-        title="No drivers visible"
-        description="Drivers appear here when they are available in the live map context."
-        filteredTitle="No drivers match this search"
-        filteredDescription="Adjust the search to find another driver."
-    }}
-/>

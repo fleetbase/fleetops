@@ -1,9 +1,9 @@
 <div class="details-wrapper" ...attributes>
     {{! CORE DETAILS }}
     <ContentPanel @title={{t "common.details"}} @open={{true}} @wrapperClass="bordered-top">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs dark:text-gray-100">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs">
             {{! Vehicle Identification }}
-            <div class="col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-1">
+            <div class="col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-1">
                 Vehicle Identification
             </div>
 
@@ -68,7 +68,7 @@
             </div>
 
             {{! Assignment & Status }}
-            <div class="col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Assignment & Status
             </div>
 
@@ -107,7 +107,7 @@
             </div>
 
             {{! Location }}
-            <div class="col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Location
             </div>
 
@@ -124,8 +124,8 @@
 
     {{! MEASUREMENT, UNITS & ODOMETER }}
     <ContentPanel @title="Measurement & Units" @open={{false}} @wrapperClass="bordered-top">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs dark:text-gray-100">
-            <div class="col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-1">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs">
+            <div class="col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-1">
                 Measurement & Units
             </div>
 
@@ -143,7 +143,7 @@
                 </div>
             </div>
 
-            <div class="col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Odometer & Usage
             </div>
 
@@ -172,8 +172,8 @@
 
     {{! BODY & USAGE }}
     <ContentPanel @title="Body & Usage" @open={{false}} @wrapperClass="bordered-top">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs dark:text-gray-100">
-            <div class="col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-1">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs">
+            <div class="col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-1">
                 Body & Usage
             </div>
 
@@ -223,10 +223,10 @@
 
     {{! TECHNICAL SPECIFICATIONS }}
     <ContentPanel @title="Technical Specifications" @open={{false}} @wrapperClass="bordered-top">
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-2 text-xs dark:text-gray-100">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-2 text-xs">
 
             {{! Powertrain & Engine }}
-            <div class="col-span-3 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-1">
+            <div class="col-span-3 text-[11px] uppercase tracking-wide text-muted font-semibold mt-1">
                 Powertrain & Engine
             </div>
 
@@ -324,7 +324,7 @@
             </div>
 
             {{! Capacity & Dimensions }}
-            <div class="col-span-3 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-3 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Capacity & Dimensions
             </div>
 
@@ -500,7 +500,7 @@
             </div>
 
             {{! Regulatory & Compliance }}
-            <div class="col-span-3 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-3 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Regulatory & Compliance
             </div>
 
@@ -563,8 +563,8 @@
 
     {{! FINANCIAL & LIFECYCLE }}
     <ContentPanel @title="Financial & Lifecycle" @open={{false}} @wrapperClass="bordered-top">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs dark:text-gray-100">
-            <div class="col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-1">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs">
+            <div class="col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-1">
                 Asset Values
             </div>
 
@@ -594,7 +594,7 @@
                 <div class="field-value">{{n-a @resource.depreciation_rate}}</div>
             </div>
 
-            <div class="col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Lifecycle & Service Life
             </div>
 
@@ -629,7 +629,7 @@
                 </div>
             </div>
 
-            <div class="col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Financing (Loan)
             </div>
 
@@ -660,7 +660,7 @@
     {{! ORCHESTRATOR CONSTRAINTS (read-only view) }}
     {{#if (or @resource.skills.length @resource.time_window_start @resource.time_window_end @resource.max_tasks)}}
         <ContentPanel @title="Orchestrator Constraints" @open={{true}} @wrapperClass="bordered-top">
-            <div class="grid grid-cols-2 gap-2 text-xs dark:text-gray-100">
+            <div class="grid grid-cols-2 gap-2 text-xs">
                 {{#if @resource.skills.length}}
                     <div class="field-info-container col-span-2">
                         <div class="field-name">Skills & Capabilities</div>
@@ -690,7 +690,7 @@
     {{! AVATAR }}
     <ContentPanel @title={{t "common.avatar"}} @open={{true}} @wrapperClass="bordered-top">
         <div class="flex px-1">
-            <div class="border border-dashed border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-600 rounded-lg flex items-center justify-center">
+            <div class="border border-dashed border-border bg-surface rounded-lg flex items-center justify-center">
                 <div class="flex items-center justify-center h-20 w-24">
                     <Image
                         alt={{@resource.displayName}}

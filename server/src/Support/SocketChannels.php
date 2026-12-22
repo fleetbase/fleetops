@@ -7,7 +7,6 @@ use Fleetbase\FleetOps\Models\Device;
 use Fleetbase\FleetOps\Models\Driver;
 use Fleetbase\FleetOps\Models\Entity;
 use Fleetbase\FleetOps\Models\Fleet;
-use Fleetbase\FleetOps\Models\IntegratedVendor;
 use Fleetbase\FleetOps\Models\Order;
 use Fleetbase\FleetOps\Models\Payload;
 use Fleetbase\FleetOps\Models\Place;
@@ -87,8 +86,8 @@ class SocketChannels
      */
     public const MORPH_PREFIXES = [
         'customer'    => [Contact::class, Vendor::class],
-        'vendor'      => [Vendor::class, IntegratedVendor::class],
-        'facilitator' => [Vendor::class, IntegratedVendor::class, Contact::class],
+        'vendor'      => [Vendor::class],
+        'facilitator' => [Vendor::class, Contact::class],
     ];
 
     /**

@@ -7,8 +7,8 @@
                 </div>
             </div>
             <div class="flex-1 space-y-4">
-                <ContentPanel @title="Details" @open={{true}} @panelBodyClass="bg-white dark:bg-gray-800">
-                    <div class="grid grid-cols-2 gap-4 text-xs md:mb-6 dark:text-gray-100">
+                <ContentPanel @title="Details" @open={{true}} @panelBodyClass="bg-surface">
+                    <div class="grid grid-cols-2 gap-4 text-xs md:mb-6">
                         <div class="field-info-container">
                             <div class="field-name">{{t "common.name"}}</div>
                             <div class="field-value">{{n-a @options.vehicle.name}}</div>
@@ -61,7 +61,7 @@
                                 <div class="field-name">{{t "modals.vehicle-details.driver-assigned"}}</div>
                                 <div class="field-value">
                                     {{#if @options.vehicle.driver}}
-                                        <DriverCard class="dark:bg-gray-800 rounded-md px-3 py-2" @driver={{@options.vehicle.driver}} @onClick={{@options.viewDriver}} />
+                                        <DriverCard class="rounded-md px-3 py-2" @driver={{@options.vehicle.driver}} @onClick={{@options.viewDriver}} />
                                     {{else}}
                                         <span>{{t "modals.vehicle-details.no-driver-assigned"}}</span>
                                     {{/if}}
@@ -71,15 +71,15 @@
                     </div>
                 </ContentPanel>
 
-                <ContentPanel @title={{t "modals.vehicle-details.avatar"}} @open={{false}} @panelBodyClass="bg-white dark:bg-gray-800">
-                    <div class="grid grid-cols-1 gap-2 text-xs dark:text-gray-100">
+                <ContentPanel @title={{t "modals.vehicle-details.avatar"}} @open={{false}} @panelBodyClass="bg-surface">
+                    <div class="grid grid-cols-1 gap-2 text-xs">
                         <div>
                             <Image alt={{@options.vehicle.public_id}} src={{@options.vehicle.avatar_url}} class="w-24 h-24" />
                         </div>
                     </div>
                 </ContentPanel>
 
-                <ContentPanel @title={{t "modals.vehicle-details.model-information"}} @open={{false}} @panelBodyClass="bg-white dark:bg-gray-800">
+                <ContentPanel @title={{t "modals.vehicle-details.model-information"}} @open={{false}} @panelBodyClass="bg-surface">
                     <div class="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-2">
                         <div class="field-info-container">
                             <div class="field-name">{{t "modals.vehicle-details.acceleration"}}</div>
@@ -138,7 +138,7 @@
                     </div>
                 </ContentPanel>
 
-                <ContentPanel @title={{t "modals.vehicle-details.engine-information"}} @open={{false}} @panelBodyClass="bg-white dark:bg-gray-800">
+                <ContentPanel @title={{t "modals.vehicle-details.engine-information"}} @open={{false}} @panelBodyClass="bg-surface">
                     <div class="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-2">
                         <div class="field-info-container">
                             <div class="field-name">{{t "modals.vehicle-details.engine-bore"}}</div>
@@ -197,7 +197,7 @@
                     </div>
                 </ContentPanel>
 
-                <ContentPanel @title={{t "modals.vehicle-details.fuel-information"}} @open={{false}} @panelBodyClass="bg-white dark:bg-gray-800">
+                <ContentPanel @title={{t "modals.vehicle-details.fuel-information"}} @open={{false}} @panelBodyClass="bg-surface">
                     <div class="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-2">
                         <div class="field-info-container">
                             <div class="field-name">{{t "modals.vehicle-details.fuel"}}</div>

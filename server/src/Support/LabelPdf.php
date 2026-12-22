@@ -30,6 +30,25 @@ class LabelPdf
         return $pdf;
     }
 
+    /**
+     * One file of several labels, a label a page.
+     *
+     * @param string[] $labels each a whole HTML document
+     */
+    public static function fromLabels(array $labels)
+    {
+        $styles = [];
+        $pages  = [];
+        foreach (array_values($labels) as $index => $html) {
+            preg_match_all('/<style[^>]*>.*?<\/style>/is', $html, $found);
+            $styles  = [...$styles, ...$found[0]];
+            $body    = preg_match('/<body[^>]*>(.*)<\/body>/is', $html, $inner) ? $inner[1] : $html;
+            $pages[] = '<div style="' . ($index ? 'page-break-before: always;' : '') . '">' . $body . '</div>';
+        }
+
+        return static::fromHtml('<html><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />' . implode('', array_unique($styles)) . '</head><body>' . implode('', $pages) . '</body></html>');
+    }
+
     public static function options(): array
     {
         return [

@@ -1,0 +1,212 @@
+<section class="fleetops-nof-part" id="new-order-order" data-test-new-order-section="order" {{did-insert this.start}}>
+    {{#unless @was}}
+        <RegistryYield @registry="fleet-ops:component:order:form:start" as |RegistryComponent|>
+            <div class="fleetops-nof-slot">
+                <RegistryComponent @order={{@resource}} @resource={{@resource}} @controller={{@controller}} />
+            </div>
+        </RegistryYield>
+    {{/unless}}
+    <div class="fleetops-nof-grid">
+        <InputGroup @name={{t "order.fields.order-type"}} @required={{true}} @wrapperClass={{if @typeLock "fleetops-nof-field is-locked" "fleetops-nof-field"}} title={{@typeLock}}>
+            <div class="fleetbase-model-select fleetbase-power-select ember-model-select">
+                <PowerSelect
+                    @options={{this.orderConfigActions.allOrderConfigs}}
+                    @selected={{@resource.order_config}}
+                    @selectedItemComponent={{component "select-option/order-config" compact=true}}
+                    @onChange={{perform this.selectOrderConfig}}
+                    @placeholder={{t "order.fields.order-type-placeholder"}}
+                    @triggerClass="form-select form-input"
+                    @disabled={{or (cannot-write @resource) this.orderTypeLocked @typeLock}}
+                    as |orderConfig|
+                >
+                    <SelectOption::OrderConfig @option={{orderConfig}} />
+                </PowerSelect>
+            </div>
+            {{#if @typeLock}}<FaIcon @icon="lock" @size="xs" class="fleetops-nof-lock" />{{/if}}
+            <Order::Form::Was @of={{@was}} @key="order_config" />
+        </InputGroup>
+        {{#if this.show.customer}}
+            <InputGroup @name={{t "order.fields.customer"}} @wrapperClass="fleetops-nof-field">
+                {{#if this.hasCustomerPerStop}}
+                    <div class="fleetops-nof-off" data-test-customers-per-stop>
+                        <FaIcon @icon="users" @size="sm" aria-hidden="true" />
+                        <span>{{this.customers.length}} customers, set per stop</span>
+                    </div>
+                {{else}}
+                    <ModelSelect
+                        @modelName="customer"
+                        @selectedItemComponent={{component "select-option/customer" compact=true}}
+                        @selectedModel={{@resource.customer}}
+                        @placeholder={{t "order.fields.customer-placeholder"}}
+                        @triggerClass="form-select form-input"
+                        @infiniteScroll={{false}}
+                        @renderInPlace={{true}}
+                        @allowClear={{true}}
+                        @disabled={{cannot-write @resource}}
+                        @onChange={{this.selectCustomer}}
+                        @createLabel={{@createLabels.customer}}
+                        @onCreateNew={{fn @onCreate (hash what="customer" use=this.selectCustomer)}}
+                        as |model|
+                    >
+                        <SelectOption::Customer @option={{model}} />
+                    </ModelSelect>
+                    {{#if (and @resource.customer @onEditCustomer)}}
+                        <button type="button" class="fleetops-od-edit fleetops-nof-edit" data-test-edit-customer {{on "click" @onEditCustomer}}>Edit customer</button>
+                    {{/if}}
+                {{/if}}
+                <Order::Form::Was @of={{@was}} @key="customer" />
+            </InputGroup>
+        {{/if}}
+        {{#if this.show.facilitator}}
+            <InputGroup @name={{t "order.fields.facilitator"}} @wrapperClass="fleetops-nof-field">
+                {{#if this.carrier}}
+                    <div class="fleetops-nof-off" title="A carrier takes this order. Turn off Send to a carrier to choose a facilitator." data-test-facilitator-carrier>
+                        <FaIcon @icon="truck-fast" @size="sm" aria-hidden="true" />
+                        <span>{{this.carrier.carrierName}}, the carrier</span>
+                    </div>
+                {{else}}
+                <ModelSelect
+                    @modelName="facilitator"
+                    @selectedItemComponent={{component "select-option/facilitator" compact=true}}
+                    @selectedModel={{@resource.facilitator}}
+                    @placeholder="Our own fleet"
+                    @triggerClass="form-select form-input"
+                    @allowClear={{true}}
+                    @infiniteScroll={{false}}
+                    @renderInPlace={{true}}
+                    @disabled={{cannot-write @resource}}
+                    @onChange={{this.selectFacilitator}}
+                    @createLabel={{@createLabels.facilitator}}
+                    @onCreateNew={{fn @onCreate (hash what="facilitator" use=this.selectFacilitator)}}
+                    as |model|
+                >
+                    <SelectOption::Facilitator @option={{model}} />
+                </ModelSelect>
+                {{/if}}
+                <Order::Form::Was @of={{@was}} @key="facilitator" />
+            </InputGroup>
+        {{/if}}
+        {{#if this.show.internalId}}
+            <InputGroup @name={{t "order.fields.internal-id"}} @wrapperClass="fleetops-nof-field" as |id|>
+                <Input id={{id}} @value={{@resource.internal_id}} placeholder="Your own number" disabled={{cannot-write @resource}} class="form-input w-full" />
+                <Order::Form::Was @of={{@was}} @key="internal_id" />
+            </InputGroup>
+        {{/if}}
+    </div>
+
+    {{#if this.hasCustomerPerStop}}
+        <div class="fleetops-nof-line" data-test-customer-counts>
+            {{#each this.customers as |entry|}}
+                <span class="fleetops-nof-customer is-tone-{{entry.tone}}"><span>{{entry.name}}</span> {{entry.count}}</span>
+            {{/each}}
+            <span class="fleetops-nof-grow"></span>
+            <button type="button" class="fleetops-nof-link" {{on "click" this.useOneCustomer}} data-test-use-one-customer>Use one customer</button>
+        </div>
+    {{/if}}
+    {{#unless @was}}
+        <div class="fleetops-nof-line">
+            <Button @size="sm" @icon="copy" @text="Copy from an order" @onClick={{this.openCopy}} @disabled={{cannot-write @resource}} data-test-copy-from-order />
+            {{#if (and this.lastOrder (not this.hasCustomerPerStop))}}
+                <Button @size="sm" @type="link" @icon="rotate" @text="Use their last order" @onClick={{fn this.copyOrder this.lastOrder}} data-test-use-last-order />
+                <span class="fleetops-nof-muted">{{this.lastOrderLine}}</span>
+            {{/if}}
+        </div>
+    {{/unless}}
+
+    <div class="fleetops-nof-options">
+        {{#if this.show.adhoc}}
+            <Order::Form::OptionRow
+                @title="Offer to drivers nearby"
+                @hint={{if this.carrier "Off while a carrier takes it." (if @resource.adhoc "The first driver to accept gets it." "You choose the driver.")}}
+                @icon="tower-broadcast"
+                @isOn={{@resource.adhoc}}
+                @onToggle={{this.toggleAdhoc}}
+                @disabled={{or (cannot-write @resource) this.carrier}}
+                data-test-switch="adhoc"
+            >
+                <div class="fleetops-nof-grid">
+                    <InputGroup @name="Distance from the pickup" @wrapperClass="fleetops-nof-field">
+                        <div class="fleetops-nof-suffixed">
+                            <Input @type="number" @value={{@resource.adhoc_distance}} placeholder="6000" min="100" step="100" class="fleetops-nof-bare" aria-label="Distance from the pickup in metres" />
+                            <span class="fleetops-nof-unit">m</span>
+                        </div>
+                    </InputGroup>
+                    <InputGroup @name="Drivers inside now" @wrapperClass="fleetops-nof-field">
+                        <Order::Form::DriversInside @point={{@startsAt}} @metres={{@resource.adhoc_distance}} />
+                    </InputGroup>
+                </div>
+                {{#if this.adhocStrategies.length}}
+                    <InputGroup @name="How to offer it" @wrapperClass="fleetops-nof-field">
+                        <div class="fleetops-nof-tiles is-words" role="group" aria-label="How to offer it" data-test-order-adhoc-strategy>
+                            {{#each this.adhocChoices key="name" as |choice|}}
+                                <button
+                                    type="button"
+                                    class={{if choice.isOn "is-on"}}
+                                    aria-pressed={{if choice.isOn "true" "false"}}
+                                    title={{choice.description}}
+                                    {{on "click" (fn this.setAdhocStrategy choice.name)}}
+                                >{{choice.label}}</button>
+                            {{/each}}
+                        </div>
+                    </InputGroup>
+                    {{#if this.adhocChoice.description}}<p class="fleetops-nof-note">{{this.adhocChoice.description}}</p>{{/if}}
+                {{/if}}
+                <Order::Form::VehicleType @resource={{@resource}} />
+            </Order::Form::OptionRow>
+            <Order::Form::Was @of={{@was}} @key="adhoc" />
+        {{/if}}
+        {{#if (and @resource.isNew @onOpenCarriers)}}
+            <Order::Form::CanvasCarriers @resource={{@resource}} @isOpen={{@isCarriersOpen}} @onOpen={{@onOpenCarriers}} @onClose={{@onCloseCarriers}} />
+        {{/if}}
+        {{#if this.show.pod}}
+            <Order::Form::OptionRow
+                @title="Ask for proof of delivery"
+                @hint={{if @resource.pod_required "The driver cannot finish a stop without it." "Stops finish without proof."}}
+                @icon="camera"
+                @isOn={{@resource.pod_required}}
+                @onToggle={{this.toggleProofOfDelivery}}
+                @disabled={{cannot-write @resource}}
+                data-test-switch="proof"
+            >
+                <div class="fleetops-nof-tiles is-four" role="group" aria-label="Proof method">
+                    {{#each this.proofMethods key="value" as |method|}}
+                        <button
+                            type="button"
+                            class={{if (eq method.value @resource.pod_method) "is-on"}}
+                            aria-pressed={{if (eq method.value @resource.pod_method) "true" "false"}}
+                            title={{method.description}}
+                            {{on "click" (fn this.setProofMethod method.value)}}
+                        >{{method.label}}</button>
+                    {{/each}}
+                </div>
+            </Order::Form::OptionRow>
+            <Order::Form::Was @of={{@was}} @key="proof" />
+        {{/if}}
+        {{#if (and this.show.dispatch (not @was))}}
+            <Order::Form::OptionRow
+                @title="Dispatch on create"
+                @hint={{if @isDispatched "It goes out the moment you create it." "It waits for its dispatch time, or for you."}}
+                @icon="paper-plane"
+                @isOn={{@isDispatched}}
+                @onToggle={{@onToggleDispatch}}
+                @disabled={{cannot-write @resource}}
+                data-test-switch="dispatch"
+            >
+                <p class="fleetops-nof-note">The dispatch time is not used while this is on.</p>
+            </Order::Form::OptionRow>
+        {{/if}}
+    </div>
+
+    {{#if this.profileDetailFields}}
+        <LazyEngineComponent @component={{this.profileDetailFields}} as |ProfileDetailFields|>
+            <ProfileDetailFields @resource={{@resource}} @order={{@resource}} @profile={{this.profile}} />
+        </LazyEngineComponent>
+    {{/if}}
+    {{#unless @was}}
+        <RegistryYield @registry="fleet-ops:component:order:form:details" as |RegistryComponent|>
+            <div class="fleetops-nof-slot">
+                <RegistryComponent @order={{@resource}} @resource={{@resource}} />
+            </div>
+        </RegistryYield>
+    {{/unless}}
+</section>

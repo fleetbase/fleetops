@@ -4,7 +4,8 @@ import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
 import { next } from '@ember/runloop';
 import { icon } from '@fortawesome/fontawesome-svg-core';
-import { faStore, faCheck } from '@fortawesome/free-solid-svg-icons';
+import { faStore } from '@fortawesome/free-solid-svg-icons/faStore';
+import { faCheck } from '@fortawesome/free-solid-svg-icons/faCheck';
 import { decodePolyline } from '../../utils/tracking-live-source';
 
 /**

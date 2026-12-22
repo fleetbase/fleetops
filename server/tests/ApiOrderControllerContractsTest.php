@@ -142,7 +142,6 @@ class FleetOpsApiOrderCrudControllerProbe extends OrderController
         return match ($tableOrModel) {
             'contacts'           => Contact::class,
             'vendors'            => 'Fleetbase\\FleetOps\\Models\\Vendor',
-            'integrated_vendors' => 'Fleetbase\\FleetOps\\Models\\IntegratedVendor',
             default              => is_string($tableOrModel) ? $tableOrModel : null,
         };
     }
@@ -717,7 +716,7 @@ test('api order controller creates orders with payloads assignments customers an
             'payload_uuid'            => 'payload-built-uuid',
             'driver_assigned_uuid'    => 'driver-uuid',
             'vehicle_assigned_uuid'   => 'vehicles-uuid',
-            'facilitator_uuid'        => 'contacts-vendors-integrated_vendors-uuid',
+            'facilitator_uuid'        => 'contacts-vendors-uuid',
             'facilitator_type'        => Contact::class,
             'customer_uuid'           => 'customer-contact-uuid',
             'customer_type'           => Contact::class,

@@ -30,7 +30,7 @@ class VehicleObserver
             }
         }
 
-        $this->invalidateLiveCache();
+        $this->invalidateLiveCache($vehicle);
     }
 
     /**
@@ -55,7 +55,7 @@ class VehicleObserver
             }
         }
 
-        $this->invalidateLiveCache();
+        $this->invalidateLiveCache($vehicle);
     }
 
     /**
@@ -68,7 +68,7 @@ class VehicleObserver
         // Unassign the deleted vehicle from matching driver/(s)
         $this->unassignDriversFrom($vehicle);
 
-        $this->invalidateLiveCache();
+        $this->invalidateLiveCache($vehicle);
     }
 
     protected function getDriverIdentifier(): ?string
@@ -91,8 +91,8 @@ class VehicleObserver
         return $unassigned;
     }
 
-    protected function invalidateLiveCache(): void
+    protected function invalidateLiveCache(Vehicle $vehicle): void
     {
-        LiveCacheService::invalidateMultiple(['vehicles', 'operations-monitor']);
+        LiveCacheService::invalidateMultiple(['vehicles', 'operations-monitor'], $vehicle->company_uuid);
     }
 }

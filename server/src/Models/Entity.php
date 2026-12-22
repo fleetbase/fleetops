@@ -3,6 +3,7 @@
 namespace Fleetbase\FleetOps\Models;
 
 use Fleetbase\Casts\Json;
+use Fleetbase\Casts\Money;
 use Fleetbase\Casts\PolymorphicType;
 use Fleetbase\FleetOps\Support\LabelPdf;
 use Fleetbase\FleetOps\Support\Utils;
@@ -120,8 +121,12 @@ class Entity extends Model
      * @var array
      */
     protected $casts = [
-        'meta'          => Json::class,
-        'customer_type' => PolymorphicType::class,
+        'meta'           => Json::class,
+        'customer_type'  => PolymorphicType::class,
+        // Money is kept in minor units: a formatted amount ("$30.00") is stored as 3000.
+        'declared_value' => Money::class,
+        'price'          => Money::class,
+        'sale_price'     => Money::class,
     ];
 
     /**
@@ -161,7 +166,13 @@ class Entity extends Model
     {
         $this->load(['trackingNumber', 'company', 'destination']);
 
+        // An item without a tracking number has codes of its own; one that has neither is scanned by its id.
+        $codes = $this->trackingNumber ?? $this;
+        $id    = $this->public_id ?: $this->uuid;
+
         return view('fleetops::labels/entity-label', [
+            'qrCode'         => $codes->qr_code ?: DNS2D::getBarcodePNG($id, 'QRCODE'),
+            'barcode'        => $codes->barcode ?: DNS2D::getBarcodePNG($id, 'PDF417'),
             'dropoff'        => $this->destination,
             'trackingNumber' => $this->trackingNumber,
             'company'        => $this->company,

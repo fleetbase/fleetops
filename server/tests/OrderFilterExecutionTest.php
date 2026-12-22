@@ -188,7 +188,7 @@ function fleetopsOrderFilterRelationDatabase(): array
     Illuminate\Support\Facades\DB::clearResolvedInstance('db');
 
     $schema = $connection->getSchemaBuilder();
-    foreach (['vendors', 'integrated_vendors', 'contacts'] as $table) {
+    foreach (['vendors', 'contacts'] as $table) {
         $schema->create($table, function ($blueprint) {
             $blueprint->increments('id');
             foreach (['uuid', 'public_id', 'internal_id', 'company_uuid', 'name', '_key'] as $column) {
@@ -200,9 +200,8 @@ function fleetopsOrderFilterRelationDatabase(): array
     }
 
     $rows = [
-        'vendors'            => ['uuid' => '77777777-7777-4777-8777-777777777701', 'public_id' => 'vendor_ofilterone', 'internal_id' => 'VND-1'],
-        'integrated_vendors' => ['uuid' => '77777777-7777-4777-8777-777777777702', 'public_id' => 'integrated_vendor_ofilter'],
-        'contacts'           => ['uuid' => '77777777-7777-4777-8777-777777777703', 'public_id' => 'contact_ofilterone'],
+        'vendors'  => ['uuid' => '77777777-7777-4777-8777-777777777701', 'public_id' => 'vendor_ofilterone', 'internal_id' => 'VND-1'],
+        'contacts' => ['uuid' => '77777777-7777-4777-8777-777777777703', 'public_id' => 'contact_ofilterone'],
     ];
 
     foreach ($rows as $table => $row) {
@@ -227,14 +226,13 @@ function fleetopsOrderFilterWhereInValues(FleetOpsRecordingOrderFilterBuilder $b
         ->all();
 }
 
-test('order filter resolves facilitator public ids across vendors integrated vendors and contacts', function () {
+test('order filter resolves facilitator public ids across vendors and contacts', function () {
     $rows    = fleetopsOrderFilterRelationDatabase();
     $builder = new FleetOpsRecordingOrderFilterBuilder();
     $filter  = fleetopsOrderFilter($builder);
 
     $filter->facilitator($rows['vendors']['public_id']);
     $filter->facilitator($rows['vendors']['internal_id']);
-    $filter->facilitator($rows['integrated_vendors']['public_id']);
     $filter->facilitator($rows['contacts']['public_id']);
     // The public API never accepts a raw uuid, an unknown id, or another tenant's id.
     $filter->facilitator($rows['vendors']['uuid']);
@@ -247,7 +245,6 @@ test('order filter resolves facilitator public ids across vendors integrated ven
     expect(fleetopsOrderFilterWhereInValues($builder, 'facilitator_uuid'))->toBe([
         [$rows['vendors']['uuid']],
         [$rows['vendors']['uuid']],
-        [$rows['integrated_vendors']['uuid']],
         [$rows['contacts']['uuid']],
         [],
         [],
@@ -285,10 +282,10 @@ test('order filter keeps console uuids working for customer and facilitator', fu
     $filter  = fleetopsInternalOrderFilter($builder);
 
     $filter->customer($rows['contacts']['uuid']);
-    $filter->facilitator($rows['integrated_vendors']['uuid']);
+    $filter->facilitator($rows['vendors']['uuid']);
 
     expect(fleetopsOrderFilterWhereInValues($builder, 'customer_uuid'))->toBe([[$rows['contacts']['uuid']]])
-        ->and(fleetopsOrderFilterWhereInValues($builder, 'facilitator_uuid'))->toBe([[$rows['integrated_vendors']['uuid']]]);
+        ->and(fleetopsOrderFilterWhereInValues($builder, 'facilitator_uuid'))->toBe([[$rows['vendors']['uuid']]]);
 });
 
 test('order filter applies internal and public base scopes with eager loading', function () {

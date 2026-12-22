@@ -21,11 +21,15 @@ class Registry
         'orders_scheduled'        => OrdersScheduledMetric::class,
         'active_live_orders'      => ActiveLiveOrdersMetric::class,
         'drivers_online'          => DriversOnlineMetric::class,
+        'drivers_signed_on'       => DriversSignedOnMetric::class,
         'total_drivers'           => TotalDriversMetric::class,
         'total_customers'         => TotalCustomersMetric::class,
         'open_issues'             => OpenIssuesMetric::class,
         'resolved_issues'         => ResolvedIssuesMetric::class,
         'avg_order_value'         => AvgOrderValueMetric::class,
+        'orders_created'          => OrdersCreatedMetric::class,
+        'orders_unscheduled'      => OrdersUnscheduledMetric::class,
+        'stale_gps'               => StaleGpsMetric::class,
     ];
 
     public static function resolve(string $slug): ?string

@@ -78,7 +78,7 @@ export default class WidgetOperationsPulseComponent extends Component {
         if (typeof tile.delta_pct !== 'number' || tile.delta_pct === 0) return null;
         const positive = tile.delta_pct > 0;
         const isGood = tile.meta?.deltaInverse ? !positive : positive;
-        return isGood ? 'success' : 'danger';
+        return isGood ? 'success' : 'error';
     }
 
     deltaText(tile) {

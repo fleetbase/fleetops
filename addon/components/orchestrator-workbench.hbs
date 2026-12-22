@@ -1,324 +1,554 @@
-<div class="orchestrator-workbench flex flex-col h-full overflow-hidden">
+{{#if this.isCanvas}}
+    {{! ── Canvas (Map-Canvas+): the Orchestrator as a window over the shared live map.
+         Its bar holds only the day and the Plans list; the steps and each step's
+         action are in the body. The plan is drawn on the map behind it (mapManager). }}
+    <Layout::Window::Controls @label={{t "orchestrator.canvas.controls"}}>
+        <button
+            type="button"
+            class="fb-window-tool is-icon"
+            aria-label={{t "orchestrator.canvas.previous-day"}}
+            title={{t "orchestrator.canvas.previous-day"}}
+            data-test-orch-prev-day
+            {{on "click" (fn this.shiftDay -1)}}
+        ><FaIcon @icon="chevron-left" @size="xs" /></button>
+        <span class="fb-window-label orch-bar-day" title={{this.dayRelative}} data-test-orch-day>{{this.dayLabel}}</span>
+        <button
+            type="button"
+            class="fb-window-tool is-icon"
+            aria-label={{t "orchestrator.canvas.next-day"}}
+            title={{t "orchestrator.canvas.next-day"}}
+            data-test-orch-next-day
+            {{on "click" (fn this.shiftDay 1)}}
+        ><FaIcon @icon="chevron-right" @size="xs" /></button>
+        <button
+            type="button"
+            class="fb-window-tool is-icon"
+            aria-label={{t "orchestrator.canvas.step-plans"}}
+            aria-pressed={{if (eq this.step "plans") "true" "false"}}
+            title={{t "orchestrator.canvas.plans-title"}}
+            data-test-orch-plans
+            {{on "click" this.togglePlans}}
+        ><FaIcon @icon="clock-rotate-left" @size="xs" /></button>
+    </Layout::Window::Controls>
 
-    {{! ── Toolbar ── }}
-    <Layout::Section::Header @title={{t "orchestrator.workbench-title"}}>
-        <div class="flex items-center space-x-2">
-
-            {{! Status badges }}
-            {{#if this.hasProposedPlan}}
-                <Badge @status="info">{{t "orchestrator.plan-ready"}}</Badge>
-            {{/if}}
-            {{#if this.isCommitted}}
-                <Badge @status="success">{{t "orchestrator.committed-badge"}}</Badge>
-            {{/if}}
-            {{#if this.hasUnassigned}}
-                <Badge @status="warning">{{this.unassignedAfterRun.length}} {{t "orchestrator.unassigned"}}</Badge>
-            {{/if}}
-            {{#if this.phaseCount}}
-                <Badge @status="info">{{this.phaseCount}} {{t "orchestrator.phases"}}</Badge>
-            {{/if}}
-
-            {{#if (or this.hasProposedPlan this.isCommitted this.hasUnassigned this.phaseCount)}}
-                <div class="w-px h-5 bg-gray-300 dark:bg-gray-600 mx-1"></div>
-            {{/if}}
-
-            {{! Phase builder toggle }}
-            <Button @icon="list-ol" @text={{t "orchestrator.phases"}} @type={{if this.showPhaseBuilder "primary" "default"}} @size="sm" @onClick={{this.togglePhaseBuilder}} />
-
-            {{! Card fields settings toggle }}
-            <Button
-                @icon="table-columns"
-                @text={{t "orchestrator.card-fields"}}
-                @type={{if this.showCardFieldsSettings "primary" "default"}}
-                @size="sm"
-                @onClick={{this.toggleCardFieldsSettings}}
+    <div
+        class="fleetops-orch is-{{this.step}}"
+        data-step={{this.step}}
+        data-test-orch-window
+        {{window-claim}}
+        {{did-insert this.onCanvasInsert}}
+        {{did-update this.onMapReadyChange this.mapManager.isReady}}
+        {{will-destroy this.onCanvasDestroy}}
+    >
+        {{#if (not-eq this.step "plans")}}
+            <ol class="orch-stepper" aria-label={{t "orchestrator.canvas.steps"}} data-test-orch-steps>
+                {{#each this.canvasSteps as |step|}}
+                    <li class="orch-stepper-item {{if step.current 'is-current'}} {{if step.done 'is-done'}}">
+                        <button
+                            type="button"
+                            class="orch-stepper-button"
+                            disabled={{step.disabled}}
+                            aria-current={{if step.current "step"}}
+                            aria-label={{concat step.number ". " step.label " · " step.status}}
+                            title={{concat step.label " · " step.status}}
+                            data-test-orch-step={{step.id}}
+                            {{on "click" (fn this.setStep step.id)}}
+                        >
+                            <span class="orch-stepper-num" aria-hidden="true">{{#if step.done}}<FaIcon @icon="check" @size="xs" />{{else}}{{step.number}}{{/if}}</span>
+                            <span class="orch-stepper-label">{{step.label}}</span>
+                            <span class="orch-stepper-status">{{step.status}}</span>
+                        </button>
+                    </li>
+                {{/each}}
+            </ol>
+        {{/if}}
+        {{#if (eq this.step "pool")}}
+            <Orchestrator::PoolStep
+                @orders={{this.dayOrders}}
+                @dayLabel={{this.dayLabel}}
+                @day={{this.day}}
+                @dayRelative={{this.dayRelative}}
+                @onShiftDay={{this.shiftDay}}
+                @onSetDay={{this.setDay}}
+                @undatedCount={{this.undatedCount}}
+                @selectedOrderIds={{this.selectedOrderIds}}
+                @isLoading={{this.loadOrders.isRunning}}
+                @importOpen={{this.importOpen}}
+                @onToggle={{this.toggleOrderSelection}}
+                @onClear={{this.clearOrderSelection}}
+                @onReschedule={{perform this.rescheduleSelected}}
+                @isRescheduling={{this.rescheduleSelected.isRunning}}
+                @onSetSelection={{this.setOrderSelection}}
+                @onDragStart={{this.onOrderDragStart}}
+                @onImport={{this.openImport}}
+                @onRefresh={{perform this.loadData}}
+                @onNext={{fn this.setStep "resources"}}
+                @formatTimeWindow={{this.formatTimeWindow}}
+                @getOrderStops={{this.getOrderStops}}
+                @orderKg={{this.orderKg}}
+                @cardFields={{this.cardFields}}
+                @onCardFieldsSaved={{this.reloadCardFields}}
             />
-
-            <div class="w-px h-5 bg-gray-300 dark:bg-gray-600 mx-1"></div>
-
-            {{! Commit / Discard / Run }}
-            {{#if this.hasProposedPlan}}
-                <Button @icon="check" @text={{t "orchestrator.commit-plan"}} @type="success" @size="sm" @isLoading={{this.commitPlan.isRunning}} @onClick={{perform this.commitPlan}} />
-                <Button @icon="times" @text={{t "orchestrator.discard-plan"}} @type="default" @size="sm" @onClick={{this.discardPlan}} />
-            {{else}}
-                <Button
-                    @icon="bolt"
-                    @text={{if this.phaseCount (t "orchestrator.run-phases" count=this.phaseCount) (t "orchestrator.run-orchestration")}}
-                    @type="primary"
-                    @size="sm"
-                    @isLoading={{this.runOrchestration.isRunning}}
-                    @onClick={{perform this.runOrchestration}}
-                />
-            {{/if}}
-
-            {{! Refresh }}
-            <Button @icon="sync" @type="default" @size="sm" @isLoading={{this.loadData.isRunning}} @onClick={{perform this.loadData}} />
-        </div>
-    </Layout::Section::Header>
-
-    {{! ── Phase builder panel (collapsible, below toolbar) ── }}
-    {{#if this.showPhaseBuilder}}
-        <div class="workbench-phase-panel border-b dark:border-gray-700 bg-white dark:bg-gray-900 flex-shrink-0 h-80">
-            <Orchestrator::PhaseBuilder
+        {{else if (eq this.step "resources")}}
+            <Orchestrator::ResourcesStep
+                @vehicles={{this.availableVehicles}}
+                @drivers={{this.availableDrivers}}
+                @selectedVehicleIds={{this.selectedVehicleIds}}
+                @selectedDriverIds={{this.selectedDriverIds}}
+                @mode={{this.resourceMode}}
+                @ignoreVehicleConstraints={{this.ignoreVehicleConstraints}}
+                @onSetMode={{this.setResourceMode}}
+                @onSetIgnoreVehicleConstraints={{this.setIgnoreVehicleConstraints}}
+                @isLoading={{or this.loadAvailableVehicles.isRunning this.loadAvailableDrivers.isRunning}}
+                @startAt={{this.startAt}}
+                @orderCount={{this.runOrderCount}}
+                @runVehicleCount={{this.runVehicles.length}}
+                @runDriverCount={{this.runDriverCount}}
+                @capacityKg={{this.runCapacityKg}}
+                @vehicleInfo={{this.resourceInfo.vehicles}}
+                @driverInfo={{this.resourceInfo.drivers}}
+                @highlight={{this.resourcesHighlight}}
+                @unplacedCount={{if this.hasProposedPlan this.unplacedOrders.length 0}}
+                @isRerunning={{this.rerunOrders.isRunning}}
+                @onRerunUnplaced={{this.rerunUnplaced}}
+                @onDismissHighlight={{this.dismissResourcesHighlight}}
+                @onToggleVehicle={{this.toggleVehicleSelection}}
+                @onToggleDriver={{this.toggleDriverSelection}}
+                @onSetVehicles={{this.setVehicleSelection}}
+                @onSetDrivers={{this.setDriverSelection}}
+                @onSetStartAt={{this.setStartAt}}
+                @onBack={{fn this.setStep "pool"}}
+                @onNext={{fn this.setStep "plan"}}
+            />
+        {{else if (eq this.step "plan")}}
+            <Orchestrator::PlanStep
                 @phases={{this.phases}}
                 @availableEngines={{this.availableEngines}}
                 @defaultEngine={{this.defaultEngine}}
                 @onPhasesChange={{this.onPhasesChange}}
-                @onRunPhases={{this.onRunPhases}}
+                @dayLabel={{this.dayLabel}}
+                @orderCount={{this.runOrderCount}}
+                @poolCount={{this.dayOrders.length}}
+                @selectedOrderCount={{this.selectedOrderIds.size}}
+                @loadLabel={{this.runLoadLabel}}
+                @vehicleCount={{this.runVehicles.length}}
+                @driverCount={{this.runDriverCount}}
+                @constraints={{this.planConstraints}}
+                @onSetConstraint={{this.setConstraint}}
+                @pickupsFirst={{this.pickupsFirst}}
+                @onSetPickupsFirst={{this.setPickupsFirst}}
+                @startAt={{this.startAt}}
+                @runError={{this.runError}}
+                @isRunning={{this.runOrchestration.isRunning}}
+                @onRun={{perform this.runOrchestration}}
+                @onGoTo={{this.setStep}}
             />
-        </div>
+        {{else if (eq this.step "review")}}
+            <Orchestrator::ReviewStep
+                @view={{this.reviewView}}
+                @rows={{this.reviewRows}}
+                @timeline={{this.reviewTimeline}}
+                @unplaced={{this.unplacedOrders}}
+                @changes={{this.routeChanges}}
+                @isComparing={{this.loadCurrentRoutes.isRunning}}
+                @selectedStop={{this.selectedStop}}
+                @acceptedCount={{this.acceptedRows.length}}
+                @routeCount={{this.planTotals.routes}}
+                @acceptedOrderCount={{this.acceptedOrderCount}}
+                @rejectedOrderCount={{this.rejectedOrderCount}}
+                @dayLabel={{this.dayLabel}}
+                @runMessage={{this.orchestratorRunMessage}}
+                @warnings={{this.runWarnings}}
+                @phaseCount={{or this.phases.length 1}}
+                @isRunning={{or this.runOrchestration.isRunning this.rerunOrders.isRunning}}
+                @onSetView={{this.setReviewView}}
+                @onToggleRejected={{this.toggleRejected}}
+                @onSelectStop={{this.selectStop}}
+                @onRerun={{perform this.runOrchestration}}
+                @onBack={{fn this.setStep "plan"}}
+                @onNext={{fn this.setStep "commit"}}
+                @onDiscard={{this.discardPlan}}
+                @onRerunUnplaced={{this.rerunUnplaced}}
+                @onDismissMessage={{this.dismissRunMessage}}
+                @onDropOnVehicle={{this.onDropOnVehicle}}
+                @onDragOver={{this.onDragOver}}
+                @onDragStart={{this.onAssignedOrderDragStart}}
+            />
+        {{else if (eq this.step "commit")}}
+            <Orchestrator::CommitStep
+                @rows={{this.reviewRows}}
+                @acceptedCount={{this.acceptedRows.length}}
+                @routeCount={{this.planTotals.routes}}
+                @acceptedOrderCount={{this.acceptedOrderCount}}
+                @rejectedOrderCount={{this.rejectedOrderCount}}
+                @unplacedCount={{this.unplacedOrders.length}}
+                @changeSummary={{this.changeSummary}}
+                @totals={{this.planTotals}}
+                @publishMode={{this.publishMode}}
+                @publishTime={{this.publishTime}}
+                @dayLabel={{this.dayLabel}}
+                @isCommitting={{this.commitPlan.isRunning}}
+                @onSetPublishMode={{this.setPublishMode}}
+                @onSetPublishTime={{this.setPublishTime}}
+                @onToggleRejected={{this.toggleRejected}}
+                @onBack={{fn this.setStep "review"}}
+                @onCommit={{perform this.commitPlan}}
+                @onDiscard={{this.discardPlan}}
+            />
+        {{else if (eq this.step "plans")}}
+            <Orchestrator::PlansStep
+                @runs={{this.runs}}
+                @isLoading={{this.loadRuns.isRunning}}
+                @isOpening={{this.openRun.isRunning}}
+                @openedRun={{this.openedRun}}
+                @openedRunRows={{this.openedRunRows}}
+                @dayLabel={{this.dayLabel}}
+                @selectedStop={{this.selectedStop}}
+                @onChoose={{this.chooseRun}}
+                @onReview={{this.reviewDraft}}
+                @onAdjust={{this.adjustInRoutes}}
+                @onNewPlan={{this.newPlan}}
+                @onSelectStop={{this.selectStop}}
+                @onShiftDay={{this.shiftDay}}
+            />
+        {{/if}}
+
+        {{#if this.runOrchestration.isRunning}}
+            <div class="orch-running" role="status" data-test-orch-running>
+                <Spinner />
+                <span>{{t "orchestrator.running"}}</span>
+            </div>
+        {{/if}}
+    </div>
+
+    {{! Over the map, beside the window: the plan's figures and what the engine couldn't place (Review). }}
+    {{#if (and this.canvasContentElement (eq this.step "review") this.hasProposedPlan (not-eq this.reviewView "board"))}}
+        {{#in-element this.canvasContentElement insertBefore=null}}
+            <section class="orch-float orch-plan-summary" aria-label={{t "orchestrator.canvas.proposed-plan"}} data-test-orch-summary>
+                <header class="orch-float-head">
+                    <strong>{{t "orchestrator.canvas.proposed-plan"}} · {{this.dayLabel}}</strong>
+                </header>
+                <div class="orch-summary-chips">
+                    <span class="orch-chip">{{t "orchestrator.canvas.placed-of" placed=this.planTotals.placed total=this.planTotals.total}}</span>
+                    <span class="orch-chip">{{t "orchestrator.canvas.n-routes" count=this.planTotals.routes}}</span>
+                    {{#if this.planTotals.distance}}<span class="orch-chip">{{this.planTotals.distance}}</span>{{/if}}
+                    {{#if this.planTotals.driving}}<span class="orch-chip">{{t "orchestrator.canvas.driving" time=this.planTotals.driving}}</span>{{/if}}
+                </div>
+                <ul class="orch-legend is-card" aria-label={{t "orchestrator.canvas.legend"}} data-test-orch-legend="review">
+                    <li><span class="orch-legend-line" aria-hidden="true"></span>{{t "orchestrator.canvas.legend-route"}}</li>
+                    <li><span class="orch-legend-dot is-stop" aria-hidden="true">1</span>{{t "orchestrator.canvas.legend-stop"}}</li>
+                    <li><span class="orch-legend-dot is-square" aria-hidden="true">L</span>{{t "orchestrator.canvas.legend-load"}}</li>
+                    <li><span class="orch-legend-dot is-square" aria-hidden="true">⌂</span>{{t "orchestrator.canvas.legend-hub"}}</li>
+                    <li><span class="orch-diamond" aria-hidden="true"></span>{{t "orchestrator.canvas.legend-unplaced"}}</li>
+                </ul>
+                <p class="orch-summary-note"><FaIcon @icon="check" @size="xs" /> {{t "orchestrator.canvas.not-sent"}}</p>
+            </section>
+            {{#if this.unplacedOrders.length}}
+                <Orchestrator::UnplacedPanel
+                    @items={{this.unplacedOrders}}
+                    @isRunning={{or this.rerunOrders.isRunning this.giveSkill.isRunning this.widenWindow.isRunning}}
+                    @drivers={{this.skillDrivers}}
+                    @onRerun={{this.rerunUnplaced}}
+                    @onRerunOne={{perform this.rerunOrders}}
+                    @onGiveSkill={{perform this.giveSkill}}
+                    @onWidenWindow={{perform this.widenWindow}}
+                    @onOpenResources={{this.openResourcesFor}}
+                    @onOpenOrder={{this.openOrder}}
+                    @onDragStart={{this.onAssignedOrderDragStart}}
+                />
+            {{/if}}
+        {{/in-element}}
     {{/if}}
 
-    {{! ── Card fields settings panel (collapsible, below toolbar) ── }}
-    {{#if this.showCardFieldsSettings}}
-        <div class="workbench-card-fields-panel border-b dark:border-gray-700 bg-white dark:bg-gray-900 flex-shrink-0 overflow-y-auto max-h-96">
-            <Orchestrator::CardFieldsSettings @onSaved={{this.onCardFieldsSaved}} />
-        </div>
+    {{! Pool: what the pins on the map mean. }}
+    {{#if (and this.canvasContentElement (eq this.step "pool") this.dayOrders.length)}}
+        {{#in-element this.canvasContentElement insertBefore=null}}
+            <ul class="orch-float orch-legend is-map" aria-label={{t "orchestrator.canvas.legend"}} data-test-orch-legend="pool">
+                <li><span class="orch-legend-dot is-ticked" aria-hidden="true"></span>{{t "orchestrator.canvas.legend-ticked"}}</li>
+                <li><span class="orch-legend-dot is-pool" aria-hidden="true"></span>{{t "orchestrator.canvas.legend-not-ticked"}}</li>
+                <li><span class="orch-legend-dot is-pickup" aria-hidden="true"></span>{{t "orchestrator.canvas.legend-pickup"}}</li>
+            </ul>
+        {{/in-element}}
     {{/if}}
 
-    {{! ── Main 3-Panel Body ── }}
-    <div class="workbench-body flex flex-1 overflow-hidden">
+    {{! The import, as a sheet beside the window. }}
+    {{#if (and this.importOpen this.canvasContentElement)}}
+        {{#in-element this.canvasContentElement insertBefore=null}}
+            <Orchestrator::ImportSheet @file={{this.importFile}} @day={{this.day}} @dayLabel={{this.dayLabel}} @onClose={{this.closeImport}} @onImported={{this.onImported}} />
+        {{/in-element}}
+    {{/if}}
+{{else}}
+    <div class="orchestrator-workbench flex flex-col h-full overflow-hidden">
 
-        {{! ── LEFT PANEL: Order Pool ── }}
-        <div
-            class="order-pool-panel flex flex-col border-r dark:border-gray-700 bg-white dark:bg-gray-900 flex-shrink-0 {{if this.leftPanelCollapsed 'w-0 overflow-hidden'}}"
-            style={{if this.leftPanelCollapsed "" (concat "width:" this.leftPanelWidth "px;min-width:200px;max-width:480px;")}}
-        >
-            <Orchestrator::OrderPool
-                @orders={{this.unassignedOrders}}
-                @selectedOrderIds={{this.selectedOrderIds}}
-                @isLoading={{this.loadData.isRunning}}
-                @cardFields={{this.cardFields}}
-                @onToggleSelection={{this.toggleOrderSelection}}
-                @onClearSelection={{this.clearOrderSelection}}
-                @onDragStart={{this.onOrderDragStart}}
-                @onOpenImport={{this.openImportModal}}
-            />
-        </div>
+        {{! ── Toolbar ── }}
+        <Layout::Section::Header @title={{t "orchestrator.workbench-title"}}>
+            <div class="flex items-center space-x-2">
 
-        {{! ── Left panel resize handle + collapse toggle ── }}
-        <div class="flex flex-col flex-shrink-0 relative">
-            {{! Drag resize handle }}
+                {{! Status badges }}
+                {{#if this.hasProposedPlan}}
+                    <Badge @status="info">{{t "orchestrator.plan-ready"}}</Badge>
+                {{/if}}
+                {{#if this.isCommitted}}
+                    <Badge @status="success">{{t "orchestrator.committed-badge"}}</Badge>
+                {{/if}}
+                {{#if this.hasUnassigned}}
+                    <Badge @status="warning">{{this.unassignedAfterRun.length}} {{t "orchestrator.unassigned"}}</Badge>
+                {{/if}}
+                {{#if this.phaseCount}}
+                    <Badge @status="info">{{this.phaseCount}} {{t "orchestrator.phases"}}</Badge>
+                {{/if}}
+
+                {{#if (or this.hasProposedPlan this.isCommitted this.hasUnassigned this.phaseCount)}}
+                    <div class="w-px h-5 bg-border mx-1"></div>
+                {{/if}}
+
+                {{! Phase builder toggle }}
+                <Button @icon="list-ol" @text={{t "orchestrator.phases"}} @type={{if this.showPhaseBuilder "primary" "default"}} @size="sm" @onClick={{this.togglePhaseBuilder}} />
+
+                {{! Card fields settings toggle }}
+                <Button
+                    @icon="table-columns"
+                    @text={{t "orchestrator.card-fields"}}
+                    @type={{if this.showCardFieldsSettings "primary" "default"}}
+                    @size="sm"
+                    @onClick={{this.toggleCardFieldsSettings}}
+                />
+
+                <div class="w-px h-5 bg-border mx-1"></div>
+
+                {{! Commit / Discard / Run }}
+                {{#if this.hasProposedPlan}}
+                    <Button @icon="check" @text={{t "orchestrator.commit-plan"}} @type="success" @size="sm" @isLoading={{this.commitPlan.isRunning}} @onClick={{perform this.commitPlan}} />
+                    <Button @icon="times" @text={{t "orchestrator.discard-plan"}} @type="default" @size="sm" @onClick={{this.discardPlan}} />
+                {{else}}
+                    <Button
+                        @icon="bolt"
+                        @text={{if this.phaseCount (t "orchestrator.run-phases" count=this.phaseCount) (t "orchestrator.run-orchestration")}}
+                        @type="primary"
+                        @size="sm"
+                        @isLoading={{this.runOrchestration.isRunning}}
+                        @onClick={{perform this.runOrchestration}}
+                    />
+                {{/if}}
+
+                {{! Refresh }}
+                <Button @icon="sync" @type="default" @size="sm" @isLoading={{this.loadData.isRunning}} @onClick={{perform this.loadData}} />
+            </div>
+        </Layout::Section::Header>
+
+        {{! ── Phase builder panel (collapsible, below toolbar) ── }}
+        {{#if this.showPhaseBuilder}}
+            <div class="workbench-phase-panel border-b border-border bg-surface flex-shrink-0 h-80">
+                <Orchestrator::PhaseBuilder
+                    @phases={{this.phases}}
+                    @availableEngines={{this.availableEngines}}
+                    @defaultEngine={{this.defaultEngine}}
+                    @onPhasesChange={{this.onPhasesChange}}
+                    @onRunPhases={{this.onRunPhases}}
+                />
+            </div>
+        {{/if}}
+
+        {{! ── Card fields settings panel (collapsible, below toolbar) ── }}
+        {{#if this.showCardFieldsSettings}}
+            <div class="workbench-card-fields-panel border-b border-border bg-surface flex-shrink-0 overflow-y-auto max-h-96">
+                <Orchestrator::CardFieldsSettings @onSaved={{this.onCardFieldsSaved}} />
+            </div>
+        {{/if}}
+
+        {{! ── Main 3-Panel Body ── }}
+        <div class="workbench-body flex flex-1 overflow-hidden">
+
+            {{! ── LEFT PANEL: Order Pool ── }}
             <div
-                class="workbench-resize-handle w-1 cursor-col-resize bg-transparent hover:bg-indigo-400 dark:hover:bg-indigo-500 transition-colors h-full absolute left-0 top-0 z-10"
-                {{on "mousedown" this.startLeftResize}}
-            ></div>
-            {{! Collapse toggle bar }}
-            <button
-                type="button"
-                class="workbench-panel-toggle flex items-center justify-center w-4 h-full bg-gray-100 dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
-                title={{if this.leftPanelCollapsed (t "orchestrator.expand-panel") (t "orchestrator.collapse-panel")}}
-                {{on "click" this.toggleLeftPanel}}
+                class="order-pool-panel flex flex-col border-r border-border bg-surface flex-shrink-0 {{if this.leftPanelCollapsed 'w-0 overflow-hidden'}}"
+                style={{if this.leftPanelCollapsed "" (concat "width:" this.leftPanelWidth "px;min-width:200px;max-width:480px;")}}
             >
-                <FaIcon @icon={{if this.leftPanelCollapsed "chevron-right" "chevron-left"}} @size="xs" class="text-gray-400" />
-            </button>
-        </div>
-
-        {{! ── CENTRE: Map ── }}
-        <div class="map-panel flex-1 relative overflow-hidden">
-            <div class="orchestrator-map-container fleetbase-leaflet-map-container next-map-container w-full h-full">
-                <LeafletMap @lat={{this.mapCenter.lat}} @lng={{this.mapCenter.lng}} @zoom={{this.mapZoom}} @onLoad={{this.onMapLoad}} class="w-full h-full" as |layers|>
-                    <layers.tile @url={{this.tileSourceUrl}} />
-
-                    {{! ── Unassigned order markers ──
-                         Handles both standard pickup/dropoff orders and multi-drop
-                         orders (payload.waypoints). Uses getOrderStops() to normalise
-                         both shapes into a flat [{lat,lng,address,label}] array.
-                         Hidden once a plan is proposed (replaced by numbered stop markers). }}
-                    {{#unless this.hasProposedPlan}}
-                        {{#each this.unassignedOrders as |order|}}
-                            {{#each (this.getOrderStops order) as |stop|}}
-                                <layers.marker
-                                    @lat={{stop.lat}}
-                                    @lng={{stop.lng}}
-                                    @icon={{div-icon
-                                        html=(this.waypointIconHtml stop.label (if (eq stop.label "P") "#22C55E" "#EF4444"))
-                                        className="fleetops-waypoint-marker"
-                                        iconSize=(array 32 32)
-                                        iconAnchor=(array 16 16)
-                                        popupAnchor=(array 0 -20)
-                                    }}
-                                    @riseOnHover={{true}}
-                                    as |marker|
-                                >
-                                    <marker.popup>
-                                        <div class="text-xs min-w-32">
-                                            <div class="font-semibold mb-0.5">{{or order.tracking order.public_id}}</div>
-                                            <div class="text-gray-500">{{stop.address}}</div>
-                                            {{#if order.scheduled_at}}
-                                                <div class="text-blue-500 mt-0.5">{{format-date order.scheduled_at "MMM d, HH:mm"}}</div>
-                                            {{/if}}
-                                        </div>
-                                    </marker.popup>
-                                    <marker.tooltip @permanent={{false}} @sticky={{true}} @direction="top">
-                                        {{or order.tracking order.public_id}}
-                                        —
-                                        {{stop.address}}
-                                    </marker.tooltip>
-                                </layers.marker>
-                            {{/each}}
-                        {{/each}}
-                    {{/unless}}
-
-                    {{! ── Driver location markers ──
-                         Green dot = online, red dot = offline. }}
-                    {{#each this.availableDrivers as |driver|}}
-                        {{#if driver.location}}
-                            <layers.marker
-                                @location={{point-to-coordinates driver.location}}
-                                @icon={{icon iconUrl=driver.vehicle_avatar iconSize=(array 24 24)}}
-                                @riseOnHover={{true}}
-                                as |marker|
-                            >
-                                <marker.popup>
-                                    <div class="flex flex-row p-1">
-                                        <div class="w-12 mr-2">
-                                            <img src={{driver.photoUrl}} alt={{driver.name}} class="rounded-md w-10 h-10 shadow-sm object-cover" />
-                                        </div>
-                                        <div class="flex-1 text-xs">
-                                            <div class="font-semibold">{{driver.name}}</div>
-                                            {{#if driver.vehicle_name}}
-                                                <div class="text-gray-500">{{driver.vehicle_name}}</div>
-                                            {{/if}}
-                                            <div class="mt-0.5 {{if driver.online 'text-green-500' 'text-red-400'}}">
-                                                {{if driver.online (t "common.online") (t "common.offline")}}
-                                            </div>
-                                        </div>
-                                    </div>
-                                </marker.popup>
-                                <marker.tooltip @permanent={{false}} @sticky={{true}} @direction="top">
-                                    <div class="flex items-center space-x-1">
-                                        <span class="font-semibold">{{driver.name}}</span>
-                                        <span>•</span>
-                                        <span class="{{if driver.online 'text-green-400' 'text-red-400'}}">
-                                            {{if driver.online (t "common.online") (t "common.offline")}}
-                                        </span>
-                                    </div>
-                                </marker.tooltip>
-                            </layers.marker>
-                        {{/if}}
-                    {{/each}}
-
-                    {{! ── Planned route numbered stop markers (post-run) ──
-                         Route polylines are drawn by the OSRM routing control
-                         (added imperatively via leafletMapManager.addRoutingControl)
-                         so no <layers.polyline> is needed here.
-                         Each stop gets a numbered marker with a tooltip showing
-                         the tracking number, dropoff address, and estimated arrival. }}
-                    {{#if this.hasProposedPlan}}
-                        {{#each this.planByVehicle as |group|}}
-                            {{! Numbered stop markers — one per stop per order.
-                                 Uses _labelledStops (pre-computed in planByVehicle getter)
-                                 which carries sequential letter labels (A, B, C…) that
-                                 match the route list card labels exactly. }}
-                            {{#each group.orders as |item|}}
-                                {{#each item._labelledStops as |stop|}}
-                                    <layers.marker
-                                        @lat={{stop.lat}}
-                                        @lng={{stop.lng}}
-                                        @icon={{div-icon
-                                            html=(this.waypointIconHtml stop.label group.routeColor)
-                                            className="fleetops-waypoint-marker"
-                                            iconSize=(array 32 32)
-                                            iconAnchor=(array 16 32)
-                                            popupAnchor=(array 0 -32)
-                                        }}
-                                        @riseOnHover={{true}}
-                                        as |marker|
-                                    >
-                                        <marker.tooltip @permanent={{false}} @sticky={{true}} @direction="top">
-                                            <div class="text-xs">
-                                                <div class="font-semibold">{{or item.order.tracking item.order.public_id}}</div>
-                                                <div class="text-gray-500">{{stop.address}}</div>
-                                                {{#if item.arrival}}
-                                                    <div class="text-blue-400">{{this.formatUnixTime item.arrival}}</div>
-                                                {{/if}}
-                                            </div>
-                                        </marker.tooltip>
-                                    </layers.marker>
-                                {{/each}}
-                            {{/each}}
-                        {{/each}}
-                    {{/if}}
-                </LeafletMap>
+                <Orchestrator::OrderPool
+                    @orders={{this.unassignedOrders}}
+                    @selectedOrderIds={{this.selectedOrderIds}}
+                    @isLoading={{this.loadData.isRunning}}
+                    @cardFields={{this.cardFields}}
+                    @onToggleSelection={{this.toggleOrderSelection}}
+                    @onClearSelection={{this.clearOrderSelection}}
+                    @onDragStart={{this.onOrderDragStart}}
+                    @onOpenImport={{this.openImportModal}}
+                />
             </div>
 
-            {{! Map overlay: engine running indicator }}
-            {{#if this.runOrchestration.isRunning}}
-                <div class="absolute inset-0 bg-gray-900/60 flex flex-col items-center justify-center z-10">
-                    <Spinner @size="lg" class="mb-3" />
-                    <span class="text-sm text-white">{{t "orchestrator.running"}}</span>
+            {{! ── Left panel resize handle + collapse toggle ── }}
+            <div class="flex flex-col flex-shrink-0 relative">
+                {{! Drag resize handle }}
+                <div
+                    class="workbench-resize-handle w-1 cursor-col-resize bg-transparent hover:bg-accent transition-colors h-full absolute left-0 top-0 z-10"
+                    {{on "mousedown" this.startLeftResize}}
+                ></div>
+                {{! Collapse toggle bar }}
+                <button
+                    type="button"
+                    class="workbench-panel-toggle flex items-center justify-center w-4 h-full bg-subtle border-r border-border hover:bg-border transition-colors"
+                    title={{if this.leftPanelCollapsed (t "orchestrator.expand-panel") (t "orchestrator.collapse-panel")}}
+                    {{on "click" this.toggleLeftPanel}}
+                >
+                    <FaIcon @icon={{if this.leftPanelCollapsed "chevron-right" "chevron-left"}} @size="xs" class="text-muted" />
+                </button>
+            </div>
+
+            {{! ── CENTRE: Map ── }}
+            <div class="map-panel flex-1 relative overflow-hidden">
+                <div class="orchestrator-map-container fleetbase-leaflet-map-container next-map-container w-full h-full">
+                    <Map::PlainCards class="w-full h-full" @onOpen={{this.openMarkerRecord}} as |onLayer|>
+                        <LeafletMap @lat={{this.mapCenter.lat}} @lng={{this.mapCenter.lng}} @zoom={{this.mapZoom}} @onLoad={{this.onMapLoad}} class="w-full h-full" as |layers|>
+                            <layers.themed-tile @source={{(map-tile-source)}} />
+
+                            {{! ── Unassigned order markers ──
+                             Handles both standard pickup/dropoff orders and multi-drop
+                             orders (payload.waypoints). Uses getOrderStops() to normalise
+                             both shapes into a flat [{lat,lng,address,label}] array.
+                             Hidden once a plan is proposed (replaced by numbered stop markers). }}
+                            {{#unless this.hasProposedPlan}}
+                                {{#each this.unassignedOrders as |order|}}
+                                    {{#each (this.getOrderStops order) as |stop|}}
+                                        <layers.marker
+                                            @lat={{stop.lat}}
+                                            @lng={{stop.lng}}
+                                            @icon={{div-icon
+                                                html=(this.waypointIconHtml stop.label (if (eq stop.label "P") "#22C55E" "#EF4444"))
+                                                className="fleetops-waypoint-marker"
+                                                iconSize=(array 32 32)
+                                                iconAnchor=(array 16 16)
+                                            }}
+                                            @riseOnHover={{true}}
+                                            @onAdd={{fn onLayer (hash id=(concat order.public_id ":" stop.label) card=(this.orderStopCard order stop))}}
+                                        />
+                                    {{/each}}
+                                {{/each}}
+                            {{/unless}}
+
+                            {{! ── Driver location markers ──
+                             Green dot = online, red dot = offline. }}
+                            {{#each this.availableDrivers as |driver|}}
+                                {{#if driver.location}}
+                                    <layers.marker
+                                        @location={{point-to-coordinates driver.location}}
+                                        @icon={{icon iconUrl=driver.vehicle_avatar iconSize=(array 24 24)}}
+                                        @riseOnHover={{true}}
+                                        @onAdd={{fn onLayer (hash id=driver.id type="driver" record=driver)}}
+                                    />
+                                {{/if}}
+                            {{/each}}
+
+                            {{! ── Planned route numbered stop markers (post-run) ──
+                             Route polylines are drawn by the OSRM routing control
+                             (added imperatively via leafletMapManager.addRoutingControl)
+                             so no <layers.polyline> is needed here.
+                             Each stop gets a numbered marker whose card shows
+                             the tracking number, dropoff address, and estimated arrival. }}
+                            {{#if this.hasProposedPlan}}
+                                {{#each this.planByVehicle as |group|}}
+                                    {{! Numbered stop markers — one per stop per order.
+                                     Uses _labelledStops (pre-computed in planByVehicle getter)
+                                     which carries sequential letter labels (A, B, C…) that
+                                     match the route list card labels exactly. }}
+                                    {{#each group.orders as |item|}}
+                                        {{#each item._labelledStops as |stop|}}
+                                            <layers.marker
+                                                @lat={{stop.lat}}
+                                                @lng={{stop.lng}}
+                                                @icon={{div-icon
+                                                    html=(this.waypointIconHtml stop.label group.routeColor)
+                                                    className="fleetops-waypoint-marker"
+                                                    iconSize=(array 32 32)
+                                                    iconAnchor=(array 16 32)
+                                                }}
+                                                @riseOnHover={{true}}
+                                                @onAdd={{fn onLayer (hash id=(concat item.order.public_id ":" stop.label) card=(this.orderStopCard item.order stop item))}}
+                                            />
+                                        {{/each}}
+                                    {{/each}}
+                                {{/each}}
+                            {{/if}}
+                        </LeafletMap>
+                    </Map::PlainCards>
                 </div>
-            {{/if}}
-        </div>
 
-        {{! ── Right panel resize handle + collapse toggle ── }}
-        <div class="flex flex-col flex-shrink-0 relative">
-            {{! Drag resize handle }}
-            <div
-                class="workbench-resize-handle w-1 cursor-col-resize bg-transparent hover:bg-indigo-400 dark:hover:bg-indigo-500 transition-colors h-full absolute right-0 top-0 z-10"
-                {{on "mousedown" this.startRightResize}}
-            ></div>
-            {{! Collapse toggle bar }}
-            <button
-                type="button"
-                class="workbench-panel-toggle flex items-center justify-center w-4 h-full bg-gray-100 dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
-                title={{if this.rightPanelCollapsed (t "orchestrator.expand-panel") (t "orchestrator.collapse-panel")}}
-                {{on "click" this.toggleRightPanel}}
-            >
-                <FaIcon @icon={{if this.rightPanelCollapsed "chevron-left" "chevron-right"}} @size="xs" class="text-gray-400" />
-            </button>
-        </div>
-
-        {{! ── RIGHT PANEL: Resources (pre-run) or Plan (post-run) ── }}
-        <div
-            class="driver-panel flex flex-col border-l dark:border-gray-700 bg-white dark:bg-gray-900 flex-shrink-0 {{if this.rightPanelCollapsed 'w-0 overflow-hidden'}}"
-            style={{if this.rightPanelCollapsed "" (concat "width:" this.rightPanelWidth "px;min-width:240px;max-width:560px;")}}
-        >
-
-            {{#if this.hasProposedPlan}}
-                {{! Post-run: plan viewer }}
-                <Orchestrator::PlanViewer
-                    @planByVehicle={{this.planByVehicle}}
-                    @unassignedAfterRun={{this.unassignedAfterRun}}
-                    @runMessage={{this.orchestratorRunMessage}}
-                    @hasDriverPhase={{this.hasDriverPhase}}
-                    @onDropOnVehicle={{this.onDropOnVehicle}}
-                    @onDragOver={{this.onDragOver}}
-                    @onAssignedOrderDragStart={{this.onAssignedOrderDragStart}}
-                    @onDismissMessage={{this.dismissRunMessage}}
-                    @formatDuration={{this.formatDuration}}
-                    @formatDistance={{this.formatDistance}}
-                    @formatUnixTime={{this.formatUnixTime}}
-                    @getStopLabel={{this.getStopLabel}}
-                    @formatTimeWindow={{this.formatTimeWindow}}
-                />
-            {{else if this.runError}}
-                {{! Post-run error: no assignments were returned }}
-                <div class="flex flex-col items-center justify-center h-full px-6 text-center">
-                    <FaIcon @icon="triangle-exclamation" class="text-amber-500 mb-3" @size="2x" />
-                    <p class="text-sm font-semibold text-gray-800 dark:text-gray-100 mb-1">{{t "orchestrator.run-failed-title"}}</p>
-                    <p class="text-xs text-gray-500 dark:text-gray-400">{{this.runError}}</p>
-                    <div class="flex flex-col items-center space-y-2 mt-4">
-                        <Button @icon="redo" @text={{t "orchestrator.try-again"}} @type="default" @size="sm" @onClick={{perform this.runOrchestration}} />
-                        <Button @icon="users" @text={{t "orchestrator.change-resources"}} @type="default" @size="sm" @onClick={{this.clearRunError}} />
+                {{! Map overlay: engine running indicator }}
+                {{#if this.runOrchestration.isRunning}}
+                    <div class="absolute inset-0 bg-gray-900/60 flex flex-col items-center justify-center z-10">
+                        <Spinner @size="lg" class="mb-3" />
+                        <span class="text-sm text-white">{{t "orchestrator.running"}}</span>
                     </div>
-                </div>
-            {{else}}
-                {{! Pre-run: resource panel }}
-                <Orchestrator::ResourcePanel
-                    @vehicles={{this.availableVehicles}}
-                    @drivers={{this.availableDrivers}}
-                    @selectedVehicleIds={{this.selectedVehicleIds}}
-                    @selectedDriverIds={{this.selectedDriverIds}}
-                    @isLoading={{this.loadData.isRunning}}
-                    @onToggleVehicle={{this.toggleVehicleSelection}}
-                    @onToggleDriver={{this.toggleDriverSelection}}
-                    @onClearVehicles={{this.clearVehicleSelection}}
-                    @onClearDrivers={{this.clearDriverSelection}}
-                />
-            {{/if}}
-        </div>
+                {{/if}}
+            </div>
 
+            {{! ── Right panel resize handle + collapse toggle ── }}
+            <div class="flex flex-col flex-shrink-0 relative">
+                {{! Drag resize handle }}
+                <div
+                    class="workbench-resize-handle w-1 cursor-col-resize bg-transparent hover:bg-accent transition-colors h-full absolute right-0 top-0 z-10"
+                    {{on "mousedown" this.startRightResize}}
+                ></div>
+                {{! Collapse toggle bar }}
+                <button
+                    type="button"
+                    class="workbench-panel-toggle flex items-center justify-center w-4 h-full bg-subtle border-l border-border hover:bg-border transition-colors"
+                    title={{if this.rightPanelCollapsed (t "orchestrator.expand-panel") (t "orchestrator.collapse-panel")}}
+                    {{on "click" this.toggleRightPanel}}
+                >
+                    <FaIcon @icon={{if this.rightPanelCollapsed "chevron-left" "chevron-right"}} @size="xs" class="text-muted" />
+                </button>
+            </div>
+
+            {{! ── RIGHT PANEL: Resources (pre-run) or Plan (post-run) ── }}
+            <div
+                class="driver-panel flex flex-col border-l border-border bg-surface flex-shrink-0 {{if this.rightPanelCollapsed 'w-0 overflow-hidden'}}"
+                style={{if this.rightPanelCollapsed "" (concat "width:" this.rightPanelWidth "px;min-width:240px;max-width:560px;")}}
+            >
+
+                {{#if this.hasProposedPlan}}
+                    {{! Post-run: plan viewer }}
+                    <Orchestrator::PlanViewer
+                        @planByVehicle={{this.planByVehicle}}
+                        @unassignedAfterRun={{this.unassignedAfterRun}}
+                        @runMessage={{this.orchestratorRunMessage}}
+                        @hasDriverPhase={{this.hasDriverPhase}}
+                        @onDropOnVehicle={{this.onDropOnVehicle}}
+                        @onDragOver={{this.onDragOver}}
+                        @onAssignedOrderDragStart={{this.onAssignedOrderDragStart}}
+                        @onDismissMessage={{this.dismissRunMessage}}
+                        @formatDuration={{this.formatDuration}}
+                        @formatDistance={{this.formatDistance}}
+                        @formatUnixTime={{this.formatUnixTime}}
+                        @getStopLabel={{this.getStopLabel}}
+                        @formatTimeWindow={{this.formatTimeWindow}}
+                    />
+                {{else if this.runError}}
+                    {{! Post-run error: no assignments were returned }}
+                    <div class="flex flex-col items-center justify-center h-full px-6 text-center">
+                        <FaIcon @icon="triangle-exclamation" class="text-warn mb-3" @size="2x" />
+                        <p class="text-sm font-semibold text-text mb-1">{{t "orchestrator.run-failed-title"}}</p>
+                        <p class="text-xs text-muted">{{this.runError}}</p>
+                        <div class="flex flex-col items-center space-y-2 mt-4">
+                            <Button @icon="redo" @text={{t "orchestrator.try-again"}} @type="default" @size="sm" @onClick={{perform this.runOrchestration}} />
+                            <Button @icon="users" @text={{t "orchestrator.change-resources"}} @type="default" @size="sm" @onClick={{this.clearRunError}} />
+                        </div>
+                    </div>
+                {{else}}
+                    {{! Pre-run: resource panel }}
+                    <Orchestrator::ResourcePanel
+                        @vehicles={{this.availableVehicles}}
+                        @drivers={{this.availableDrivers}}
+                        @selectedVehicleIds={{this.selectedVehicleIds}}
+                        @selectedDriverIds={{this.selectedDriverIds}}
+                        @isLoading={{this.loadData.isRunning}}
+                        @onToggleVehicle={{this.toggleVehicleSelection}}
+                        @onToggleDriver={{this.toggleDriverSelection}}
+                        @onClearVehicles={{this.clearVehicleSelection}}
+                        @onClearDrivers={{this.clearDriverSelection}}
+                    />
+                {{/if}}
+            </div>
+
+        </div>
     </div>
-</div>
+{{/if}}
