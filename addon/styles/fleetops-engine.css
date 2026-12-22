@@ -35157,6 +35157,22 @@ button.fb-onboard-pill {
     background: #fff;
 }
 
+.fb-onboard-stores {
+    display: flex;
+    gap: 8px;
+}
+
+.fb-onboard-stores > .fb-onboard-button {
+    flex: 1;
+    text-decoration: none;
+}
+
+.fb-onboard-task.is-coach .fb-onboard-task-mark {
+    border-color: transparent;
+    background: var(--fb-accent);
+    color: #fff;
+}
+
 .fb-onboard-extensions {
     display: flex;
     flex-direction: column;

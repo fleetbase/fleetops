@@ -11,6 +11,13 @@
                     </button>
                     {{#if this.setupOpen}}
                         <div class="fb-onboard-popover" role="list">
+                            {{#if this.offerCoach}}
+                                <button type="button" role="listitem" class="fb-onboard-task is-coach" {{on "click" this.openCoach}} data-test-onboard-open-coach>
+                                    <span class="fb-onboard-task-mark"><FaIcon @icon="truck-fast" /></span>
+                                    <span class="fb-onboard-task-title">{{if (eq this.state.coach "paused") "Carry on with your first delivery" "Send your first delivery"}}</span>
+                                    <small>5 min</small>
+                                </button>
+                            {{/if}}
                             {{#each this.steps as |step index|}}
                                 <button type="button" role="listitem" class="fb-onboard-task {{if step.completed 'is-done'}}" {{on "click" (fn this.openStep step)}}>
                                     <span class="fb-onboard-task-mark">
@@ -134,14 +141,23 @@
                     </div>
                 {{else}}
                     <h3>Open the app on your phone</h3>
-                    <div class="fb-onboard-qr">
-                        {{#if this.appLink.qrCode}}
+                    {{#if this.appLink.qrCode}}
+                        <div class="fb-onboard-qr">
                             <img src={{this.appLink.qrCode}} alt="QR code that opens Fleetbase Navigator" width="112" height="112" />
-                        {{else}}
+                            <span class="fb-onboard-muted">Scan with your camera, install Fleetbase Navigator, and sign in with {{or this.me.phone this.me.email}}.</span>
+                        </div>
+                    {{else if this.appLinkFailed}}
+                        <p>Install Fleetbase Navigator on your phone, then sign in with {{or this.me.phone this.me.email}}.</p>
+                        <div class="fb-onboard-stores">
+                            <a class="fb-onboard-button" href={{this.stores.ios}} target="_blank" rel="noopener noreferrer"><FaIcon @icon="apple" @prefix="fab" /> App Store</a>
+                            <a class="fb-onboard-button" href={{this.stores.android}} target="_blank" rel="noopener noreferrer"><FaIcon @icon="google-play" @prefix="fab" /> Google Play</a>
+                        </div>
+                    {{else}}
+                        <div class="fb-onboard-qr">
                             <span class="fb-onboard-qr-empty"><Spinner /></span>
-                        {{/if}}
-                        <span class="fb-onboard-muted">Scan with your camera, install Fleetbase Navigator, and sign in with {{or this.me.phone this.me.email}}.</span>
-                    </div>
+                            <span class="fb-onboard-muted">Getting the code for your phone</span>
+                        </div>
+                    {{/if}}
                     {{#if this.phoneLate}}
                         <div class="fb-onboard-alert" role="status">
                             <strong>We have not seen your phone yet</strong>

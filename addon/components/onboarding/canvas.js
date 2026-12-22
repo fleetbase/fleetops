@@ -32,6 +32,12 @@ export const EXTENSIONS_BY_BUSINESS = {
     other: ['storefront', 'samsara', 'ledger'],
 };
 
+/** Fleetbase Navigator in the stores. Google Play is searched for: its listing could not be confirmed. */
+export const NAVIGATOR_STORES = {
+    ios: 'https://apps.apple.com/app/id1554208255',
+    android: 'https://play.google.com/store/search?q=Fleetbase%20Navigator&c=apps',
+};
+
 export const EXTENSIONS = {
     storefront: { name: 'Storefront', what: 'Take orders from your own shop and app', icon: 'store' },
     'customer-portal': { name: 'Customer Portal', what: 'Customers book and track their own orders', icon: 'users' },
@@ -66,6 +72,7 @@ export default class OnboardingCanvasComponent extends Component {
     @tracked phoneLate = false;
     @tracked driverOnline = false;
     @tracked appLink = null;
+    @tracked appLinkFailed = false;
     @tracked setupOpen = false;
     @tracked nudgeDismissed = false;
     @tracked removedNote = false;
@@ -106,6 +113,10 @@ export default class OnboardingCanvasComponent extends Component {
         return this.gettingStarted.progress;
     }
 
+    get stores() {
+        return NAVIGATOR_STORES;
+    }
+
     get coachIndex() {
         return Math.max(COACH_STEPS.indexOf(this.coachStep), 0);
     }
@@ -125,6 +136,11 @@ export default class OnboardingCanvasComponent extends Component {
             email: user?.email ?? user?.get?.('email'),
             phone: user?.phone ?? user?.get?.('phone'),
         };
+    }
+
+    /** The set-up list offers the first-delivery walkthrough until it is finished. */
+    get offerCoach() {
+        return this.state.coach !== 'done';
     }
 
     /** After the welcome or the coach: the set-up list stays until every job is done. */
@@ -216,6 +232,12 @@ export default class OnboardingCanvasComponent extends Component {
 
     // ---------------------------------------------------------------- coach
 
+    /** From the set-up list: the walkthrough, where it was left off. */
+    @action openCoach() {
+        this.setupOpen = false;
+        this.startCoach();
+    }
+
     @action startCoach() {
         this.#save({ welcomed: true, coach: 'running', step: this.coachStep });
         this.view = 'coach';
@@ -258,11 +280,18 @@ export default class OnboardingCanvasComponent extends Component {
         }
     }
 
+    /**
+     * The QR that sets the app up for this server. Only those allowed to see the server's access
+     * key get it (system administrators, or staff once a platform token is set): everyone else
+     * installs Navigator from the store and signs in, which the step then says instead.
+     */
     @task *loadAppLink() {
+        this.appLinkFailed = false;
         try {
             this.appLink = yield this.fetch.get('fleet-ops/navigator/get-link-app');
         } catch {
             this.appLink = null;
+            this.appLinkFailed = true;
         }
     }
 
