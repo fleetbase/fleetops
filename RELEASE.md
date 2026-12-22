@@ -1,18 +1,16 @@
-> v0.7.9 ~ "Customers can follow their assigned driver live"
+> v0.7.10 ~ "libphonenumber 9.0.46: earlier versions have a security advisory"
 
 ---
-## Changed
+## Security
 
-- **Customers can follow their assigned driver live.** With realtime authentication on, a customer's socket token may now subscribe to `driver.<id>` (and `driverAssigned.<id>`) while that driver is assigned to one of the customer's active orders, directly or through one of the order's payload entities.
-  - Access ends when the order is completed or canceled. A customer never gets the channel of a driver who isn't on one of their active orders.
-  - The customer already sees this driver's name, photo and phone number on the order and can chat with and call them, so the channel shows them nothing new beyond the live position.
-  - Before, customers followed only the order and its vehicle, and a customer app subscribing to the driver's channel was refused.
+- **`giggsey/libphonenumber-for-php` is now `^9.0.46`.** Every earlier version, 8.x included, is affected by [GHSA-3cvc-gvcf-v335](https://github.com/giggsey/libphonenumber-for-php/security/advisories/GHSA-3cvc-gvcf-v335) (quadratic run time in `findNumbers()`, medium), so Composer refuses to install them and FleetOps 0.7.9 or earlier no longer resolves.
+  - FleetOps' own use (`ParsePhone`) passes `PhoneNumberFormat` cases and works unchanged with libphonenumber 9, where they are enums.
 
 ---
 ## Upgrading
 
 - No migrations and no new settings.
-- Requires core-api `^2.0.10`.
+- Requires core-api `^2.0.14`, which takes the same libphonenumber version.
 
 ---
 ## Need help?
