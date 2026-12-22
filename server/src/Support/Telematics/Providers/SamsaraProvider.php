@@ -12,11 +12,27 @@ use Illuminate\Support\Carbon;
  */
 class SamsaraProvider extends AbstractProvider
 {
+    public const REGIONS = [
+        'us' => 'https://api.samsara.com',
+        'eu' => 'https://api.eu.samsara.com',
+    ];
+
+    /** Samsara refuses a signed webhook older than this, and so does Fleet-Ops. */
+    public const SIGNATURE_TOLERANCE_SECONDS = 300;
+
     protected string $baseUrl        = 'https://api.samsara.com';
     protected int $requestsPerMinute = 60;
 
+    public static function baseUrlFor(array $credentials): string
+    {
+        $region = strtolower(trim((string) ($credentials['region'] ?? 'us')));
+
+        return self::REGIONS[$region] ?? self::REGIONS['us'];
+    }
+
     protected function prepareAuthentication(): void
     {
+        $this->baseUrl = static::baseUrlFor($this->credentials);
         $this->headers = [
             'Authorization' => 'Bearer ' . $this->credentials['api_token'],
             'Accept'        => 'application/json',
@@ -60,7 +76,7 @@ class SamsaraProvider extends AbstractProvider
 
         $response = $this->request('GET', '/fleet/vehicles', $params);
 
-        $devices    = $response['data'] ?? [];
+        $devices    = $this->withLatestGps($response['data'] ?? []);
         $nextCursor = $response['pagination']['endCursor'] ?? null;
         $hasMore    = $response['pagination']['hasNextPage'] ?? false;
 
@@ -69,6 +85,37 @@ class SamsaraProvider extends AbstractProvider
             'next_cursor' => $hasMore ? $nextCursor : null,
             'has_more'    => $hasMore,
         ];
+    }
+
+    /**
+     * Each vehicle's latest GPS reading, merged into the inventory so a sync moves vehicles.
+     * A refused stats call keeps the vehicles without positions.
+     */
+    protected function withLatestGps(array $vehicles): array
+    {
+        $ids = array_values(array_filter(array_map(fn ($vehicle) => is_array($vehicle) ? ($vehicle['id'] ?? null) : null, $vehicles)));
+        if (!$ids) {
+            return $vehicles;
+        }
+
+        try {
+            $stats = $this->request('GET', '/fleet/vehicles/stats', ['types' => 'gps', 'vehicleIds' => implode(',', $ids)]);
+        } catch (\Throwable) {
+            return $vehicles;
+        }
+
+        $gps = [];
+        foreach ($stats['data'] ?? [] as $stat) {
+            if (isset($stat['id'], $stat['gps']) && is_array($stat['gps'])) {
+                $gps[(string) $stat['id']] = $stat['gps'];
+            }
+        }
+
+        return array_map(function ($vehicle) use ($gps) {
+            $id = is_array($vehicle) && isset($vehicle['id']) ? (string) $vehicle['id'] : null;
+
+            return $id !== null && isset($gps[$id]) && !isset($vehicle['gps']) ? array_merge($vehicle, ['gps' => $gps[$id]]) : $vehicle;
+        }, $vehicles);
     }
 
     public function fetchDeviceDetails(string $externalId): array
@@ -167,21 +214,52 @@ class SamsaraProvider extends AbstractProvider
         return hash_equals($expectedSignature, $signature);
     }
 
+    /**
+     * Samsara webhooks come in two shapes: the event format (`eventType` with `data`, one
+     * object or a list) and the alert format (`eventType: Alert` with `event.device`).
+     */
     public function processWebhook(array $payload, array $headers = []): array
     {
         $devices = [];
         $events  = [];
+        $type    = (string) ($payload['eventType'] ?? '');
 
-        // Samsara webhook structure
-        if (isset($payload['data'])) {
-            foreach ($payload['data'] as $item) {
-                if (isset($item['vehicle'])) {
-                    $devices[]         = $this->normalizeDevice($item['vehicle']);
-                    $item['vehicleId'] = $item['vehicle']['id'] ?? null;
-                }
-
-                $events[] = $this->normalizeEvent($item);
+        if ($type === 'Alert' && is_array($payload['event'] ?? null)) {
+            $alert  = $payload['event'];
+            $device = $alert['device'] ?? $alert['vehicle'] ?? [];
+            if (is_array($device) && isset($device['id'])) {
+                $devices[] = $this->normalizeDevice($device);
             }
+            $events[] = $this->normalizeAlert($payload, $alert, is_array($device) ? ($device['id'] ?? null) : null);
+
+            return ['devices' => $devices, 'events' => $events, 'sensors' => []];
+        }
+
+        $data  = $payload['data'] ?? null;
+        $items = is_array($data) ? (array_is_list($data) ? $data : [$data]) : [];
+
+        foreach ($items as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+            if (isset($item['vehicle']) && is_array($item['vehicle'])) {
+                $devices[]         = $this->normalizeDevice($item['vehicle']);
+                $item['vehicleId'] = $item['vehicle']['id'] ?? null;
+            }
+
+            if (str_starts_with($type, 'Alert') || isset($item['alertConditionDescription'])) {
+                $events[] = $this->normalizeAlert($payload, $item, $item['vehicleId'] ?? null);
+                continue;
+            }
+
+            $event = $this->normalizeEvent($item);
+            if ($type !== '' && !isset($item['eventType'])) {
+                $event['event_type'] = $type;
+            }
+            if (isset($payload['eventId']) && count($items) === 1 && !isset($item['id'])) {
+                $event['external_id'] = $payload['eventId'];
+            }
+            $events[] = $event;
         }
 
         return [
@@ -189,6 +267,76 @@ class SamsaraProvider extends AbstractProvider
             'events'  => $events,
             'sensors' => [],
         ];
+    }
+
+    protected function normalizeAlert(array $payload, array $alert, $deviceId): array
+    {
+        $title    = $alert['alertConditionDescription'] ?? $alert['summary'] ?? 'Samsara alert';
+        $resolved = (bool) ($alert['resolved'] ?? false);
+        $startMs  = $alert['startMs'] ?? $payload['eventMs'] ?? null;
+
+        return [
+            'external_id' => $payload['eventId'] ?? $alert['id'] ?? null,
+            'device_id'   => $deviceId !== null ? (string) $deviceId : null,
+            'event_type'  => 'alert',
+            'severity'    => $resolved ? 'info' : 'warning',
+            'message'     => $title,
+            'state'       => $resolved ? 'resolved' : 'open',
+            'occurred_at' => ($startMs ? Carbon::createFromTimestampMs((int) $startMs) : Carbon::now())->toDateTimeString(),
+            'location'    => ['lat' => null, 'lng' => null],
+            'meta'        => array_filter([
+                'title'   => $title,
+                'summary' => $alert['summary'] ?? null,
+                'details' => $alert['details'] ?? null,
+                'url'     => $alert['incidentUrl'] ?? null,
+                'raw'     => $payload,
+            ], fn ($value) => $value !== null),
+        ];
+    }
+
+    /**
+     * Samsara signs `v1:<timestamp>:<body>` with the base64-decoded secret and sends
+     * `X-Samsara-Signature: v1=<hex>` with `X-Samsara-Timestamp`. Null when the connection
+     * has no secret, so the webhook controller accepts it as before.
+     */
+    public function webhookSignatureMatches(string $body, array $headers, array $credentials): ?bool
+    {
+        $secret = $credentials['webhook_secret'] ?? null;
+        if (!is_string($secret) || trim($secret) === '') {
+            return null;
+        }
+
+        $signature = static::headerValue($headers, 'x-samsara-signature');
+        $timestamp = static::headerValue($headers, 'x-samsara-timestamp');
+        if (!$signature || !$timestamp || !str_starts_with($signature, 'v1=') || !ctype_digit($timestamp)) {
+            return false;
+        }
+
+        if (abs(time() - (int) $timestamp) > self::SIGNATURE_TOLERANCE_SECONDS) {
+            return false;
+        }
+
+        $decoded = base64_decode($secret, true);
+        foreach (array_unique(array_filter([$decoded !== false ? $decoded : null, $secret])) as $key) {
+            if (hash_equals('v1=' . hash_hmac('sha256', 'v1:' . $timestamp . ':' . $body, $key), $signature)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    protected static function headerValue(array $headers, string $name): ?string
+    {
+        foreach ($headers as $key => $value) {
+            if (strtolower((string) $key) === $name) {
+                $value = is_array($value) ? ($value[0] ?? null) : $value;
+
+                return $value === null ? null : (string) $value;
+            }
+        }
+
+        return null;
     }
 
     public function getCredentialSchema(): array
@@ -208,6 +356,15 @@ class SamsaraProvider extends AbstractProvider
                 'type'        => 'password',
                 'placeholder' => 'Enter webhook secret for signature validation',
                 'required'    => false,
+            ],
+            [
+                'name'          => 'region',
+                'label'         => 'Region (us or eu)',
+                'type'          => 'text',
+                'placeholder'   => 'us',
+                'default_value' => 'us',
+                'required'      => false,
+                'advanced'      => true,
             ],
         ];
     }
