@@ -2249,6 +2249,7 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         overlay.onRemove = () => element.remove();
         overlay.onAdd = () => overlay.getPanes().overlayLayer.appendChild(element);
         overlay.draw = draw;
+        overlay.element = element;
         overlay.setMap(marker.getMap());
         overlay.listeners = [
             marker.addListener('position_changed', draw),

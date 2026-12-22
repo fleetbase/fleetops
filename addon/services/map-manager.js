@@ -364,6 +364,18 @@ export default class MapManagerService extends Service {
         this.#applyFocus(id);
     }
 
+    /**
+     * A marker drawn larger (`setMarkerFocus`) with a ring that keeps pulsing out of it, to say
+     * "this one" until it is turned off. False while the marker is not on the map yet.
+     */
+    setMarkerBeacon(id, on = true) {
+        this.setMarkerFocus(id, on);
+        const marker = this.getMarker(id);
+        const element = marker?.content ?? marker?.__focusBadge?.element ?? marker?.getElement?.();
+        element?.classList?.toggle('fleetops-map-marker-beacon', on);
+        return Boolean(element);
+    }
+
     #applyFocus(id) {
         const on = this.#focused.has(id);
         if (typeof this.adapter?.setMarkerFocus === 'function') {

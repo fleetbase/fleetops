@@ -18020,6 +18020,38 @@ img.leaflet-marker-icon.fleetops-map-marker-focus {
     pointer-events: none;
 }
 
+/* A marker that says "this one" (`mapManager.setMarkerBeacon`): the focus ring keeps
+   pulsing out of it until it is turned off. */
+.fleetops-map-marker.fleetops-map-marker-beacon,
+img.leaflet-marker-icon.fleetops-map-marker-beacon,
+.fleetops-map-marker-badge.fleetops-map-marker-beacon {
+    animation: fleetops-map-marker-beacon 1.6s ease-out infinite;
+}
+
+@keyframes fleetops-map-marker-beacon {
+    0% {
+        box-shadow:
+            0 0 0 2px var(--fb-accent, #3b82f6),
+            0 0 0 2px color-mix(in srgb, var(--fb-accent, #3b82f6) 55%, transparent),
+            0 2px 8px rgb(0 0 0 / 35%);
+    }
+
+    100% {
+        box-shadow:
+            0 0 0 2px var(--fb-accent, #3b82f6),
+            0 0 0 22px transparent,
+            0 2px 8px rgb(0 0 0 / 35%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fleetops-map-marker.fleetops-map-marker-beacon,
+    img.leaflet-marker-icon.fleetops-map-marker-beacon,
+    .fleetops-map-marker-badge.fleetops-map-marker-beacon {
+        animation: none;
+    }
+}
+
 /* A record located from a window, on the map behind it (`mapManager.showInView`): a ring
    in the accent, haloed in white to read on any imagery, swells from where it landed and
    fades, twice. */

@@ -62,6 +62,7 @@ export default class OnboardingCanvasComponent extends Component {
     @service modalsManager;
     @service notifications;
     @service canvasShell;
+    @service mapManager;
 
     /** `null`, `welcome`, `adding`, `coach`, `done` */
     @tracked view = null;
@@ -73,6 +74,7 @@ export default class OnboardingCanvasComponent extends Component {
     @tracked driverOnline = false;
     @tracked appLink = null;
     @tracked appLinkFailed = false;
+    beaconId = null;
     @tracked setupOpen = false;
     @tracked nudgeDismissed = false;
     @tracked removedNote = false;
@@ -99,6 +101,8 @@ export default class OnboardingCanvasComponent extends Component {
         this.start.cancelAll();
         this.watchPhone.cancelAll();
         this.watchOrder.cancelAll();
+        this.showMyPhone.cancelAll();
+        this.#endBeacon();
     }
 
     get isCanvas() {
@@ -247,6 +251,7 @@ export default class OnboardingCanvasComponent extends Component {
     @action pauseCoach() {
         this.watchPhone.cancelAll();
         this.watchOrder.cancelAll();
+        this.showMyPhone.cancelAll();
         this.#save({ coach: 'paused' });
         this.view = null;
     }
@@ -254,6 +259,7 @@ export default class OnboardingCanvasComponent extends Component {
     @action finishCoach() {
         this.watchPhone.cancelAll();
         this.watchOrder.cancelAll();
+        this.showMyPhone.cancelAll();
         this.#save({ coach: 'done' });
         this.view = null;
         this.gettingStarted.load.perform();
@@ -316,6 +322,34 @@ export default class OnboardingCanvasComponent extends Component {
         }
     }
 
+    /**
+     * Step 2, once the phone is online: the map goes to it and its marker pulses, for as long as
+     * the step is in view. The live map may draw the marker a moment later, or draw it again, so
+     * the pulse is put back on it while the step lasts.
+     */
+    @task({ restartable: true }) *showMyPhone(driver) {
+        if (!this.mapManager.showInView(driver, { zoom: 16 })) {
+            this.mapManager.focusResource(driver, 16);
+        }
+        try {
+            while (this.coachStep === 'app') {
+                if (this.mapManager.setMarkerBeacon(driver.id, true)) {
+                    this.beaconId = driver.id;
+                }
+                yield timeout(this.beaconId ? 2000 : 400);
+            }
+        } finally {
+            this.#endBeacon();
+        }
+    }
+
+    #endBeacon() {
+        if (this.beaconId) {
+            this.mapManager.setMarkerBeacon(this.beaconId, false);
+            this.beaconId = null;
+        }
+    }
+
     /** Step 2: waits for the driver to be online on their phone. */
     @task({ restartable: true }) *watchPhone() {
         this.phoneLate = false;
@@ -326,6 +360,7 @@ export default class OnboardingCanvasComponent extends Component {
                 const driver = yield this.store.findRecord('driver', this.driverId, { reload: true });
                 if (driver.online) {
                     this.driverOnline = true;
+                    this.showMyPhone.perform(driver);
                     return;
                 }
             } catch {
