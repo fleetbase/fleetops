@@ -81,6 +81,6 @@
     {{/if}}
 
     {{#if this.isComparing}}
-        <Carrier::Send @orders={{array this.order}} @onClose={{this.closeCompare}} @onBooked={{this.booked}} />
+        <Carrier::Send @orders={{array this.order}} @beside={{this.isBeside}} @onClose={{this.closeCompare}} @onBooked={{this.booked}} />
     {{/if}}
 </div>

@@ -125,5 +125,9 @@ export function offerRows(offers) {
         quote: carrierMoney(row.rate.customer_price, row.rate.currency),
         margin: carrierMoney(row.rate.margin, row.rate.currency),
         arrives: carrierTime(row.rate.arrives_at) || (row.rate.transit_days ? `${row.rate.transit_days} d` : '—'),
+        // under the name in a card: what the carrier says of the service, else the account it comes from
+        about: row.rate.meta?.description || row.offer.name,
+        // under the price in a card: when it arrives, else what the carrier noted (the distance)
+        when: carrierTime(row.rate.arrives_at) || (row.rate.transit_days ? `${row.rate.transit_days} d` : row.rate.note || ''),
     }));
 }

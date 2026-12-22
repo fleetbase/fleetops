@@ -1,71 +1,180 @@
-<Sheet @title={{this.title}} @width={{480}} @onClose={{this.close}} class="fleetops-carrier-sheet" data-test-carrier-send>
-    <:body>
-        <div class="fleetops-carrier-form">
-            {{#if this.leftOutLine}}<p class="fleetops-carriers-foot" data-test-carrier-send-left-out>{{this.leftOutLine}}</p>{{/if}}
-            {{#if this.order}}
-                {{#if this.dearerLine}}
-                    <div class="fb-settings-notice is-warning" role="alert"><FaIcon @icon="circle-exclamation" /><span class="fb-settings-notice-text">{{this.dearerLine}}</span></div>
-                {{/if}}
-                <div class="fleetops-carrier-order" data-test-carrier-send-order>
-                    <div class="fleetops-carrier-order-head">
-                        <b>{{this.summary.number}}</b>
-                        {{#if this.summary.status}}<span class="fb-settings-tag">{{this.summary.status}}</span>{{/if}}
-                        <span class="fleetops-carriers-grow"></span>
-                        <span class="fleetops-carriers-foot">{{this.summary.customer}}</span>
-                    </div>
-                    <dl class="fleetops-od-facts">
-                        {{#each this.summary.facts key="label" as |fact|}}
-                            <div>
-                                <dt>{{fact.label}}</dt>
-                                <dd title={{fact.value}}>{{fact.value}}</dd>
-                            </div>
-                        {{/each}}
-                    </dl>
-                </div>
-                {{#each (array this.order) key="id" as |order|}}
-                    <Carrier::Quotes
-                        @cards={{true}}
-                        @order={{order}}
-                        @chosenKey={{this.selectedKey}}
-                        @disabled={{this.isBusy}}
-                        @onSelect={{this.select}}
-                        @onLoaded={{this.loaded}}
-                        as |quotes|
-                    >
-                        <div class="fleetops-nof-line">
-                            <Button @size="sm" @icon="arrows-rotate" @text="Ask again" @isLoading={{quotes.isLoading}} @onClick={{quotes.reload}} />
+{{! Beside the order's own sheet when that asks for it (`@beside`); a sheet of its own from the table. }}
+{{#if @beside}}
+    <SheetFlyout @title="Send to a carrier" @width={{420}} @onClose={{this.close}} class="fleetops-od-flyout fleetops-carrier-sheet" data-test-carrier-send>
+        <:body>
+            <div class="fleetops-carrier-form">
+                {{#if this.leftOutLine}}<p class="fleetops-carriers-foot" data-test-carrier-send-left-out>{{this.leftOutLine}}</p>{{/if}}
+                {{#if this.order}}
+                    {{#if this.dearerLine}}
+                        <div class="fb-settings-notice is-warning" role="alert"><FaIcon @icon="circle-exclamation" /><span class="fb-settings-notice-text">{{this.dearerLine}}</span></div>
+                    {{/if}}
+                    <div class="fleetops-carrier-order" data-test-carrier-send-order>
+                        <div class="fleetops-carrier-order-head">
+                            <b title={{this.summary.number}}>{{this.summary.number}}</b>
+                            {{#if this.summary.status}}<span class="fb-settings-tag">{{this.summary.status}}</span>{{/if}}
+                            <span class="fleetops-carriers-grow"></span>
+                            {{#if this.summary.customer}}
+                                {{#if this.customer}}
+                                    <button
+                                        type="button"
+                                        class="fleetops-od-name"
+                                        title="Open {{this.summary.customer}}"
+                                        data-test-carrier-send-customer
+                                        {{on "click" this.viewCustomer}}
+                                    >{{this.summary.customer}}</button>
+                                {{else}}
+                                    <span class="fleetops-carriers-foot">{{this.summary.customer}}</span>
+                                {{/if}}
+                            {{/if}}
                         </div>
-                    </Carrier::Quotes>
-                {{/each}}
-                {{#if this.selected}}
-                    <dl class="fleetops-nof-breakdown" data-test-carrier-send-breakdown>
-                        <div><dt>{{this.selected.offer.carrier_name}} · {{this.selected.rate.service_name}}</dt><dd>{{this.selected.cost}}</dd></div>
-                        <div><dt>Added to the carrier's price</dt><dd>{{this.selected.margin}}</dd></div>
-                        <div class="is-total"><dt>Service Quote</dt><dd>{{this.selected.quote}}</dd></div>
-                    </dl>
+                        {{! each stop, and under it the number the carrier's driver is given for it }}
+                        <ol class="fleetops-carrier-stops" data-test-carrier-contacts>
+                            {{#each this.stops key="stop" as |stop|}}
+                                <li class={{if stop.isMissing "is-missing"}}>
+                                    <span class="fleetops-carrier-stops-mark" aria-hidden="true">{{stop.mark}}</span>
+                                    <span class="fleetops-carrier-stops-main">
+                                        <b title={{stop.name}}><span class="sr-only">{{stop.stop}}: </span>{{stop.name}}</b>
+                                        {{#if stop.line}}<span title={{stop.line}}><FaIcon @icon="phone" @size="xs" />{{stop.line}}</span>{{/if}}
+                                    </span>
+                                </li>
+                            {{/each}}
+                        </ol>
+                        {{#if this.summary.line}}<p class="fleetops-carriers-foot">{{this.summary.line}}</p>{{/if}}
+                    </div>
+                    {{#each (array this.order) key="id" as |order|}}
+                        <Carrier::Quotes
+                            @cards={{true}}
+                            @order={{order}}
+                            @chosenKey={{this.selectedKey}}
+                            @disabled={{this.isBusy}}
+                            @onSelect={{this.select}}
+                            @onLoaded={{this.loaded}}
+                            as |quotes|
+                        >
+                            <div class="fleetops-nof-line">
+                                <Button @size="sm" @icon="arrows-rotate" @text="Ask again" @isLoading={{quotes.isLoading}} @onClick={{quotes.reload}} />
+                            </div>
+                        </Carrier::Quotes>
+                    {{/each}}
+                    {{#if this.selected}}
+                        <dl class="fleetops-nof-breakdown" data-test-carrier-send-breakdown>
+                            <div><dt>{{this.selected.offer.carrier_name}} · {{this.selected.rate.service_name}}</dt><dd>{{this.selected.cost}}</dd></div>
+                            <div><dt>Added to the carrier's price</dt><dd>{{this.selected.margin}}</dd></div>
+                            <div class="is-total"><dt>Service Quote</dt><dd>{{this.selected.quote}}</dd></div>
+                        </dl>
+                    {{/if}}
+                {{else}}
+                    <p class="fleetops-od-none">Nothing here can go to a carrier.</p>
                 {{/if}}
-            {{else}}
-                <p class="fleetops-od-none">Nothing here can go to a carrier.</p>
-            {{/if}}
-        </div>
-    </:body>
-    <:footer>
-        <div class="fleetops-carrier-foot">
-            <span class="fleetops-carriers-foot">{{this.footLine}}</span>
-            <span class="fleetops-carriers-grow"></span>
-            <Button @size="sm" @text={{this.laterLabel}} @disabled={{this.isBusy}} @onClick={{this.later}} data-test-carrier-send-later />
-            {{#if this.order}}
-                <Button
-                    @size="sm"
-                    @type="primary"
-                    @icon="paper-plane"
-                    @text={{this.bookLabel}}
-                    @disabled={{not this.selected}}
-                    @isLoading={{this.isBusy}}
-                    @onClick={{this.book}}
-                    data-test-carrier-send-book
-                />
-            {{/if}}
-        </div>
-    </:footer>
-</Sheet>
+            </div>
+        </:body>
+        <:footer>
+            <div class="fleetops-carrier-foot">
+                <span class="fleetops-carriers-foot">{{this.footLine}}</span>
+                <span class="fleetops-carriers-grow"></span>
+                <Button @size="sm" @text={{this.laterLabel}} @disabled={{this.isBusy}} @onClick={{this.later}} data-test-carrier-send-later />
+                {{#if this.order}}
+                    <Button
+                        @size="sm"
+                        @type="primary"
+                        @icon="paper-plane"
+                        @text={{this.bookLabel}}
+                        @disabled={{not this.selected}}
+                        @isLoading={{this.isBusy}}
+                        @onClick={{this.book}}
+                        data-test-carrier-send-book
+                    />
+                {{/if}}
+            </div>
+        </:footer>
+    </SheetFlyout>
+{{else}}
+    <Sheet @title={{this.title}} @width={{480}} @onClose={{this.close}} class="fleetops-carrier-sheet" data-test-carrier-send>
+        <:body>
+            <div class="fleetops-carrier-form">
+                {{#if this.leftOutLine}}<p class="fleetops-carriers-foot" data-test-carrier-send-left-out>{{this.leftOutLine}}</p>{{/if}}
+                {{#if this.order}}
+                    {{#if this.dearerLine}}
+                        <div class="fb-settings-notice is-warning" role="alert"><FaIcon @icon="circle-exclamation" /><span class="fb-settings-notice-text">{{this.dearerLine}}</span></div>
+                    {{/if}}
+                    <div class="fleetops-carrier-order" data-test-carrier-send-order>
+                        <div class="fleetops-carrier-order-head">
+                            <b title={{this.summary.number}}>{{this.summary.number}}</b>
+                            {{#if this.summary.status}}<span class="fb-settings-tag">{{this.summary.status}}</span>{{/if}}
+                            <span class="fleetops-carriers-grow"></span>
+                            {{#if this.summary.customer}}
+                                {{#if this.customer}}
+                                    <button
+                                        type="button"
+                                        class="fleetops-od-name"
+                                        title="Open {{this.summary.customer}}"
+                                        data-test-carrier-send-customer
+                                        {{on "click" this.viewCustomer}}
+                                    >{{this.summary.customer}}</button>
+                                {{else}}
+                                    <span class="fleetops-carriers-foot">{{this.summary.customer}}</span>
+                                {{/if}}
+                            {{/if}}
+                        </div>
+                        {{! each stop, and under it the number the carrier's driver is given for it }}
+                        <ol class="fleetops-carrier-stops" data-test-carrier-contacts>
+                            {{#each this.stops key="stop" as |stop|}}
+                                <li class={{if stop.isMissing "is-missing"}}>
+                                    <span class="fleetops-carrier-stops-mark" aria-hidden="true">{{stop.mark}}</span>
+                                    <span class="fleetops-carrier-stops-main">
+                                        <b title={{stop.name}}><span class="sr-only">{{stop.stop}}: </span>{{stop.name}}</b>
+                                        {{#if stop.line}}<span title={{stop.line}}><FaIcon @icon="phone" @size="xs" />{{stop.line}}</span>{{/if}}
+                                    </span>
+                                </li>
+                            {{/each}}
+                        </ol>
+                        {{#if this.summary.line}}<p class="fleetops-carriers-foot">{{this.summary.line}}</p>{{/if}}
+                    </div>
+                    {{#each (array this.order) key="id" as |order|}}
+                        <Carrier::Quotes
+                            @cards={{true}}
+                            @order={{order}}
+                            @chosenKey={{this.selectedKey}}
+                            @disabled={{this.isBusy}}
+                            @onSelect={{this.select}}
+                            @onLoaded={{this.loaded}}
+                            as |quotes|
+                        >
+                            <div class="fleetops-nof-line">
+                                <Button @size="sm" @icon="arrows-rotate" @text="Ask again" @isLoading={{quotes.isLoading}} @onClick={{quotes.reload}} />
+                            </div>
+                        </Carrier::Quotes>
+                    {{/each}}
+                    {{#if this.selected}}
+                        <dl class="fleetops-nof-breakdown" data-test-carrier-send-breakdown>
+                            <div><dt>{{this.selected.offer.carrier_name}} · {{this.selected.rate.service_name}}</dt><dd>{{this.selected.cost}}</dd></div>
+                            <div><dt>Added to the carrier's price</dt><dd>{{this.selected.margin}}</dd></div>
+                            <div class="is-total"><dt>Service Quote</dt><dd>{{this.selected.quote}}</dd></div>
+                        </dl>
+                    {{/if}}
+                {{else}}
+                    <p class="fleetops-od-none">Nothing here can go to a carrier.</p>
+                {{/if}}
+            </div>
+        </:body>
+        <:footer>
+            <div class="fleetops-carrier-foot">
+                <span class="fleetops-carriers-foot">{{this.footLine}}</span>
+                <span class="fleetops-carriers-grow"></span>
+                <Button @size="sm" @text={{this.laterLabel}} @disabled={{this.isBusy}} @onClick={{this.later}} data-test-carrier-send-later />
+                {{#if this.order}}
+                    <Button
+                        @size="sm"
+                        @type="primary"
+                        @icon="paper-plane"
+                        @text={{this.bookLabel}}
+                        @disabled={{not this.selected}}
+                        @isLoading={{this.isBusy}}
+                        @onClick={{this.book}}
+                        data-test-carrier-send-book
+                    />
+                {{/if}}
+            </div>
+        </:footer>
+    </Sheet>
+{{/if}}

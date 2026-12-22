@@ -21,7 +21,7 @@ export default class OrderDetailsCarrierComponent extends Component {
     @service abilities;
 
     @tracked bookings = null;
-    @tracked isComparing = false;
+    @tracked isComparingAlone = false;
     @tracked isShowingAll = false;
     @tracked detailsToggled = null;
     @tracked isBusy = false;
@@ -155,12 +155,31 @@ export default class OrderDetailsCarrierComponent extends Component {
             : null;
     }
 
+    /** In the order's sheet the window is one of its fly-outs (`@controller`), beside the sheet; elsewhere a sheet of its own. */
+    get isBeside() {
+        return typeof this.args.controller?.showFlyout === 'function';
+    }
+
+    get isComparing() {
+        return this.isBeside ? this.args.controller.openFlyoutKey === 'carrier' : this.isComparingAlone;
+    }
+
     @action compare() {
-        this.isComparing = true;
+        if (this.isBeside) {
+            this.args.controller.showFlyout('carrier');
+        } else {
+            this.isComparingAlone = true;
+        }
     }
 
     @action closeCompare() {
-        this.isComparing = false;
+        if (this.isBeside) {
+            if (this.isComparing) {
+                this.args.controller.closeFlyout();
+            }
+        } else {
+            this.isComparingAlone = false;
+        }
     }
 
     /** What the row says under the carrier's name. */

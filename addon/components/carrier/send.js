@@ -19,6 +19,8 @@ const placeLine = (place) => [...new Set([place?.name, place?.street1 ?? place?.
 export default class CarrierSendComponent extends Component {
     @service carrierDispatch;
     @service notifications;
+    @service customerActions;
+    @service vendorActions;
 
     @tracked index = 0;
     @tracked selected = null;
@@ -26,6 +28,8 @@ export default class CarrierSendComponent extends Component {
     /** A price that went up between asking and booking: `{ seen }`; `selected` is then the new price. */
     @tracked dearer = null;
     @tracked booked = 0;
+    /** The number the carrier's driver is given at each stop, as the carriers were asked. */
+    @tracked contacts = [];
 
     get all() {
         return [...(this.args.orders ?? [])].filter(Boolean);
@@ -66,18 +70,48 @@ export default class CarrierSendComponent extends Component {
         const first = payload?.pickup ?? stops[0]?.place ?? stops[0];
         const last = payload?.dropoff ?? stops[stops.length - 1]?.place ?? stops[stops.length - 1];
         const items = [...(payload?.entities ?? [])].length;
+        const line = [
+            stops.length > 2 ? `${stops.length} stops` : null,
+            items ? `${items} ${items === 1 ? 'item' : 'items'}` : null,
+            order?.scheduled_at ? `Scheduled ${carrierTime(order.scheduled_at)}` : null,
+        ].filter(Boolean);
         return {
+            line: line.join(' · '),
+            ends: [
+                { stop: 'Pickup', name: placeLine(first) },
+                { stop: 'Drop-off', name: placeLine(last) },
+            ],
             number: order?.tracking ?? order?.public_id ?? 'Order',
             status: order?.status ? String(order.status).replace(/_/g, ' ') : null,
             customer: order?.customer?.name ?? order?.customer_name ?? '',
-            facts: [
-                { label: 'Collect', value: placeLine(first) },
-                { label: 'Deliver', value: placeLine(last) },
-                stops.length > 2 ? { label: 'Stops', value: String(stops.length) } : null,
-                { label: 'Items', value: items ? String(items) : 'None listed' },
-                order?.scheduled_at ? { label: 'Scheduled', value: carrierTime(order.scheduled_at) } : null,
-            ].filter(Boolean),
         };
+    }
+
+    /** The stops with the number a driver would call: the carriers' answer names them, the order alone until then. */
+    get stops() {
+        const stops = this.contacts.length ? this.contacts : this.summary.ends;
+        const last = stops.length - 1;
+        return stops.map((stop, at) => {
+            const asked = 'from' in stop;
+            return {
+                ...stop,
+                name: stop.name ?? '—',
+                mark: at === 0 ? 'P' : at === last ? 'D' : String(at),
+                isMissing: asked && !stop.phone,
+                line: asked ? (stop.phone ? `${stop.phone} · ${stop.whose}` : 'No phone number: add one to the place') : null,
+            };
+        });
+    }
+
+    get customer() {
+        const customer = this.order?.customer;
+        return customer?.id ? customer : null;
+    }
+
+    @action viewCustomer() {
+        const { customer } = this;
+        const type = String(customer?.customer_type ?? customer?.constructor?.modelName ?? '');
+        return (type.includes('vendor') ? this.vendorActions : this.customerActions).panel.view(customer);
     }
 
     get selectedKey() {
@@ -112,7 +146,8 @@ export default class CarrierSendComponent extends Component {
     }
 
     /** The cheapest is picked until somebody picks another; a price that went up stays the one in question. */
-    @action loaded(rows) {
+    @action loaded(rows, refusals, contacts = []) {
+        this.contacts = contacts;
         if (this.dearer) {
             return;
         }
@@ -132,6 +167,7 @@ export default class CarrierSendComponent extends Component {
     advance() {
         this.selected = null;
         this.dearer = null;
+        this.contacts = [];
         if (this.index + 1 < this.orders.length) {
             this.index++;
         } else {

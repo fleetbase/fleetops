@@ -61,7 +61,7 @@ export default class CarrierQuotesComponent extends Component {
             const { offers, contacts } = yield this.carrierDispatch.quotes(this.args.order);
             this.offers = offers ?? [];
             this.contacts = (contacts ?? []).map((contact) => ({ ...contact, whose: WHOSE[contact.from] ?? 'add one to the place' }));
-            this.args.onLoaded?.(offerRows(this.offers), this.refusals);
+            this.args.onLoaded?.(offerRows(this.offers), this.refusals, this.contacts);
         } catch (error) {
             this.offers = [];
             this.error = this.carrierDispatch.reason(error, 'The carriers could not be asked.');

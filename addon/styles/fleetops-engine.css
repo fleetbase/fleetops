@@ -34198,6 +34198,7 @@ label.fleetops-carriers-name:has(.fleetops-carrier-quotes-radio) {
 /* N5: the carriers' prices as cards, in the window that sends an order that exists. */
 .fleetops-carrier-cards {
     display: flex;
+    min-width: 0;
     flex-direction: column;
     gap: 6px;
 }
@@ -34205,15 +34206,14 @@ label.fleetops-carriers-name:has(.fleetops-carrier-quotes-radio) {
 .fleetops-carrier-card {
     display: flex;
     min-width: 0;
-    min-height: 50px;
+    min-height: 54px;
     align-items: center;
     gap: 10px;
-    padding: 7px 10px;
+    padding: 8px 12px 8px 10px;
     border: 1px solid var(--fb-border);
     border-radius: 10px;
     background: var(--fb-surface);
     cursor: pointer;
-    white-space: nowrap;
 }
 
 .fleetops-carrier-card.is-on {
@@ -34221,36 +34221,150 @@ label.fleetops-carriers-name:has(.fleetops-carrier-quotes-radio) {
     box-shadow: 0 0 0 1px var(--fb-accent);
 }
 
-.fleetops-carrier-card > .fb-settings-tag {
+.fleetops-carrier-card > img {
     flex: none;
 }
 
 .fleetops-carrier-card-main {
+    display: flex;
     min-width: 0;
     flex: 1;
+    flex-direction: column;
+    gap: 1px;
 }
 
-.fleetops-carrier-card-main > b,
-.fleetops-carrier-card-main > span {
-    display: block;
+.fleetops-carrier-card-name {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 6px;
+}
+
+.fleetops-carrier-card-name > b {
     overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.fleetops-carrier-card-main > b {
+    min-width: 0;
     font-size: 13px;
     font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.fleetops-carrier-card-main > span {
+.fleetops-carrier-card-name > .fb-settings-tag {
+    flex: none;
+}
+
+.fleetops-carrier-card-about {
+    overflow: hidden;
     color: var(--fb-muted);
     font-size: 11.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-carrier-card-side {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 1px;
+    color: var(--fb-muted);
+    font-size: 11.5px;
+    white-space: nowrap;
 }
 
 .fleetops-carrier-card-price {
-    flex: none;
+    color: var(--fb-text);
+    font-size: 13.5px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
+}
+
+/* The order's stops in that window, each with the number the carrier's driver is given. */
+.fleetops-carrier-stops {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fleetops-carrier-stops > li {
+    display: flex;
+    min-width: 0;
+    align-items: flex-start;
+    gap: 9px;
+}
+
+.fleetops-carrier-stops-mark {
+    display: inline-flex;
+    width: 20px;
+    height: 20px;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--fb-border);
+    border-radius: 50%;
+    color: var(--fb-muted);
+    font-size: 10.5px;
+    font-weight: 700;
+}
+
+.fleetops-carrier-stops-main {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.fleetops-carrier-stops-main > b,
+.fleetops-carrier-stops-main > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-carrier-stops-main > b {
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.fleetops-carrier-stops-main > span {
+    color: var(--fb-muted);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+}
+
+.fleetops-carrier-stops-main > span > svg {
+    margin-right: 5px;
+}
+
+.fleetops-carrier-stops > li.is-missing .fleetops-carrier-stops-main > span {
+    color: var(--fb-danger, #dc2626);
+}
+
+/* Nothing in the window is wider than the window. */
+.fleetops-carrier-sheet .fleetops-carrier-form,
+.fleetops-carrier-sheet .fleetops-carrier-form > *,
+.fleetops-carrier-sheet .fleetops-carrier-quotes {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.fleetops-carrier-order-head > b {
+    overflow: hidden;
+    min-width: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-carrier-order-head > .fleetops-od-name {
+    overflow: hidden;
+    min-width: 0;
+    flex: 0 1 auto;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 /* The carrier as a row of "Assigned to": its logo in the tile, what it said under the row. */
@@ -34363,4 +34477,18 @@ label.fleetops-carriers-name:has(.fleetops-carrier-quotes-radio) {
 .fleetops-od-tile.is-button:hover {
     border-color: var(--fb-accent);
     color: var(--fb-accent);
+}
+
+/* Beside the order the window is narrow: what the footer says goes on a line above its buttons. */
+.fb-flyout-footer > .fleetops-carrier-foot {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.fb-flyout-footer > .fleetops-carrier-foot > .fleetops-carriers-foot {
+    flex: 0 0 100%;
+}
+
+.fb-flyout-footer > .fleetops-carrier-foot > .fleetops-carriers-grow {
+    display: none;
 }

@@ -248,7 +248,7 @@
                         <Button @size="sm" @text={{if this.facilitator "Change" "Assign"}} @permission="fleet-ops update order" @onClick={{fn this.open "assign:facilitator"}} />
                     {{/unless}}
                 </div>
-                <Order::Details::Carrier @order={{this.order}} />
+                <Order::Details::Carrier @order={{this.order}} @controller={{@controller}} />
             </section>
 
             <section class="fleetops-od-section" data-test-order-customers>

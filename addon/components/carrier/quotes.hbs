@@ -22,12 +22,17 @@
                         />
                         {{#if row.offer.logo}}<img class="fleetops-nof-carrier-logo" src={{row.offer.logo}} alt="" />{{/if}}
                         <span class="fleetops-carrier-card-main">
-                            <b title="{{row.offer.carrier_name}} · {{row.rate.service_name}}">{{row.offer.carrier_name}} · {{row.rate.service_name}}</b>
-                            <span>{{if row.arrives (concat "Delivers " row.arrives) row.offer.name}}</span>
+                            <span class="fleetops-carrier-card-name">
+                                <b title="{{row.offer.carrier_name}} · {{row.rate.service_name}}">{{row.offer.carrier_name}} · {{row.rate.service_name}}</b>
+                                {{#if row.isCheapest}}<span class="fb-settings-tag is-success">Cheapest</span>{{/if}}
+                                {{#if row.isSoonest}}<span class="fb-settings-tag is-info">Soonest</span>{{/if}}
+                            </span>
+                            <span class="fleetops-carrier-card-about" title={{row.about}}>{{row.about}}</span>
                         </span>
-                        {{#if row.isCheapest}}<span class="fb-settings-tag is-success">Cheapest</span>{{/if}}
-                        {{#if row.isSoonest}}<span class="fb-settings-tag is-info">Soonest</span>{{/if}}
-                        <span class="fleetops-carrier-card-price">{{row.cost}}</span>
+                        <span class="fleetops-carrier-card-side">
+                            <b class="fleetops-carrier-card-price">{{row.cost}}</b>
+                            {{#if row.when}}<span>{{row.when}}</span>{{/if}}
+                        </span>
                     </label>
                 {{/each}}
             </div>
@@ -83,7 +88,7 @@
                 </tbody>
             </table>
         {{/if}}
-        {{#if (and this.contacts.length (not @limit))}}
+        {{#if (and this.contacts.length (not @limit) (not @cards))}}
             <dl class="fleetops-carrier-contacts" aria-label="Who the driver calls" data-test-carrier-contacts>
                 <dt>Who the driver calls</dt>
                 {{#each this.contacts key="stop" as |contact|}}
