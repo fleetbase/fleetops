@@ -417,6 +417,8 @@ export default {
         registryService.registerRenderableComponent('console:admin:platform:maps-and-routing', new ExtensionComponent('@fleetbase/fleetops-engine', 'admin/map-settings'));
         registryService.registerRenderableComponent('console:admin:platform:maps-and-routing', new ExtensionComponent('@fleetbase/fleetops-engine', 'admin/routing-settings'));
         registryService.registerRenderableComponent('console:admin:platform:maps-and-routing', new ExtensionComponent('@fleetbase/fleetops-engine', 'admin/geocoder-settings'));
+        // An organization's own geocoder, on Fleet-Ops Settings › Routing beside the routing extensions' panels
+        registryService.registerRenderableComponent('fleet-ops:template:settings:routing', new ExtensionComponent('@fleetbase/fleetops-engine', 'organization/geocoder-settings'));
         registryService.registerRenderableComponent('console:admin:platform:branding', new ExtensionComponent('@fleetbase/fleetops-engine', 'admin/tracking-page-settings'));
         registryService.registerRenderableComponent('console:admin:maintenance:data-retention', new ExtensionComponent('@fleetbase/fleetops-engine', 'admin/telematics-settings'));
 

@@ -7,6 +7,7 @@ use Fleetbase\FleetOps\Support\Geocoding\FallbackProvider;
 use Fleetbase\FleetOps\Support\Geocoding\GeocoderProviderDescriptor;
 use Fleetbase\FleetOps\Support\Geocoding\GeocoderProviderRegistry;
 use Fleetbase\FleetOps\Support\Geocoding\GeocoderSettings;
+use Fleetbase\FleetOps\Support\Geocoding\OrganizationGeocoderSettings;
 use Geocoder\Provider\GoogleMapsPlaces\GoogleMapsPlaces;
 use Geocoder\Provider\Provider;
 use Geocoder\Query\GeocodeQuery;
@@ -21,8 +22,9 @@ use Illuminate\Support\Facades\Log;
  *
  * Geocoding through the provider the system administrator chose (Admin ->
  * Platform -> Maps and routing): Google Maps unless another registered
- * provider is selected. See GeocoderProviderRegistry for how an extension
- * adds one.
+ * provider is selected. An organization the administrator allows may use its
+ * own instead (Fleet-Ops Settings -> Routing). See GeocoderProviderRegistry
+ * for how an extension adds a provider.
  */
 class Geocoding
 {
@@ -234,9 +236,9 @@ class Geocoding
 
     /**
      * Whether a geocoder is ready to answer: one bound as `fleetops.geocoder`,
-     * the provider the administrator chose, or Google with an API key.
-     * With a capability (`forward`, `reverse` or `nearby`), whether it can
-     * answer that kind of lookup.
+     * the organization's own, the provider the administrator chose, or Google
+     * with an API key. With a capability (`forward`, `reverse` or `nearby`),
+     * whether it can answer that kind of lookup.
      */
     public static function canGeocode(?string $capability = null): bool
     {
@@ -244,8 +246,8 @@ class Geocoding
             return true;
         }
 
-        foreach (static::activeProviders() as $descriptor) {
-            if ($capability === null || $descriptor->supports($capability)) {
+        foreach (static::activeProviders() as $active) {
+            if ($capability === null || $active['descriptor']->supports($capability)) {
                 return true;
             }
         }
@@ -273,18 +275,102 @@ class Geocoding
             return 'custom';
         }
 
-        return (static::activeProviders()[0] ?? null)?->key;
+        return (static::activeProviders()[0] ?? null)['descriptor']->key ?? null;
     }
 
     /**
-     * The providers that answer lookups, in the order they are asked: the one
-     * the administrator chose, then Google when it is the fallback and has an
-     * API key. A chosen provider that is not registered, not installed or not
-     * configured is replaced by Google.
+     * Whose geocoder answers lookups: `custom` for one bound as
+     * `fleetops.geocoder`, `organization` for the current organization's own,
+     * `system` for the administrator's, or null when none is ready.
+     */
+    public static function providerSource(): ?string
+    {
+        if (app()->bound('fleetops.geocoder')) {
+            return 'custom';
+        }
+
+        return (static::activeProviders()[0] ?? null)['source'] ?? null;
+    }
+
+    /**
+     * The key of the provider that answers for an organization without a
+     * geocoder of its own: `custom`, the administrator's, or null.
+     */
+    public static function systemProviderName(): ?string
+    {
+        if (app()->bound('fleetops.geocoder')) {
+            return 'custom';
+        }
+
+        return (static::systemProviders()[0] ?? null)['descriptor']->key ?? null;
+    }
+
+    /**
+     * The organization lookups are made for: the one of the request, on the
+     * public API (its API key) and in the console (its session). Queued jobs
+     * and console commands have none, and use the system geocoder.
+     */
+    public static function companyUuid(): ?string
+    {
+        try {
+            $company = session('company');
+        } catch (\Throwable) {
+            $company = null;
+        }
+
+        return is_string($company) && $company !== '' ? $company : null;
+    }
+
+    /**
+     * The providers that answer lookups, in the order they are asked, each
+     * with the settings its factory is given and whose it is. The current
+     * organization's own provider comes first when it has one it may use,
+     * otherwise the administrator's; then Google when it is the fallback and
+     * has an API key.
      *
-     * @return GeocoderProviderDescriptor[]
+     * Resolved on every call from the request's organization, so that
+     * canGeocode(), supports(), providerName() and the geocoder that is built
+     * always speak of the same provider, and no organization is answered with
+     * another's.
+     *
+     * @return array<int, array{descriptor: GeocoderProviderDescriptor, settings: array, source: string}>
      */
     protected static function activeProviders(bool $logProblems = false): array
+    {
+        $system = static::systemProviders($logProblems);
+
+        try {
+            $own = OrganizationGeocoderSettings::resolve(static::companyUuid(), static::registry());
+        } catch (\Throwable $e) {
+            // An organization's settings that cannot be read leave it on the system geocoder
+            $own = null;
+            if ($logProblems) {
+                Log::warning('The organization geocoder could not be resolved: ' . $e->getMessage());
+            }
+        }
+
+        if ($own === null) {
+            return $system;
+        }
+
+        // The organization's provider takes the place of the administrator's; Google stays the fallback
+        $providers = [$own + ['source' => 'organization']];
+        $google    = static::registry()->findByKey(GeocoderProviderRegistry::GOOGLE);
+        if ($google && $google->isConfigured() && GeocoderSettings::settings()['google_fallback']) {
+            $providers[] = ['descriptor' => $google, 'settings' => [], 'source' => 'fallback'];
+        }
+
+        return $providers;
+    }
+
+    /**
+     * The administrator's providers: the one chosen, then Google when it is
+     * the fallback and has an API key. A chosen provider that is not
+     * registered, not installed or not configured is replaced by Google.
+     *
+     * @return array<int, array{descriptor: GeocoderProviderDescriptor, settings: array, source: string}>
+     */
+    protected static function systemProviders(bool $logProblems = false): array
     {
         $registry = static::registry();
         $settings = GeocoderSettings::settings();
@@ -308,12 +394,12 @@ class Geocoding
             $chosen = $google;
         }
 
-        $providers = [$chosen];
+        $providers = [$chosen ? ['descriptor' => $chosen, 'settings' => $chosen === $google ? [] : GeocoderSettings::providerSettings($chosen), 'source' => 'system'] : null];
         if ($chosen !== $google && $settings['google_fallback']) {
-            $providers[] = $google;
+            $providers[] = $google ? ['descriptor' => $google, 'settings' => [], 'source' => 'fallback'] : null;
         }
 
-        return array_values(array_filter($providers, fn ($descriptor) => $descriptor && ($descriptor !== $google || $descriptor->isConfigured())));
+        return array_values(array_filter($providers, fn ($active) => $active && ($active['descriptor'] !== $google || $google->isConfigured())));
     }
 
     protected static function registry(): GeocoderProviderRegistry
@@ -398,9 +484,9 @@ class Geocoding
     }
 
     /**
-     * The provider the administrator chose, followed by Google when it is the
-     * fallback. Google alone when nothing else is usable, as before providers
-     * could be chosen.
+     * The organization's own provider or the administrator's, followed by
+     * Google when it is the fallback. Google alone when nothing else is
+     * usable, as before providers could be chosen.
      */
     protected static function makeProvider(): Provider
     {
@@ -408,11 +494,11 @@ class Geocoding
         $timeout   = GeocoderSettings::settings()['timeout'];
         $providers = [];
 
-        foreach (static::activeProviders(true) as $descriptor) {
+        foreach (static::activeProviders(true) as $active) {
+            $descriptor = $active['descriptor'];
+
             try {
-                $providers[] = $descriptor->key === GeocoderProviderRegistry::GOOGLE
-                    ? $descriptor->make([], new Client())
-                    : $descriptor->make(GeocoderSettings::providerSettings($descriptor), new Client(['timeout' => $timeout, 'connect_timeout' => $timeout]));
+                $providers[] = $descriptor->make($active['settings'], static::httpClient($descriptor->key === GeocoderProviderRegistry::GOOGLE ? null : $timeout, $active['source'] === 'organization'));
             } catch (\Throwable $e) {
                 Log::warning("The geocoding provider '{$descriptor->key}' could not be built: " . $e->getMessage());
             }
@@ -423,6 +509,19 @@ class Geocoding
         }
 
         return count($providers) === 1 ? $providers[0] : new FallbackProvider(...$providers);
+    }
+
+    /**
+     * The HTTP client a provider is built with: Google's as it always was, the
+     * others with the administrator's timeout. A server an organization named
+     * is not followed when it redirects, so it cannot send the request on to
+     * an address the host policy would have refused.
+     */
+    public static function httpClient(?int $timeout, bool $forOrganization = false): Client
+    {
+        $options = $timeout === null ? [] : ['timeout' => $timeout, 'connect_timeout' => $timeout];
+
+        return new Client($forOrganization ? $options + ['allow_redirects' => false] : $options);
     }
 
     protected static function makePlaceFromAddress($address): Place

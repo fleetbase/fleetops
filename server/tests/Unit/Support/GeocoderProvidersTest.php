@@ -7,8 +7,10 @@ use Fleetbase\FleetOps\Support\Geocoding\FallbackProvider;
 use Fleetbase\FleetOps\Support\Geocoding\GeocoderProviderDescriptor;
 use Fleetbase\FleetOps\Support\Geocoding\GeocoderProviderRegistry;
 use Fleetbase\FleetOps\Support\Geocoding\GeocoderSettings;
+use Fleetbase\FleetOps\Support\Geocoding\OrganizationGeocoderSettings;
 use Fleetbase\FleetOps\Support\Geocoding\QueryParameterClient;
 use Fleetbase\FleetOps\Support\PlaceSearch;
+use Fleetbase\FleetOps\Support\Routing\HostPolicy;
 use Fleetbase\LaravelMysqlSpatial\Types\Point as SpatialPoint;
 use Geocoder\Collection as GeocoderCollection;
 use Geocoder\Model\Address;
@@ -53,6 +55,11 @@ foreach (['Nominatim' => 'ClientInterface $client, $rootUrl, string $userAgent, 
 // The harness has no dotenv: env() answers its default, as it does where no variable is set
 if (!function_exists('Fleetbase\\FleetOps\\Support\\env')) {
     eval('namespace Fleetbase\\FleetOps\\Support; function env($key = null, $default = null) { return $default; }');
+}
+
+// The session Geocoding reads the organization from, which a test can take down
+if (!function_exists('Fleetbase\\FleetOps\\Support\\session')) {
+    eval('namespace Fleetbase\\FleetOps\\Support; function session($key = null, $default = null) { if ($GLOBALS["fleetopsGeocoderSessionDown"] ?? false) { throw new \\RuntimeException("no session"); } return \\session($key, $default); }');
 }
 
 if (!function_exists('Fleetbase\Support\session')) {
@@ -134,14 +141,14 @@ class FleetopsGeocoderSettingControllerProbe extends SettingController
     {
     }
 
-    protected function geocoderHttpClient(?int $timeout): ClientInterface
+    protected function geocoderHttpClient(?int $timeout, bool $forOrganization = false): ClientInterface
     {
-        return $this->clients[] = new Client($timeout === null ? [] : ['timeout' => $timeout]);
+        return $this->clients[] = new Client(($timeout === null ? [] : ['timeout' => $timeout]) + ['allow_redirects' => !$forOrganization]);
     }
 
-    public function realHttpClient(?int $timeout): ClientInterface
+    public function realHttpClient(?int $timeout, bool $forOrganization = false): ClientInterface
     {
-        return parent::geocoderHttpClient($timeout);
+        return parent::geocoderHttpClient($timeout, $forOrganization);
     }
 }
 
@@ -233,6 +240,9 @@ function fleetopsGeocoderBoot(): GeocoderProviderRegistry
 
     app()->forgetInstance('fleetops.geocoder');
     session(['company' => null]);
+    $GLOBALS['fleetopsGeocoderSessionDown'] = false;
+    // Hosts resolve without the network: `internal` names to a private address, the rest to a public one
+    HostPolicy::resolveHostsUsing(fn (string $host) => str_contains($host, 'internal') ? ['10.0.0.5'] : (str_contains($host, 'nowhere') ? [] : ['93.184.216.34']));
 
     $registry = new GeocoderProviderRegistry();
     app()->instance(GeocoderProviderRegistry::class, $registry);
@@ -300,6 +310,8 @@ afterEach(function () {
     app()->forgetInstance(GeocoderProviderRegistry::class);
     app()->forgetInstance('fleetops.geocoder');
     config(['fleetops.geocoder' => null, 'services.google_maps.api_key' => null]);
+    session(['company' => null]);
+    HostPolicy::resolveHostsUsing(null);
     Cache::flush();
 });
 
@@ -482,7 +494,7 @@ test('the fallback provider answers with the first provider that finds something
 });
 
 test('the choice starts from the environment and is normalized', function () {
-    expect(GeocoderSettings::settings())->toBe(['provider' => 'google', 'timeout' => 2, 'google_fallback' => true, 'providers' => []]);
+    expect(GeocoderSettings::settings())->toBe(['provider' => 'google', 'timeout' => 2, 'google_fallback' => true, 'providers' => [], 'organizations' => ['enabled' => false, 'providers' => []]]);
 
     config(['fleetops.geocoder.provider' => ' Photon ', 'fleetops.geocoder.timeout' => '5']);
     GeocoderSettings::forget();
@@ -589,7 +601,7 @@ test('a cache or settings store that is down does not take geocoding down', func
     DB::table('settings')->where('key', GeocoderSettings::SETTING_KEY)->update(['value' => json_encode('photon')]);
     expect(GeocoderSettings::settings()['provider'])->toBe('google');
     DB::connection()->getSchemaBuilder()->drop('settings');
-    expect(GeocoderSettings::settings())->toBe(['provider' => 'google', 'timeout' => 2, 'google_fallback' => true, 'providers' => []]);
+    expect(GeocoderSettings::settings())->toBe(['provider' => 'google', 'timeout' => 2, 'google_fallback' => true, 'providers' => [], 'organizations' => ['enabled' => false, 'providers' => []]]);
 
     Cache::swap(new Illuminate\Cache\Repository(new Illuminate\Cache\ArrayStore()));
 });
@@ -1000,4 +1012,425 @@ test('the test endpoint looks an address up with unsaved settings and reports th
         ->and($bad->getData(true)['error'])->toBe('Mapbox: Server URL is required.')
         ->and($none->getStatusCode())->toBe(422)
         ->and($none->getData(true)['error'])->toBe('The geocoding provider is not registered.');
+});
+
+/*
+ * An organization's own geocoder: what the administrator allows, the order
+ * providers are resolved in, hosts the server may not call, and the
+ * organization's endpoints.
+ */
+
+/** Lets organizations choose from these providers, and registers them as extensions would. */
+function fleetopsGeocoderAllowOrganizations(GeocoderProviderRegistry $registry, array $providers = ['ownmap']): void
+{
+    GeocoderSettings::save(['organizations' => ['enabled' => true, 'providers' => $providers]], $registry);
+}
+
+/** Stores an organization's settings as they are, without the checks saving them makes. */
+function fleetopsGeocoderStoreForCompany(string $company, array $settings): void
+{
+    $key = 'company.' . $company . '.' . OrganizationGeocoderSettings::SETTING_KEY;
+    DB::table('settings')->where('key', $key)->delete();
+    DB::table('settings')->insert(['key' => $key, 'value' => json_encode($settings)]);
+    OrganizationGeocoderSettings::forget($company);
+}
+
+test('organizations may not use their own geocoder until the administrator allows it, and never Google', function () {
+    fleetopsGeocoderRegister($this->registry, 'ownmap');
+
+    expect(GeocoderSettings::allowsOrganizations())->toBeFalse()
+        ->and(GeocoderSettings::allowsOrganizationProvider('ownmap'))->toBeFalse();
+
+    // Ticking providers without switching organizations on allows nothing
+    GeocoderSettings::save(['organizations' => ['providers' => ['ownmap']]], $this->registry);
+    expect(GeocoderSettings::allowsOrganizationProvider('ownmap'))->toBeFalse();
+
+    $saved = GeocoderSettings::save(['organizations' => ['enabled' => 'true', 'providers' => [' OwnMap ', 'google', '', ['nested'], 'ownmap', 'photon'], 'ignored' => true]], $this->registry);
+    expect($saved['organizations'])->toBe(['enabled' => true, 'providers' => ['ownmap', 'photon']])
+        ->and(GeocoderSettings::allowsOrganizations())->toBeTrue()
+        ->and(GeocoderSettings::allowsOrganizationProvider(' OWNMAP '))->toBeTrue()
+        ->and(GeocoderSettings::allowsOrganizationProvider('google'))->toBeFalse()
+        ->and(GeocoderSettings::allowsOrganizationProvider(null))->toBeFalse();
+
+    // Saving something else keeps the policy, and the admin panel is given it
+    GeocoderSettings::save(['timeout' => 4], $this->registry);
+    expect(GeocoderSettings::settings()['organizations'])->toBe(['enabled' => true, 'providers' => ['ownmap', 'photon']])
+        ->and(GeocoderSettings::forConsole($this->registry)['organizations'])->toBe(['enabled' => true, 'providers' => ['ownmap', 'photon']]);
+
+    $controller = new FleetopsGeocoderSettingControllerProbe();
+    $off        = $controller->saveAdminGeocoderSettings(new Request(['organizations' => ['enabled' => false]]))->getData(true);
+    expect($off['organizations'])->toBe(['enabled' => false, 'providers' => ['ownmap', 'photon']]);
+});
+
+test('the organization own geocoder answers before the system one, for that organization only', function () {
+    $address = fleetopsGeocoderAddress();
+    $mapbox  = fleetopsGeocoderRegister($this->registry, 'mapbox', [], new FleetopsGeocoderFakeProvider('mapbox', [$address], [$address]));
+    $ownmap  = fleetopsGeocoderRegister($this->registry, 'ownmap', ['capabilities' => ['reverse' => false]], new FleetopsGeocoderFakeProvider('ownmap', [$address]));
+    GeocoderSettings::save(['provider' => 'mapbox', 'timeout' => 6, 'google_fallback' => true, 'providers' => ['mapbox' => ['url' => 'https://system.example.com', 'token' => 'system-secret']]], $this->registry);
+    fleetopsGeocoderAllowOrganizations($this->registry);
+    OrganizationGeocoderSettings::save('company-a', ['provider' => 'ownmap', 'providers' => ['ownmap' => ['url' => 'https://a.example.com/', 'token' => 'a-secret']]], $this->registry);
+
+    // No organization in context, as in a queued job or a console command: the system geocoder
+    expect(Geocoding::companyUuid())->toBeNull()
+        ->and(Geocoding::providerName())->toBe('mapbox')
+        ->and(Geocoding::providerSource())->toBe('system')
+        ->and(Geocoding::supports('reverse'))->toBeTrue()
+        ->and(fleetopsGeocoderProvider())->toBe($mapbox);
+
+    // The organization that has its own
+    session(['company' => 'company-a']);
+    $GLOBALS['fleetopsGeocoderBuilt'] = [];
+    expect(Geocoding::companyUuid())->toBe('company-a')
+        ->and(Geocoding::providerName())->toBe('ownmap')
+        ->and(Geocoding::providerSource())->toBe('organization')
+        ->and(Geocoding::systemProviderName())->toBe('mapbox')
+        // What can be looked up is what the organization's provider can do
+        ->and(Geocoding::supports('forward'))->toBeTrue()
+        ->and(Geocoding::supports('reverse'))->toBeFalse()
+        ->and(fleetopsGeocoderProvider())->toBe($ownmap);
+    [$name, $settings, $http] = $GLOBALS['fleetopsGeocoderBuilt'][0];
+    expect($name)->toBe('ownmap')
+        ->and($settings)->toBe(['url' => 'https://a.example.com', 'token' => 'a-secret'])
+        // The administrator's timeout, and no following a redirect off the organization's server
+        ->and($http->getConfig('timeout'))->toBe(6)
+        ->and($http->getConfig('allow_redirects'))->toBeFalse()
+        ->and(Geocoding::lookupAddress('Unter den Linden 1')->first())->toBe($address)
+        ->and($mapbox->asked)->toBe([]);
+
+    // Another organization in the same process gets the system geocoder, and its settings
+    session(['company' => 'company-b']);
+    $GLOBALS['fleetopsGeocoderBuilt'] = [];
+    expect(Geocoding::providerName())->toBe('mapbox')
+        ->and(Geocoding::providerSource())->toBe('system')
+        ->and(Geocoding::supports('reverse'))->toBeTrue()
+        ->and(fleetopsGeocoderProvider())->toBe($mapbox)
+        ->and($GLOBALS['fleetopsGeocoderBuilt'][0][1])->toBe(['url' => 'https://system.example.com', 'token' => 'system-secret'])
+        ->and($GLOBALS['fleetopsGeocoderBuilt'][0][2]->getConfig('allow_redirects'))->not->toBeFalse();
+
+    // And a third with its own gets its own, not the first one's
+    OrganizationGeocoderSettings::save('company-c', ['provider' => 'ownmap', 'providers' => ['ownmap' => ['url' => 'https://c.example.com', 'token' => 'c-secret']]], $this->registry);
+    session(['company' => 'company-c']);
+    $GLOBALS['fleetopsGeocoderBuilt'] = [];
+    fleetopsGeocoderProvider();
+    expect($GLOBALS['fleetopsGeocoderBuilt'][0][1])->toBe(['url' => 'https://c.example.com', 'token' => 'c-secret']);
+    session(['company' => 'company-a']);
+    $GLOBALS['fleetopsGeocoderBuilt'] = [];
+    fleetopsGeocoderProvider();
+    expect($GLOBALS['fleetopsGeocoderBuilt'][0][1])->toBe(['url' => 'https://a.example.com', 'token' => 'a-secret']);
+
+    // Google follows the organization's provider when it is the fallback and has a key
+    config(['services.google_maps.api_key' => 'google-key']);
+    $provider = fleetopsGeocoderProvider();
+    expect($provider)->toBeInstanceOf(FallbackProvider::class)
+        ->and($provider->providers()[0])->toBe($ownmap)
+        ->and($provider->providers()[1])->toBeInstanceOf(GoogleMaps::class)
+        ->and(count($provider->providers()))->toBe(2)
+        ->and(Geocoding::providerName())->toBe('ownmap')
+        ->and(Geocoding::supports('nearby'))->toBeTrue();
+
+    // Also when Google is the system geocoder itself
+    GeocoderSettings::save(['provider' => 'google'], $this->registry);
+    expect(fleetopsGeocoderProvider()->providers()[0])->toBe($ownmap)
+        ->and(Geocoding::systemProviderName())->toBe('google');
+    GeocoderSettings::save(['provider' => 'mapbox', 'google_fallback' => false], $this->registry);
+    expect(fleetopsGeocoderProvider())->toBe($ownmap);
+
+    // A geocoder bound in the container still comes first
+    $bound = new StatefulGeocoder(new FleetopsGeocoderFakeProvider('bound'), 'en');
+    app()->instance('fleetops.geocoder', $bound);
+    expect(Geocoding::geocoder())->toBe($bound)
+        ->and(Geocoding::providerName())->toBe('custom')
+        ->and(Geocoding::providerSource())->toBe('custom')
+        ->and(Geocoding::systemProviderName())->toBe('custom');
+    app()->forgetInstance('fleetops.geocoder');
+    app()->offsetUnset('fleetops.geocoder');
+
+    // A session that cannot be read is no organization
+    $GLOBALS['fleetopsGeocoderSessionDown'] = true;
+    expect(Geocoding::companyUuid())->toBeNull()
+        ->and(Geocoding::providerName())->toBe('mapbox');
+    $GLOBALS['fleetopsGeocoderSessionDown'] = false;
+
+    // Nothing ready at all
+    config(['services.google_maps.api_key' => null]);
+    session(['company' => null]);
+    GeocoderSettings::save(['provider' => 'google'], $this->registry);
+    expect(Geocoding::providerName())->toBeNull()
+        ->and(Geocoding::providerSource())->toBeNull()
+        ->and(Geocoding::systemProviderName())->toBeNull();
+});
+
+test('a stored organization geocoder is ignored when it may not or cannot be used', function () {
+    $address = fleetopsGeocoderAddress();
+    $mapbox  = fleetopsGeocoderRegister($this->registry, 'mapbox', [], new FleetopsGeocoderFakeProvider('mapbox', [$address]));
+    $ownmap  = fleetopsGeocoderRegister($this->registry, 'ownmap', [], new FleetopsGeocoderFakeProvider('ownmap', [$address]));
+    GeocoderSettings::save(['provider' => 'mapbox', 'providers' => ['mapbox' => ['url' => 'https://system.example.com']]], $this->registry);
+    session(['company' => 'company-a']);
+    $own = ['provider' => 'ownmap', 'providers' => ['ownmap' => ['url' => 'https://a.example.com']]];
+    fleetopsGeocoderStoreForCompany('company-a', $own);
+
+    // The administrator has not allowed organizations their own geocoder
+    expect(Geocoding::providerName())->toBe('mapbox')
+        ->and(fleetopsGeocoderProvider())->toBe($mapbox)
+        ->and(OrganizationGeocoderSettings::resolve('company-a', $this->registry))->toBeNull();
+
+    // Allowed, but not this provider
+    fleetopsGeocoderAllowOrganizations($this->registry, ['photon']);
+    expect(Geocoding::providerName())->toBe('mapbox');
+
+    // Allowed: it answers
+    fleetopsGeocoderAllowOrganizations($this->registry, ['ownmap', 'missing', 'absent']);
+    expect(Geocoding::providerName())->toBe('ownmap')
+        ->and(fleetopsGeocoderProvider())->toBe($ownmap);
+
+    // Switched off again: the stored settings stay, unused
+    GeocoderSettings::save(['organizations' => ['enabled' => false]], $this->registry);
+    expect(Geocoding::providerName())->toBe('mapbox')
+        ->and(OrganizationGeocoderSettings::settings('company-a')['provider'])->toBe('ownmap');
+    GeocoderSettings::save(['organizations' => ['enabled' => true]], $this->registry);
+
+    // A provider that is not registered, not installed, or missing a required setting
+    fleetopsGeocoderStoreForCompany('company-a', ['provider' => 'missing']);
+    expect(Geocoding::providerName())->toBe('mapbox');
+    fleetopsGeocoderRegister($this->registry, 'absent', ['available' => fn () => false]);
+    fleetopsGeocoderStoreForCompany('company-a', ['provider' => 'absent', 'providers' => ['absent' => ['url' => 'https://a.example.com']]]);
+    expect(Geocoding::providerName())->toBe('mapbox');
+    fleetopsGeocoderStoreForCompany('company-a', ['provider' => 'ownmap', 'providers' => ['ownmap' => ['token' => 'only-a-token']]]);
+    expect(Geocoding::providerName())->toBe('mapbox');
+
+    // No provider chosen, a value that is not settings, no organization, and a settings store that is down
+    fleetopsGeocoderStoreForCompany('company-a', ['providers' => ['ownmap' => ['url' => 'https://a.example.com'], 'bad' => 'string']]);
+    expect(Geocoding::providerName())->toBe('mapbox')
+        ->and(OrganizationGeocoderSettings::settings('company-a'))->toBe(['provider' => null, 'providers' => ['ownmap' => ['url' => 'https://a.example.com']], 'hosts_allowed' => false]);
+    fleetopsGeocoderStoreForCompany('company-a', ['ownmap']);
+    DB::table('settings')->where('key', 'company.company-a.geocoder')->update(['value' => json_encode('ownmap')]);
+    expect(Geocoding::providerName())->toBe('mapbox')
+        ->and(OrganizationGeocoderSettings::settings(null))->toBe(['provider' => null, 'providers' => [], 'hosts_allowed' => false])
+        ->and(OrganizationGeocoderSettings::resolve(null, $this->registry))->toBeNull();
+
+    // A cache store that cannot hold the settings, or is down, does not take the organization's geocoder away
+    fleetopsGeocoderStoreForCompany('company-a', $own);
+    Cache::swap(new class {
+        public function __call($method, $arguments)
+        {
+            throw new RuntimeException('cache down');
+        }
+    });
+    expect(OrganizationGeocoderSettings::resolve('company-a', $this->registry)['descriptor']->key)->toBe('ownmap');
+    OrganizationGeocoderSettings::forget('company-a');
+    Cache::swap(new Illuminate\Cache\Repository(new Illuminate\Cache\ArrayStore()));
+
+    // A provider that breaks while it is asked whether it is ready leaves the organization on the system geocoder
+    fleetopsGeocoderRegister($this->registry, 'ownmap', ['configured' => fn () => throw new RuntimeException('not ready')], $ownmap);
+    expect(Geocoding::providerName())->toBe('mapbox')
+        ->and(fleetopsGeocoderWarnings())->toBe([])
+        ->and(fleetopsGeocoderProvider())->toBe($mapbox)
+        ->and(fleetopsGeocoderWarnings())->toBe(['The organization geocoder could not be resolved: not ready']);
+
+    // A settings store that is down is an organization without settings
+    DB::connection()->getSchemaBuilder()->drop('settings');
+    expect(OrganizationGeocoderSettings::settings('company-z'))->toBe(['provider' => null, 'providers' => [], 'hosts_allowed' => false]);
+});
+
+test('an organization geocoder may only point at public addresses, when saved and again when it is built', function () {
+    $address = fleetopsGeocoderAddress();
+    $mapbox  = fleetopsGeocoderRegister($this->registry, 'mapbox', [], new FleetopsGeocoderFakeProvider('mapbox', [$address]));
+    $ownmap  = fleetopsGeocoderRegister($this->registry, 'ownmap', [], new FleetopsGeocoderFakeProvider('ownmap', [$address]));
+    // The administrator's own server may be private, as for routing
+    GeocoderSettings::save(['provider' => 'mapbox', 'providers' => ['mapbox' => ['url' => 'http://10.0.0.9:8080']]], $this->registry);
+    expect(GeocoderSettings::violation(['provider' => 'mapbox', 'providers' => ['mapbox' => ['url' => 'http://10.0.0.9:8080']]], $this->registry))->toBeNull();
+    fleetopsGeocoderAllowOrganizations($this->registry);
+    session(['company' => 'company-a']);
+
+    $violation = fn (string $url) => OrganizationGeocoderSettings::violation('company-a', ['provider' => 'ownmap', 'providers' => ['ownmap' => ['url' => $url]]], $this->registry);
+    expect($violation('https://geo.example.com'))->toBeNull()
+        ->and($violation('http://10.0.0.5:8080'))->toBe('Ownmap: Server URL must not point to a private, loopback or reserved address.')
+        ->and($violation('http://127.0.0.1'))->toBe('Ownmap: Server URL must not point to a private, loopback or reserved address.')
+        ->and($violation('http://169.254.169.254/latest/meta-data'))->toBe('Ownmap: Server URL must not point to a private, loopback or reserved address.')
+        ->and($violation('http://[::1]:8080'))->toBe('Ownmap: Server URL must not point to a private, loopback or reserved address.')
+        // A name that resolves to a private address, or to nothing
+        ->and($violation('https://internal.example.com'))->toBe('Ownmap: Server URL must not point to a private, loopback or reserved address.')
+        ->and($violation('https://nowhere.example.com'))->toBe('Ownmap: Server URL could not be resolved.')
+        ->and($violation('https://user:pass@geo.example.com'))->toBe('Ownmap: Server URL must not contain credentials.')
+        ->and($violation('file:///etc/passwd'))->toBe('Ownmap: Server URL must be an http or https URL.');
+
+    // A stored host that does not pass is ignored when the geocoder is built: the system provider answers
+    foreach (['http://10.0.0.5:8080', 'http://169.254.169.254', 'https://internal.example.com'] as $url) {
+        fleetopsGeocoderStoreForCompany('company-a', ['provider' => 'ownmap', 'providers' => ['ownmap' => ['url' => $url]]]);
+        expect(OrganizationGeocoderSettings::settings('company-a')['hosts_allowed'])->toBeFalse()
+            ->and(Geocoding::providerName())->toBe('mapbox')
+            ->and(Geocoding::providerSource())->toBe('system')
+            ->and(fleetopsGeocoderProvider())->toBe($mapbox);
+    }
+
+    // A host that passed when it was saved and no longer does stops being used once the cached check expires
+    OrganizationGeocoderSettings::save('company-a', ['provider' => 'ownmap', 'providers' => ['ownmap' => ['url' => 'https://moved.example.com']]], $this->registry);
+    expect(Geocoding::providerName())->toBe('ownmap');
+    HostPolicy::resolveHostsUsing(fn () => ['192.168.1.20']);
+    expect(Geocoding::providerName())->toBe('ownmap');
+    OrganizationGeocoderSettings::forget('company-a');
+    expect(Geocoding::providerName())->toBe('mapbox')
+        ->and(fleetopsGeocoderProvider())->toBe($mapbox);
+
+    // A self-hosted install may allow private hosts
+    config(['fleetops.geocoder.allow_private_hosts' => true]);
+    OrganizationGeocoderSettings::forget('company-a');
+    expect(OrganizationGeocoderSettings::allowsPrivateHosts())->toBeTrue()
+        ->and($violation('http://10.0.0.5:8080'))->toBeNull()
+        ->and(Geocoding::providerName())->toBe('ownmap')
+        ->and(fleetopsGeocoderProvider())->toBe($ownmap);
+});
+
+test('the organization endpoints show, save, test and clear its own geocoder without the system settings', function () {
+    $address = fleetopsGeocoderAddress();
+    fleetopsGeocoderRegister($this->registry, 'mapbox');
+    $ownmap = fleetopsGeocoderRegister($this->registry, 'ownmap', [
+        'schema' => [
+            ['key' => 'url', 'label' => 'Server URL', 'type' => 'url', 'required' => true],
+            ['key' => 'token', 'label' => 'Token', 'type' => 'secret'],
+            ['key' => 'layer', 'label' => 'Layer', 'type' => 'select', 'options' => ['address', 'venue'], 'default' => 'address'],
+        ],
+    ], new FleetopsGeocoderFakeProvider('ownmap', [$address]));
+    fleetopsGeocoderRegister($this->registry, 'absent', ['available' => fn () => false, 'schema' => []]);
+    GeocoderSettings::save(['provider' => 'mapbox', 'timeout' => 7, 'providers' => ['mapbox' => ['url' => 'https://system.example.com', 'token' => 'system-secret']]], $this->registry);
+    $controller = new FleetopsGeocoderSettingControllerProbe();
+
+    // Without an organization there is nothing to show or change
+    foreach ([$controller->getGeocoderSettings(), $controller->saveGeocoderSettings(new Request()), $controller->clearGeocoderSettings(), $controller->testGeocoder(new Request(['address' => 'Berlin']))] as $response) {
+        expect($response->getStatusCode())->toBe(400);
+    }
+
+    // Not allowed: nothing to choose, and saving or testing is refused
+    session(['company' => 'company-a']);
+    $shown = $controller->getGeocoderSettings()->getData(true);
+    expect($shown)->toBe([
+        'allowed'              => false,
+        'provider'             => null,
+        'settings'             => [],
+        'secrets'              => [],
+        'providers'            => [],
+        'source'               => 'system',
+        'active_provider'      => 'mapbox',
+        'active_provider_name' => 'Mapbox',
+        'system_provider'      => 'mapbox',
+        'system_provider_name' => 'Mapbox',
+    ]);
+    $refused = $controller->saveGeocoderSettings(new Request(['provider' => 'ownmap', 'providers' => ['ownmap' => ['url' => 'https://a.example.com']]]));
+    $untried = $controller->testGeocoder(new Request(['provider' => 'ownmap', 'address' => 'Berlin', 'settings' => ['url' => 'https://a.example.com']]));
+    expect($refused->getStatusCode())->toBe(422)
+        ->and($refused->getData(true)['error'])->toBe('The administrator has not allowed organizations to use their own geocoder.')
+        ->and($untried->getStatusCode())->toBe(422)
+        ->and($ownmap->asked)->toBe([]);
+
+    // Allowed: the providers the administrator ticked, with their schema, and nothing of the system's settings
+    fleetopsGeocoderAllowOrganizations($this->registry, ['ownmap', 'absent']);
+    $shown = $controller->getGeocoderSettings()->getData(true);
+    expect($shown['allowed'])->toBeTrue()
+        ->and(array_column($shown['providers'], 'key'))->toBe(['ownmap', 'absent'])
+        ->and($shown['providers'][0]['schema'][2])->toMatchArray(['key' => 'layer', 'type' => 'select', 'default' => 'address'])
+        ->and($shown['settings']['ownmap'])->toBe(['url' => '', 'token' => '', 'layer' => 'address'])
+        ->and($shown['secrets']['ownmap'])->toBe(['token' => false])
+        ->and(json_encode($shown))->not->toContain('system.example.com')
+        ->and(json_encode($shown))->not->toContain('system-secret')
+        ->and(json_encode($shown))->not->toContain('timeout');
+
+    // What may not be saved
+    $save = fn (array $input) => $controller->saveGeocoderSettings(new Request($input));
+    expect($save(['provider' => 'mapbox'])->getData(true)['error'])->toBe('This geocoding provider is not offered to organizations.')
+        ->and($save(['provider' => 'google'])->getData(true)['error'])->toBe('This geocoding provider is not offered to organizations.')
+        ->and($save(['provider' => ['ownmap']])->getData(true)['error'])->toBe('This geocoding provider is not offered to organizations.')
+        ->and($save(['provider' => 'absent'])->getData(true)['error'])->toBe('The Absent provider is not installed.')
+        ->and($save(['providers' => ['mapbox' => ['url' => 'https://a.example.com']]])->getData(true)['error'])->toBe('This geocoding provider is not offered to organizations.')
+        ->and($save(['provider' => 'ownmap', 'providers' => ['ownmap' => ['token' => 'a-secret']]])->getData(true)['error'])->toBe('Ownmap: Server URL is required.')
+        ->and($save(['provider' => 'ownmap', 'providers' => ['ownmap' => ['url' => 'http://10.0.0.5']]])->getData(true)['error'])->toBe('Ownmap: Server URL must not point to a private, loopback or reserved address.')
+        ->and($save(['provider' => 'ownmap', 'providers' => ['ownmap' => ['url' => 'https://a.example.com', 'layer' => 'street']]])->getData(true)['error'])->toBe('Ownmap: Layer is not one of the choices.')
+        ->and($save(['provider' => 'ownmap', 'providers' => ['ownmap' => ['url' => 'http://10.0.0.5']]])->getStatusCode())->toBe(422)
+        ->and(DB::table('settings')->where('key', 'company.company-a.geocoder')->exists())->toBeFalse();
+
+    // Saved: the secret is stored encrypted and never handed back; unknown providers and values are skipped
+    $saved  = $save(['provider' => ' OwnMap ', 'providers' => ['ownmap' => ['url' => 'https://a.example.com/', 'token' => 'a-secret', 'layer' => 'venue', 'extra' => 'x'], 'unknown' => ['url' => 'x'], 'absent' => 'not settings'], 'timeout' => 30])->getData(true);
+    $stored = DB::table('settings')->where('key', 'company.company-a.geocoder')->value('value');
+    expect($saved['provider'])->toBe('ownmap')
+        ->and($saved['settings']['ownmap'])->toBe(['url' => 'https://a.example.com', 'token' => '', 'layer' => 'venue'])
+        ->and($saved['secrets']['ownmap'])->toBe(['token' => true])
+        ->and($saved['source'])->toBe('organization')
+        ->and($saved['active_provider'])->toBe('ownmap')
+        ->and($saved['active_provider_name'])->toBe('Ownmap')
+        ->and($saved['system_provider'])->toBe('mapbox')
+        ->and(json_encode($saved))->not->toContain('a-secret')
+        ->and($stored)->not->toContain('a-secret')
+        ->and($stored)->not->toContain('extra')
+        ->and(GeocoderSettings::settings()['timeout'])->toBe(7);
+
+    // A secret left empty is kept; the test lookup uses the unsaved settings with it, and saves nothing
+    $save(['providers' => ['ownmap' => ['url' => 'https://a.example.com', 'token' => '']]]);
+    $GLOBALS['fleetopsGeocoderBuilt'] = [];
+    $found                            = $controller->testGeocoder(new Request(['provider' => 'ownmap', 'address' => ' Unter den Linden 1 ', 'timeout' => 30, 'settings' => ['url' => 'https://try.example.com', 'token' => '']]))->getData(true);
+    $client                           = end($controller->clients);
+    expect($found)->toBe([
+        'status'   => 'ok',
+        'provider' => 'ownmap',
+        'result'   => ['address' => '1 Unter den Linden, Berlin, Berlin State, 10117, DE', 'latitude' => 52.517, 'longitude' => 13.3889],
+    ])
+        ->and($GLOBALS['fleetopsGeocoderBuilt'][0][1])->toBe(['url' => 'https://try.example.com', 'token' => 'a-secret', 'layer' => 'address'])
+        // The administrator's timeout, not one the organization sends, and no following redirects
+        ->and($client->getConfig('timeout'))->toBe(7)
+        ->and($client->getConfig('allow_redirects'))->toBeFalse()
+        ->and(OrganizationGeocoderSettings::settings('company-a')['providers']['ownmap']['url'])->toBe('https://a.example.com');
+
+    // The same checks as saving apply to a test lookup
+    $private = $controller->testGeocoder(new Request(['provider' => 'ownmap', 'address' => 'Berlin', 'settings' => ['url' => 'http://169.254.169.254']]));
+    $other   = $controller->testGeocoder(new Request(['provider' => 'mapbox', 'address' => 'Berlin', 'settings' => ['url' => 'https://a.example.com']]));
+    $blank   = $controller->testGeocoder(new Request(['provider' => 'ownmap', 'address' => ' ']));
+    $asked   = count($ownmap->asked);
+    expect($private->getStatusCode())->toBe(422)
+        ->and($private->getData(true)['error'])->toBe('Ownmap: Server URL must not point to a private, loopback or reserved address.')
+        ->and($other->getStatusCode())->toBe(422)
+        ->and($blank->getData(true)['error'])->toBe('Enter an address to look up.')
+        ->and($asked)->toBe(1);
+    $ownmap->forward = new RuntimeException('Connection refused');
+    expect($controller->testGeocoder(new Request(['provider' => 'ownmap', 'address' => 'Berlin', 'settings' => ['url' => 'https://try.example.com']]))->getData(true))
+        ->toBe(['status' => 'error', 'provider' => 'ownmap', 'error' => 'Connection refused']);
+
+    // `false` removes the secret
+    $removed = $save(['providers' => ['ownmap' => ['url' => 'https://a.example.com', 'token' => false]]])->getData(true);
+    expect($removed['secrets']['ownmap'])->toBe(['token' => false]);
+
+    // Another organization sees none of it
+    session(['company' => 'company-b']);
+    $other = $controller->getGeocoderSettings()->getData(true);
+    expect($other['provider'])->toBeNull()
+        ->and($other['settings']['ownmap']['url'])->toBe('')
+        ->and($other['source'])->toBe('system')
+        ->and(json_encode($other))->not->toContain('a.example.com');
+
+    // Back to the system geocoder: the settings are removed, also when organizations are no longer allowed
+    session(['company' => 'company-a']);
+    GeocoderSettings::save(['organizations' => ['enabled' => false]], $this->registry);
+    $cleared = $controller->clearGeocoderSettings()->getData(true);
+    expect($cleared['provider'])->toBeNull()
+        ->and($cleared['allowed'])->toBeFalse()
+        ->and($cleared['source'])->toBe('system')
+        ->and(DB::table('settings')->where('key', 'company.company-a.geocoder')->exists())->toBeFalse()
+        ->and(Geocoding::providerName())->toBe('mapbox');
+
+    // A geocoder bound in the container is named as such
+    app()->instance('fleetops.geocoder', new StatefulGeocoder(new FleetopsGeocoderFakeProvider('bound'), 'en'));
+    expect($controller->getGeocoderSettings()->getData(true))->toMatchArray(['source' => 'custom', 'active_provider' => 'custom', 'active_provider_name' => 'Custom geocoder', 'system_provider_name' => 'Custom geocoder']);
+    app()->forgetInstance('fleetops.geocoder');
+    app()->offsetUnset('fleetops.geocoder');
+
+    // And none at all as none
+    GeocoderSettings::save(['provider' => 'google'], $this->registry);
+    expect($controller->getGeocoderSettings()->getData(true))->toMatchArray(['source' => null, 'active_provider' => null, 'active_provider_name' => null, 'system_provider_name' => null]);
+});
+
+test('the http client an organization geocoder is built with does not follow redirects', function () {
+    expect(Geocoding::httpClient(null)->getConfig('timeout'))->toBeNull()
+        ->and(Geocoding::httpClient(4)->getConfig('timeout'))->toBe(4)
+        ->and(Geocoding::httpClient(4)->getConfig('connect_timeout'))->toBe(4)
+        ->and(Geocoding::httpClient(4)->getConfig('allow_redirects'))->not->toBeFalse()
+        ->and(Geocoding::httpClient(4, true)->getConfig('allow_redirects'))->toBeFalse()
+        ->and(Geocoding::httpClient(4, true)->getConfig('timeout'))->toBe(4)
+        ->and((new FleetopsGeocoderSettingControllerProbe())->realHttpClient(5, true)->getConfig('allow_redirects'))->toBeFalse();
 });

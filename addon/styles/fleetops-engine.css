@@ -28688,6 +28688,12 @@ body .fb-canvas .fleetops-scope-table .next-table-wrapper > table > tbody > tr >
     color: var(--fb-critical);
 }
 
+/* Which geocoder answers an organization's lookups: its own or the system's. */
+.fleetops-geocoder-in-use {
+    color: var(--fb-muted);
+    font-size: 12.5px;
+}
+
 /* An exception's providers: the select fills the control's width. */
 .fleetops-admin-exception-select > .ember-basic-dropdown-trigger {
     width: 100%;

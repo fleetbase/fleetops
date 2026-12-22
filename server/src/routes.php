@@ -1106,6 +1106,10 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                         $router->get('admin-geocoder-settings', 'SettingController@getAdminGeocoderSettings');
                                         $router->post('admin-geocoder-settings', 'SettingController@saveAdminGeocoderSettings');
                                         $router->post('admin-geocoder-test', 'SettingController@testAdminGeocoder');
+                                        $router->get('geocoder-settings', 'SettingController@getGeocoderSettings');
+                                        $router->post('geocoder-settings', 'SettingController@saveGeocoderSettings');
+                                        $router->delete('geocoder-settings', 'SettingController@clearGeocoderSettings');
+                                        $router->post('geocoder-test', 'SettingController@testGeocoder');
                                         $router->get('tracking-page-settings', 'SettingController@getTrackingPageSettings');
                                         $router->post('tracking-page-settings', 'SettingController@saveTrackingPageSettings');
                                         $router->post('tracking-page-settings/validate-slug', 'SettingController@validateTrackingPageSlug');

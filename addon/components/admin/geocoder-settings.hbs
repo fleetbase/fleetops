@@ -19,30 +19,7 @@
                         <:label><span class="fb-settings-muted">{{this.selectedProvider.note}}</span></:label>
                     </Settings::Row>
                 {{/if}}
-                {{#each this.fields as |field|}}
-                    <Settings::Row @label={{field.label}} @tip={{field.help}} @for={{field.id}} @indent={{true}} data-test-geocoder-field={{field.key}}>
-                        {{#if field.isSelect}}
-                            <select id={{field.id}} class="form-select form-input" {{on "change" (fn this.setProviderField field.key)}}>
-                                {{#each field.options as |choice|}}
-                                    <option value={{choice.value}} selected={{eq choice.value field.value}}>{{choice.label}}</option>
-                                {{/each}}
-                            </select>
-                        {{else}}
-                            <input
-                                id={{field.id}}
-                                type={{field.inputType}}
-                                class="form-input"
-                                value={{field.value}}
-                                placeholder={{field.placeholder}}
-                                autocomplete="off"
-                                {{on "input" (fn this.setProviderField field.key)}}
-                            />
-                        {{/if}}
-                        {{#if field.secretSet}}
-                            <Button @size="xs" @icon="trash" @text="Remove" @onClick={{fn this.removeSecret field.key}} data-settings-edit data-test-geocoder-remove-secret={{field.key}} />
-                        {{/if}}
-                    </Settings::Row>
-                {{/each}}
+                <Geocoder::ProviderFields @fields={{this.fields}} @onChange={{this.setProviderField}} @onRemoveSecret={{this.removeSecret}} />
                 {{#unless this.isGoogle}}
                     <Settings::Row @label="Request timeout" @sub="How long this provider may take to answer · 1 to 30" @for="fleetops-admin-geocoder-timeout">
                         <Settings::Unit @unit="s">
@@ -53,6 +30,27 @@
                         <Toggle @isToggled={{this.googleFallback}} @onToggle={{fn (mut this.googleFallback)}} aria-label="Fall back to Google" />
                     </Settings::Row>
                 {{/unless}}
+            </Settings::Section>
+
+            <Settings::Section
+                @title="Organization geocoders"
+                @badge="Fleet-Ops"
+                @tip="An organization that is allowed its own geocoder sets it under Fleet-Ops Settings › Routing. Its server must be a public address. Google is not offered: its key is a system setting."
+            >
+                <Settings::Row @label="Organizations may use their own geocoder" @sub={{this.organizationsSub}} data-test-geocoder-organizations>
+                    <Toggle @isToggled={{this.organizationsEnabled}} @onToggle={{fn (mut this.organizationsEnabled)}} aria-label="Organizations may use their own geocoder" />
+                </Settings::Row>
+                {{#if this.organizationsEnabled}}
+                    {{#each this.organizationProviderOptions as |providerOption|}}
+                        <Settings::Row @label={{providerOption.name}} @sub={{providerOption.sub}} @indent={{true}} data-test-geocoder-organization-provider={{providerOption.key}}>
+                            <Toggle @isToggled={{providerOption.allowed}} @onToggle={{fn this.toggleOrganizationProvider providerOption.key}} aria-label={{providerOption.name}} />
+                        </Settings::Row>
+                    {{else}}
+                        <Settings::Row data-test-geocoder-organization-none>
+                            <:label><span class="fb-settings-muted">No provider other than Google is registered. Install a geocoding extension to offer one.</span></:label>
+                        </Settings::Row>
+                    {{/each}}
+                {{/if}}
             </Settings::Section>
         </Settings::Draft>
 
@@ -131,6 +129,29 @@
                     </InputGroup>
                 </div>
             {{/unless}}
+        </ContentPanel>
+
+        <ContentPanel @title="Organization Geocoders" @open={{true}} @wrapperClass="bordered-classic">
+            <p class="mb-4 text-sm text-muted">
+                An organization that is allowed its own geocoder sets it under Fleet-Ops Settings › Routing. Its server must be a public address. Google is not offered: its key is a system
+                setting.
+            </p>
+            <div data-test-geocoder-organizations>
+                <InputGroup @name="Organizations May Use Their Own Geocoder" @helpText={{this.organizationsSub}}>
+                    <Toggle @isToggled={{this.organizationsEnabled}} @onToggle={{fn (mut this.organizationsEnabled)}} />
+                </InputGroup>
+            </div>
+            {{#if this.organizationsEnabled}}
+                {{#each this.organizationProviderOptions as |providerOption|}}
+                    <div data-test-geocoder-organization-provider={{providerOption.key}}>
+                        <InputGroup @name={{providerOption.name}} @helpText={{providerOption.sub}}>
+                            <Toggle @isToggled={{providerOption.allowed}} @onToggle={{fn this.toggleOrganizationProvider providerOption.key}} />
+                        </InputGroup>
+                    </div>
+                {{else}}
+                    <p class="text-sm text-muted" data-test-geocoder-organization-none>No provider other than Google is registered. Install a geocoding extension to offer one.</p>
+                {{/each}}
+            {{/if}}
         </ContentPanel>
 
         <ContentPanel @title="Test Lookup" @open={{true}} @wrapperClass="bordered-classic">

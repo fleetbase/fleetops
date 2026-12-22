@@ -19,6 +19,10 @@ use Illuminate\Support\Facades\Crypt;
  *   - `timeout`: seconds a provider other than Google may take to answer.
  *   - `google_fallback`: whether Google is asked when the chosen provider
  *     fails or finds nothing, as long as a Google Maps API key is set.
+ *   - `organizations`: whether organizations may use a geocoder of their own
+ *     (`enabled`, off unless switched on) and which registered providers they
+ *     may choose (`providers`). Google is never one of them: its key is a
+ *     system setting. See OrganizationGeocoderSettings.
  *
  * GEOCODER_PROVIDER and GEOCODER_TIMEOUT only provide the starting values;
  * once saved here the admin panel wins. A change reaches every worker within
@@ -83,6 +87,7 @@ class GeocoderSettings
             'timeout'         => data_get($input, 'timeout', $current['timeout']),
             'google_fallback' => data_get($input, 'google_fallback', $current['google_fallback']),
             'providers'       => $providers,
+            'organizations'   => array_merge($current['organizations'], array_intersect_key((array) data_get($input, 'organizations', []), $current['organizations'])),
         ]);
 
         Setting::configure(static::SETTING_KEY, $settings);
@@ -112,7 +117,42 @@ class GeocoderSettings
             'timeout'         => is_numeric($timeout) ? max(1, min(static::MAX_TIMEOUT, (int) round((float) $timeout))) : static::DEFAULT_TIMEOUT,
             'google_fallback' => filter_var(data_get($settings, 'google_fallback', true), FILTER_VALIDATE_BOOLEAN),
             'providers'       => $providers,
+            'organizations'   => [
+                'enabled'   => filter_var(data_get($settings, 'organizations.enabled', false), FILTER_VALIDATE_BOOLEAN),
+                'providers' => static::organizationProviderKeys(data_get($settings, 'organizations.providers', [])),
+            ],
         ];
+    }
+
+    /**
+     * Whether organizations may use a geocoder of their own.
+     */
+    public static function allowsOrganizations(): bool
+    {
+        return static::settings()['organizations']['enabled'];
+    }
+
+    /**
+     * Whether an organization may choose this provider: organizations are
+     * allowed their own geocoder and the administrator ticked the provider.
+     */
+    public static function allowsOrganizationProvider(?string $key): bool
+    {
+        $organizations = static::settings()['organizations'];
+
+        return $organizations['enabled'] && in_array(strtolower(trim((string) $key)), $organizations['providers'], true);
+    }
+
+    /**
+     * The provider keys organizations may be offered: never Google.
+     *
+     * @return string[]
+     */
+    protected static function organizationProviderKeys(mixed $keys): array
+    {
+        $keys = array_map(fn ($key) => strtolower(trim((string) $key)), array_filter((array) $keys, 'is_scalar'));
+
+        return array_values(array_unique(array_filter($keys, fn ($key) => $key !== '' && $key !== GeocoderProviderRegistry::GOOGLE)));
     }
 
     /**
@@ -121,8 +161,14 @@ class GeocoderSettings
      */
     public static function providerSettings(GeocoderProviderDescriptor $descriptor): array
     {
-        $stored = static::settings()['providers'][$descriptor->key] ?? [];
+        return static::decrypted($descriptor, static::settings()['providers'][$descriptor->key] ?? []);
+    }
 
+    /**
+     * One provider's stored values over its defaults, secrets decrypted.
+     */
+    public static function decrypted(GeocoderProviderDescriptor $descriptor, array $stored): array
+    {
         foreach ($descriptor->secretKeys() as $key) {
             if (isset($stored[$key])) {
                 $stored[$key] = static::decrypt($stored[$key]);
@@ -136,9 +182,9 @@ class GeocoderSettings
      * Settings submitted from the admin panel but not saved, completed with the
      * provider's defaults and, for a secret left empty, the saved secret.
      */
-    public static function submittedSettings(GeocoderProviderDescriptor $descriptor, array $submitted): array
+    public static function submittedSettings(GeocoderProviderDescriptor $descriptor, array $submitted, ?array $saved = null): array
     {
-        $saved    = static::providerSettings($descriptor);
+        $saved ??= static::providerSettings($descriptor);
         $settings = [];
 
         foreach ($descriptor->schema as $field) {
@@ -178,26 +224,41 @@ class GeocoderSettings
                 continue;
             }
 
-            $settings = static::submittedSettings($descriptor, $submitted);
-            foreach ($descriptor->schema as $field) {
-                $value = (string) ($settings[$field['key']] ?? '');
+            // Administrators may use private addresses, as for the OSRM host
+            $isSelected = isset($selected) && $descriptor->key === strtolower(trim((string) $selected));
+            $violation  = static::settingsViolation($descriptor, static::submittedSettings($descriptor, $submitted), $isSelected, true);
+            if ($violation !== null) {
+                return $violation;
+            }
+        }
 
-                if ($value === '') {
-                    if ($field['required'] && isset($selected) && $descriptor->key === strtolower(trim((string) $selected))) {
-                        return $descriptor->name . ': ' . $field['label'] . ' is required.';
-                    }
+        return null;
+    }
 
-                    continue;
+    /**
+     * Why one provider's settings may not be used, or null when they may: a
+     * required field left empty (only asked of the provider that is chosen), a
+     * URL the host policy refuses, or a choice that is not on the list.
+     */
+    public static function settingsViolation(GeocoderProviderDescriptor $descriptor, array $settings, bool $requireRequired, bool $allowPrivateHosts): ?string
+    {
+        foreach ($descriptor->schema as $field) {
+            $value = (string) ($settings[$field['key']] ?? '');
+
+            if ($value === '') {
+                if ($field['required'] && $requireRequired) {
+                    return $descriptor->name . ': ' . $field['label'] . ' is required.';
                 }
 
-                // Administrators may use private addresses, as for the OSRM host
-                if ($field['type'] === 'url' && ($violation = HostPolicy::violation($value, true)) !== null) {
-                    return $descriptor->name . ': ' . str_replace('The routing host', $field['label'], $violation);
-                }
+                continue;
+            }
 
-                if ($field['type'] === 'select' && !in_array($value, array_column($field['options'], 'value'), true)) {
-                    return $descriptor->name . ': ' . $field['label'] . ' is not one of the choices.';
-                }
+            if ($field['type'] === 'url' && ($violation = HostPolicy::violation($value, $allowPrivateHosts)) !== null) {
+                return $descriptor->name . ': ' . str_replace('The routing host', $field['label'], $violation);
+            }
+
+            if ($field['type'] === 'select' && !in_array($value, array_column($field['options'], 'value'), true)) {
+                return $descriptor->name . ': ' . $field['label'] . ' is not one of the choices.';
             }
         }
 
@@ -231,10 +292,11 @@ class GeocoderSettings
             'provider'          => $settings['provider'],
             'timeout'           => $settings['timeout'],
             'google_fallback'   => $settings['google_fallback'],
+            'organizations'     => $settings['organizations'],
             'settings'          => (object) $values,
             'secrets'           => (object) $secrets,
             'google_configured' => Geocoding::canGoogleGeocode(),
-            'active_provider'   => Geocoding::providerName(),
+            'active_provider'   => Geocoding::systemProviderName(),
             'environment'       => static::normalize([]),
             'providers'         => $registry->all()->map(fn (GeocoderProviderDescriptor $descriptor) => $descriptor->toArray())->values()->all(),
         ];
@@ -244,7 +306,7 @@ class GeocoderSettings
      * The values to store for one provider: only its schema's fields, secrets
      * encrypted, an empty secret keeping the stored one.
      */
-    protected static function storable(GeocoderProviderDescriptor $descriptor, array $submitted, array $stored): array
+    public static function storable(GeocoderProviderDescriptor $descriptor, array $submitted, array $stored): array
     {
         $values = [];
 
@@ -266,7 +328,7 @@ class GeocoderSettings
         return $values;
     }
 
-    protected static function withDefaults(GeocoderProviderDescriptor $descriptor, array $settings): array
+    public static function withDefaults(GeocoderProviderDescriptor $descriptor, array $settings): array
     {
         $values = [];
 
