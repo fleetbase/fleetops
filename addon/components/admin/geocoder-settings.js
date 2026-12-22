@@ -3,6 +3,7 @@ import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
 import { task } from 'ember-concurrency';
+import { geocoderFields, geocoderTestMessage } from '../../utils/geocoder-settings';
 
 /**
  * System admin › Platform › Maps and routing: which geocoder turns addresses
@@ -20,6 +21,8 @@ export default class AdminGeocoderSettingsComponent extends Component {
     @tracked timeout = 2;
     @tracked googleFallback = true;
     @tracked googleConfigured = false;
+    @tracked organizationsEnabled = false;
+    @tracked organizationProviders = [];
     @tracked testAddress = '';
     @tracked testResult = null;
 
@@ -68,6 +71,8 @@ export default class AdminGeocoderSettingsComponent extends Component {
         this.timeout = settings.timeout ?? this.timeout;
         this.googleFallback = settings.google_fallback ?? this.googleFallback;
         this.googleConfigured = settings.google_configured === true;
+        this.organizationsEnabled = settings.organizations?.enabled === true;
+        this.organizationProviders = [...(settings.organizations?.providers ?? [])];
         this.secrets = { ...(settings.secrets ?? {}) };
         this.providerSettings = Object.fromEntries(Object.entries(settings.settings ?? {}).map(([key, values]) => [key, { ...values }]));
     }
@@ -81,6 +86,7 @@ export default class AdminGeocoderSettingsComponent extends Component {
             provider: this.provider,
             timeout: this.timeoutSeconds,
             google_fallback: this.googleFallback,
+            organizations: { enabled: this.organizationsEnabled, providers: [...this.organizationProviders] },
             providers: Object.fromEntries(Object.entries(this.providerSettings).map(([key, values]) => [key, { ...values }])),
         };
     }
@@ -112,24 +118,26 @@ export default class AdminGeocoderSettingsComponent extends Component {
      * The selected provider's fields, as its settings schema describes them.
      */
     get fields() {
-        const values = this.providerSettings[this.provider] ?? {};
-        const secrets = this.secrets[this.provider] ?? {};
+        return geocoderFields(this.selectedProvider, this.providerSettings[this.provider], this.secrets[this.provider], 'fleetops-admin-geocoder');
+    }
 
-        return (this.selectedProvider?.schema ?? []).map((field) => {
-            const isSecret = field.type === 'secret';
-            const secretSet = isSecret && secrets[field.key] === true;
+    /**
+     * The providers an organization could be offered: every one but Google,
+     * whose key is a system setting.
+     */
+    get organizationProviderOptions() {
+        return this.providers
+            .filter((provider) => provider.key !== 'google')
+            .map((provider) => ({
+                key: provider.key,
+                name: provider.name,
+                sub: provider.available ? (provider.description ?? null) : `Not installed · ${provider.package ?? 'its package is missing'}`,
+                allowed: this.organizationProviders.includes(provider.key),
+            }));
+    }
 
-            return {
-                ...field,
-                id: `fleetops-admin-geocoder-${this.provider}-${field.key}`,
-                label: field.required ? field.label : `${field.label} (optional)`,
-                value: values[field.key] || '',
-                isSelect: field.type === 'select',
-                inputType: isSecret ? 'password' : field.type === 'url' ? 'url' : 'text',
-                placeholder: secretSet ? 'Saved · leave empty to keep it' : (field.default ?? ''),
-                secretSet,
-            };
-        });
+    get organizationsSub() {
+        return this.organizationsEnabled ? 'Only the providers switched on below, and only with a public server address' : 'Every organization uses the geocoder chosen above';
     }
 
     get fallbackSub() {
@@ -141,18 +149,7 @@ export default class AdminGeocoderSettingsComponent extends Component {
     }
 
     get testMessage() {
-        if (!this.testResult) {
-            return '';
-        }
-
-        if (!this.testOk) {
-            return this.testResult.error ?? 'The lookup failed.';
-        }
-
-        const { address, latitude, longitude } = this.testResult.result ?? {};
-        const point = latitude === null || latitude === undefined ? 'no coordinates' : `${latitude}, ${longitude}`;
-
-        return `${address || 'Found'} · ${point}`;
+        return geocoderTestMessage(this.testResult);
     }
 
     @action selectProvider(event) {
@@ -176,7 +173,7 @@ export default class AdminGeocoderSettingsComponent extends Component {
         this.providerSettings = { ...this.providerSettings, [this.provider]: { ...(this.providerSettings[this.provider] ?? {}), [key]: value } };
     }
 
-    @action setField(property, event) {
-        this[property] = event.target.value;
+    @action toggleOrganizationProvider(key, allowed) {
+        this.organizationProviders = allowed ? [...new Set([...this.organizationProviders, key])] : this.organizationProviders.filter((provider) => provider !== key);
     }
 }

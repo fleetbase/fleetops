@@ -87,6 +87,8 @@ return [
     'geocoder' => [
         'provider' => env('GEOCODER_PROVIDER', 'google'),
         'timeout'  => env('GEOCODER_TIMEOUT', 2),
+        // Let organization geocoders point at private network addresses (self-hosted installs only).
+        'allow_private_hosts' => env('GEOCODER_ALLOW_PRIVATE_HOSTS', false),
     ],
 
     /*

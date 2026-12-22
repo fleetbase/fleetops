@@ -220,6 +220,11 @@ class FleetOps
             'remove_actions' => ['export', 'create'],
         ],
         [
+            'name'           => 'geocoder-settings',
+            'actions'        => [],
+            'remove_actions' => ['export', 'create'],
+        ],
+        [
             'name'           => 'map-settings',
             'actions'        => [],
             'remove_actions' => ['export', 'create'],

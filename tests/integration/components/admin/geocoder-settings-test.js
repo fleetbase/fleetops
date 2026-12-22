@@ -17,6 +17,7 @@ class FetchStubService extends Service {
         timeout: 2,
         google_fallback: true,
         google_configured: true,
+        organizations: { enabled: false, providers: [] },
         settings: { google: {}, photon: { url: 'https://photon.komoot.io', api_key: '', layer: 'address' }, pelias: { url: '' } },
         secrets: { photon: { api_key: true } },
         providers: [
@@ -51,7 +52,7 @@ class FetchStubService extends Service {
             return this.testResponse instanceof Error ? Promise.reject(this.testResponse) : Promise.resolve(this.testResponse);
         }
 
-        return Promise.resolve({ ...this.settings, provider: body.provider, timeout: body.timeout, google_fallback: body.google_fallback });
+        return Promise.resolve({ ...this.settings, provider: body.provider, timeout: body.timeout, google_fallback: body.google_fallback, organizations: body.organizations });
     }
 }
 
@@ -124,6 +125,7 @@ module('Integration | Component | admin/geocoder-settings', function (hooks) {
                 provider: 'photon',
                 timeout: 5,
                 google_fallback: false,
+                organizations: { enabled: false, providers: [] },
                 // The secret left empty keeps the saved one
                 providers: { google: {}, photon: { url: 'https://photon.example.com', api_key: '', layer: 'venue' }, pelias: { url: '' } },
             },
@@ -178,6 +180,38 @@ module('Integration | Component | admin/geocoder-settings', function (hooks) {
         // Choosing another provider clears the answer
         await select('[data-test-geocoder-provider]', 'google');
         assert.dom('[data-test-geocoder-test-result]').doesNotExist();
+    });
+
+    test('it lets organizations use their own geocoder, with the providers that are switched on', async function (assert) {
+        await render(hbs`<div id="next-view-section-subheader-actions"></div><Admin::GeocoderSettings />`);
+        const fetch = this.owner.lookup('service:fetch');
+
+        // Off unless switched on, and nothing to tick until then
+        assert.dom('[data-test-geocoder-organizations]').includesText('Every organization uses the geocoder chosen above');
+        assert.dom('[data-test-geocoder-organization-provider]').doesNotExist();
+
+        await click('[data-test-geocoder-organizations] [role="checkbox"]');
+        // Google is never offered to organizations: its key is a system setting
+        assert.dom('[data-test-geocoder-organization-provider]').exists({ count: 2 });
+        assert.dom('[data-test-geocoder-organization-provider="google"]').doesNotExist();
+        assert.dom('[data-test-geocoder-organization-provider="pelias"]').includesText('Not installed · geocoder-php/pelias-provider');
+
+        await click('[data-test-geocoder-organization-provider="photon"] [role="checkbox"]');
+        await click('[data-test-geocoder-organization-provider="pelias"] [role="checkbox"]');
+        await click('[data-test-geocoder-organization-provider="pelias"] [role="checkbox"]');
+        await click('#next-view-section-subheader-actions button');
+        assert.deepEqual(fetch.posts[0][1].organizations, { enabled: true, providers: ['photon'] });
+        assert.dom('[data-test-geocoder-organizations]').includesText('Only the providers switched on below');
+
+        await click('[data-test-geocoder-organization-provider="photon"] [role="checkbox"]');
+        await click('[data-test-geocoder-organizations] [role="checkbox"]');
+        await click('#next-view-section-subheader-actions button');
+        assert.deepEqual(fetch.posts[1][1].organizations, { enabled: false, providers: [] });
+
+        // With Google alone there is nothing to offer
+        fetch.settings = { ...fetch.settings, organizations: { enabled: true, providers: [] }, providers: fetch.settings.providers.slice(0, 1) };
+        await render(hbs`<Admin::GeocoderSettings @inSection={{true}} />`);
+        assert.dom('[data-test-geocoder-organization-none]').includesText('No provider other than Google is registered');
     });
 
     test('it reports load and save failures', async function (assert) {
