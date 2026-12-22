@@ -1,9 +1,15 @@
-{{! A page an extension registers in Fleet-Ops' menu, in its own window: its title, then the extension's component in a centred column. }}
+{{! A page an extension registers in Fleet-Ops' menu, in its own window. }}
+{{! A settings page (section "settings") is a Settings::Page, which lays itself out and names the window, so it fills the window as it is. }}
+{{! Any other page: its title, then the extension's component in a centred column. }}
 <div id="fleetops-virtual-body" class="fleetops-window-page" {{window-claim}}>
-    <div id="fleetops-virtual-wrapper" class="fleetops-virtual-page">
-        {{#if @model.title}}
-            <h1 class="fleetops-virtual-page-title">{{@model.title}}</h1>
-        {{/if}}
+    {{#if (eq @model.section "settings")}}
         {{component (lazy-engine-component @model.component) params=@model.componentParams}}
-    </div>
+    {{else}}
+        <div id="fleetops-virtual-wrapper" class="fleetops-virtual-page">
+            {{#if @model.title}}
+                <h1 class="fleetops-virtual-page-title">{{@model.title}}</h1>
+            {{/if}}
+            {{component (lazy-engine-component @model.component) params=@model.componentParams}}
+        </div>
+    {{/if}}
 </div>
