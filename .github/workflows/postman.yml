@@ -37,4 +37,9 @@ jobs:
       # published image, not the branch under review. The workflow checks this
       # repository out at the commit under test and swaps it into the container.
       overlay-package: fleetbase/fleetops-api
+      # Fleet-Ops on the v0.8.0 train needs core-api 2.1.0 (the carrier framework,
+      # Fleetbase\Carriers), which no published image ships yet, so everything but main
+      # links core-api from its release branch too. Drop this once core-api 2.1.0 is in
+      # fleetbase/fleetbase@main.
+      extra-overlays: ${{ (github.base_ref || github.ref_name) != 'main' && 'fleetbase/core-api@feature/map-canvas fleetbase/core-api' || '' }}
     secrets: inherit
