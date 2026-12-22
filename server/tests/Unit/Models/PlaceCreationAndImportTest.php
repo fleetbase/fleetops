@@ -555,3 +555,17 @@ test('the public create endpoint keeps coordinates the geocoder has no address f
         ->and($second->location->getLat())->toBe(1.40)
         ->and(Place::where('company_uuid', 'company-1')->whereNull('street1')->count())->toBe(2);
 });
+
+test('a custom avatar key reads the uploaded place avatars while built-in keys skip them', function () {
+    $connection = fleetopsPlaceCreationBoot();
+    $connection->table('files')->insert([
+        'uuid'              => '66666666-6666-4666-8666-666666666666',
+        'public_id'         => 'file_customplace',
+        'company_uuid'      => 'company-1',
+        'type'              => 'place-avatar',
+        'original_filename' => 'warehouse.png',
+    ]);
+
+    expect(Place::getAvatar('Custom: warehouse'))->toBe('66666666-6666-4666-8666-666666666666')
+        ->and(Place::getAvatar('Custom: missing'))->toBeNull();
+});

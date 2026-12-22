@@ -2,7 +2,6 @@
 
 namespace Fleetbase\FleetOps\Support\Manifests;
 
-use Carbon\Carbon;
 use Fleetbase\FleetOps\Models\Driver;
 use Fleetbase\FleetOps\Models\DriverBreak;
 use Fleetbase\FleetOps\Models\FuelReport;
@@ -16,6 +15,7 @@ use Fleetbase\FleetOps\Support\Geocoding;
 use Fleetbase\FleetOps\Support\NavigatorSettings;
 use Fleetbase\FleetOps\Support\Routing\MatrixProvider;
 use Fleetbase\LaravelMysqlSpatial\Types\Point;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 

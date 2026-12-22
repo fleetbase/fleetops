@@ -358,3 +358,36 @@ test('samsara provider checks samsara signatures', function () {
         ->and($provider->webhookSignatureMatches($body, $oldHeads, ['webhook_secret' => $secret]))->toBeFalse()
         ->and($provider->webhookSignatureMatches($body, [], []))->toBeNull();
 });
+
+test('samsara provider asks for no positions when the page has no vehicle ids', function () {
+    $provider                  = new FleetOpsSamsaraProviderProbe();
+    $provider->queuedResponses = [['data' => [['name' => 'No id'], 'junk'], 'pagination' => ['hasNextPage' => false]]];
+
+    expect($provider->fetchDevices()['devices'])->toBe([['name' => 'No id'], 'junk'])
+        // only the inventory call: no stats call without ids
+        ->and(array_column($provider->requests, 1))->toBe(['/fleet/vehicles']);
+});
+
+test('samsara provider reads alert batches as alerts and skips items that are not objects', function () {
+    $provider = new SamsaraProvider();
+    $batch    = $provider->processWebhook([
+        'eventId'   => 'batch-1',
+        'eventType' => 'AlertIncident',
+        'data'      => [
+            'not an item',
+            ['vehicle' => ['id' => '11', 'name' => 'Reefer'], 'alertConditionDescription' => 'Door open', 'startMs' => 1766390400000],
+        ],
+    ]);
+    $described = $provider->processWebhook([
+        'eventId'   => 'batch-2',
+        'eventType' => 'VehicleStatus',
+        'data'      => [['vehicleId' => '12', 'alertConditionDescription' => 'Engine fault', 'startMs' => 1766390400000]],
+    ]);
+
+    expect($batch['devices'])->toHaveCount(1)
+        ->and($batch['devices'][0]['device_id'])->toBe('11')
+        ->and($batch['events'])->toHaveCount(1)
+        ->and($batch['events'][0])->toMatchArray(['device_id' => '11', 'event_type' => 'alert', 'message' => 'Door open'])
+        ->and($described['devices'])->toBe([])
+        ->and($described['events'][0])->toMatchArray(['device_id' => '12', 'event_type' => 'alert', 'message' => 'Engine fault']);
+});

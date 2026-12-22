@@ -221,3 +221,42 @@ test('best-fit says what taking the order off the route it is on saves, priced a
     expect($done['source'])->toBeNull()
         ->and(ManifestStops::make()->saving(Fleetbase\FleetOps\Models\Manifest::where('uuid', 'manifest-a')->first(), 'o1'))->toBeNull();
 });
+
+test('a plan run that is not there is a 404, a commit naming one keeps no list, and a run\'s routes leave out what no vehicle took', function () {
+    planData_order('o1', 51.51, '2026-08-06 09:00:00');
+    $controller = planData_controller();
+
+    [$status, $missing] = planData_body($controller->showRun('plan_run_missing'));
+    expect($status)->toBe(404)->and($missing)->toBe(['error' => 'Plan run not found.']);
+
+    [, $plan] = planData_body($controller->run(Request::create('/run', 'POST', ['mode' => 'allocate', 'scheduled_date' => '2026-08-06', 'vehicle_ids' => ['vehicle_one'], 'options' => ['engine' => 'greedy']])));
+    // A run of another organization is not this one's: the commit still makes its routes
+    OrchestrationRun::where('public_id', $plan['plan_run_id'])->update(['company_uuid' => 'company-2']);
+    [$status, $committed] = planData_body($controller->commit(Request::create('/commit', 'POST', ['assignments' => $plan['assignments'], 'scheduled_date' => '2026-08-06', 'plan_run_id' => $plan['plan_run_id']])));
+    expect($status)->toBe(200)
+        ->and($committed['manifests'])->toHaveCount(1)
+        ->and(OrchestrationRun::where('public_id', $plan['plan_run_id'])->first()->manifest_ids)->toBeNull();
+
+    covManifests_Db::insert('orchestration_runs', [
+        'uuid'           => 'run-mixed',
+        'public_id'      => 'plan_run_mixed',
+        'company_uuid'   => 'company-1',
+        'mode'           => 'allocate',
+        'engine'         => 'greedy',
+        'scheduled_date' => '2026-08-06',
+        'order_ids'      => json_encode(['order_a', 'order_b', 'order_c']),
+        'assignments'    => json_encode([
+            ['order_id' => 'order_a', 'vehicle_id' => 'vehicle_one', 'driver_id' => null, 'route_distance' => 1200, 'route_duration' => 300],
+            ['order_id' => 'order_b', 'vehicle_id' => null],
+            ['order_id' => 'order_c', 'vehicle_id' => 'vehicle_one', 'driver_id' => null, 'route_distance' => 1200, 'route_duration' => 300],
+        ]),
+        'unassigned' => json_encode([]),
+        'created_at' => covManifests_Db::now(),
+    ]);
+    [, $run] = planData_body($controller->showRun('plan_run_mixed'));
+
+    expect($run['run']['routes'])->toHaveCount(1)
+        ->and($run['run']['routes'][0])->toMatchArray(['vehicle_id' => 'vehicle_one', 'orders' => 2, 'distance' => 1200, 'duration' => 300])
+        ->and($run['run']['distance'])->toBe(1200)
+        ->and($run['run']['placed'])->toBe(3);
+});

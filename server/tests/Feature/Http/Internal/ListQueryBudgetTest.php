@@ -274,3 +274,62 @@ test('a compact driver has a short vehicle, flagged to be loaded in full, and no
         // Not read by the driver's query, so not sent: null would blank it on a vehicle already loaded.
         ->and($compact['vehicle'])->not->toHaveKey('vin');
 });
+
+test('a listed vehicle whose driver has no job shows the order its last position was recorded for', function () {
+    $db = fleetopsListBudgetSeed(2);
+    $db->table('drivers')->update(['current_job_uuid' => null]);
+
+    fleetopsListBudgetRequest();
+    $listed = Vehicle::orderBy('id')->get();
+    ListPreload::indexVehicles($listed);
+
+    // The preload hands each vehicle its newest position's order, so the row reads it from there
+    expect($listed[0]->relationLoaded('last_position_order'))->toBeTrue();
+    $db->enableQueryLog();
+    $db->flushQueryLog();
+    $rows = json_decode(IndexVehicleResource::collection($listed)->toJson(), true);
+
+    expect(array_column(array_column($rows, 'meta'), 'current_order_id'))->toBe(['order-1', 'order-2'])
+        ->and(collect($db->getQueryLog())->pluck('query')->filter(fn ($sql) => str_contains($sql, 'from "orders"'))->all())->toBe([]);
+});
+
+test('a vehicle row of a preloaded list reads its assigned order count from the page count', function () {
+    $db = fleetopsListBudgetSeed(2);
+    $db->table('vehicles')->update(['vendor_uuid' => null]);
+
+    fleetopsListBudgetRequest();
+    $vehicles = Vehicle::orderBy('id')->get();
+    ListPreload::vehicles($vehicles);
+    // The count read for the page wins over the table, which now says otherwise
+    $db->table('orders')->delete();
+
+    $rows = json_decode(Fleetbase\FleetOps\Http\Resources\v1\Vehicle::collection($vehicles)->toJson(), true);
+
+    expect(array_column($rows, 'assigned_orders_count'))->toBe([2, 2]);
+});
+
+test('the driver, vehicle and place lists preload their rows through the controller hook', function () {
+    $db = fleetopsListBudgetSeed(2);
+    fleetopsListBudgetRequest();
+    $preload = fn (string $controller, $records) => Closure::bind(
+        fn () => $this->preloadList($records),
+        (new ReflectionClass($controller))->newInstanceWithoutConstructor(),
+        $controller
+    )();
+
+    $drivers = Driver::orderBy('id')->get();
+    $preload(Fleetbase\FleetOps\Http\Controllers\Internal\v1\DriverController::class, $drivers);
+    expect($drivers->pluck('orders_count')->all())->toBe([1, 1])
+        ->and($drivers[0]->getRelation('vendor_name_record')->name)->toBe('Vendor 1');
+
+    $vehicles = Vehicle::orderBy('id')->get();
+    $preload(Fleetbase\FleetOps\Http\Controllers\Internal\v1\VehicleController::class, $vehicles);
+    expect($vehicles->pluck('orders_count')->all())->toBe([2, 2])
+        ->and($vehicles[1]->relationLoaded('vendor'))->toBeTrue();
+
+    $places = Place::where('uuid', 'like', 'stop-%')->orderBy('id')->get();
+    $preload(Fleetbase\FleetOps\Http\Controllers\Internal\v1\PlaceController::class, $places);
+    expect($places[0]->relationLoaded('owner'))->toBeTrue()
+        ->and($places[0]->relationLoaded('customFieldValues'))->toBeTrue()
+        ->and($places[0]->getRelation('customFieldValues')->pluck('value')->all())->toBe(['B1']);
+});

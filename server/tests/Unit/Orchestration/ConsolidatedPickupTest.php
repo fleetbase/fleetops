@@ -397,3 +397,141 @@ test('finalize leaves a result alone without the options and keeps an engine\'s 
         ->and($result['summary']['pickups_first']['loading'])->toBe('single_hub')
         ->and($result['summary']['pickups_first']['routes']['vehicle_one']['loads'][0]['order_ids'])->toBe(['order_a']);
 });
+
+test('a home hub that cannot be read is no home hub: the route starts where the vehicle is', function () {
+    $vehicle = new class extends FleetOpsConsolidatedVehicleFake {
+        public function getAttribute($key)
+        {
+            if ($key === 'homePlace') {
+                throw new RuntimeException('places table is gone');
+            }
+
+            return parent::getAttribute($key);
+        }
+    };
+    $vehicle->setRawAttributes(['uuid' => 'vehicle_one-uuid', 'public_id' => 'vehicle_one', 'home_place_uuid' => 'place_hub-uuid'], true);
+    $vehicle->locationFake = consolidatedPoint(1.20, 103.70);
+    $vehicle->setRelation('driver', null);
+
+    $start = ConsolidatedPickup::resolveStart($vehicle, ['start_at' => 'home_hub']);
+
+    expect($start['source'])->toBe('current_location')
+        ->and($start['fallback'])->toBeTrue()
+        ->and($start['place_id'])->toBeNull()
+        ->and(ConsolidatedPickup::startLatLng($vehicle, ['start_at' => 'home_hub']))->toBe([1.20, 103.70]);
+});
+
+test('a place without a location point is read from its lat and lng, and a route without a start loads at the start only when it loads nothing', function () {
+    expect(ConsolidatedPickup::coordinates((object) ['lat' => '1.30', 'lng' => 103.8]))->toBe([1.30, 103.8])
+        ->and(ConsolidatedPickup::coordinates((object) ['lat' => 'north', 'lng' => 103.8]))->toBeNull()
+        ->and(ConsolidatedPickup::coordinates((object) ['location' => consolidatedPoint(0.0, 0.0)]))->toBeNull()
+        ->and(ConsolidatedPickup::allAtStart(null, []))->toBeTrue()
+        ->and(ConsolidatedPickup::allAtStart(null, [['lat' => 1.2, 'lng' => 103.7]]))->toBeFalse();
+});
+
+test('the route sequencer keeps an order\'s waypoints in their order and leaves orders without a pickup unloaded', function () {
+    $engine  = new RouteSequencingEngine();
+    $vehicle = consolidatedVehicle('vehicle_one', consolidatedPoint(1.20, 103.70));
+
+    $withStops = consolidatedOrder('order_a', consolidatedPlace('hub', 1.21, 103.71), consolidatedPlace('drop_a', 1.22, 103.72), 'vehicle_one-uuid', $vehicle);
+    // The second stop is listed first; the first is a bare point with lat/lng and no place
+    $withStops->payload->waypoints = collect([
+        (object) ['order' => 2, 'place' => consolidatedPlace('stop_two', 1.30, 103.80)],
+        (object) ['order' => 1, 'lat' => 1.25, 'lng' => 103.75],
+    ]);
+    $dropOnly  = consolidatedOrder('order_d', null, consolidatedPlace('drop_d', 1.23, 103.73), 'vehicle_one-uuid', $vehicle);
+    $noPayload = consolidatedOrder('order_n', null, null, 'vehicle_one-uuid', $vehicle)->setRelation('payload', null);
+
+    $result = $engine->sequence(collect([$withStops, $dropOnly, $noPayload]), ['pickups_first' => true]);
+    $byId   = collect($result['assignments'])->keyBy('order_id');
+
+    // From the hub: order_d's drop-off is nearest; order_a then runs stop one, stop two, its drop-off
+    expect($byId->map(fn ($a) => $a['sequence'])->all())->toBe(['order_a' => 2, 'order_d' => 1, 'order_n' => 3])
+        ->and($byId['order_a'])->toMatchArray(['pickup_position' => 1, 'pickup_place_id' => 'hub', 'pickup_sequence' => 1])
+        ->and($byId['order_d'])->not->toHaveKey('pickup_position')
+        ->and($byId['order_n'])->not->toHaveKey('pickup_position')
+        ->and($byId['order_n']['arrival'])->toBeNull()
+        ->and($byId['order_a']['arrival'])->toBeGreaterThan($byId['order_d']['arrival'])
+        ->and($result['summary']['assigned'])->toBe(3);
+});
+
+test('finalize finds a route\'s vehicle through its order when the run was not given it, and skips unassigned rows', function () {
+    $hub     = consolidatedPlace('place_hub', 1.30, 103.80);
+    $vehicle = consolidatedVehicle('vehicle_one', consolidatedPoint(1.20, 103.70), $hub);
+    $orders  = collect([
+        consolidatedOrder('order_a', consolidatedPlace('pick_a', 1.31, 103.81), consolidatedPlace('drop_a', 1.40, 103.90), 'vehicle_one-uuid', $vehicle),
+        consolidatedOrder('order_x', consolidatedPlace('pick_x', 1.32, 103.82), consolidatedPlace('drop_x', 1.41, 103.91)),
+    ]);
+
+    $result = ConsolidatedPickup::finalize([
+        'assignments' => [
+            ['order_id' => 'order_a', 'vehicle_id' => 'vehicle_one', 'sequence' => 1, 'arrival' => 1778900600],
+            ['order_id' => 'order_x', 'vehicle_id' => null, 'sequence' => 1],
+        ],
+        'summary' => ['engine' => 'greedy'],
+    ], $orders, collect(), ['pickups_first' => true, 'start_at' => 'home_hub']);
+
+    expect(ConsolidatedPickup::routes($result['assignments']))->toBe(['vehicle_one' => [0]])
+        ->and($result['assignments'][0])->toMatchArray(['pickup_position' => 1, 'pickup_place_id' => 'pick_a', 'arrival' => null])
+        ->and($result['assignments'][1])->not->toHaveKey('pickup_position')
+        // the order's own vehicle was used: its home hub is the route's start
+        ->and($result['summary']['start_at']['vehicles'])->toBe([
+            ['vehicle_id' => 'vehicle_one', 'start' => 'home_hub', 'place_id' => 'place_hub', 'fallback' => false],
+        ])
+        ->and(array_column($result['summary']['warnings'], 'code'))->toBe(['pickups_first_reordered']);
+});
+
+class FleetOpsConsolidatedLoadedJobProbe extends VroomOrchestrationEngine
+{
+    public function loadedJob(array $task, array &$jobIdReverse): ?array
+    {
+        return $this->mapTaskToLoadedJob($task, $jobIdReverse);
+    }
+}
+
+test('a loaded task without a located last stop is no vroom job', function () {
+    $engine  = new FleetOpsConsolidatedLoadedJobProbe();
+    $reverse = [];
+
+    $none     = $engine->loadedJob(['id' => 'order_a', 'stops' => [['role' => 'pickup', 'location' => [103.7, 1.2]], ['role' => 'dropoff', 'location' => null]]], $reverse);
+    $noStops  = $engine->loadedJob(['id' => 'order_b', 'stops' => []], $reverse);
+    $located  = $engine->loadedJob(['id' => 'order_c', 'amount' => [5], 'stops' => [['role' => 'pickup', 'location' => [103.7, 1.2]], ['role' => 'dropoff', 'location' => [103.9, 1.4]]]], $reverse);
+
+    expect($none)->toBeNull()
+        ->and($noStops)->toBeNull()
+        ->and($reverse)->toBe([crc32('order_c') => 'order_c'])
+        ->and($located)->toMatchArray(['id' => crc32('order_c'), 'location' => [103.9, 1.4], 'delivery' => [5], 'description' => 'order_c delivery']);
+});
+
+test('vroom leaves a route with nothing to load as it planned it', function () {
+    $engine = new FleetOpsConsolidatedVroomProbe();
+
+    $result = $engine->allocate(
+        collect([consolidatedOrder('order_a', null, consolidatedPlace('drop_a', 1.35, 103.85))]),
+        collect([consolidatedVehicle('vehicle_one', consolidatedPoint(1.20, 103.70))]),
+        ['pickups_first' => true, 'profile' => 'driving']
+    );
+
+    expect($result['assignments'][0])->not->toHaveKey('pickup_position')
+        ->and($result['assignments'][0]['arrival'])->toBe(1778900600)
+        ->and($result['summary']['pickups_first'])->toBe(['enabled' => true, 'honoured' => true, 'loading' => 'per_route', 'estimated_routes' => []]);
+});
+
+test('vroom keeps its timings on a route whose several pickup places are all at the vehicle', function () {
+    $engine  = new FleetOpsConsolidatedVroomProbe();
+    $vehicle = consolidatedVehicle('vehicle_one', consolidatedPoint(1.20, 103.70));
+    // Two places metres apart at the yard the vehicle stands in: not one hub, but nothing to drive
+    $orders = collect([
+        consolidatedOrder('order_a', consolidatedPlace('yard_a', 1.20000, 103.70000), consolidatedPlace('drop_a', 1.35, 103.85)),
+        consolidatedOrder('order_b', consolidatedPlace('yard_b', 1.20010, 103.70010), consolidatedPlace('drop_b', 1.40, 103.90)),
+    ]);
+
+    $result = $engine->allocate($orders, collect([$vehicle]), ['pickups_first' => true, 'profile' => 'driving']);
+
+    expect($engine->payloads[0]['vehicles'][0]['start'])->toBe([103.70, 1.20])
+        ->and(array_column($result['assignments'], 'arrival'))->toBe([1778900600, 1778901200])
+        ->and(array_column($result['assignments'], 'pickup_arrival'))->toBe([1778900000, 1778900000])
+        ->and(collect($result['assignments'])->pluck('pickup_position')->sort()->values()->all())->toBe([1, 2])
+        ->and($result['summary']['pickups_first'])->toBe(['enabled' => true, 'honoured' => true, 'loading' => 'per_route', 'estimated_routes' => []])
+        ->and($result['summary'])->not->toHaveKey('warnings');
+});

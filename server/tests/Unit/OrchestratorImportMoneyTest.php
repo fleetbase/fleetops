@@ -19,3 +19,23 @@ test("a spreadsheet's amount is major units, kept in minor units", function () {
         ->and(importMoney('', 'USD'))->toBeNull()
         ->and(importMoney(null, 'USD'))->toBeNull();
 });
+
+test('an amount in a currency that is not known is kept in cents', function () {
+    expect(importMoney('30.00', 'zzz'))->toBe(3000)
+        ->and(importMoney('12.345', 'NOT-A-CODE'))->toBe(1235);
+});
+
+test('an import cell is a positive number, with thousands separators and spaces read through', function () {
+    $number = fn ($value) => (new ReflectionMethod(OrchestrationController::class, 'importNumber'))->invoke(null, $value);
+
+    expect($number('12'))->toBe(12)
+        ->and($number('12.5'))->toBe(12.5)
+        ->and($number('1,200'))->toBe(1200)
+        ->and($number(' 3 400 '))->toBe(3400)
+        ->and($number(7))->toBe(7)
+        ->and($number('0'))->toBeNull()
+        ->and($number('-4'))->toBeNull()
+        ->and($number('heavy'))->toBeNull()
+        ->and($number(''))->toBeNull()
+        ->and($number(null))->toBeNull();
+});

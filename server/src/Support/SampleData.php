@@ -457,11 +457,8 @@ class SampleData
      */
     protected static function refreshLiveMap(string $companyUuid): void
     {
-        try {
-            LiveCacheService::invalidateMultiple(['drivers', 'vehicles', 'orders', 'places', 'operations-monitor'], $companyUuid);
-        } catch (\Throwable $e) {
-            static::report($e, 'refreshing the live map');
-        }
+        // LiveCacheService reports and swallows a cache failure itself.
+        LiveCacheService::invalidateMultiple(['drivers', 'vehicles', 'orders', 'places', 'operations-monitor'], $companyUuid);
 
         // Most sample records are saved without model events, which is what normally moves the API's
         // cached lists on: without this the orders list keeps showing what it cached before (or nothing).
