@@ -35262,6 +35262,15 @@ button.fb-onboard-pill {
     color: var(--fb-ok, #15803d);
 }
 
+/* While the walkthrough card is up, what the map says at the bottom left (the order form's route
+   summary, a proposal) moves to its right, so neither covers the other. */
+@media (width > 640px) {
+    :root:has(.fb-onboard-coach) .fleetops-map-hud:not(.is-top) {
+        left: calc(88px + min(380px, 100vw - 32px) + 12px);
+        max-width: calc(100vw - 88px - min(380px, 100vw - 32px) - 24px);
+    }
+}
+
 @media (width <= 640px) {
     .fb-onboard-pills-row {
         top: 112px;
