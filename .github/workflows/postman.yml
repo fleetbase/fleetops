@@ -42,5 +42,9 @@ jobs:
       # carrying 0.8.0 cannot be swapped in alone. Release PRs link those modules' release
       # heads beside it (each accepts ^0.7 || ^0.8). Other runs (feature branches, main) are
       # unchanged. Drop this once those releases are in fleetbase/fleetbase@main.
+      # The stack re-resolves the whole root lock, and fleetbase/fleetbase@main still pins
+      # laravel/octane ~2.22.0, which Composer now refuses (security advisories). Release PRs
+      # build the root from its v0.10.0 train head (feature/map-canvas, octane ~2.28) instead.
+      fleetbase-ref: ${{ startsWith(github.head_ref, 'release/v') && 'feature/map-canvas' || 'main' }}
       extra-overlays: ${{ startsWith(github.head_ref, 'release/v') && fromJSON('"fleetbase/storefront@release/v0.6.0 fleetbase/storefront-api\nfleetbase/ledger@release/v0.2.0 fleetbase/ledger-api\nfleetbase/customer-portal@release/v0.2.0 fleetbase/customer-portal-api"') || '' }}
     secrets: inherit
