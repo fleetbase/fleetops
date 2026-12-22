@@ -1046,6 +1046,7 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
      * to another order requests again under the same owner, so it swaps in place.
      */
     syncMapContext() {
+        this.#focusDriver(this.model?.driver_assigned?.id);
         if (this.canvasShell.usesBackdrop) {
             const driver = this.model?.driver_assigned;
             this.canvasShell.requestLayers(ORDER_DETAILS_BACKDROP_OWNER, {
@@ -1060,7 +1061,21 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
     }
 
     releaseMapContext() {
+        this.#focusDriver(null);
         this.canvasShell.releaseLayers?.(ORDER_DETAILS_BACKDROP_OWNER);
+    }
+
+    /** The driver whose marker is drawn large while this order is open. */
+    #focusedDriverId = null;
+
+    /** The order's driver stands out on the map: at its usual size it is a sliver. */
+    #focusDriver(id) {
+        if (this.#focusedDriverId === (id ?? null)) {
+            return;
+        }
+        this.mapManager.setMarkerFocus?.(this.#focusedDriverId, false);
+        this.#focusedDriverId = id ?? null;
+        this.mapManager.setMarkerFocus?.(this.#focusedDriverId, true);
     }
 
     /**

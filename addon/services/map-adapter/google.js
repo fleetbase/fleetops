@@ -2193,6 +2193,68 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
         return overlay;
     }
 
+    /**
+     * Draws a marker larger, on a round badge with a ring (`mapManager.setMarkerFocus`). An
+     * advanced marker's drawing is an element, styled by a class; a classic marker is an
+     * image, so it is drawn larger over a badge that follows it.
+     *
+     * @param {String} id
+     * @param {Boolean} on
+     */
+    setMarkerFocus(id, on) {
+        const marker = this.getMarker(id);
+        if (!marker) {
+            return;
+        }
+        if (marker.content) {
+            marker.content.classList.toggle('fleetops-map-marker-focus', on);
+            return;
+        }
+        if (on && !marker.__focusBadge) {
+            marker.__focusBadge = this.#attachFocusBadge(marker);
+            const icon = marker.getIcon?.();
+            if (icon?.url && !icon.url.startsWith('data:')) {
+                marker.__focusIcon = icon;
+                marker.__focusZIndex = marker.getZIndex?.();
+                marker.setIcon({ ...icon, size: new google.maps.Size(26, 26), scaledSize: new google.maps.Size(26, 26), anchor: new google.maps.Point(13, 13) });
+                marker.setZIndex?.(100001);
+            }
+        } else if (!on && marker.__focusBadge) {
+            marker.__focusBadge.listeners.forEach((listener) => listener.remove());
+            marker.__focusBadge.setMap(null);
+            marker.__focusBadge = null;
+            if (marker.__focusIcon) {
+                marker.setIcon(marker.__focusIcon);
+                marker.setZIndex?.(marker.__focusZIndex);
+                marker.__focusIcon = null;
+            }
+        }
+    }
+
+    /** The round badge under a classic marker drawn larger: an overlay that follows it. */
+    #attachFocusBadge(marker) {
+        const overlay = new google.maps.OverlayView();
+        const element = document.createElement('div');
+        element.className = 'fleetops-map-marker-badge';
+        const draw = () => {
+            const point = overlay.getProjection()?.fromLatLngToDivPixel(marker.getPosition());
+            if (point) {
+                element.style.left = `${point.x}px`;
+                element.style.top = `${point.y}px`;
+            }
+        };
+        overlay.onRemove = () => element.remove();
+        overlay.onAdd = () => overlay.getPanes().overlayLayer.appendChild(element);
+        overlay.draw = draw;
+        overlay.setMap(marker.getMap());
+        overlay.listeners = [
+            marker.addListener('position_changed', draw),
+            marker.addListener('map_changed', () => overlay.setMap(marker.getMap())),
+            marker.addListener('visible_changed', () => (element.hidden = !marker.getVisible())),
+        ];
+        return overlay;
+    }
+
     drawMarkerCaption(marker, caption) {
         const html = waypointCaptionHtml(caption);
         if (marker.__captionHtml === html) {

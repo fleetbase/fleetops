@@ -17978,6 +17978,48 @@ body[data-theme='dark'] .fleetops-schedule-sheet .fleetops-schedule-sheet-select
     text-align: center;
 }
 
+/* The open order's driver: larger, on a round badge with a ring (Google: the marker's
+   wrapper; Leaflet: its icon, whose offsets are its inline margins). */
+.fleetops-map-marker.fleetops-map-marker-focus,
+img.leaflet-marker-icon.fleetops-map-marker-focus {
+    box-sizing: border-box;
+    width: 36px !important;
+    max-width: none !important;
+    height: 36px !important;
+    max-height: none !important;
+    padding: 5px;
+    border-radius: 50%;
+    background-color: var(--fb-surface, #fff);
+    box-shadow:
+        0 0 0 2px var(--fb-accent, #3b82f6),
+        0 2px 8px rgb(0 0 0 / 35%);
+    object-fit: contain;
+}
+
+img.leaflet-marker-icon.fleetops-map-marker-focus {
+    margin-top: -18px !important;
+    margin-left: -18px !important;
+}
+
+.fleetops-map-marker.fleetops-map-marker-focus > img {
+    width: 100% !important;
+    height: 100% !important;
+}
+
+/* The badge under a classic Google marker drawn larger (`setMarkerFocus`). */
+.fleetops-map-marker-badge {
+    position: absolute;
+    width: 36px;
+    height: 36px;
+    margin: -18px 0 0 -18px;
+    border-radius: 50%;
+    background-color: var(--fb-surface, #fff);
+    box-shadow:
+        0 0 0 2px var(--fb-accent, #3b82f6),
+        0 2px 8px rgb(0 0 0 / 35%);
+    pointer-events: none;
+}
+
 /* A record located from a window, on the map behind it (`mapManager.showInView`): a ring
    in the accent, haloed in white to read on any imagery, swells from where it landed and
    fades, twice. */

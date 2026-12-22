@@ -334,7 +334,43 @@ export default class MapManagerService extends Service {
     // ─── Markers ───────────────────────────────────────────────────────────────
 
     addMarker(id, lat, lng, options = {}) {
-        return this.adapter?.addMarker(id, lat, lng, options);
+        const added = this.adapter?.addMarker(id, lat, lng, options);
+        if (this.#focused.has(id)) {
+            Promise.resolve(added).then(() => this.#applyFocus(id));
+        }
+        return added;
+    }
+
+    /** Markers drawn larger, on a round badge: the open order's driver. */
+    #focused = new Set();
+
+    /**
+     * Draws a marker larger, on a round badge with a ring, so it stands out from the map:
+     * a vehicle seen from above is a thin sliver at its usual size. It stays so when the
+     * marker is drawn again, until it is turned off.
+     *
+     * @param {String} id
+     * @param {Boolean} [on=true]
+     */
+    setMarkerFocus(id, on = true) {
+        if (!id) {
+            return;
+        }
+        if (on) {
+            this.#focused.add(id);
+        } else {
+            this.#focused.delete(id);
+        }
+        this.#applyFocus(id);
+    }
+
+    #applyFocus(id) {
+        const on = this.#focused.has(id);
+        if (typeof this.adapter?.setMarkerFocus === 'function') {
+            return this.adapter.setMarkerFocus(id, on);
+        }
+        // A Leaflet marker's drawing is its icon.
+        this.getMarker(id)?.getElement?.()?.classList?.toggle('fleetops-map-marker-focus', on);
     }
 
     /** Options for `addMarker` that draw a numbered pin, as a route's stops are: `waypointLabel`, `waypointColor`, `caption`, `isOn`. */
@@ -802,7 +838,11 @@ export default class MapManagerService extends Service {
      * @param {google.maps.Map} mapInstance
      */
     registerMarker(id, markerObject, meta = {}) {
-        return this.adapter?.registerMarker?.(id, markerObject, meta);
+        const registered = this.adapter?.registerMarker?.(id, markerObject, meta);
+        if (this.#focused.has(id)) {
+            this.#applyFocus(id);
+        }
+        return registered;
     }
 
     /**
