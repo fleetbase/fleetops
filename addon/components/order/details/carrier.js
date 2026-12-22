@@ -59,6 +59,15 @@ export default class OrderDetailsCarrierComponent extends Component {
             // rawTimeout: a plain timer, so a test's settled() does not wait on the next refresh
             yield rawTimeout(REFRESH_MS);
             if (this.open && !document.hidden) {
+                // the carrier itself is asked, not only what is kept of it: the sheet then moves without a
+                // webhook or the scheduled follow-up (a carrier that cannot be reached leaves what is shown)
+                try {
+                    if (this.open.reference) {
+                        yield this.carrierDispatch.refresh(this.open.id);
+                    }
+                } catch {
+                    // the next round asks again
+                }
                 yield this.load.perform();
             }
         }
@@ -93,7 +102,7 @@ export default class OrderDetailsCarrierComponent extends Component {
         if (!booking) {
             return null;
         }
-        const status = bookingStatus(booking.status);
+        const status = bookingStatus(booking.status, booking);
         const { driver } = booking;
         return {
             ...booking,

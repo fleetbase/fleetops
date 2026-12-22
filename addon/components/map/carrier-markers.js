@@ -78,7 +78,7 @@ export default class MapCarrierMarkersComponent extends Component {
             this.mapManager.setMarkerCaption(id, {
                 title: booking.carrier_name,
                 line: [booking.order, booking.driver?.name].filter(Boolean).join(' · '),
-                note: bookingStatus(booking.status).label,
+                note: bookingStatus(booking.status, booking).label,
                 tone: 'info',
             });
         }

@@ -14,7 +14,11 @@ export const BOOKING_STATUSES = {
     cancelled: { label: 'Cancelled', tone: 'critical' },
 };
 
-export function bookingStatus(status) {
+/** `booking`, when given: a booking still `pending` whose carrier named a driver is no longer looking for one. */
+export function bookingStatus(status, booking = null) {
+    if (status === 'pending' && booking?.driver?.name) {
+        return { label: 'Driver on the way to pickup', tone: 'ok' };
+    }
     return BOOKING_STATUSES[status] ?? { label: String(status ?? '—').replace(/_/g, ' '), tone: 'info' };
 }
 

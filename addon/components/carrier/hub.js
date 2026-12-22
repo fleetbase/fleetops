@@ -136,7 +136,7 @@ export default class CarrierHubComponent extends Component {
     }
 
     row(booking) {
-        const status = bookingStatus(booking.status);
+        const status = bookingStatus(booking.status, booking);
         return {
             ...booking,
             statusLabel: status.label,
