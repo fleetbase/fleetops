@@ -260,9 +260,30 @@ export default class OnboardingCanvasComponent extends Component {
     }
 
     @action goToStep(step) {
+        this.failed = null;
         this.coachStep = step;
         this.#save({ step });
         this.#resumeCoach();
+    }
+
+    get canGoBack() {
+        return this.coachIndex > 0;
+    }
+
+    /** One step back. What was done there stays done: the step says so and offers Next. */
+    @action backStep() {
+        if (this.canGoBack) {
+            this.goBackTo({ step: COACH_STEPS[this.coachIndex - 1], done: true });
+        }
+    }
+
+    /** A finished step's dot goes back to it. The step left behind stops waiting on the phone or the order. */
+    @action goBackTo(dot) {
+        if (dot.done) {
+            this.watchPhone.cancelAll();
+            this.watchOrder.cancelAll();
+            this.goToStep(dot.step);
+        }
     }
 
     /** Step 1: the signed-in person becomes a driver, so their own phone can take the order. */
@@ -337,7 +358,8 @@ export default class OnboardingCanvasComponent extends Component {
                     }
                 } else {
                     const order = yield this.store.findRecord('order', this.orderId, { reload: true });
-                    if (!['created', 'dispatched', 'pending'].includes(order.status)) {
+                    // Only the accept step moves on by itself: one gone back to waits for Next.
+                    if (this.coachStep === 'accept' && !['created', 'dispatched', 'pending'].includes(order.status)) {
                         this.goToStep('tools');
                         return;
                     }
@@ -423,7 +445,7 @@ export default class OnboardingCanvasComponent extends Component {
                 this.loadAppLink.perform();
             }
             this.watchPhone.perform();
-        } else if (this.coachStep === 'order' || this.coachStep === 'accept') {
+        } else if ((this.coachStep === 'order' && !this.orderId) || this.coachStep === 'accept') {
             this.watchOrder.perform();
         } else if (this.coachStep === 'tools') {
             this.loadBusiness.perform();

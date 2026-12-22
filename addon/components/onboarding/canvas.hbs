@@ -108,8 +108,20 @@
     {{else if (eq this.view "coach")}}
         <section class="fb-onboard-coach" aria-label="First delivery" data-test-onboard-coach>
             <div class="fb-onboard-coach-top">
-                <span class="fb-onboard-dots" aria-hidden="true">
-                    {{#each this.coachDots as |dot|}}<i class="{{if dot.done 'is-done'}} {{if dot.current 'is-current'}}"></i>{{/each}}
+                {{#if this.canGoBack}}
+                    <button type="button" class="fb-onboard-back" aria-label="Back a step" {{on "click" this.backStep}} data-test-onboard-coach-back><FaIcon @icon="arrow-left" /></button>
+                {{/if}}
+                <span class="fb-onboard-dots">
+                    {{#each this.coachDots as |dot index|}}
+                        <button
+                            type="button"
+                            class="{{if dot.done 'is-done'}} {{if dot.current 'is-current'}}"
+                            disabled={{not dot.done}}
+                            aria-label="Step {{add index 1}}"
+                            aria-current={{if dot.current "step"}}
+                            {{on "click" (fn this.goBackTo dot)}}
+                        ></button>
+                    {{/each}}
                 </span>
                 <span class="fb-onboard-muted">Step {{this.coachNumber}} of 5</span>
                 <button type="button" class="fb-onboard-link" {{on "click" this.pauseCoach}}>Skip</button>
@@ -127,10 +139,15 @@
                     <div class="fb-onboard-alert is-critical" role="alert"><span>{{this.failed}}</span></div>
                 {{/if}}
                 <div class="fb-onboard-actions">
-                    <button type="button" class="fb-onboard-button is-primary" disabled={{this.addMeAsDriver.isRunning}} {{on "click" (perform this.addMeAsDriver)}}>
-                        {{#if this.addMeAsDriver.isRunning}}<Spinner />{{/if}}
-                        Add me as a driver
-                    </button>
+                    {{#if this.driverId}}
+                        <span class="fb-onboard-muted"><FaIcon @icon="check" /> You are a driver</span>
+                        <button type="button" class="fb-onboard-button is-primary" {{on "click" (fn this.goToStep "app")}}>Next</button>
+                    {{else}}
+                        <button type="button" class="fb-onboard-button is-primary" disabled={{this.addMeAsDriver.isRunning}} {{on "click" (perform this.addMeAsDriver)}}>
+                            {{#if this.addMeAsDriver.isRunning}}<Spinner />{{/if}}
+                            Add me as a driver
+                        </button>
+                    {{/if}}
                 </div>
             {{else if (eq this.coachStep "app")}}
                 {{#if this.driverOnline}}
@@ -171,7 +188,12 @@
                 <h3>Send yourself an order</h3>
                 <p>Fill in a pick up and a drop off near you, choose yourself as the driver, and send it.</p>
                 <div class="fb-onboard-actions">
-                    <button type="button" class="fb-onboard-button is-primary" {{on "click" this.openNewOrder}}>New order</button>
+                    {{#if this.orderId}}
+                        <span class="fb-onboard-muted"><FaIcon @icon="check" /> Your order is sent</span>
+                        <button type="button" class="fb-onboard-button is-primary" {{on "click" (fn this.goToStep "accept")}}>Next</button>
+                    {{else}}
+                        <button type="button" class="fb-onboard-button is-primary" {{on "click" this.openNewOrder}}>New order</button>
+                    {{/if}}
                 </div>
                 {{#if this.watchOrder.isRunning}}
                     <div class="fb-onboard-muted"><Spinner /> Waiting for the order</div>

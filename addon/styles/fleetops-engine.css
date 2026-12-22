@@ -35042,16 +35042,46 @@ button.fb-onboard-pill {
     gap: 4px;
 }
 
-.fb-onboard-dots > i {
+.fb-onboard-dots > button {
     width: 18px;
     height: 4px;
+    padding: 0;
+    border: 0;
     border-radius: 2px;
     background: var(--fb-border);
 }
 
-.fb-onboard-dots > i.is-done,
-.fb-onboard-dots > i.is-current {
+.fb-onboard-dots > button.is-done,
+.fb-onboard-dots > button.is-current {
     background: var(--fb-accent);
+}
+
+/* A finished step's dot goes back to it: a taller hit area than the 4px bar. */
+.fb-onboard-dots > button.is-done {
+    box-shadow: 0 0 0 6px transparent;
+    cursor: pointer;
+}
+
+.fb-onboard-dots > button.is-done:hover {
+    opacity: 0.75;
+}
+
+.fb-onboard-back {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    margin-left: -4px;
+    padding: 0;
+    border: 1px solid var(--fb-border);
+    border-radius: 7px;
+    background: transparent;
+    color: var(--fb-text);
+    cursor: pointer;
+}
+
+.fb-onboard-back:hover {
+    background: var(--fb-subtle);
 }
 
 .fb-onboard-muted {
