@@ -164,6 +164,13 @@ class FleetOpsProviderContractsScheduledEventFake
         return $this;
     }
 
+    public function runInBackground(): self
+    {
+        $this->methods[] = ['runInBackground'];
+
+        return $this;
+    }
+
     public function storeOutputInDb(): self
     {
         $this->methods[] = ['storeOutputInDb'];
@@ -319,6 +326,7 @@ test('fleetops service provider executes package registration and boot wiring', 
                 'fleetops:watch-vehicle-papers',
             ])
             ->and($provider->schedule?->commands['fleetops:dispatch-orders']->methods)->toContain(['everyMinute'], ['withoutOverlapping'], ['storeOutputInDb'])
+            ->and($provider->schedule?->commands['fleetops:move-sample-fleet']->methods)->toContain(['everyMinute'], ['withoutOverlapping'], ['runInBackground'])
             ->and($provider->schedule?->commands['fleetops:update-estimations']->methods)->toContain(['everyTenMinutes'], ['withoutOverlapping'])
             ->and($provider->schedule?->commands['fleetops:sync-telematics']->expiresAt)->toBe(2)
             ->and($provider->schedule?->commands['fleetops:drain-telematic-inbox']->expiresAt)->toBe(2)

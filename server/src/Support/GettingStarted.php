@@ -4,8 +4,8 @@ namespace Fleetbase\FleetOps\Support;
 
 use Fleetbase\FleetOps\Models\Driver;
 use Fleetbase\FleetOps\Models\Order;
-use Fleetbase\FleetOps\Models\TrackingStatus;
 use Fleetbase\Models\Company;
+use Illuminate\Support\Facades\DB;
 
 class GettingStarted
 {
@@ -41,6 +41,7 @@ class GettingStarted
             'next_step'       => $nextStep['key'] ?? null,
             'steps'           => $steps,
             'recommendations' => $this->recommendations(),
+            'sample'          => SampleData::forCompany($this->company)->status(),
         ];
     }
 
@@ -48,60 +49,82 @@ class GettingStarted
     {
         $companyUuid = $this->company->uuid;
 
-        $hasDriver = Driver::where('company_uuid', $companyUuid)->exists();
-        $hasOrder  = Order::where('company_uuid', $companyUuid)->exists();
-
-        $hasAssignedOrder = Order::where('company_uuid', $companyUuid)
-            ->whereNotNull('driver_assigned_uuid')
-            ->exists();
-
-        $hasOrderActivity = TrackingStatus::where('tracking_statuses.company_uuid', $companyUuid)
-            ->whereNotNull('tracking_statuses.tracking_number_uuid')
-            ->whereNotIn('tracking_statuses.code', ['CREATED', 'ORDER_CREATED'])
-            ->exists();
+        // Sample data never counts: a step is done by the organization's own work.
+        $drivers   = SampleData::exclude(Driver::where('company_uuid', $companyUuid));
+        $hasDriver = (clone $drivers)->exists();
+        $hasOrder  = SampleData::exclude(Order::where('company_uuid', $companyUuid))->exists();
 
         return [
             [
                 'key'         => 'add_driver',
                 'title'       => 'Add a driver',
-                'description' => 'Create your first driver profile so work can be assigned.',
-                'estimate'    => '2 min',
+                'description' => 'Name and mobile number.',
+                'estimate'    => '1 min',
                 'completed'   => $hasDriver,
                 'icon'        => 'id-card',
                 'route'       => 'console.fleet-ops.management.drivers.index.new',
                 'docs_url'    => 'https://www.fleetbase.io/docs/fleet-ops/drivers',
             ],
             [
+                'key'         => 'driver_app',
+                'title'       => 'Get the driver app',
+                'description' => 'A driver signs in on a phone.',
+                'estimate'    => '2 min',
+                'completed'   => $hasDriver && $this->hasDriverOnAPhone($drivers),
+                'icon'        => 'mobile-screen',
+                'route'       => 'console.fleet-ops.management.drivers.index',
+                'docs_url'    => 'https://www.fleetbase.io/docs/navigator-app',
+            ],
+            [
                 'key'         => 'create_order',
                 'title'       => 'Create an order',
-                'description' => 'Add a delivery or service order to start dispatching.',
-                'estimate'    => '3 min',
+                'description' => 'Send it to a driver.',
+                'estimate'    => '2 min',
                 'completed'   => $hasOrder,
                 'icon'        => 'box',
                 'route'       => 'console.fleet-ops.operations.orders.index.new',
                 'docs_url'    => 'https://www.fleetbase.io/docs/fleet-ops/orders',
             ],
             [
-                'key'         => 'assign_driver',
-                'title'       => 'Assign driver to order',
-                'description' => 'Connect the order to a driver for execution.',
+                'key'         => 'add_extensions',
+                'title'       => 'Add extensions',
+                'description' => 'Trackers, accounting and more.',
                 'estimate'    => '1 min',
-                'completed'   => $hasAssignedOrder,
-                'icon'        => 'user-check',
-                'route'       => 'console.fleet-ops.operations.orders.index',
-                'docs_url'    => 'https://www.fleetbase.io/docs/fleet-ops/dispatch',
-            ],
-            [
-                'key'         => 'update_activity',
-                'title'       => 'Update order activity',
-                'description' => 'Move the order through its workflow and capture progress.',
-                'estimate'    => '2 min',
-                'completed'   => $hasOrderActivity,
-                'icon'        => 'route',
-                'route'       => 'console.fleet-ops.operations.orders.index',
-                'docs_url'    => 'https://www.fleetbase.io/docs/fleet-ops/tracking',
+                'completed'   => $this->hasInstalledExtension(),
+                'icon'        => 'puzzle-piece',
+                'route'       => 'console.extensions',
+                'docs_url'    => 'https://www.fleetbase.io/docs/extensions',
             ],
         ];
+    }
+
+    /**
+     * Whether one of the organization's own drivers has signed in on a phone: one is
+     * online, or one of their accounts has registered a device.
+     */
+    protected function hasDriverOnAPhone($drivers): bool
+    {
+        if ((clone $drivers)->where('online', true)->exists()) {
+            return true;
+        }
+
+        try {
+            return DB::table('user_devices')->whereIn('user_uuid', (clone $drivers)->whereNotNull('user_uuid')->select('user_uuid'))->exists();
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    /**
+     * Whether the organization has installed an extension from the registry.
+     */
+    protected function hasInstalledExtension(): bool
+    {
+        try {
+            return DB::table('registry_extension_installs')->where('company_uuid', $this->company->uuid)->whereNull('deleted_at')->exists();
+        } catch (\Throwable $e) {
+            return false;
+        }
     }
 
     protected function recommendations(): array

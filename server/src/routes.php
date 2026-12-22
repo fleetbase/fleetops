@@ -1169,6 +1169,14 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                     }
                                 );
                                 $router->group(
+                                    ['prefix' => 'sample-data'],
+                                    function ($router) {
+                                        $router->get('/', 'SampleDataController@status');
+                                        $router->post('/', 'SampleDataController@add');
+                                        $router->delete('/', 'SampleDataController@remove');
+                                    }
+                                );
+                                $router->group(
                                     ['prefix' => 'orchestrator'],
                                     function ($router) {
                                         $router->get('orders', 'OrchestrationController@orders');

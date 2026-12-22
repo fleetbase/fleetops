@@ -64,6 +64,7 @@ class FleetOpsServiceProvider extends CoreServiceProvider
         \Fleetbase\FleetOps\Console\Commands\FollowCarrierBookings::class,
         \Fleetbase\FleetOps\Console\Commands\OverflowToCarriers::class,
         \Fleetbase\FleetOps\Console\Commands\DispatchOrders::class,
+        \Fleetbase\FleetOps\Console\Commands\MoveSampleFleet::class,
         \Fleetbase\FleetOps\Console\Commands\CreateOrderConfig::class,
         \Fleetbase\FleetOps\Console\Commands\TrackOrderDistanceAndTime::class,
         \Fleetbase\FleetOps\Console\Commands\FixDriverCompanies::class,
@@ -177,6 +178,9 @@ class FleetOpsServiceProvider extends CoreServiceProvider
         $this->scheduleCommands(function ($schedule) {
             $schedule->command('fleetops:dispatch-orders')->everyMinute()->withoutOverlapping()->storeOutputInDb();
             $schedule->command('fleetops:dispatch-adhoc')->everyMinute()->withoutOverlapping()->storeOutputInDb();
+            // Runs for about a minute, moving sample drivers every 10 seconds; in the
+            // background so the scheduler's other commands are not held up behind it.
+            $schedule->command('fleetops:move-sample-fleet')->everyMinute()->withoutOverlapping(2)->runInBackground();
             $schedule->command('fleetops:update-estimations')->everyTenMinutes()->withoutOverlapping();
             $schedule->command('fleetops:purge-service-quotes')->daily()->withoutOverlapping();
             $schedule->command('fleetops:follow-carrier-bookings')->everyMinute()->withoutOverlapping(5);
