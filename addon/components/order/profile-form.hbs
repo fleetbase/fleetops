@@ -19,27 +19,44 @@
         <div class="fleetops-pf-body" {{did-insert this.setBody}} {{will-destroy this.unsetBody}}>
             {{#each this.sections key="key" as |part|}}
                 <section class="fleetops-pf-section" data-profile-section={{part.anchor}} aria-label={{part.title}}>
-                    <h4 class="fleetops-pf-head">
-                        {{part.title}}
-                        {{#if part.subtitle}}
-                            <span>· {{part.subtitle}}</span>
-                        {{/if}}
-                    </h4>
-                    {{#if part.native}}
-                        {{#let (component part.componentName resource=this.order hiddenFields=this.hiddenFields) as |NativeSection|}}
-                            <NativeSection />
-                        {{/let}}
+                    {{#if (and part.native (eq part.name "route") this.isRouteWaiting)}}
+                        <h4 class="fleetops-pf-head">{{part.title}}</h4>
+                    {{else if (and part.native (eq part.name "route") this.isCanvasRoute)}}
+                        {{! The new order form's route: its own heading with the distance, a stop opens beside the sheet. }}
+                        <Order::Form::CanvasRoute
+                            @resource={{this.order}}
+                            @controller={{or @details @controller}}
+                            @hiddenFields={{this.hiddenFields}}
+                            @flyout={{this.flyout}}
+                            @onOpenStop={{this.openStop}}
+                            @onClose={{this.closeFlyout}}
+                            @onReady={{this.setRouteForm}}
+                            @createLabels={{this.createLabels}}
+                            @onCreate={{this.startCreate}}
+                        />
                     {{else}}
-                        <LazyEngineComponent @component={{part.component}} as |ProfileSection|>
-                            <ProfileSection
-                                @resource={{this.order}}
-                                @order={{this.order}}
-                                @controller={{or @details @controller}}
-                                @profile={{this.profile}}
-                                @hiddenFields={{this.hiddenFields}}
-                                @layout="canvas"
-                            />
-                        </LazyEngineComponent>
+                        <h4 class="fleetops-pf-head">
+                            {{part.title}}
+                            {{#if part.subtitle}}
+                                <span>· {{part.subtitle}}</span>
+                            {{/if}}
+                        </h4>
+                        {{#if part.native}}
+                            {{#let (component part.componentName resource=this.order hiddenFields=this.hiddenFields) as |NativeSection|}}
+                                <NativeSection />
+                            {{/let}}
+                        {{else}}
+                            <LazyEngineComponent @component={{part.component}} as |ProfileSection|>
+                                <ProfileSection
+                                    @resource={{this.order}}
+                                    @order={{this.order}}
+                                    @controller={{or @details @controller}}
+                                    @profile={{this.profile}}
+                                    @hiddenFields={{this.hiddenFields}}
+                                    @layout="canvas"
+                                />
+                            </LazyEngineComponent>
+                        {{/if}}
                     {{/if}}
                 </section>
             {{/each}}
@@ -74,4 +91,10 @@
             />
         {{/if}}
     </footer>
+
+    {{#if (eq this.flyout.kind "create")}}
+        {{#each (array this.flyout.request) key="@identity" as |request|}}
+            <Order::Form::CreateFlyout @request={{request}} @onUse={{this.useCreated}} @onClose={{this.closeFlyout}} />
+        {{/each}}
+    {{/if}}
 </div>

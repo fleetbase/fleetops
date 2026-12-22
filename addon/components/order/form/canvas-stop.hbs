@@ -30,41 +30,43 @@
             </div>
         </div>
 
-        <div class="fleetops-nof-part">
-            {{#if this.record}}
-                <InputGroup @name="Customer at this stop" @wrapperClass="fleetops-nof-field">
-                    <ModelSelect
-                        @modelName="customer"
-                        @selectedItemComponent={{component "select-option/customer" compact=true}}
-                        @selectedModel={{this.customer}}
-                        @placeholder={{t "order.fields.customer-placeholder"}}
-                        @triggerClass="form-select form-input"
-                        @infiniteScroll={{false}}
-                        @renderInPlace={{true}}
-                        @onChange={{this.setCustomer}}
-                        @createLabel={{@createLabels.customer}}
-                        @onCreateNew={{fn @onCreate (hash what="customer" use=this.setCustomer)}}
-                        @permission={{cannot-write @resource}}
-                        as |model|
-                    >
-                        <SelectOption::Customer @option={{model}} />
-                    </ModelSelect>
-                </InputGroup>
-                {{#if this.otherCustomer}}
-                    <button type="button" class="fleetops-nof-link" {{on "click" (fn this.setCustomer this.otherCustomer)}} data-test-use-order-customer>Use
-                        {{this.otherCustomer.name}}
-                        again</button>
-                {{else if this.customer}}
-                    <p class="fleetops-nof-note">Same as the order</p>
+        {{#unless this.hides.customer}}
+            <div class="fleetops-nof-part">
+                {{#if this.record}}
+                    <InputGroup @name="Customer at this stop" @wrapperClass="fleetops-nof-field">
+                        <ModelSelect
+                            @modelName="customer"
+                            @selectedItemComponent={{component "select-option/customer" compact=true}}
+                            @selectedModel={{this.customer}}
+                            @placeholder={{t "order.fields.customer-placeholder"}}
+                            @triggerClass="form-select form-input"
+                            @infiniteScroll={{false}}
+                            @renderInPlace={{true}}
+                            @onChange={{this.setCustomer}}
+                            @createLabel={{@createLabels.customer}}
+                            @onCreateNew={{fn @onCreate (hash what="customer" use=this.setCustomer)}}
+                            @permission={{cannot-write @resource}}
+                            as |model|
+                        >
+                            <SelectOption::Customer @option={{model}} />
+                        </ModelSelect>
+                    </InputGroup>
+                    {{#if this.otherCustomer}}
+                        <button type="button" class="fleetops-nof-link" {{on "click" (fn this.setCustomer this.otherCustomer)}} data-test-use-order-customer>Use
+                            {{this.otherCustomer.name}}
+                            again</button>
+                    {{else if this.customer}}
+                        <p class="fleetops-nof-note">Same as the order</p>
+                    {{/if}}
+                    <Order::Form::Was @of={{@was}} @key={{this.wasKey "customer"}} />
+                {{else}}
+                    <InputGroup @name="Customer" @wrapperClass="fleetops-nof-field">
+                        <div class="fleetops-nof-off"><span>{{or @resource.customer.name "No customer yet"}}</span></div>
+                    </InputGroup>
+                    <p class="fleetops-nof-note">The order’s customer.{{#if @resource.isNew}} Switch to Multiple stops for a customer per stop.{{/if}}</p>
                 {{/if}}
-                <Order::Form::Was @of={{@was}} @key={{this.wasKey "customer"}} />
-            {{else}}
-                <InputGroup @name="Customer" @wrapperClass="fleetops-nof-field">
-                    <div class="fleetops-nof-off"><span>{{or @resource.customer.name "No customer yet"}}</span></div>
-                </InputGroup>
-                <p class="fleetops-nof-note">The order’s customer.{{#if @resource.isNew}} Switch to Multiple stops for a customer per stop.{{/if}}</p>
-            {{/if}}
-        </div>
+            </div>
+        {{/unless}}
 
         {{#if (or this.contacts.length this.windowRecord)}}
             <div class="fleetops-nof-part">
@@ -105,22 +107,24 @@
             </div>
         {{/if}}
 
-        <div class="fleetops-nof-part">
-            <h4>Items <span>{{if this.isCollecting this.orderItems.kgLine this.items.kgLine}}</span></h4>
-            {{#if this.isCollecting}}
-                <p class="fleetops-nof-note">
-                    {{#if this.orderItems.count}}Collects {{this.orderItems.countLine}} for {{this.dropCount}} {{if (eq this.dropCount 1) "drop" "drops"}}. {{/if}}Items belong to the stop
-                    they are dropped at.
-                </p>
-            {{else}}
-                {{#if @itemsLock}}<p class="fleetops-nof-note">{{@itemsLock}}</p>{{/if}}
-                <div class={{if @itemsLock "fleetops-nof-kept"}} inert={{if @itemsLock true}}>
-                    <Order::Form::CanvasItems @resource={{@resource}} @controller={{@controller}} @stops={{@stops}} @stop={{@stop}} />
-                </div>
-            {{/if}}
-        </div>
+        {{#unless this.hides.items}}
+            <div class="fleetops-nof-part">
+                <h4>Items <span>{{if this.isCollecting this.orderItems.kgLine this.items.kgLine}}</span></h4>
+                {{#if this.isCollecting}}
+                    <p class="fleetops-nof-note">
+                        {{#if this.orderItems.count}}Collects {{this.orderItems.countLine}} for {{this.dropCount}} {{if (eq this.dropCount 1) "drop" "drops"}}. {{/if}}Items belong to the
+                        stop they are dropped at.
+                    </p>
+                {{else}}
+                    {{#if @itemsLock}}<p class="fleetops-nof-note">{{@itemsLock}}</p>{{/if}}
+                    <div class={{if @itemsLock "fleetops-nof-kept"}} inert={{if @itemsLock true}}>
+                        <Order::Form::CanvasItems @resource={{@resource}} @controller={{@controller}} @stops={{@stops}} @stop={{@stop}} />
+                    </div>
+                {{/if}}
+            </div>
+        {{/unless}}
 
-        {{#if this.record}}
+        {{#if (and this.record (not this.hides.proof))}}
             <div class="fleetops-nof-part">
                 <h4>{{t "order.fields.proof-delivery"}}</h4>
                 <div class="fleetops-nof-grid">
@@ -134,6 +138,8 @@
                 </div>
                 <Order::Form::Was @of={{@was}} @key={{this.wasKey "proof"}} />
             </div>
+        {{/if}}
+        {{#if this.record}}
             <div class="fleetops-nof-part">
                 <h4>Note for the driver</h4>
                 <Textarea @value={{this.record.notes}} rows="2" class="form-input" placeholder="Gate code, where to park, who to ask for" aria-label="Note for the driver" />

@@ -2,7 +2,10 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
+import { schedule } from '@ember/runloop';
 import { task } from 'ember-concurrency';
+import { setOrderCustomer } from '../../utils/order-customers';
+import { draftAttributes, kindsFor } from '../../utils/create-draft';
 
 /**
  * `Order::ProfileForm` — the form of an order type with an extension presentation profile, on the
@@ -20,6 +23,11 @@ import { task } from 'ember-concurrency';
  * sections that only apply once it exists (`form.skipWhenNew`: native names or component paths).
  * A section may carry a short line beside its heading (`form.subtitles`, by the same names).
  *
+ * On the canvas the native route section is the new order form's (`Order::Form::CanvasRoute`): a
+ * stop opens beside the sheet with Pick on map, and a customer, a facilitator or a place is made in
+ * the same fly-out as there (`Order::Form::CreateFlyout`), also from the window's menu
+ * (`startCreateFor`, through `@onReady(form)`).
+ *
  * The form draws each section's heading itself; the classic panels inside lose their own header.
  * The index marks each section: ✓ when it holds anything, ○ when it is still empty, – when it has
  * nothing to fill.
@@ -34,6 +42,13 @@ export default class OrderProfileFormComponent extends Component {
     @service notifications;
     @service modalsManager;
     @service events;
+    @service canvasShell;
+    @service abilities;
+    @service store;
+    @service orderCreation;
+    /** What is open beside the sheet: a stop (`{ kind: 'stop', stop }`) or something being made (`{ kind: 'create', … }`). */
+    @tracked flyout = null;
+    routeForm = null;
     /** The section the index marks: the one last jumped to, else the first. */
     @tracked current = null;
     body = null;
@@ -43,8 +58,99 @@ export default class OrderProfileFormComponent extends Component {
     @tracked fill = {};
     scanTimer = null;
 
+    /** Editing on the order's sheet: whether the order's route made room on the map for this one, once asked (after render). */
+    @tracked hasMap = false;
+    @tracked mapAsked = false;
+
+    constructor() {
+        super(...arguments);
+        this.args.onReady?.(this);
+        if (this.args.details && this.canvasShell.isCanvas) {
+            // The details controller's map state is read while this renders: it is borrowed once that is done.
+            schedule('afterRender', () => {
+                if (this.isDestroying || this.isDestroyed) {
+                    return;
+                }
+                this.hasMap = this.args.details.borrowMap?.() === true;
+                this.mapAsked = true;
+            });
+        } else {
+            this.mapAsked = true;
+        }
+    }
+
+    willDestroy() {
+        super.willDestroy(...arguments);
+        this.args.onReady?.(null);
+        if (this.hasMap) {
+            this.args.details.returnMap();
+        }
+    }
+
     get order() {
         return this.args.resource;
+    }
+
+    /**
+     * The route as in the new order form: stops beside the sheet, picked on the map. On the order's sheet
+     * only with the map to itself; else (a minimized window) the classic route section.
+     */
+    get isCanvasRoute() {
+        return Boolean(this.canvasShell.isCanvas) && (!this.args.details || this.hasMap);
+    }
+
+    /** Until the map is asked for, the route section waits rather than show the classic one for a moment. */
+    get isRouteWaiting() {
+        return !this.mapAsked;
+    }
+
+    @action setRouteForm(form) {
+        this.routeForm = form;
+    }
+
+    @action openStop(stop) {
+        this.flyout = this.flyout?.kind === 'stop' && this.flyout.stop === stop ? null : { kind: 'stop', stop };
+    }
+
+    /** Back to the stop something was being made for, or to the sheet. */
+    @action closeFlyout() {
+        this.flyout = this.flyout?.back ?? null;
+    }
+
+    get createLabels() {
+        const label = (what) => (kindsFor(what, (permission) => this.abilities.can(permission)).length ? what : null);
+        return { customer: label('customer'), facilitator: label('facilitator'), place: label('place') };
+    }
+
+    /** Makes a customer, a facilitator or a place beside the order; `use(record)` takes the saved one. */
+    @action startCreate({ what, use, saveLabel = null }, term = '') {
+        const [{ key, model }] = kindsFor(what, (permission) => this.abilities.can(permission));
+        const record = this.store.createRecord(model, draftAttributes(what, key, term));
+        const back = this.flyout?.kind === 'create' ? this.flyout.back : this.flyout;
+        this.flyout = { kind: 'create', what, back, use, request: { what, kind: key, record, saveLabel } };
+    }
+
+    /** From the window's menu. Whether it opened. */
+    startCreateFor(what) {
+        if (!this.isCanvasRoute || !this.createLabels[what]) {
+            return false;
+        }
+        const use = {
+            customer: (record) => setOrderCustomer(this.order, record),
+            facilitator: (record) => {
+                this.order.setProperties({ facilitator: record, driver: null });
+                this.orderCreation.requestServiceQuoteRefresh('details.facilitator.changed', this.order);
+            },
+            place: (record) => this.routeForm?.takePlace(record),
+        }[what];
+        this.startCreate({ what, use });
+        return true;
+    }
+
+    @action useCreated(record) {
+        const { use } = this.flyout;
+        this.closeFlyout();
+        use(record);
     }
 
     get profile() {

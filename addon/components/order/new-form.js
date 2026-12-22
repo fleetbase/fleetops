@@ -42,6 +42,8 @@ export default class OrderNewFormComponent extends Component {
     /** Multiple stops, rather than a pickup and a drop-off. */
     @tracked isMultiple = this.waypoints.length > 0;
     routeForm = null;
+    /** An order type's own form, which makes things beside the sheet for the window's menu. */
+    profileForm = null;
 
     constructor() {
         super(...arguments);
@@ -174,6 +176,10 @@ export default class OrderNewFormComponent extends Component {
         this.customFields = manager;
     }
 
+    @action setProfileForm(form) {
+        this.profileForm = form;
+    }
+
     @action setRouteForm(form) {
         this.routeForm = form;
     }
@@ -238,9 +244,12 @@ export default class OrderNewFormComponent extends Component {
         this.flyout = { kind: 'create', what: 'customer', back, use, request: { what: 'customer', kind: isCompany ? 'company' : 'person', record, saveLabel: 'Save', isEdit: true } };
     }
 
-    /** From the window's menu. Whether it opened: an order type's own form has no room for it. */
+    /** From the window's menu. Whether it opened. An order type's own form makes it in its own fly-out. */
     startCreateFor(what) {
-        if (this.profile || !this.createLabels[what]) {
+        if (this.profile) {
+            return this.profileForm?.startCreateFor(what) ?? false;
+        }
+        if (!this.createLabels[what]) {
             return false;
         }
         const use = {

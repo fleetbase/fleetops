@@ -26,6 +26,15 @@ export default class OrderFormCanvasStopComponent extends Component {
         return this.args.resource;
     }
 
+    /**
+     * Parts an order type's presentation profile leaves out (`hidden.fields`): `customer`, `pod`
+     * (proof here) and `stop-items`.
+     */
+    get hides() {
+        const hidden = this.args.hiddenFields ?? [];
+        return { customer: hidden.includes('customer'), proof: hidden.includes('pod'), items: hidden.includes('stop-items') };
+    }
+
     get record() {
         return this.args.stop.record;
     }

@@ -40,8 +40,11 @@ export default class OrderFormRouteComponent extends Component {
 
     /** A presentation profile may hide multi-drop routing and rename the route panel. */
     get allowsMultipleWaypoints() {
-        const hidden = this.args.hiddenFields ?? this.orderPresentation.hiddenFieldsFor(this.args.resource);
-        return !hidden.includes('multiple-waypoints');
+        return !this.hiddenFields.includes('multiple-waypoints');
+    }
+
+    get hiddenFields() {
+        return this.args.hiddenFields ?? this.orderPresentation.hiddenFieldsFor(this.args.resource);
     }
 
     get profileTitle() {

@@ -2,7 +2,15 @@
 <div class="fleetops-nof fleetops-nof-ui" data-test-new-order-form ...attributes>
     {{#if this.profile}}
         {{! An order type with an extension presentation profile has its own form: its sections beside an index, and a footer of its own. }}
-        <Order::ProfileForm @resource={{@resource}} @profile={{this.profile}} @controller={{@controller}} @onCreate={{@onCreate}} @isCreating={{@isCreating}} @onCancel={{@onCancel}} />
+        <Order::ProfileForm
+            @resource={{@resource}}
+            @profile={{this.profile}}
+            @controller={{@controller}}
+            @onCreate={{@onCreate}}
+            @isCreating={{@isCreating}}
+            @onCancel={{@onCancel}}
+            @onReady={{this.setProfileForm}}
+        />
     {{else}}
         <div class="fleetops-nof-body">
             <Order::Form::CanvasOrder
