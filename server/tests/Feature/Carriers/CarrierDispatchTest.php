@@ -52,7 +52,7 @@ test('a place without a phone number answers on the organization’s at the pick
     // a place's own number wins, and with nobody to fall back on there is none
     $order->payload->pickup->phone  = '+6560001111';
     $order->payload->dropoff->phone = '+6590002222';
-    $own = CarrierDispatch::request($order);
+    $own                            = CarrierDispatch::request($order);
     expect($own->from->phone)->toBe('+6560001111')->and($own->to->phone)->toBe('+6590002222');
     $order->setRelation('customer', null);
     $order->payload->dropoff->phone = null;

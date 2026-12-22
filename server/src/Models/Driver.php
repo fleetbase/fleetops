@@ -165,10 +165,10 @@ class Driver extends Model
         'online_since'    => 'datetime',
         // Set while the driver is on a break (Support\DriverBreaks): dispatch sees it, and offers wait.
         'break_started_at' => 'datetime',
-        'meta'            => Json::class,
-        'rating_average'  => 'float',
-        'rating_count'    => 'integer',
-        'license_expiry'  => 'date',
+        'meta'             => Json::class,
+        'rating_average'   => 'float',
+        'rating_count'     => 'integer',
+        'license_expiry'   => 'date',
         // Orchestrator
         'skills'          => Json::class,
         'max_travel_time' => 'integer',

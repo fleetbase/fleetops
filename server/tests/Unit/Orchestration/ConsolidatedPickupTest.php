@@ -144,9 +144,9 @@ test('options are read leniently and default to today\'s behaviour', function ()
 });
 
 test('a route starts at the home hub when asked and the vehicle has one, else at its current location', function () {
-    $hub      = consolidatedPlace('place_hub', 1.30, 103.80);
-    $withHome = consolidatedVehicle('vehicle_home', consolidatedPoint(1.20, 103.70), $hub);
-    $noHome   = consolidatedVehicle('vehicle_bare', consolidatedPoint(1.20, 103.70));
+    $hub        = consolidatedPlace('place_hub', 1.30, 103.80);
+    $withHome   = consolidatedVehicle('vehicle_home', consolidatedPoint(1.20, 103.70), $hub);
+    $noHome     = consolidatedVehicle('vehicle_bare', consolidatedPoint(1.20, 103.70));
     $nullIsland = consolidatedVehicle('vehicle_zero', consolidatedPoint(1.20, 103.70), consolidatedPlace('place_zero', 0, 0));
 
     $home = ConsolidatedPickup::resolveStart($withHome, ['start_at' => 'home_hub']);

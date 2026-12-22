@@ -1325,7 +1325,7 @@ test('orchestration run with pickups first and home hubs reorders an assignment-
     $hub  = fleetopsConsolidatedPlace('place_hub', 1.30, 103.80);
     $home = fleetopsConsolidatedPlace('place_home', 1.29, 103.79);
 
-    $vehicle = fleetopsOrchestrationVehicle('vehicle_one');
+    $vehicle                  = fleetopsOrchestrationVehicle('vehicle_one');
     $vehicle->home_place_uuid = $home->uuid;
     $vehicle->setRelation('homePlace', $home);
     $vehicle->setRelation('driver', null);

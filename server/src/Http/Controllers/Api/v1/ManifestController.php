@@ -538,7 +538,7 @@ class ManifestController extends Controller
         $from    = static::pointFrom($request, 'driver_latitude', 'driver_longitude');
         $afterId = $request->input('after_stop_id');
 
-        $minimum = $stops->firstAllowedPosition($manifest);
+        $minimum  = $stops->firstAllowedPosition($manifest);
         $explicit = null;
         if (is_string($afterId) && $afterId !== '') {
             $explicit = $stops->positionAfter($manifest, $afterId);
@@ -602,16 +602,16 @@ class ManifestController extends Controller
             }
 
             return response()->json([
-                'manifest'         => $manifest->public_id,
-                'revision'         => (int) $manifest->revision,
-                'position'         => $position,
-                'after_stop_id'    => $after?->public_id,
-                'after_name'       => $after ? ManifestPins::nameOf($after->loadMissing('place')) : null,
-                'before_stop_id'   => ($fit['before'] ?? null)?->public_id,
-                'added_duration_s' => $fit['added_duration_s'] ?? null,
-                'added_distance_m' => $fit['added_distance_m'] ?? null,
-                'added_late_s'     => $fit['added_late_s'] ?? null,
-                'measured'         => $fit['measured'] ?? null,
+                'manifest'           => $manifest->public_id,
+                'revision'           => (int) $manifest->revision,
+                'position'           => $position,
+                'after_stop_id'      => $after?->public_id,
+                'after_name'         => $after ? ManifestPins::nameOf($after->loadMissing('place')) : null,
+                'before_stop_id'     => ($fit['before'] ?? null)?->public_id,
+                'added_duration_s'   => $fit['added_duration_s'] ?? null,
+                'added_distance_m'   => $fit['added_distance_m'] ?? null,
+                'added_late_s'       => $fit['added_late_s'] ?? null,
+                'measured'           => $fit['measured'] ?? null,
                 'planned_duration_s' => $duration,
             ] + $extra);
         }

@@ -2495,6 +2495,8 @@ test('orchestrator order resource serializes loaded workbench relationships', fu
         'time_window_end'       => '11:00',
         'required_skills'       => ['liftgate'],
         'meta'                  => ['lane' => 'north'],
+        'weight'                => ['value' => 0.0, 'unit' => 'kg', 'source' => 'entities'],
+        'customer'              => null,
     ])
         ->and($payload['payload']->resolve($request))->toMatchArray([
             'id'              => 101,

@@ -53,7 +53,7 @@ class LiveController extends Controller
     /**
      * Get coordinates for active orders.
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function coordinates()
     {
@@ -86,7 +86,7 @@ class LiveController extends Controller
     /**
      * Get active routes for the current company.
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function routes()
     {
@@ -159,7 +159,7 @@ class LiveController extends Controller
     /**
      * Get drivers for the current company.
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function drivers(Request $request)
     {
@@ -188,7 +188,7 @@ class LiveController extends Controller
     /**
      * Get vehicles for the current company.
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function vehicles(Request $request)
     {
@@ -390,7 +390,7 @@ class LiveController extends Controller
     /**
      * Get places based on filters for the current company.
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function places(Request $request)
     {

@@ -74,7 +74,7 @@ class TrackingIntelligenceService
         $delaySeconds = 0;
         if ($dueBy && $activeStopSeconds !== null) {
             try {
-                $delaySeconds = max(0, $now->copy()->addSeconds((int) $activeStopSeconds)->getTimestamp() - \Illuminate\Support\Carbon::parse($dueBy)->getTimestamp());
+                $delaySeconds = max(0, $now->copy()->addSeconds((int) $activeStopSeconds)->getTimestamp() - Carbon::parse($dueBy)->getTimestamp());
             } catch (\Throwable) {
                 $delaySeconds = 0;
             }
@@ -118,7 +118,7 @@ class TrackingIntelligenceService
             'insights'          => [
                 'is_delayed'          => $delaySeconds > 0,
                 'delay_seconds'       => $delaySeconds,
-                'due_by'              => $dueBy ? \Illuminate\Support\Carbon::parse($dueBy)->toISOString() : null,
+                'due_by'              => $dueBy ? Carbon::parse($dueBy)->toISOString() : null,
                 'is_location_stale'   => in_array('stale_driver_location', $warnings),
                 'is_off_route'        => in_array('off_route', $warnings),
             ],

@@ -11,7 +11,6 @@ use Fleetbase\FleetOps\Support\DriverPayPlans;
 use Fleetbase\Http\Controllers\Controller;
 use Fleetbase\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -277,7 +276,7 @@ class DriverPayPlanController extends Controller
         }
 
         // The override, checked laid over the plan it will apply to.
-        $override = DriverPayPlans::override($driver)['rule'] ?? null;
+        $override        = DriverPayPlans::override($driver)['rule'] ?? null;
         $overrideChanged = false;
         if ($request->exists('override')) {
             $override = $request->input('override');
@@ -398,12 +397,12 @@ class DriverPayPlanController extends Controller
 
     protected function driverPay(Driver $driver): array
     {
-        $assigned  = DriverPayPlans::assignedPlan($driver);
-        $effective = $assigned ?? DriverPayPlans::ensureDefault($driver->company_uuid);
-        $override  = DriverPayPlans::override($driver);
-        $rule      = DriverPayPlans::merge((array) $effective->rule, $override['rule'] ?? null);
-        $timezone  = DriverPay::timezoneOf($driver);
-        $settings  = DriverPay::settings($driver->company_uuid);
+        $assigned    = DriverPayPlans::assignedPlan($driver);
+        $effective   = $assigned ?? DriverPayPlans::ensureDefault($driver->company_uuid);
+        $override    = DriverPayPlans::override($driver);
+        $rule        = DriverPayPlans::merge((array) $effective->rule, $override['rule'] ?? null);
+        $timezone    = DriverPay::timezoneOf($driver);
+        $settings    = DriverPay::settings($driver->company_uuid);
         [$from, $to] = DriverPay::period('week', $timezone);
 
         $jobs    = DriverPay::jobs($driver, $from, $to, $settings, true);

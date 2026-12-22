@@ -195,7 +195,7 @@ test('best-fit says what taking the order off the route it is on saves, priced a
     Order::withoutEvents(fn () => Order::where('uuid', 'o1')->update(['driver_assigned_uuid' => 'driver-1', 'vehicle_assigned_uuid' => 'v-1']));
     ManifestBuilder::make()->placeOrder(Order::where('uuid', 'o1')->first());
 
-    $expected = ManifestStops::make()->saving(Fleetbase\FleetOps\Models\Manifest::where('uuid', 'manifest-b')->first(), 'moved');
+    $expected       = ManifestStops::make()->saving(Fleetbase\FleetOps\Models\Manifest::where('uuid', 'manifest-b')->first(), 'moved');
     [$status, $fit] = planData_body((new ManifestController())->bestFit(new Request(['order' => 'order_moved'])));
 
     expect($status)->toBe(200)

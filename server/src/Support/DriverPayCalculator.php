@@ -4,7 +4,6 @@ namespace Fleetbase\FleetOps\Support;
 
 use Fleetbase\FleetOps\Models\Driver;
 use Fleetbase\FleetOps\Models\DriverDutyPeriod;
-use Fleetbase\FleetOps\Models\DriverPayPlan;
 use Fleetbase\FleetOps\Models\Order;
 use Fleetbase\Models\User;
 use Illuminate\Support\Carbon;
@@ -44,22 +43,22 @@ class DriverPayCalculator
         $meta = is_string($meta) ? (json_decode($meta, true) ?: []) : (array) $meta;
 
         // The fee: the service quote the order was bought on, and its transaction for tax / total.
-        $fee = null;
+        $fee         = null;
         $feeCurrency = null;
-        $tax = 0;
-        $total = null;
+        $tax         = 0;
+        $total       = null;
         try {
-            $rate = $order->purchase_rate_uuid ? DB::table('purchase_rates')->where('uuid', $order->purchase_rate_uuid)->first(['service_quote_uuid', 'transaction_uuid']) : null;
+            $rate  = $order->purchase_rate_uuid ? DB::table('purchase_rates')->where('uuid', $order->purchase_rate_uuid)->first(['service_quote_uuid', 'transaction_uuid']) : null;
             $quote = $rate && $rate->service_quote_uuid ? DB::table('service_quotes')->where('uuid', $rate->service_quote_uuid)->first(['amount', 'currency']) : null;
             if ($quote && (int) $quote->amount > 0) {
-                $fee = (int) $quote->amount;
+                $fee         = (int) $quote->amount;
                 $feeCurrency = $quote->currency ? strtoupper($quote->currency) : null;
             }
             $txUuid = $rate->transaction_uuid ?? null ?: $order->transaction_uuid;
-            $tx = $txUuid ? DB::table('transactions')->where('uuid', $txUuid)->first(['amount', 'tax_amount', 'currency']) : null;
+            $tx     = $txUuid ? DB::table('transactions')->where('uuid', $txUuid)->first(['amount', 'tax_amount', 'currency']) : null;
             if ($tx) {
-                $tax = max(0, (int) $tx->tax_amount);
-                $total = (int) $tx->amount > 0 ? (int) $tx->amount : null;
+                $tax         = max(0, (int) $tx->tax_amount);
+                $total       = (int) $tx->amount > 0 ? (int) $tx->amount : null;
                 $feeCurrency = $feeCurrency ?? ($tx->currency ? strtoupper($tx->currency) : null);
             }
         } catch (\Throwable $e) {
@@ -68,14 +67,14 @@ class DriverPayCalculator
 
         // Waypoints: every place the order goes; the extra ones are those after the first drop-off.
         $payload = $order->payload_uuid ? DB::table('payloads')->where('uuid', $order->payload_uuid)->first(['uuid', 'pickup_uuid', 'dropoff_uuid']) : null;
-        $wps = $payload ? DB::table('waypoints')->where('payload_uuid', $payload->uuid)->whereNull('deleted_at')->get(['type', 'tracking_number_uuid']) : collect();
-        $stops = ($payload && $payload->pickup_uuid ? 1 : 0) + ($payload && $payload->dropoff_uuid ? 1 : 0) + $wps->count();
-        $drops = ($payload && $payload->dropoff_uuid ? 1 : 0) + $wps->filter(fn ($w) => strtolower((string) $w->type) !== 'pickup')->count();
-        $items = $payload ? DB::table('entities')->where('payload_uuid', $payload->uuid)->whereNull('deleted_at')->count() : 0;
+        $wps     = $payload ? DB::table('waypoints')->where('payload_uuid', $payload->uuid)->whereNull('deleted_at')->get(['type', 'tracking_number_uuid']) : collect();
+        $stops   = ($payload && $payload->pickup_uuid ? 1 : 0) + ($payload && $payload->dropoff_uuid ? 1 : 0) + $wps->count();
+        $drops   = ($payload && $payload->dropoff_uuid ? 1 : 0) + $wps->filter(fn ($w) => strtolower((string) $w->type) !== 'pickup')->count();
+        $items   = $payload ? DB::table('entities')->where('payload_uuid', $payload->uuid)->whereNull('deleted_at')->count() : 0;
 
         $tracking = $order->tracking_number_uuid ? DB::table('tracking_numbers')->where('uuid', $order->tracking_number_uuid)->value('tracking_number') : null;
         if (!$finishedAt && in_array($order->status, static::FINISHED, true) && $order->tracking_number_uuid) {
-            $at = DB::table('tracking_statuses')->where('tracking_number_uuid', $order->tracking_number_uuid)->max('created_at');
+            $at         = DB::table('tracking_statuses')->where('tracking_number_uuid', $order->tracking_number_uuid)->max('created_at');
             $finishedAt = $at ? Carbon::parse($at, 'UTC') : null;
         }
 
@@ -189,8 +188,8 @@ class DriverPayCalculator
                     // No exchange rates here: the share is of the fee's own amount; said so.
                     $notes[] = 'fee_currency_differs';
                 }
-                $pct   = DriverPayPlans::number($base['percent']);
-                $title = $pct . '% of the ' . ($base['fee_basis'] === 'order_total' ? 'order total' : 'delivery fee');
+                $pct     = DriverPayPlans::number($base['percent']);
+                $title   = $pct . '% of the ' . ($base['fee_basis'] === 'order_total' ? 'order total' : 'delivery fee');
                 $feeText = DriverPayPlans::money((int) $fee, $facts['fee_currency'] ?? $currency);
                 $detail  = in_array('no_fee', $notes, true) ? 'No ' . ($base['fee_basis'] === 'order_total' ? 'order total' : 'delivery fee') . ' on this order' : $feeText . ' ' . $what . ' · your rate';
                 $line('base', $pct . '% of ' . $feeText . ' ' . $what, (int) round($fee * $base['percent'] / 100), $title, $detail);
@@ -221,7 +220,7 @@ class DriverPayCalculator
                 if ($facts['distance_m'] === null) {
                     $notes[] = 'no_distance';
                 }
-                $km = ($facts['distance_m'] ?? 0) / 1000;
+                $km      = ($facts['distance_m'] ?? 0) / 1000;
                 $working = number_format($km, 1) . ' km × ' . $m($extras['per_km']['amount']);
                 $line('per_km', $working, (int) round($km * $extras['per_km']['amount']), 'Distance', $working);
             }
@@ -383,11 +382,11 @@ class DriverPayCalculator
             return null;
         }
 
-        $plan     = DriverPayPlans::effectivePlan($driver);
-        $rule     = DriverPayPlans::effectiveRule($driver, $plan);
-        $currency = DriverPayPlans::currency($driver->company_uuid);
-        $timezone = DriverPay::timezoneOf($driver);
-        $facts    = static::facts($order, $finishedAt ?? ($force ? null : now()));
+        $plan                 = DriverPayPlans::effectivePlan($driver);
+        $rule                 = DriverPayPlans::effectiveRule($driver, $plan);
+        $currency             = DriverPayPlans::currency($driver->company_uuid);
+        $timezone             = DriverPay::timezoneOf($driver);
+        $facts                = static::facts($order, $finishedAt ?? ($force ? null : now()));
         $facts['finished_at'] = $facts['finished_at'] ?? now()->utc();
 
         $context = [
@@ -397,8 +396,8 @@ class DriverPayCalculator
             'shift_seconds'  => $rule['base']['type'] === 'hourly' && $rule['base']['hourly_basis'] === 'shift' ? static::shiftSeconds($driver, $order, $facts['finished_at']) : null,
             'weekly_bonuses' => $order->status === 'completed' ? static::weeklyBonusesReached($driver, $order, $rule, $timezone, $facts['finished_at']) : [],
         ];
-        $stored     = static::stored($current);
-        $adjustment = $stored['adjustment'] ?? null;
+        $stored                = static::stored($current);
+        $adjustment            = $stored['adjustment'] ?? null;
         $context['adjustment'] = $adjustment;
 
         $result = static::compute($rule, $facts, $context);
@@ -553,12 +552,12 @@ class DriverPayCalculator
         $from     = DriverPayPlans::weekStart($timezone);
 
         return [
-            'name'    => $target['name'],
-            'done'    => static::completedThisWeek($driver, $timezone),
-            'goal'    => (int) $target['jobs'],
-            'bonus'   => (int) $target['amount'],
+            'name'     => $target['name'],
+            'done'     => static::completedThisWeek($driver, $timezone),
+            'goal'     => (int) $target['jobs'],
+            'bonus'    => (int) $target['amount'],
             'currency' => DriverPayPlans::currency($driver->company_uuid),
-            'ends_at' => $from->copy()->addWeek()->subSecond()->toIso8601String(),
+            'ends_at'  => $from->copy()->addWeek()->subSecond()->toIso8601String(),
         ];
     }
 
@@ -576,8 +575,8 @@ class DriverPayCalculator
         } catch (\Throwable $e) {
         }
         $result = static::compute($rule, $facts, [
-            'currency'  => $currency,
-            'timezone'  => DriverDaySummary::isTimezone($timezone) ? $timezone : config('app.timezone', 'UTC'),
+            'currency'     => $currency,
+            'timezone'     => DriverDaySummary::isTimezone($timezone) ? $timezone : config('app.timezone', 'UTC'),
             'pays_per_job' => $paysPerJob,
         ]);
 

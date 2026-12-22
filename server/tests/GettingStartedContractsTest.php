@@ -2,7 +2,6 @@
 
 use Fleetbase\FleetOps\Support\GettingStarted;
 use Fleetbase\Models\Company;
-use Illuminate\Http\Request;
 
 class FleetOpsGettingStartedProbe extends GettingStarted
 {

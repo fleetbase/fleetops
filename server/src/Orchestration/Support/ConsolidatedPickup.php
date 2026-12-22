@@ -58,9 +58,9 @@ class ConsolidatedPickup
      *                       `always`, `loaded` (only when the relation is loaded, no query) or `never`
      *
      * @return array{location: object|null, source: string, place_id: string|null, place_uuid: string|null, fallback: bool}
-     *                                       `location` is a point (getLat/getLng); `source` is home_hub,
-     *                                       current_location or none; `fallback` is true when a home hub
-     *                                       was asked for and the vehicle has none
+     *                                                                                                                      `location` is a point (getLat/getLng); `source` is home_hub,
+     *                                                                                                                      current_location or none; `fallback` is true when a home hub
+     *                                                                                                                      was asked for and the vehicle has none
      */
     public static function resolveStart($vehicle, array $options = [], string $driver = 'always'): array
     {
@@ -331,8 +331,8 @@ class ConsolidatedPickup
         if ($homeHub) {
             $starts = [];
             foreach ($routes as $vehicleId => $indexes) {
-                $vehicle = static::vehicleFor($vehicleId, $vehicles, $ordersById, $assignments[$indexes[0]]['order_id'] ?? null);
-                $start   = static::resolveStart($vehicle, $options, 'loaded');
+                $vehicle  = static::vehicleFor($vehicleId, $vehicles, $ordersById, $assignments[$indexes[0]]['order_id'] ?? null);
+                $start    = static::resolveStart($vehicle, $options, 'loaded');
                 $starts[] = [
                     'vehicle_id' => (string) $vehicleId,
                     'start'      => $start['source'],

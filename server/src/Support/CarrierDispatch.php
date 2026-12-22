@@ -177,7 +177,7 @@ class CarrierDispatch
         // a place without a phone number of its own: the pickup answers on the organization's, a drop-off on the customer's
         [$ours, $theirs] = self::phones($order);
         $addresses       = $stops->values()->map(fn (Place $place, int $at) => self::address($place, $at === 0 ? $ours : $theirs))->all();
-        $missing   = collect($addresses)->search(fn (Address $address) => !$address->hasPoint() && !$address->line1);
+        $missing         = collect($addresses)->search(fn (Address $address) => !$address->hasPoint() && !$address->line1);
         if ($missing !== false) {
             throw new \RuntimeException(($stops[$missing]->name ?: 'A stop') . ' has no address a carrier could find.');
         }
@@ -239,8 +239,8 @@ class CarrierDispatch
     public static function contacts(Order $order): array
     {
         $order->loadMissing(['payload.pickup', 'payload.dropoff', 'payload.waypoints']);
-        $payload = $order->payload;
-        $stops   = collect([$payload?->pickup])->merge($payload?->waypoints ?? [])->push($payload?->dropoff)->filter(fn ($stop) => $stop instanceof Place)->values();
+        $payload         = $order->payload;
+        $stops           = collect([$payload?->pickup])->merge($payload?->waypoints ?? [])->push($payload?->dropoff)->filter(fn ($stop) => $stop instanceof Place)->values();
         [$ours, $theirs] = self::phones($order);
         $last            = $stops->count() - 1;
 

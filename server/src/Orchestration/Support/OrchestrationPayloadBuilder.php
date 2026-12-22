@@ -66,9 +66,13 @@ class OrchestrationPayloadBuilder
      * order whose payload has no entities. Unrounded (to the gram), unlike the demand
      * vector. `source` is entities, meta or null (no weight known: value 0).
      *
+     * Read through the order's payload and meta only, so any Order-shaped model works.
+     *
+     * @param Order|object $order
+     *
      * @return array{value: float, unit: string, source: ?string}
      */
-    public static function orderWeight(Order $order): array
+    public static function orderWeight(object $order): array
     {
         $payload = $order->payload;
         if ($payload && $payload->entities && $payload->entities->isNotEmpty()) {
@@ -668,6 +672,15 @@ class OrchestrationPayloadBuilder
     }
 
     /**
+     * The form two skills are compared in: case, spaces, hyphens and underscores
+     * do not matter, so "Cold-chain", "cold chain" and "cold_chain" are one skill.
+     */
+    public static function skillKey(string $skill): string
+    {
+        return trim((string) preg_replace('/[\s\-_]+/', '_', strtolower(trim($skill))), '_');
+    }
+
+    /**
      * Resolve integer skill codes from a first-class skills array and/or custom fields.
      *
      * The skills array (from the new JSON column) contains string identifiers like
@@ -679,15 +692,6 @@ class OrchestrationPayloadBuilder
      *
      * @return array<int>
      */
-    /**
-     * The form two skills are compared in: case, spaces, hyphens and underscores
-     * do not matter, so "Cold-chain", "cold chain" and "cold_chain" are one skill.
-     */
-    public static function skillKey(string $skill): string
-    {
-        return trim((string) preg_replace('/[\s\-_]+/', '_', strtolower(trim($skill))), '_');
-    }
-
     public static function resolveSkills(array $skills, array $customFields = []): array
     {
         $codes = [];

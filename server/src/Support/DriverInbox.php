@@ -176,11 +176,11 @@ class DriverInbox
                     $data['was_end_at']   = $data['was_end_at'] ?? ($change['from_end_at'] ?? null);
                 }
                 $meta = array_filter([
-                    'status'   => is_string($data['status'] ?? null) ? $data['status'] : null,
-                    'alert'    => ($data['type'] ?? null) === 'driver_shift_alert' && is_string($data['kind'] ?? null) ? $data['kind'] : null,
-                    'is_new'   => isset($data['is_new']) ? (bool) $data['is_new'] : null,
-                    'start_at' => static::isoOf($data['start_at'] ?? null),
-                    'end_at'   => static::isoOf($data['end_at'] ?? null),
+                    'status'       => is_string($data['status'] ?? null) ? $data['status'] : null,
+                    'alert'        => ($data['type'] ?? null) === 'driver_shift_alert' && is_string($data['kind'] ?? null) ? $data['kind'] : null,
+                    'is_new'       => isset($data['is_new']) ? (bool) $data['is_new'] : null,
+                    'start_at'     => static::isoOf($data['start_at'] ?? null),
+                    'end_at'       => static::isoOf($data['end_at'] ?? null),
                     'was_start_at' => static::isoOf($data['was_start_at'] ?? null),
                     'was_end_at'   => static::isoOf($data['was_end_at'] ?? null),
                 ], fn ($value) => $value !== null);
@@ -220,16 +220,16 @@ class DriverInbox
     public static function kindOf(string $event, array $data = []): string
     {
         return match (true) {
-            str_starts_with($event, 'issue_')                                                       => 'issue',
-            str_starts_with($event, 'driver_document') || str_starts_with($event, 'document_')     => 'document',
-            str_contains($event, 'shift') || str_starts_with($event, 'schedule_')                  => 'shift',
-            $event === 'driver_message'                                                             => 'message',
+            str_starts_with($event, 'issue_')                                                                                                                                          => 'issue',
+            str_starts_with($event, 'driver_document') || str_starts_with($event, 'document_')                                                                                         => 'document',
+            str_contains($event, 'shift') || str_starts_with($event, 'schedule_')                                                                                                      => 'shift',
+            $event === 'driver_message'                                                                                                                                                => 'message',
             str_contains($event, 'cash') || str_contains($event, 'handover') || str_contains($event, 'hand_over') || str_contains($event, 'earning') || str_contains($event, 'payout') => 'money',
-            str_starts_with($event, 'work_order') || str_starts_with($event, 'vehicle_') || str_starts_with($event, 'maintenance') => 'vehicle',
+            str_starts_with($event, 'work_order') || str_starts_with($event, 'vehicle_') || str_starts_with($event, 'maintenance')                                                     => 'vehicle',
             // The driver's route (manifest) changed, or dispatch decided a change they proposed: filed with their work.
-            str_starts_with($event, 'route_') => 'order',
+            str_starts_with($event, 'route_')                                                                                                        => 'order',
             str_starts_with($event, 'order') || str_starts_with($event, 'waypoint') || static::looksLikeOrder($data['order'] ?? $data['id'] ?? null) => 'order',
-            default => 'other',
+            default                                                                                                                                  => 'other',
         };
     }
 

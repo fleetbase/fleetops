@@ -92,9 +92,9 @@ class ManifestApprovals
         $detail   = [];
 
         if ($change === 'sequence' || $change === 'pin') {
-            $ids   = array_values(array_unique([...((array) data_get($event->before, 'stops', [])), ...((array) data_get($event->after, 'stops', []))]));
-            $stops = ManifestStop::whereIn('public_id', $ids)->withTrashed()->with('place')->get()->keyBy('public_id');
-            $named = fn ($list) => array_map(fn ($id) => ['id' => $id, 'name' => isset($stops[$id]) ? ManifestPins::nameOf($stops[$id]) : $id, 'status' => $stops[$id]->status ?? null], (array) $list);
+            $ids    = array_values(array_unique([...((array) data_get($event->before, 'stops', [])), ...((array) data_get($event->after, 'stops', []))]));
+            $stops  = ManifestStop::whereIn('public_id', $ids)->withTrashed()->with('place')->get()->keyBy('public_id');
+            $named  = fn ($list) => array_map(fn ($id) => ['id' => $id, 'name' => isset($stops[$id]) ? ManifestPins::nameOf($stops[$id]) : $id, 'status' => $stops[$id]->status ?? null], (array) $list);
             $detail = [
                 'before'        => $named(data_get($event->before, 'stops', [])),
                 'after'         => $named(data_get($event->after, 'stops', [])),
@@ -104,8 +104,8 @@ class ManifestApprovals
                 'stale'         => $manifest && (int) $event->revision !== (int) $manifest->revision,
             ];
         } elseif ($change === 'stop_added') {
-            $stop  = (array) ($after['stop'] ?? []);
-            $place = !empty($stop['place']) ? Place::where('uuid', $stop['place'])->first() : null;
+            $stop   = (array) ($after['stop'] ?? []);
+            $place  = !empty($stop['place']) ? Place::where('uuid', $stop['place'])->first() : null;
             $detail = [
                 'kind'               => $stop['kind'] ?? null,
                 'label'              => $stop['label'] ?? null,
@@ -115,8 +115,8 @@ class ManifestApprovals
                 'position'           => $stop['position'] ?? null,
             ];
         } elseif ($change === 'order_waypoint') {
-            $order = !empty($after['order']) ? Order::where('uuid', $after['order'])->with('trackingNumber')->first() : null;
-            $place = !empty($after['place']) ? Place::where('uuid', $after['place'])->first() : null;
+            $order  = !empty($after['order']) ? Order::where('uuid', $after['order'])->with('trackingNumber')->first() : null;
+            $place  = !empty($after['place']) ? Place::where('uuid', $after['place'])->first() : null;
             $detail = [
                 'order'          => $order ? ['id' => $order->public_id, 'tracking_number' => $order->trackingNumber?->tracking_number] : ['id' => $after['order_id'] ?? null],
                 'place'          => $place ? ['id' => $place->public_id, 'name' => $place->name, 'address' => $place->address, 'location' => static::locationOf($place)] : null,
@@ -400,10 +400,10 @@ class ManifestApprovals
         }
 
         // An older request (place and note): the order's waypoints as they are, with the new one where it was asked for.
-        $existing = Waypoint::where('payload_uuid', $payload->uuid)->orderBy('order')->orderBy('created_at')->get();
-        $list     = $existing->map(fn ($w) => ['place_uuid' => $w->place_uuid, 'type' => $w->type ?: 'dropoff', 'customer_uuid' => $w->customer_uuid])->values()->all();
+        $existing   = Waypoint::where('payload_uuid', $payload->uuid)->orderBy('order')->orderBy('created_at')->get();
+        $list       = $existing->map(fn ($w) => ['place_uuid' => $w->place_uuid, 'type' => $w->type ?: 'dropoff', 'customer_uuid' => $w->customer_uuid])->values()->all();
         $afterPoint = (array) ($after['after_waypoint'] ?? []);
-        $index = count($list);
+        $index      = count($list);
         if (($afterPoint['role'] ?? null) === 'pickup') {
             $index = 0;
         } elseif (!empty($afterPoint['waypoint'])) {
@@ -481,7 +481,7 @@ class ManifestApprovals
         ManifestBroadcasts::reason($manifest, 'proposal_' . $decision, 'dispatch');
 
         try {
-            $driver = $manifest->driver_uuid ? Driver::where('uuid', $manifest->driver_uuid)->withoutGlobalScopes()->first() : null;
+            $driver    = $manifest->driver_uuid ? Driver::where('uuid', $manifest->driver_uuid)->withoutGlobalScopes()->first() : null;
             $placeUuid = data_get($event->after, 'place') ?? data_get($event->after, 'stop.place');
             $driver?->notify(new RouteProposalDecided($manifest->fresh() ?? $manifest, $driver, $decision, $this->whatWasProposed($event), $reason, [
                 'proposal'   => $event->uuid,

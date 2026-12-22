@@ -40,11 +40,11 @@ class RouteSequencingEngine
      */
     public function sequence(Collection $orders, array $options = []): array
     {
-        $assignments = [];
-        $unassigned  = [];
-        $startTime   = now()->timestamp;
-        $distance    = 0;
-        $duration    = 0;
+        $assignments  = [];
+        $unassigned   = [];
+        $startTime    = now()->timestamp;
+        $distance     = 0;
+        $duration     = 0;
         $pickupsFirst = ConsolidatedPickup::enabled($options);
 
         // Group orders by their currently assigned vehicle UUID

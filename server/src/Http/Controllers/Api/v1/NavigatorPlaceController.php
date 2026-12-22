@@ -102,8 +102,8 @@ class NavigatorPlaceController extends Controller
         if (Geocoding::canGeocode('reverse')) {
             try {
                 $places = PlaceSearch::geocode(null, $point->getLat(), $point->getLng());
-            // PlaceSearch::geocode() catches its own failures and answers an empty list.
-            // @codeCoverageIgnoreStart
+                // PlaceSearch::geocode() catches its own failures and answers an empty list.
+                // @codeCoverageIgnoreStart
             } catch (\Throwable) {
                 return response()->apiError('The address lookup failed.', 502);
             }
@@ -190,8 +190,8 @@ class NavigatorPlaceController extends Controller
     /** `near=lat,lng`, or `latitude` and `longitude`. */
     protected static function nearFrom(Request $request): ?Point
     {
-        $lat = $request->input('latitude');
-        $lng = $request->input('longitude');
+        $lat  = $request->input('latitude');
+        $lng  = $request->input('longitude');
         $near = $request->input('near');
         if (is_string($near) && str_contains($near, ',')) {
             [$lat, $lng] = array_map('trim', explode(',', $near, 2));

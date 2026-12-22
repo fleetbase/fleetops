@@ -1,7 +1,6 @@
 <?php
 
 use Fleetbase\FleetOps\Models\Contact;
-use Fleetbase\FleetOps\Models\Vehicle;
 use Illuminate\Database\ConnectionResolver;
 use Illuminate\Database\Eloquent\Model as EloquentModel;
 use Illuminate\Database\SQLiteConnection;

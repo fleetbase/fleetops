@@ -26,12 +26,12 @@ class Proof extends FleetbaseResource
             'type'         => $this->kind(),
             // What it was captured against: the order itself, or one of its items.
             'subject_type' => $this->subject_type ? strtolower(class_basename($this->subject_type)) : null,
-            'url'        => $this->file_url,
-            'remarks'    => $this->remarks,
-            'raw'        => $this->raw_data,
-            'data'       => $this->data,
-            'updated_at' => $this->updated_at,
-            'created_at' => $this->created_at,
+            'url'          => $this->file_url,
+            'remarks'      => $this->remarks,
+            'raw'          => $this->raw_data,
+            'data'         => $this->data,
+            'updated_at'   => $this->updated_at,
+            'created_at'   => $this->created_at,
         ];
     }
 

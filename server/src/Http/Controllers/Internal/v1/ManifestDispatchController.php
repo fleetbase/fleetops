@@ -104,7 +104,7 @@ class ManifestDispatchController extends Controller
         $routes   = app(ManifestRouteService::class);
 
         $rows = $manifests->map(function (Manifest $manifest) use ($pending, $geometry, $routes, $date) {
-            $row = $this->summary($manifest, $pending[$manifest->uuid] ?? 0);
+            $row                 = $this->summary($manifest, $pending[$manifest->uuid] ?? 0);
             $row['carried_over'] = $manifest->scheduled_date && $manifest->scheduled_date->toDateString() < $date;
             // Each stop against its plan, and the route as a whole (Scope › Routes, fleetbase#377).
             $timing        = ManifestTiming::of($manifest->stops, $manifest->status);

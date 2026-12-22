@@ -68,13 +68,13 @@ class AssignCandidates
         [$from, $to] = $this->window();
 
         return [
-            'weight_kg'    => $this->order->exists ? OrchestrationPayloadBuilder::orderWeight($this->order)['value'] : (float) ($this->draft['weight_kg'] ?? 0),
+            'weight_kg'     => $this->order->exists ? OrchestrationPayloadBuilder::orderWeight($this->order)['value'] : (float) ($this->draft['weight_kg'] ?? 0),
             'vehicle_types' => DriverMatching::vehicleClasses($this->order),
-            'skills'       => static::skills($this->order->required_skills),
-            'strategy'     => AdhocDispatch::nameFor($this->order),
-            'start'        => $this->start ? static::position($this->start) : null,
-            'window_start' => $from?->toIso8601String(),
-            'window_end'   => $to?->toIso8601String(),
+            'skills'        => static::skills($this->order->required_skills),
+            'strategy'      => AdhocDispatch::nameFor($this->order),
+            'start'         => $this->start ? static::position($this->start) : null,
+            'window_start'  => $from?->toIso8601String(),
+            'window_end'    => $to?->toIso8601String(),
         ];
     }
 
