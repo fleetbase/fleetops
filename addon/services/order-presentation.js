@@ -38,6 +38,8 @@ import { isArray } from '@ember/array';
  *       hidden: ['progress', 'assigned'], // native blocks left out of the sheet (SHEET_BLOCKS)
  *       launchers: ['activity'],         // the sheet's own fly-out buttons kept (default: all)
  *       labels: { proof: 'Files', edit: 'Edit loan' }, // other words for its buttons
+ *       header(order) {},                // { title, line, code }: the sheet's title, the line under it, false to leave out the QR code
+ *       menu(order) {},                  // [{ id, text, icon, class, disabled, permission, fn }]: first in the ⋯ menu
  *   },
  *   form: { titles: { details: 'Loan', '<extension path>': 'Customer' } }, // the form's section index
  *   discard(order) {},                    // an edit was abandoned: drop the extension's unsaved values
@@ -134,7 +136,7 @@ export default class OrderPresentationService extends Service {
     }
 
     /**
-     * The canvas sheet of the profile applying to an order, or null: `{ actions, sections, hidden, launchers, labels }`.
+     * The canvas sheet of the profile applying to an order, or null: `{ actions, sections, hidden, launchers, labels, header, menu }`.
      */
     sheetFor(orderOrConfig) {
         const sheet = this.profileFor(orderOrConfig)?.sheet;
@@ -148,6 +150,8 @@ export default class OrderPresentationService extends Service {
             hidden: isArray(sheet.hidden) ? sheet.hidden : [],
             launchers: isArray(sheet.launchers) ? sheet.launchers : null,
             labels: sheet.labels ?? {},
+            header: typeof sheet.header === 'function' ? sheet.header : null,
+            menu: typeof sheet.menu === 'function' ? sheet.menu : null,
         };
     }
 

@@ -11,7 +11,13 @@
         @onOpen={{this.setup}}
         class="new-order-panel fleetops-new-order-sheet"
     >
-        <Order::NewForm @resource={{this.order}} @controller={{this}} @onCreate={{perform this.save}} @isCreating={{this.save.isRunning}} />
+        <Order::NewForm
+            @resource={{this.order}}
+            @controller={{this}}
+            @onCreate={{perform this.save}}
+            @isCreating={{this.save.isRunning}}
+            @onCancel={{transition-to "operations.orders.index"}}
+        />
     </Layout::Resource::Panel>
 {{else}}
     <Layout::Resource::Panel

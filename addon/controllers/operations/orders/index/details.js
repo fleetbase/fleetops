@@ -618,6 +618,7 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
                                       onFinish: this.handleActivityModalFinish,
                                   }),
                           },
+                    ...this.profileMenuItems,
                     ...canvasItems.route,
                     ...canvasItems.driver,
                     {
@@ -788,6 +789,13 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
         } catch {
             this.notifications.info(url);
         }
+    }
+
+    /** A presentation profile's own items, first in the ⋯ menu (`sheet.menu(order)`), then a rule. */
+    get profileMenuItems() {
+        const menu = this.canvasShell.isCanvas ? this.orderPresentation.sheetFor(this.model)?.menu : null;
+        const items = menu ? (menu(this.model) ?? []) : [];
+        return items.length ? [...items, { separator: true }] : [];
     }
 
     /**

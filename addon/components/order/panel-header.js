@@ -1,4 +1,5 @@
 import SheetPanelHeaderComponent from '../../utils/sheet-panel-header';
+import { inject as service } from '@ember/service';
 import { humanizeStatus } from '../../utils/orders-canvas-context';
 import { dayTime } from '../../utils/order-details';
 import { stopCustomers } from '../../utils/order-customers';
@@ -9,6 +10,30 @@ import { stopCustomers } from '../../utils/order-customers';
  * `Order::DetailsView`. The classic layout keeps its own.
  */
 export default class OrderPanelHeaderComponent extends SheetPanelHeaderComponent {
+    @service orderPresentation;
+
+    /** A presentation profile's own header for its orders (`sheet.header(order)`): `{ title, line, code }`, or null. */
+    get profileHead() {
+        const order = this.args.resource;
+        const header = order ? this.orderPresentation.sheetFor(order)?.header : null;
+        if (!header) {
+            return null;
+        }
+        try {
+            return header(order) ?? null;
+        } catch {
+            return null;
+        }
+    }
+
+    get title() {
+        return this.profileHead?.title || this.args.resource?.tracking;
+    }
+
+    get showCode() {
+        return this.profileHead?.code !== false;
+    }
+
     get statusTone() {
         const status = String(this.args.resource?.status ?? '').toLowerCase();
         if (status === 'completed') {
@@ -47,6 +72,9 @@ export default class OrderPanelHeaderComponent extends SheetPanelHeaderComponent
     }
 
     get typeLine() {
+        if (this.profileHead?.line) {
+            return this.profileHead.line;
+        }
         return [this.typeName, this.customerLine].filter(Boolean).join(' · ');
     }
 

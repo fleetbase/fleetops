@@ -1,8 +1,8 @@
 {{#if this.isCanvas}}
     {{! The window's own controls are in the header's row: the order's actions are in the body. }}
-    <SheetHead @icon="box" @title={{if @isEditing (concat "Edit " @resource.tracking) @resource.tracking}} @header={{hash resource=@resource}} class="fleetops-od-head">
+    <SheetHead @icon="box" @title={{if @isEditing (concat "Edit " this.title) this.title}} @header={{hash resource=@resource}} class="fleetops-od-head">
         <:lead>
-            {{#if (and this.qrCode (not @isEditing))}}
+            {{#if (and this.qrCode this.showCode (not @isEditing))}}
                 <span class="fleetops-od-qr" data-test-order-qr>
                     <img src={{this.qrCode}} alt="QR code for {{@resource.tracking}}" />
                 </span>

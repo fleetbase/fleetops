@@ -58,13 +58,15 @@ export default class OperationsOrdersIndexNewController extends Controller {
     }
 
     get actionButtons() {
+        // Import brings in a file of ordinary orders: an order type with its own form has no use for it.
+        const importButton = {
+            text: this.intl.t('common.import'),
+            icon: 'upload',
+            type: this.canvasShell.isCanvas ? undefined : 'magic',
+            onClick: () => this.orderImport.promptImport(this.order),
+        };
         return [
-            {
-                text: this.intl.t('common.import'),
-                icon: 'upload',
-                type: this.canvasShell.isCanvas ? undefined : 'magic',
-                onClick: () => this.orderImport.promptImport(this.order),
-            },
+            ...(this.canvasShell.isCanvas && this.profile ? [] : [importButton]),
             {
                 icon: 'ellipsis-h',
                 triggerClass: 'hidden md:flex',

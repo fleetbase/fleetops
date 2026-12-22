@@ -1,5 +1,5 @@
-{{! The form of an order type with a presentation profile: its sections in one scroll, an index beside them, and a footer that creates or saves. }}
-<div class="fleetops-pf {{if this.isNew 'is-new' 'is-edit'}}" data-test-profile-form={{if this.isNew "create" "edit"}} ...attributes>
+{{! The form of an order type with a presentation profile: its sections in one scroll, an index beside them that says which hold anything, and a footer that creates or saves. }}
+<div class="fleetops-pf fleetops-nof-ui {{if this.isNew 'is-new' 'is-edit'}}" data-test-profile-form={{if this.isNew "create" "edit"}} ...attributes>
     <div class="fleetops-pf-main">
         <nav class="fleetops-pf-index" aria-label="Sections">
             {{#each this.sections key="key" as |part|}}
@@ -9,12 +9,22 @@
                     aria-current={{if (eq part.key this.currentKey) "true" "false"}}
                     data-test-profile-form-index={{part.anchor}}
                     {{on "click" (fn this.jump part)}}
-                >{{part.title}}</button>
+                >
+                    <span class="fleetops-pf-mark is-{{this.fillOf part.anchor}}" aria-hidden="true">{{this.markOf part.anchor}}</span>
+                    <span class="fleetops-pf-index-text">{{part.title}}</span>
+                    <span class="sr-only">{{this.fillLabelOf part.anchor}}</span>
+                </button>
             {{/each}}
         </nav>
-        <div class="fleetops-pf-body" {{did-insert this.setBody}}>
+        <div class="fleetops-pf-body" {{did-insert this.setBody}} {{will-destroy this.unsetBody}}>
             {{#each this.sections key="key" as |part|}}
                 <section class="fleetops-pf-section" data-profile-section={{part.anchor}} aria-label={{part.title}}>
+                    <h4 class="fleetops-pf-head">
+                        {{part.title}}
+                        {{#if part.subtitle}}
+                            <span>· {{part.subtitle}}</span>
+                        {{/if}}
+                    </h4>
                     {{#if part.native}}
                         {{#let (component part.componentName resource=this.order hiddenFields=this.hiddenFields) as |NativeSection|}}
                             <NativeSection />
@@ -38,6 +48,9 @@
     <footer class="fleetops-pf-foot">
         <span class="fleetops-pf-note">{{this.note}}</span>
         {{#if this.isNew}}
+            {{#if @onCancel}}
+                <Button @text="Cancel" @disabled={{@isCreating}} @onClick={{@onCancel}} data-test-profile-form-cancel />
+            {{/if}}
             <Button
                 @type="primary"
                 @icon="check"

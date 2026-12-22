@@ -35193,7 +35193,7 @@ body[data-theme='dark'] .fb-sample-badge {
     min-height: 100%;
     flex-direction: column;
     color: var(--fb-text);
-    container-type: inline-size;
+    container: fleetops-pf / inline-size;
 }
 
 .fleetops-pf.is-edit {
@@ -35212,101 +35212,163 @@ body[data-theme='dark'] .fb-sample-badge {
     overflow-y: auto;
 }
 
+/* The index: each section, and whether it holds anything yet. */
 .fleetops-pf-index {
     position: sticky;
     top: 0;
     display: flex;
-    width: 176px;
+    width: 190px;
     flex: none;
     flex-direction: column;
     gap: 2px;
     padding: 12px 8px;
 }
 
-.fleetops-pf-index-item {
-    overflow: hidden;
+.fleetops-pf .fleetops-pf-index-item {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 8px;
     padding: 7px 10px;
     border: 0;
     border-radius: 8px;
     background: transparent;
-    color: var(--fb-muted);
+    color: var(--fb-text);
     font-size: 12.5px;
+    font-weight: 400;
+    line-height: 18px;
     text-align: left;
-    text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.fleetops-pf-index-item:hover {
-    background: var(--fb-subtle);
-    color: var(--fb-text);
+.fleetops-pf-index-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
-.fleetops-pf-index-item.is-on {
+.fleetops-pf-mark {
+    width: 12px;
+    flex: none;
+    color: var(--fb-muted);
+    font-size: 12px;
+    text-align: center;
+}
+
+.fleetops-pf-mark.is-done {
+    color: var(--fb-ok);
+}
+
+.fleetops-pf .fleetops-pf-index-item:hover {
+    background: var(--fb-subtle);
+}
+
+.fleetops-pf .fleetops-pf-index-item.is-on {
     background: var(--fb-info-subtle);
     color: var(--fb-info);
     font-weight: 600;
 }
 
-.fleetops-pf-index-item:focus-visible {
+.fleetops-pf .fleetops-pf-index-item:focus-visible {
     outline: 2px solid var(--fb-focus);
     outline-offset: 1px;
 }
 
+/* The sections: one scroll, a plain heading each, fields three to a row. */
 .fleetops-pf-body {
+    display: flex;
     min-width: 0;
     flex: 1;
+    flex-direction: column;
+    gap: 22px;
+    padding: 16px 18px 24px;
     border-left: 1px solid var(--fb-border);
+    container: fleetops-pf-body / inline-size;
 }
 
 .fleetops-pf-section {
-    scroll-margin-top: 8px;
-    border-top: 1px solid var(--fb-border);
+    min-width: 0;
+    scroll-margin-top: 12px;
 }
 
-.fleetops-pf-section:first-child {
-    border-top: 0;
+.fleetops-pf .fleetops-pf-head {
+    display: flex;
+    min-width: 0;
+    align-items: baseline;
+    gap: 6px;
+    margin: 0 0 10px;
+    color: var(--fb-text);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 20px;
 }
 
-/* The sections are the classic form's panels: on the canvas they read as the sheet's sections. */
-.fleetops-pf-section .next-content-panel-wrapper,
-.fleetops-pf-section .next-content-panel-container,
-.fleetops-pf-section .next-content-panel,
-.fleetops-od-slot.is-profile .next-content-panel-wrapper,
-.fleetops-od-slot.is-profile .next-content-panel-container,
-.fleetops-od-slot.is-profile .next-content-panel {
+.fleetops-pf .fleetops-pf-head > span {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--fb-muted);
+    font-size: 12.5px;
+    font-weight: 400;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* A section is a classic form panel: the form's heading stands for its header, and its frame goes. */
+.fleetops-pf.fleetops-nof-ui .fleetops-pf-section .next-content-panel-wrapper,
+.fleetops-pf.fleetops-nof-ui .fleetops-pf-section .next-content-panel-wrapper .next-content-panel-container,
+.fleetops-pf.fleetops-nof-ui .fleetops-pf-section .next-content-panel-wrapper .next-content-panel-container .next-content-panel {
     margin: 0;
+    padding: 0;
     border: 0;
     border-radius: 0;
     background: transparent;
     box-shadow: none;
 }
 
-.fleetops-pf-section .next-content-panel-header,
-.fleetops-od-slot.is-profile .next-content-panel-header {
-    padding: 14px 18px 4px;
+.fleetops-pf.fleetops-nof-ui .fleetops-pf-section .next-content-panel-wrapper .next-content-panel-container .next-content-panel > .next-content-panel-header {
+    display: none;
+}
+
+.fleetops-pf.fleetops-nof-ui .fleetops-pf-section .next-content-panel-wrapper .next-content-panel-container .next-content-panel > .next-content-panel-body,
+.fleetops-pf.fleetops-nof-ui .fleetops-pf-section .next-content-panel-wrapper .next-content-panel-container .next-content-panel > .next-content-panel-body > .next-content-panel-body-inner {
+    padding: 0;
     border: 0;
     background: transparent;
 }
 
-.fleetops-pf-section .panel-title,
-.fleetops-od-slot.is-profile .panel-title {
-    color: var(--fb-text);
-    font-size: 13px;
-    font-weight: 600;
+.fleetops-pf-section .grid[class*='grid-cols-'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 16px;
 }
 
-.fleetops-pf-section .next-content-panel-header-left,
-.fleetops-od-slot.is-profile .next-content-panel-header-left {
-    color: var(--fb-text);
-    font-size: 13px;
-    font-weight: 600;
+.fleetops-pf-section .grid > [class*='col-span-2'] {
+    grid-column: span 2;
 }
 
-.fleetops-pf-section .next-content-panel-body,
-.fleetops-od-slot.is-profile .next-content-panel-body {
-    padding: 6px 18px 16px;
-    border: 0;
-    background: transparent;
+.fleetops-pf-section .grid > [class*='col-span-3'] {
+    grid-column: 1 / -1;
+}
+
+/* Three to a row once a field has room for a real value (a customer's name, a date and a time). */
+/* A classic panel's toolbar row with nothing in it (the route's, when the order has one pickup and one drop-off). */
+.fleetops-pf-section .next-content-panel-body-inner > .flex.justify-between.mb-4:not(:has(button, input, label)) {
+    display: none;
+}
+
+@container fleetops-pf-body (width >= 600px) {
+    .fleetops-pf-section .grid[class*='grid-cols-'] {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@container fleetops-pf-body (width < 360px) {
+    .fleetops-pf-section .grid[class*='grid-cols-'] {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fleetops-pf-section .grid > [class*='col-span-'] {
+        grid-column: auto;
+    }
 }
 
 .fleetops-pf-foot {
@@ -35317,7 +35379,7 @@ body[data-theme='dark'] .fb-sample-badge {
     align-items: center;
     justify-content: flex-end;
     gap: 8px;
-    padding: 10px 14px;
+    padding: 12px 18px;
     border-top: 1px solid var(--fb-border);
     background: var(--fb-surface);
 }
@@ -35331,7 +35393,7 @@ body[data-theme='dark'] .fb-sample-badge {
 }
 
 /* Narrow (a phone, a split pane): the index is one row of chips over the sections. */
-@container (width <= 560px) {
+@container fleetops-pf (width <= 560px) {
     .fleetops-pf-main {
         flex-direction: column;
         align-items: stretch;
@@ -35341,8 +35403,9 @@ body[data-theme='dark'] .fb-sample-badge {
         z-index: 4;
         width: auto;
         flex-direction: row;
+        gap: 6px;
         overflow-x: auto;
-        padding: 8px 12px;
+        padding: 8px 14px;
         border-bottom: 1px solid var(--fb-border);
         background: var(--fb-surface);
         scrollbar-width: none;
@@ -35352,13 +35415,17 @@ body[data-theme='dark'] .fb-sample-badge {
         display: none;
     }
 
-    .fleetops-pf-index-item {
+    .fleetops-pf .fleetops-pf-index-item {
         flex: none;
+        gap: 5px;
+        padding: 4px 10px;
         border-radius: 999px;
         background: var(--fb-subtle);
+        font-size: 12px;
     }
 
     .fleetops-pf-body {
+        padding: 14px;
         border-left: 0;
     }
 
@@ -35367,14 +35434,42 @@ body[data-theme='dark'] .fb-sample-badge {
     }
 }
 
-/* A profile's sections open the order sheet's scroll: the first needs no rule above it; the sheet's
-   sections are a little tighter than the form's. */
+/* The order sheet's slots for a profile's sections: the panels read as the sheet's own sections. */
+.fleetops-od-slot.is-profile .next-content-panel-wrapper,
+.fleetops-od-slot.is-profile .next-content-panel-container,
+.fleetops-od-slot.is-profile .next-content-panel {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
 .fleetops-od-slot.is-profile .next-content-panel-header {
-    padding: 12px 14px 2px;
+    padding: 14px 18px 0;
+    border: 0;
+    background: transparent;
+}
+
+.fb-canvas
+    .fb-sheet
+    .fleetops-od-slot.is-profile
+    .next-content-panel-wrapper
+    .next-content-panel-container
+    .next-content-panel
+    > .next-content-panel-header
+    .next-content-panel-header-left
+    > .next-content-panel-title-container
+    .panel-title {
+    color: var(--fb-text);
+    font-size: 12.5px;
+    font-weight: 600;
 }
 
 .fleetops-od-slot.is-profile .next-content-panel-body {
-    padding: 6px 14px 14px;
+    padding: 10px 18px 14px;
+    border: 0;
+    background: transparent;
 }
 
 .fleetops-od-slot.is-profile:first-child {
