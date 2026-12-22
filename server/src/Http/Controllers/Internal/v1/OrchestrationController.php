@@ -1631,7 +1631,7 @@ class OrchestrationController extends Controller
                 // ── Create Payload ────────────────────────────────────────────
                 $payload = Payload::create([
                     'company_uuid' => $companyUuid,
-                    'cod_amount'   => $firstRow['cod_amount'] ?? null,
+                    'cod_amount'   => $this->importMoney($firstRow['cod_amount'] ?? null, $firstRow['cod_currency'] ?? null),
                     'cod_currency' => $firstRow['cod_currency'] ?? null,
                 ]);
 
@@ -1862,6 +1862,28 @@ class OrchestrationController extends Controller
         return $this->buildLocationPoint((string) $lat, (string) $lng) !== null;
     }
 
+    /**
+     * A spreadsheet's amount ("30.00", "30") is in major units: kept in minor units, as every
+     * amount is, so cents for a currency with decimals and whole units for one without (JPY, MNT).
+     */
+    protected function importMoney(mixed $value, ?string $currency): ?int
+    {
+        if ($this->importBlank($value) || !is_numeric($value)) {
+            return null;
+        }
+
+        $factor = 100;
+        try {
+            if ($currency && (new \Fleetbase\Types\Currency(strtoupper($currency)))->getDecimalSeparator() === '') {
+                $factor = 1;
+            }
+        } catch (\Throwable) {
+            $factor = 100;
+        }
+
+        return (int) round((float) $value * $factor);
+    }
+
     protected function importBlank(mixed $value): bool
     {
         return $value === null || (is_string($value) && trim($value) === '');
@@ -1936,13 +1958,10 @@ class OrchestrationController extends Controller
             'sku'              => $row['entity_sku'] ?? null,
             'barcode'          => $row['entity_barcode'] ?? null,
             'internal_id'      => $row['entity_internal_id'] ?? null,
-            'declared_value'   => isset($row['entity_declared_value']) && $row['entity_declared_value'] !== ''
-                                    ? (float) $row['entity_declared_value'] : null,
+            'declared_value'   => $this->importMoney($row['entity_declared_value'] ?? null, $row['entity_currency'] ?? null),
             'currency'         => $row['entity_currency'] ?? null,
-            'price'            => isset($row['entity_price']) && $row['entity_price'] !== ''
-                                    ? (float) $row['entity_price'] : null,
-            'sale_price'       => isset($row['entity_sale_price']) && $row['entity_sale_price'] !== ''
-                                    ? (float) $row['entity_sale_price'] : null,
+            'price'            => $this->importMoney($row['entity_price'] ?? null, $row['entity_currency'] ?? null),
+            'sale_price'       => $this->importMoney($row['entity_sale_price'] ?? null, $row['entity_currency'] ?? null),
             'weight'           => isset($row['entity_weight']) && $row['entity_weight'] !== ''
                                     ? (float) $row['entity_weight'] : null,
             'weight_unit'      => $row['entity_weight_unit'] ?? null,
