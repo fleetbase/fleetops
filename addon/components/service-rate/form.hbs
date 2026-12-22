@@ -30,7 +30,7 @@
             <InputGroup @name={{t "service-rate.fields.base-fee-label"}} @helpText={{t "service-rate.fields.base-fee-help-text"}} @required={{true}}>
                 <MoneyInput
                     class="w-full"
-                    @value={{@resource.base_fee}}
+                    @value={{@resource.base_fee}} @onChange={{fn (mut @resource.base_fee)}}
                     @currency={{@resource.currency}}
                     @canSelectCurrency={{true}}
                     @onCurrencyChange={{fn (mut @resource.currency)}}
@@ -137,7 +137,7 @@
                                         {{@resource.max_distance_unit}}
                                     </td>
                                     <td>
-                                        <MoneyInput class="w-full" @currency={{@resource.currency}} @value={{rateFee.fee}} disabled={{cannot-write @resource}} />
+                                        <MoneyInput class="w-full" @currency={{@resource.currency}} @value={{rateFee.fee}} @onChange={{fn (mut rateFee.fee)}} disabled={{cannot-write @resource}} />
                                     </td>
                                 </tr>
                             {{/each}}
@@ -195,7 +195,7 @@
                                         />
                                     </td>
                                     <td>
-                                        <MoneyInput class="w-full" @currency={{@resource.currency}} @value={{rateFee.fee}} disabled={{cannot-write @resource}} />
+                                        <MoneyInput class="w-full" @currency={{@resource.currency}} @value={{rateFee.fee}} @onChange={{fn (mut rateFee.fee)}} disabled={{cannot-write @resource}} />
                                     </td>
                                     <td>
                                         <Button @type="danger" @icon="trash" @onClick={{fn @resource.removePerDropFee rateFee}} />
@@ -296,7 +296,7 @@
                                         <Input @type="number" @value={{rateFee.priority}} placeholder="0" disabled={{cannot-write @resource}} class="form-input w-full" />
                                     </td>
                                     <td>
-                                        <MoneyInput class="w-full" @currency={{@resource.currency}} @value={{rateFee.fee}} disabled={{cannot-write @resource}} />
+                                        <MoneyInput class="w-full" @currency={{@resource.currency}} @value={{rateFee.fee}} @onChange={{fn (mut rateFee.fee)}} disabled={{cannot-write @resource}} />
                                     </td>
                                     <td>
                                         <div class="fleetbase-model-select fleetbase-power-select ember-model-select">
@@ -333,7 +333,7 @@
 
             <div class="grid grid-cols-2 gap-2">
                 <InputGroup @name={{t "service-rate.fields.per-meter-rate-fee"}} @helpText={{t "service-rate.fields.per-meter-rate-fee-help-text"}} @required={{true}}>
-                    <MoneyInput class="w-full" @currency={{@resource.currency}} @value={{@resource.per_meter_flat_rate_fee}} disabled={{cannot-write @resource}} />
+                    <MoneyInput class="w-full" @currency={{@resource.currency}} @value={{@resource.per_meter_flat_rate_fee}} @onChange={{fn (mut @resource.per_meter_flat_rate_fee)}} disabled={{cannot-write @resource}} />
                 </InputGroup>
 
                 <InputGroup @name={{t "service-rate.fields.distance-unit"}} @helpText={{t "service-rate.fields.distance-unit-help-text"}} @required={{true}}>
@@ -503,7 +503,7 @@
                                     </InputGroup>
 
                                     <InputGroup @name={{t "service-rate.fields.additional-fee"}} @wrapperClass="col-span-2">
-                                        <MoneyInput class="w-full form-input-sm" @currency={{@resource.currency}} @value={{parcelFee.fee}} disabled={{cannot-write @resource}} />
+                                        <MoneyInput class="w-full form-input-sm" @currency={{@resource.currency}} @value={{parcelFee.fee}} @onChange={{fn (mut parcelFee.fee)}} disabled={{cannot-write @resource}} />
                                     </InputGroup>
                                 </div>
                             </div>
@@ -546,7 +546,7 @@
 
                 {{#if @resource.hasCodFlatFee}}
                     <InputGroup @name={{t "service-rate.fields.delivery-flat-fee"}} @helpText={{t "service-rate.fields.delivery-flat-fee-help-text"}} @required={{true}}>
-                        <MoneyInput class="w-full" @currency={{@resource.currency}} @value={{@resource.cod_flat_fee}} disabled={{cannot-write @resource}} />
+                        <MoneyInput class="w-full" @currency={{@resource.currency}} @value={{@resource.cod_flat_fee}} @onChange={{fn (mut @resource.cod_flat_fee)}} disabled={{cannot-write @resource}} />
                     </InputGroup>
                 {{else if @resource.hasCodPercentageFee}}
                     <InputGroup
@@ -614,7 +614,7 @@
 
                 {{#if @resource.hasPeakHoursFlatFee}}
                     <InputGroup @name={{t "service-rate.fields.flat-fee-label"}} @helpText={{t "service-rate.fields.flat-fee-help-text"}} @required={{true}}>
-                        <MoneyInput class="w-full" @currency={{@resource.currency}} @value={{@resource.peak_hours_flat_fee}} disabled={{cannot-write @resource}} />
+                        <MoneyInput class="w-full" @currency={{@resource.currency}} @value={{@resource.peak_hours_flat_fee}} @onChange={{fn (mut @resource.peak_hours_flat_fee)}} disabled={{cannot-write @resource}} />
                     </InputGroup>
                 {{else if @resource.hasPeakHoursPercentageFee}}
                     <InputGroup

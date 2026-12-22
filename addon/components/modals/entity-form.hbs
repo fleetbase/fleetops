@@ -23,7 +23,7 @@
                         <InputGroup @name={{t "modals.entity-form.price"}} @helpText={{t "modals.entity-form.price-text"}} @wrapperClass="mb-2">
                             <MoneyInput
                                 class="w-full"
-                                @value={{@options.entity.price}}
+                                @value={{@options.entity.price}} @onChange={{fn (mut @options.entity.price)}}
                                 @currency={{@options.entity.currency}}
                                 @canSelectCurrency={{true}}
                                 @onCurrencyChange={{fn (mut @options.entity.currency)}}
@@ -32,7 +32,7 @@
                         <InputGroup @name={{t "modals.entity-form.sale-price"}} @helpText={{t "modals.entity-form.sale-price-text"}} @wrapperClass="mb-2">
                             <MoneyInput
                                 class="w-full"
-                                @value={{@options.entity.sale_price}}
+                                @value={{@options.entity.sale_price}} @onChange={{fn (mut @options.entity.sale_price)}}
                                 @currency={{@options.entity.currency}}
                                 @canSelectCurrency={{true}}
                                 @onCurrencyChange={{fn (mut @options.entity.currency)}}
@@ -41,7 +41,7 @@
                         <InputGroup @name={{t "modals.entity-form.declare"}} @helpText={{t "modals.entity-form.declare-text"}} @wrapperClass="mb-2">
                             <MoneyInput
                                 class="w-full"
-                                @value={{@options.entity.declared_value}}
+                                @value={{@options.entity.declared_value}} @onChange={{fn (mut @options.entity.declared_value)}}
                                 @currency={{@options.entity.currency}}
                                 @canSelectCurrency={{true}}
                                 @onCurrencyChange={{fn (mut @options.entity.currency)}}

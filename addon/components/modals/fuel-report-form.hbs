@@ -37,7 +37,7 @@
             <InputGroup @name={{t "common.cost"}}>
                 <MoneyInput
                     class="w-full"
-                    @value={{@options.fuelReport.amount}}
+                    @value={{@options.fuelReport.amount}} @onChange={{fn (mut @options.fuelReport.amount)}}
                     @currency={{@options.fuelReport.currency}}
                     @canSelectCurrency={{true}}
                     @onCurrencyChange={{fn (mut @options.fuelReport.currency)}}

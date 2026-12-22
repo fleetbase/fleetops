@@ -479,15 +479,15 @@
             <div></div>
 
             <InputGroup @name="Acquisition Cost">
-                <MoneyInput @value={{@resource.acquisition_cost}} @currency={{@resource.currency}} />
+                <MoneyInput @value={{@resource.acquisition_cost}} @onChange={{fn (mut @resource.acquisition_cost)}} @currency={{@resource.currency}} />
             </InputGroup>
 
             <InputGroup @name="Current Value">
-                <MoneyInput @value={{@resource.current_value}} @currency={{@resource.currency}} />
+                <MoneyInput @value={{@resource.current_value}} @onChange={{fn (mut @resource.current_value)}} @currency={{@resource.currency}} />
             </InputGroup>
 
             <InputGroup @name="Insurance Value">
-                <MoneyInput @value={{@resource.insurance_value}} @currency={{@resource.currency}} />
+                <MoneyInput @value={{@resource.insurance_value}} @onChange={{fn (mut @resource.insurance_value)}} @currency={{@resource.currency}} />
             </InputGroup>
 
             <InputGroup @name="Depreciation Rate (%)">
@@ -548,7 +548,7 @@
             </div>
 
             <InputGroup @name="Loan Amount">
-                <MoneyInput @value={{@resource.loan_amount}} @currency={{@resource.currency}} />
+                <MoneyInput @value={{@resource.loan_amount}} @onChange={{fn (mut @resource.loan_amount)}} @currency={{@resource.currency}} />
             </InputGroup>
 
             <InputGroup @value={{@resource.loan_number_of_payments}} @name="Number of Payments" @type="number" @placeholder="Number of payments" />

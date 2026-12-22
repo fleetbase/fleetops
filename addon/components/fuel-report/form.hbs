@@ -73,7 +73,7 @@
             <InputGroup @name={{t "fuel-report.fields.fuel-cost"}}>
                 <MoneyInput
                     class="w-full"
-                    @value={{@resource.amount}}
+                    @value={{@resource.amount}} @onChange={{fn (mut @resource.amount)}}
                     @currency={{@resource.currency}}
                     @canSelectCurrency={{true}}
                     @onCurrencyChange={{fn (mut @resource.currency)}}

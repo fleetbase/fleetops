@@ -59,15 +59,15 @@
     <ContentPanel @title={{t "modals.entity-form.price-title"}} @open={{true}} @wrapperClass="bordered-top">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-2">
             <InputGroup @name={{t "modals.entity-form.price"}} @helpText={{t "modals.entity-form.price-text"}}>
-                <MoneyInput class="w-full" @value={{@resource.price}} @currency={{@resource.currency}} @canSelectCurrency={{true}} @onCurrencyChange={{fn (mut @resource.currency)}} />
+                <MoneyInput class="w-full" @value={{@resource.price}} @onChange={{fn (mut @resource.price)}} @currency={{@resource.currency}} @canSelectCurrency={{true}} @onCurrencyChange={{fn (mut @resource.currency)}} />
             </InputGroup>
             <InputGroup @name={{t "modals.entity-form.sale-price"}} @helpText={{t "modals.entity-form.sale-price-text"}}>
-                <MoneyInput class="w-full" @value={{@resource.sale_price}} @currency={{@resource.currency}} @canSelectCurrency={{true}} @onCurrencyChange={{fn (mut @resource.currency)}} />
+                <MoneyInput class="w-full" @value={{@resource.sale_price}} @onChange={{fn (mut @resource.sale_price)}} @currency={{@resource.currency}} @canSelectCurrency={{true}} @onCurrencyChange={{fn (mut @resource.currency)}} />
             </InputGroup>
             <InputGroup @name={{t "modals.entity-form.declare"}} @helpText={{t "modals.entity-form.declare-text"}}>
                 <MoneyInput
                     class="w-full"
-                    @value={{@resource.declared_value}}
+                    @value={{@resource.declared_value}} @onChange={{fn (mut @resource.declared_value)}}
                     @currency={{@resource.currency}}
                     @canSelectCurrency={{true}}
                     @onCurrencyChange={{fn (mut @resource.currency)}}
