@@ -34712,6 +34712,17 @@ label.fleetops-carriers-name:has(.fleetops-carrier-quotes-radio) {
    first-delivery coach, the set-up list and the sample banner, over the map.
    ============================================ */
 
+/* Its own row under the top bar and the view switch (top 12, 44 high), centred on the screen. */
+.fb-onboard-pills-row {
+    position: fixed;
+    top: 66px;
+    left: 50%;
+    z-index: 3;
+    max-width: calc(100vw - 32px);
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
 .fb-onboard-pills {
     display: flex;
     flex-wrap: wrap;
@@ -35173,6 +35184,10 @@ button.fb-onboard-pill {
 }
 
 @media (width <= 640px) {
+    .fb-onboard-pills-row {
+        top: 112px;
+    }
+
     .fb-onboard-coach {
         right: 12px;
         bottom: 76px;

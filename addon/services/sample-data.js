@@ -16,6 +16,8 @@ export default class SampleDataService extends Service {
     @service universe;
     @service gettingStarted;
     @service leafletMapManager;
+    @service mapManager;
+    @service location;
     @service currentUser;
     @service hostRouter;
     @service notifications;
@@ -46,7 +48,7 @@ export default class SampleDataService extends Service {
 
     /** Adds it around the map's centre, or the server's choice when there is no map. */
     @task({ drop: true }) *add() {
-        const center = this.#mapCenter();
+        const center = yield this.#center();
         this.status = yield this.fetch.post('fleet-ops/sample-data', center ?? {});
         this.#changed();
         return this.status;
@@ -85,14 +87,31 @@ export default class SampleDataService extends Service {
         this.gettingStarted.load.perform();
     }
 
-    #mapCenter() {
-        try {
-            const center = this.leafletMapManager.map?.getCenter?.();
-            if (center && Number.isFinite(center.lat) && Number.isFinite(center.lng) && !(center.lat === 0 && center.lng === 0)) {
-                return { latitude: center.lat, longitude: center.lng };
+    /**
+     * Where the sample goes: the middle of the map in view (whatever draws it), else where the map
+     * would open: the location service's answer (the company's map centre, the fleet, the browser,
+     * then the network), which is how the map itself chose where to start.
+     */
+    async #center() {
+        const candidates = [
+            () => this.mapManager.getCenter?.(),
+            () => this.leafletMapManager.map?.getCenter?.(),
+            async () => {
+                const { latitude, longitude } = (await this.location.getUserLocation?.()) ?? {};
+                return { lat: latitude, lng: longitude };
+            },
+        ];
+        for (const read of candidates) {
+            try {
+                const center = await read();
+                const lat = Number(center?.lat);
+                const lng = Number(center?.lng);
+                if (Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0)) {
+                    return { latitude: lat, longitude: lng };
+                }
+            } catch {
+                // Try the next.
             }
-        } catch {
-            // No map: the server places it.
         }
         return null;
     }

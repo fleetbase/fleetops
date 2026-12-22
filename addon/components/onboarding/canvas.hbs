@@ -1,6 +1,6 @@
 {{#if this.isCanvas}}
-    {{! The pills at the top of the map: set-up, carry on, the sample banner. }}
-    <Layout::Canvas::CenterSlot>
+    {{! The pills under the top row (never in it: the view switch is centred there): set-up, carry on, the sample banner. }}
+    <div class="fb-onboard-pills-row">
         <div class="fb-onboard-pills">
             {{#if this.showSetup}}
                 <div class="fb-onboard-setup">
@@ -48,7 +48,7 @@
                 </div>
             {{/if}}
         </div>
-    </Layout::Canvas::CenterSlot>
+    </div>
 
     {{#if this.showNudge}}
         <div class="fb-onboard-tip" role="dialog" aria-label="Your first real order is out">

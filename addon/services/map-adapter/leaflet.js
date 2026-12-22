@@ -291,7 +291,11 @@ export default class LeafletAdapter extends MapAdapterInterface {
     }
 
     pointBox(at) {
-        return this._map ? markerBoxAt(this._map.latLngToContainerPoint(at), [0, 0]) : null;
+        // A point without coordinates (a record still loading its place) has no box, rather than an error.
+        if (!this._map || !Number.isFinite(Number(at?.lat)) || !Number.isFinite(Number(at?.lng))) {
+            return null;
+        }
+        return markerBoxAt(this._map.latLngToContainerPoint([Number(at.lat), Number(at.lng)]), [0, 0]);
     }
 
     onPointer(layer, { move, out, click }) {

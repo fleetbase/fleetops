@@ -68,3 +68,12 @@ test('sample data has its routes, command and schedule', function () {
         ->and($provider)->toContain('MoveSampleFleet::class')
         ->toContain("command('fleetops:move-sample-fleet')->everyMinute()->withoutOverlapping(2)->runInBackground()");
 });
+
+test('every sample order has a history to its status, so the orders list shows it', function () {
+    foreach (SampleData::ORDERS as $order) {
+        expect(SampleData::HISTORY)->toHaveKey($order['status']);
+        $steps = SampleData::HISTORY[$order['status']];
+        expect($steps[0])->toBe('CREATED');
+        expect($steps[count($steps) - 1])->toBe($order['status'] === 'created' ? 'CREATED' : strtoupper($order['status']));
+    }
+});

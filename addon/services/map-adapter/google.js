@@ -642,6 +642,9 @@ export default class GoogleMapsAdapter extends MapAdapterInterface {
     }
 
     pointBox(at) {
+        if (!Number.isFinite(Number(at?.lat)) || !Number.isFinite(Number(at?.lng))) {
+            return null;
+        }
         const point = this.#ensureProjectionOverlay()?.getProjection?.()?.fromLatLngToContainerPixel?.(new google.maps.LatLng(at.lat, at.lng));
         return point ? markerBoxAt(point, [0, 0]) : null;
     }

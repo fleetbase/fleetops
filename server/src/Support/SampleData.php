@@ -4,14 +4,18 @@ namespace Fleetbase\FleetOps\Support;
 
 use Fleetbase\FleetOps\Models\Contact;
 use Fleetbase\FleetOps\Models\Driver;
+use Fleetbase\FleetOps\Models\Entity;
 use Fleetbase\FleetOps\Models\Order;
 use Fleetbase\FleetOps\Models\Payload;
 use Fleetbase\FleetOps\Models\Place;
 use Fleetbase\FleetOps\Models\TrackingNumber;
+use Fleetbase\FleetOps\Models\TrackingStatus;
 use Fleetbase\FleetOps\Models\Vehicle;
+use Fleetbase\FleetOps\Models\Waypoint;
 use Fleetbase\LaravelMysqlSpatial\Types\Point;
 use Fleetbase\Models\Company;
 use Fleetbase\Models\User;
+use Fleetbase\Support\ApiModelCache;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -182,6 +186,9 @@ class SampleData
         } finally {
             session(['company' => $previousCompany]);
         }
+
+        // After the commit: a list read while the transaction ran would otherwise stay cached without the sample.
+        static::refreshLiveMap($this->company->uuid);
 
         // Routes come from the road network, outside the transaction: a slow or
         // failed lookup only leaves the driver to drive in straight lines.
@@ -373,14 +380,63 @@ class SampleData
                 'tracking_number_uuid' => $trackingNumber ?: null,
                 'status'               => $definition['status'],
             ]));
-        }
 
-        static::refreshLiveMap($companyUuid);
+            // The rest of the order's history: the tracking number wrote its "created" step.
+            if ($trackingNumber) {
+                $this->history($companyUuid, $trackingNumber, $definition['status'], $at, $depot->location, $stops[$definition['stop']]->location);
+            }
+        }
     }
 
     /**
      * Saves a record without its model events, giving it the ids those events would have.
      */
+    /** Each step an order of this status has been through, a few minutes apart. */
+    public const HISTORY = [
+        'created'    => ['CREATED'],
+        'dispatched' => ['CREATED', 'DISPATCHED'],
+        'started'    => ['CREATED', 'DISPATCHED', 'STARTED'],
+        'completed'  => ['CREATED', 'DISPATCHED', 'STARTED', 'COMPLETED'],
+    ];
+
+    protected const HISTORY_TEXT = [
+        'CREATED'    => ['Order Created', 'New order created.'],
+        'DISPATCHED' => ['Order Dispatched', 'Order has been dispatched to the driver.'],
+        'STARTED'    => ['Order Started', 'The driver has started the order.'],
+        'COMPLETED'  => ['Order Completed', 'Order has been delivered.'],
+    ];
+
+    protected function history(string $companyUuid, string $trackingNumberUuid, string $status, $at, ?Point $from, ?Point $to): void
+    {
+        // The tracking number wrote "created" just now: it happened when the order did.
+        DB::table('tracking_statuses')->where('tracking_number_uuid', $trackingNumberUuid)->update(['created_at' => $at, 'updated_at' => $at]);
+
+        $latest = null;
+        foreach (static::HISTORY[$status] ?? ['CREATED'] as $index => $code) {
+            if ($code === 'CREATED') {
+                continue;
+            }
+            [$title, $details] = static::HISTORY_TEXT[$code];
+            $when              = $at->copy()->addMinutes($index * 4);
+            $latest            = $this->quietly(TrackingStatus::class, [
+                'company_uuid'         => $companyUuid,
+                'tracking_number_uuid' => $trackingNumberUuid,
+                'status'               => $title,
+                'details'              => $details,
+                'code'                 => $code,
+                'complete'             => $code === 'COMPLETED',
+                'location'             => ($code === 'COMPLETED' ? $to : $from) ?? new Point(0, 0),
+                'created_at'           => $when,
+                'updated_at'           => $when,
+            ]);
+        }
+
+        // The tracking number points at where the order is now.
+        if ($latest) {
+            DB::table('tracking_numbers')->where('uuid', $trackingNumberUuid)->update(['status_uuid' => $latest->uuid]);
+        }
+    }
+
     protected function quietly(string $model, array $attributes)
     {
         $record = new $model();
@@ -406,7 +462,23 @@ class SampleData
         } catch (\Throwable $e) {
             static::report($e, 'refreshing the live map');
         }
+
+        // Most sample records are saved without model events, which is what normally moves the API's
+        // cached lists on: without this the orders list keeps showing what it cached before (or nothing).
+        foreach (static::CACHED_MODELS as $model) {
+            try {
+                ApiModelCache::invalidateModelCache(new $model(), $companyUuid);
+            } catch (\Throwable $e) {
+                static::report($e, 'refreshing the cached ' . class_basename($model) . ' lists');
+            }
+        }
     }
+
+    /** Every kind of record the sample adds or removes. */
+    protected const CACHED_MODELS = [
+        Order::class, Payload::class, Place::class, Contact::class, Driver::class, Vehicle::class,
+        TrackingNumber::class, TrackingStatus::class, Waypoint::class, Entity::class, User::class,
+    ];
 
     protected static function isCoordinate(?float $latitude, ?float $longitude): bool
     {
