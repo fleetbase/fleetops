@@ -46,6 +46,7 @@ export function isNewActivity(seen, now) {
  * @arg isClosed
  */
 export default class OrderDetailsViewComponent extends Component {
+    @service orderPresentation;
     @service fetch;
     @service abilities;
     @service notifications;
@@ -96,6 +97,19 @@ export default class OrderDetailsViewComponent extends Component {
     get order() {
         return this.args.resource;
     }
+
+    /** The extension presentation profile applying to this order, if any. */
+    get profile() {
+        return this.orderPresentation.profileFor(this.order);
+    }
+
+    /** The profile's canvas sheet (`{ actions, sections, hidden, launchers }`), or null for the standard sheet. */
+    get sheet() {
+        return this.orderPresentation.sheetFor(this.order);
+    }
+
+    /** Whether a native block of the sheet shows; a profile's sheet may leave some out. Callable from the template. */
+    shows = (block) => !this.sheet?.hidden.includes(block);
 
     get isClosed() {
         return this.args.isClosed === true;
@@ -150,6 +164,7 @@ export default class OrderDetailsViewComponent extends Component {
             { key: 'quote', label: 'Quote', icon: 'coins' },
         ].map((button) => ({
             ...button,
+            label: this.sheet?.labels?.[button.key] ?? button.label,
             isOn: this.flyout === button.key || (button.key === 'activity' && controller?.page?.key === 'activity'),
             open: () => controller?.toggleFlyout(button.key),
         }));
@@ -160,7 +175,9 @@ export default class OrderDetailsViewComponent extends Component {
             isOn: controller.page?.key === page.key,
             open: () => controller.togglePage(page),
         }));
-        const all = [...own, ...pages];
+        // A profile's sheet keeps only the fly-out buttons it names; extension pages always stay.
+        const kept = this.sheet?.launchers;
+        const all = [...(kept ? own.filter(({ key }) => kept.includes(key)) : own), ...pages];
         if (all.length <= MOST_BUTTONS) {
             return { buttons: all, more: [] };
         }

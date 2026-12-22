@@ -1,0 +1,64 @@
+{{! The form of an order type with a presentation profile: its sections in one scroll, an index beside them, and a footer that creates or saves. }}
+<div class="fleetops-pf {{if this.isNew 'is-new' 'is-edit'}}" data-test-profile-form={{if this.isNew "create" "edit"}} ...attributes>
+    <div class="fleetops-pf-main">
+        <nav class="fleetops-pf-index" aria-label="Sections">
+            {{#each this.sections key="key" as |part|}}
+                <button
+                    type="button"
+                    class="fleetops-pf-index-item {{if (eq part.key this.currentKey) 'is-on'}}"
+                    aria-current={{if (eq part.key this.currentKey) "true" "false"}}
+                    data-test-profile-form-index={{part.anchor}}
+                    {{on "click" (fn this.jump part)}}
+                >{{part.title}}</button>
+            {{/each}}
+        </nav>
+        <div class="fleetops-pf-body" {{did-insert this.setBody}}>
+            {{#each this.sections key="key" as |part|}}
+                <section class="fleetops-pf-section" data-profile-section={{part.anchor}} aria-label={{part.title}}>
+                    {{#if part.native}}
+                        {{#let (component part.componentName resource=this.order hiddenFields=this.hiddenFields) as |NativeSection|}}
+                            <NativeSection />
+                        {{/let}}
+                    {{else}}
+                        <LazyEngineComponent @component={{part.component}} as |ProfileSection|>
+                            <ProfileSection
+                                @resource={{this.order}}
+                                @order={{this.order}}
+                                @controller={{or @details @controller}}
+                                @profile={{this.profile}}
+                                @hiddenFields={{this.hiddenFields}}
+                                @layout="canvas"
+                            />
+                        </LazyEngineComponent>
+                    {{/if}}
+                </section>
+            {{/each}}
+        </div>
+    </div>
+    <footer class="fleetops-pf-foot">
+        <span class="fleetops-pf-note">{{this.note}}</span>
+        {{#if this.isNew}}
+            <Button
+                @type="primary"
+                @icon="check"
+                @text={{this.labels.create}}
+                @disabled={{not this.canCreate}}
+                @isLoading={{@isCreating}}
+                @onClick={{this.create}}
+                @permission="fleet-ops create order"
+                data-test-profile-form-create
+            />
+        {{else}}
+            <Button @text="Cancel" @disabled={{this.save.isRunning}} @onClick={{this.cancel}} data-test-profile-form-cancel />
+            <Button
+                @type="primary"
+                @icon="check"
+                @text={{this.labels.save}}
+                @isLoading={{this.save.isRunning}}
+                @onClick={{perform this.save}}
+                @permission="fleet-ops update order"
+                data-test-profile-form-save
+            />
+        {{/if}}
+    </footer>
+</div>

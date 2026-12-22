@@ -167,9 +167,9 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
         this.syncMapContext();
     }
 
-    /** Its form takes the place of its details. An order type with a form of its own keeps that. */
+    /** Its form takes the place of its details; an order type with a presentation profile shows the profile's form there. */
     @action editOrder() {
-        if (!this.canvasShell.isCanvas || this.orderPresentation.profileFor(this.model)) {
+        if (!this.canvasShell.isCanvas) {
             this.orderActions.editOrderDetails(this.model);
             return;
         }
@@ -576,7 +576,7 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
                       id: 'edit-order-details',
                       size: 'sm',
                       icon: 'pencil',
-                      text: 'Edit',
+                      text: this.orderPresentation.sheetFor(this.model)?.labels?.edit ?? 'Edit',
                       disabled: this.isClosed && Boolean(this.orderPresentation.profileFor(this.model)),
                       permission: 'fleet-ops update order',
                       onClick: this.editOrder,

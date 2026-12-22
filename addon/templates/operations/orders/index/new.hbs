@@ -4,10 +4,10 @@
         @resource={{this.order}}
         @controller={{this}}
         @actionButtons={{this.actionButtons}}
-        @headerTitle="New order"
+        @headerTitle={{this.sheetTitle}}
         @onPressCancel={{transition-to "operations.orders.index"}}
         @onOverlayReady={{fn (mut this.overlay)}}
-        @width="460px"
+        @width={{this.sheetWidth}}
         @onOpen={{this.setup}}
         class="new-order-panel fleetops-new-order-sheet"
     >

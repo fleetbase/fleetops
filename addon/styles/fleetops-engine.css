@@ -35186,3 +35186,184 @@ body[data-theme='dark'] .fb-sample-badge {
     background-color: rgb(139 92 246 / 22%) !important;
     color: #c4b5fd !important;
 }
+
+/* ── Order types with a presentation profile: the form (Order::ProfileForm) and the sheet's slots ── */
+.fleetops-pf {
+    display: flex;
+    min-height: 100%;
+    flex-direction: column;
+    color: var(--fb-text);
+    container-type: inline-size;
+}
+
+.fleetops-pf.is-edit {
+    height: 100%;
+    min-height: 0;
+}
+
+.fleetops-pf-main {
+    display: flex;
+    flex: 1;
+    align-items: flex-start;
+}
+
+.fleetops-pf.is-edit .fleetops-pf-main {
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.fleetops-pf-index {
+    position: sticky;
+    top: 0;
+    display: flex;
+    width: 176px;
+    flex: none;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px 8px;
+}
+
+.fleetops-pf-index-item {
+    overflow: hidden;
+    padding: 7px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--fb-muted);
+    font-size: 12.5px;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fleetops-pf-index-item:hover {
+    background: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+.fleetops-pf-index-item.is-on {
+    background: var(--fb-info-subtle);
+    color: var(--fb-info);
+    font-weight: 600;
+}
+
+.fleetops-pf-index-item:focus-visible {
+    outline: 2px solid var(--fb-focus);
+    outline-offset: 1px;
+}
+
+.fleetops-pf-body {
+    min-width: 0;
+    flex: 1;
+    border-left: 1px solid var(--fb-border);
+}
+
+.fleetops-pf-section {
+    scroll-margin-top: 8px;
+    border-top: 1px solid var(--fb-border);
+}
+
+.fleetops-pf-section:first-child {
+    border-top: 0;
+}
+
+/* The sections are the classic form's panels: on the canvas they read as the sheet's sections. */
+.fleetops-pf-section .next-content-panel-wrapper,
+.fleetops-pf-section .next-content-panel-container,
+.fleetops-pf-section .next-content-panel,
+.fleetops-od-slot.is-profile .next-content-panel-wrapper,
+.fleetops-od-slot.is-profile .next-content-panel-container,
+.fleetops-od-slot.is-profile .next-content-panel {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.fleetops-pf-section .next-content-panel-header,
+.fleetops-od-slot.is-profile .next-content-panel-header {
+    padding: 14px 18px 4px;
+    border: 0;
+    background: transparent;
+}
+
+.fleetops-pf-section .next-content-panel-header-left,
+.fleetops-od-slot.is-profile .next-content-panel-header-left {
+    color: var(--fb-text);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.fleetops-pf-section .next-content-panel-body,
+.fleetops-od-slot.is-profile .next-content-panel-body {
+    padding: 6px 18px 16px;
+    border: 0;
+    background: transparent;
+}
+
+.fleetops-pf-foot {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-top: 1px solid var(--fb-border);
+    background: var(--fb-surface);
+}
+
+.fleetops-pf-note {
+    min-width: 0;
+    flex: 1;
+    color: var(--fb-muted);
+    font-size: 12.5px;
+    line-height: 1.35;
+}
+
+/* Narrow (a phone, a split pane): the index is one row of chips over the sections. */
+@container (width <= 560px) {
+    .fleetops-pf-main {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .fleetops-pf-index {
+        z-index: 4;
+        width: auto;
+        flex-direction: row;
+        overflow-x: auto;
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--fb-border);
+        background: var(--fb-surface);
+    }
+
+    .fleetops-pf-index-item {
+        flex: none;
+        border-radius: 999px;
+        background: var(--fb-subtle);
+    }
+
+    .fleetops-pf-body {
+        border-left: 0;
+    }
+
+    .fleetops-pf-note {
+        display: none;
+    }
+}
+
+/* A profile's sections open the order sheet's scroll: the first needs no rule above it; the sheet's
+   sections are a little tighter than the form's. */
+.fleetops-od-slot.is-profile .next-content-panel-header {
+    padding: 12px 14px 2px;
+}
+
+.fleetops-od-slot.is-profile .next-content-panel-body {
+    padding: 6px 14px 14px;
+}
+
+.fleetops-od-slot.is-profile:first-child {
+    border-top: 0;
+}

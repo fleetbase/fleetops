@@ -24,6 +24,7 @@ export default class OperationsOrdersIndexNewController extends Controller {
     @service events;
     @service sidebar;
     @service canvasShell;
+    @service orderPresentation;
     @tracked order;
     @tracked overlay;
 
@@ -43,6 +44,19 @@ export default class OperationsOrdersIndexNewController extends Controller {
     }
 
     /** action buttons */
+    /** The presentation profile of the order type being created, if any: its form is wider and names the sheet. */
+    get profile() {
+        return this.orderPresentation.profileFor(this.order);
+    }
+
+    get sheetWidth() {
+        return this.profile ? '720px' : '460px';
+    }
+
+    get sheetTitle() {
+        return this.profile?.form?.labels?.new ?? 'New order';
+    }
+
     get actionButtons() {
         return [
             {
