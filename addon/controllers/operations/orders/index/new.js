@@ -124,6 +124,11 @@ export default class OperationsOrdersIndexNewController extends Controller {
     }
 
     @action setup() {
+        // Opened in the table's or board's tab (a link, another page): it moves to the home tab's
+        // map, where the form belongs; switching the layout here would leave the form behind.
+        if (this.index.moveNewOrderHome()) {
+            return;
+        }
         this.index.changeLayout('map');
     }
 

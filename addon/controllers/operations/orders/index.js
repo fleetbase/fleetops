@@ -666,6 +666,18 @@ export default class OperationsOrdersIndexController extends Controller {
         return this.orderActions.transition.view(order) ?? true;
     }
 
+    /**
+     * A new order started in a tab other than the home tab (the table or board): the form
+     * opens over the home tab's map instead, as an order does. Whether it moved.
+     */
+    moveNewOrderHome() {
+        if (!this.#focusHomeTab()) {
+            return false;
+        }
+        this.orderActions.transition.create();
+        return true;
+    }
+
     /** On the canvas, from a tab other than the home tab: focus the home tab. Whether it did. */
     #focusHomeTab() {
         const workspace = this.workspace;
@@ -678,6 +690,13 @@ export default class OperationsOrdersIndexController extends Controller {
             return false;
         }
         return Boolean(workspace.focusTab(home.id));
+    }
+
+    /** New order: over the home tab's map, wherever it was asked for. */
+    @action newOrder() {
+        if (!this.moveNewOrderHome()) {
+            this.orderActions.transition.create();
+        }
     }
 
     @action changeLayout(mode) {
@@ -740,7 +759,7 @@ export default class OperationsOrdersIndexController extends Controller {
             return null;
         }
 
-        return { label: this.intl.t('common.new'), icon: 'plus', onClick: this.orderActions.transition.create };
+        return { label: this.intl.t('common.new'), icon: 'plus', onClick: this.newOrder };
     }
 
     get canvasViewLabel() {
