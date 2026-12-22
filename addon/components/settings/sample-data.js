@@ -9,6 +9,7 @@ import { next } from '@ember/runloop';
  */
 export default class SettingsSampleDataComponent extends Component {
     @service sampleData;
+    @service gettingStarted;
     @service modalsManager;
     @service notifications;
 
@@ -30,6 +31,11 @@ export default class SettingsSampleDataComponent extends Component {
             { label: 'Orders', value: counts.orders, sub: 'Done, on the way, waiting and not yet assigned' },
             { label: 'Customers', value: counts.customers, sub: 'Nobody gets texts or emails' },
         ];
+    }
+
+    @action showSetup() {
+        this.gettingStarted.showSetup();
+        this.notifications.success('The set-up list is back, under the top bar in Fleet-Ops.');
     }
 
     @action async add() {

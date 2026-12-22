@@ -21,3 +21,11 @@
         <span class="fb-settings-muted">Only administrators can add or remove sample data.</span>
     {{/if}}
 </div>
+
+{{#if this.gettingStarted.setupHidden}}
+    <Settings::Section @title="Set-up list" data-test-settings-setup-list>
+        <Settings::Row @label="Hidden" @sub="The list of jobs that get Fleet-Ops ready, under the top bar. You put it away before finishing.">
+            <Button @size="sm" @icon="eye" @text="Show it again" @onClick={{this.showSetup}} data-test-settings-show-setup />
+        </Settings::Row>
+    </Settings::Section>
+{{/if}}

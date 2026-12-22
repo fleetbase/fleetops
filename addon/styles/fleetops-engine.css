@@ -34843,6 +34843,14 @@ button.fb-onboard-pill {
     color: #fff;
 }
 
+.fb-onboard-popover-foot {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 4px;
+    padding: 6px 8px 2px;
+    border-top: 1px solid var(--fb-border);
+}
+
 .fb-onboard-popover {
     position: absolute;
     top: calc(100% + 6px);

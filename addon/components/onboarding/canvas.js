@@ -149,7 +149,13 @@ export default class OnboardingCanvasComponent extends Component {
 
     /** After the welcome or the coach: the set-up list stays until every job is done. */
     get showSetup() {
-        return this.view === null && this.gettingStarted.data && !this.gettingStarted.isCompleted && (this.state.welcomed || this.state.coach === 'skipped' || this.state.coach === 'done');
+        return (
+            this.view === null &&
+            this.gettingStarted.data &&
+            !this.gettingStarted.isCompleted &&
+            !this.gettingStarted.setupHidden &&
+            (this.state.welcomed || this.state.coach === 'skipped' || this.state.coach === 'done')
+        );
     }
 
     /** The coach was skipped part-way: a pill offers to carry on. */
@@ -235,6 +241,13 @@ export default class OnboardingCanvasComponent extends Component {
     }
 
     // ---------------------------------------------------------------- coach
+
+    /** Put the set-up list away without finishing it. Settings > Sample data brings it back. */
+    @action hideSetup() {
+        this.setupOpen = false;
+        this.gettingStarted.hideSetup();
+        this.notifications.info('Set-up list hidden. Bring it back from Fleet-Ops Settings, Sample data.');
+    }
 
     /** From the set-up list: the walkthrough, where it was left off. */
     @action openCoach() {

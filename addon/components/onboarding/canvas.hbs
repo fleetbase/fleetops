@@ -27,6 +27,9 @@
                                     <small>{{if step.completed "Done" step.estimate}}</small>
                                 </button>
                             {{/each}}
+                            <div class="fb-onboard-popover-foot">
+                                <button type="button" class="fb-onboard-link" {{on "click" this.hideSetup}} data-test-onboard-hide-setup>Hide this list</button>
+                            </div>
                         </div>
                     {{/if}}
                 </div>
