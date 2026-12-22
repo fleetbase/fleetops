@@ -37,4 +37,10 @@ jobs:
       # published image, not the branch under review. The workflow checks this
       # repository out at the commit under test and swaps it into the container.
       overlay-package: fleetbase/fleetops-api
+      # Release train (Fleetbase v0.10.0): the image's storefront-api 0.5.2, ledger-api 0.1.3
+      # and customer-portal-api 0.1.0 all require fleetops-api ^0.7, so a release/v* branch
+      # carrying 0.8.0 cannot be swapped in alone. Release PRs link those modules' release
+      # heads beside it (each accepts ^0.7 || ^0.8). Other runs (feature branches, main) are
+      # unchanged. Drop this once those releases are in fleetbase/fleetbase@main.
+      extra-overlays: ${{ startsWith(github.head_ref, 'release/v') && fromJSON('"fleetbase/storefront@release/v0.6.0 fleetbase/storefront-api\nfleetbase/ledger@release/v0.2.0 fleetbase/ledger-api\nfleetbase/customer-portal@release/v0.2.0 fleetbase/customer-portal-api"') || '' }}
     secrets: inherit
