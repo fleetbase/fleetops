@@ -34635,3 +34635,26 @@ label.fleetops-carriers-name:has(.fleetops-carrier-quotes-radio) {
     flex: 0 0 100%;
     padding-bottom: 8px;
 }
+
+/* The orders table's Carrier cell: logo and name on one line. */
+.fleetops-cell-carrier {
+    display: inline-flex;
+    max-width: 100%;
+    min-width: 0;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+}
+
+.fleetops-cell-carrier > img {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    border-radius: 4px;
+    object-fit: contain;
+}
+
+.fleetops-cell-carrier > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

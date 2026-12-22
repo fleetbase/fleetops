@@ -397,6 +397,8 @@ export default class OperationsOrdersIndexController extends Controller {
                 id: 'carrier',
                 label: 'Carrier',
                 valuePath: 'meta.carrier.name',
+                cellComponent: 'cell/order-carrier',
+                width: 140,
                 permission: 'fleet-ops list carrier',
                 resizable: true,
             },
