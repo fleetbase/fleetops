@@ -6213,3 +6213,5 @@ avatar-manager:
     delete-title: 'Delete {name}?'
     delete-body: Markers that use it go back to the default avatar.
     empty: Upload a marker for this type and pick it on any record.
+sample-data:
+    menu: Sample data

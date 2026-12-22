@@ -28,6 +28,8 @@
             secondaryAction=this.vehicleActions.import
             docsSlug="fleet-ops/resources/vehicles/overview"
             docsTitle="Vehicles guide"
+            linkText=(if this.sampleData.offerOnEmptyLists "Or fill it with sample data")
+            linkAction=this.sampleData.fillFromEmptyList
             docsText="Vehicle guide"
             docsSource="fleet-ops-empty-vehicles"
         }}

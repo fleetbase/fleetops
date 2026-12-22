@@ -1,0 +1,23 @@
+<Settings::Section @title="Sample data" @badge={{if this.sampleData.added "On"}} data-test-settings-sample-data>
+    <Settings::Row @label="What it is" @sub="A small fleet that moves on the map, so you can see how Fleetbase works before your own drivers start." />
+    {{#each this.rows as |row|}}
+        <Settings::Row @label={{row.label}} @sub={{row.sub}} @indent={{true}}>
+            <span class="fb-settings-muted">{{row.value}}</span>
+        </Settings::Row>
+    {{/each}}
+    <Settings::Row @label="Who sees it" @sub="Everyone in your organization. Every sample record has a Sample tag." />
+    <Settings::Row @label="What it costs" @sub="Nothing. Sample drivers and vehicles do not count toward your plan." />
+    <Settings::Row @label="How long it stays" @sub="Until you remove it. Everything you make yourself stays when you do." />
+</Settings::Section>
+
+<div class="fb-onboard-actions">
+    {{#if this.sampleData.canChange}}
+        {{#if this.sampleData.added}}
+            <Button @type="danger" @icon="trash" @text="Remove sample data" @isLoading={{this.sampleData.remove.isRunning}} @onClick={{this.confirmRemove}} data-test-sample-remove />
+        {{else}}
+            <Button @type="primary" @icon="play" @text="Add sample data" @isLoading={{this.sampleData.add.isRunning}} @onClick={{this.add}} data-test-sample-add />
+        {{/if}}
+    {{else}}
+        <span class="fb-settings-muted">Only administrators can add or remove sample data.</span>
+    {{/if}}
+</div>

@@ -25,6 +25,7 @@ export default class OperationsOrdersIndexController extends Controller {
     @service abilities;
     @service hostRouter;
     @service workspace;
+    @service sampleData;
 
     /** query params */
     @tracked queryParams = this.orderActions.queryParamsFor([

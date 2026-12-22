@@ -132,6 +132,13 @@ export default class MapLeafletLiveMapComponent extends Component {
         this.universe.on('fleet-ops.geofence.entered', this._geofenceEnteredHandler);
         this.universe.on('fleet-ops.geofence.exited', this._geofenceExitedHandler);
 
+        // Sample data added or removed: load the drivers, vehicles and places again now.
+        this._sampleDataChangedHandler = () => {
+            this.#loadedViewport = null;
+            this.reloadResourcesInViewport.perform();
+        };
+        this.universe.on('fleet-ops.sample-data.changed', this._sampleDataChangedHandler);
+
         if (!this.shouldUseGoogleMaps && !this.leafletPluginsReady) {
             this.prepareLeafletPlugins();
         }
@@ -152,6 +159,10 @@ export default class MapLeafletLiveMapComponent extends Component {
         this.markerCards.dispose();
 
         // Clean up event listener using stored reference
+        if (this._sampleDataChangedHandler) {
+            this.universe.off('fleet-ops.sample-data.changed', this._sampleDataChangedHandler);
+            this._sampleDataChangedHandler = null;
+        }
         if (this._locationUpdateHandler) {
             this.universe.off('user.located', this._locationUpdateHandler);
             this._locationUpdateHandler = null;

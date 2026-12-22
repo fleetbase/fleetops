@@ -15,6 +15,7 @@ export default class ManagementDriversIndexController extends Controller {
     @service tableContext;
     @service intl;
     @service appCache;
+    @service sampleData;
 
     /** query params */
     @tracked queryParams = this.driverActions.queryParamsFor([

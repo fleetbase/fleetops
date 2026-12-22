@@ -153,6 +153,7 @@ export const FLEET_OPS_PAGE_SECTIONS = [
             ['menu.custom-fields', 'pen-to-square', 'settings.custom-fields', 'fleet-ops list custom-field', 'Data'],
             ['menu.avatars', 'icons', 'settings.avatars', 'fleet-ops list avatar', 'Data'],
             ['menu.telematics-settings', 'satellite-dish', 'settings.telematics', 'fleet-ops view telematics-settings', 'Data'],
+            ['sample-data.menu', 'flask', 'settings.sample-data', 'fleet-ops view driver', 'Data'],
         ],
     },
 ];

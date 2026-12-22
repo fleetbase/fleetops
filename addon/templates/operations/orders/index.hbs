@@ -101,6 +101,8 @@
                 secondaryAction=this.importOrders
                 docsSlug="fleet-ops/operations/orders/overview"
                 docsTitle="Orders guide"
+                linkText=(if this.sampleData.offerOnEmptyLists "Or fill it with sample data")
+                linkAction=this.sampleData.fillFromEmptyList
                 docsText="Order guide"
                 docsSource="fleet-ops-empty-orders"
             }}

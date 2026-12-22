@@ -1,4 +1,8 @@
 {{#if this.canvasShell.isCanvas}}
+    {{! A new organization's first visit: welcome, first delivery, set-up list, sample banner. }}
+    {{#unless this.isSplitPane}}
+        <Onboarding::Canvas />
+    {{/unless}}
     {{! Canvas shell: the Fleet-Ops pages are in the dock flyout (registered in extension.js), not a yielded sidebar. }}
     {{#if this.canvasShell.usesBackdrop}}
         {{#if this.backdropTarget.element}}

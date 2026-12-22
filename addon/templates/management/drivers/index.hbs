@@ -28,6 +28,8 @@
             secondaryAction=this.driverActions.import
             docsSlug="fleet-ops/resources/drivers/overview"
             docsTitle="Drivers guide"
+            linkText=(if this.sampleData.offerOnEmptyLists "Or fill it with sample data")
+            linkAction=this.sampleData.fillFromEmptyList
             docsText="Driver guide"
             docsSource="fleet-ops-empty-drivers"
         }}

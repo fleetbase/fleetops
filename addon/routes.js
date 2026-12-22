@@ -357,6 +357,7 @@ export default buildRoutes(function () {
         this.route('scheduling');
         this.route('tracking-page');
         this.route('telematics');
+        this.route('sample-data');
         this.route('payments', function () {
             this.route('index', { path: '/' });
             this.route('onboard');
