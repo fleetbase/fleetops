@@ -76,10 +76,7 @@ module('Integration | Component | widget/kpi-strip', function (hooks) {
             ]
         );
         assert.deepEqual(this.fetch.calls, [
-            [
-                'fleet-ops/metrics/batch',
-                { slugs: 'orders_created,active_live_orders,drivers_signed_on,total_drivers,orders_unscheduled,stale_gps', compare: 'orders_created', period: '7d' },
-            ],
+            ['fleet-ops/metrics/batch', { slugs: 'orders_created,active_live_orders,drivers_signed_on,total_drivers,orders_unscheduled,stale_gps', compare: 'orders_created', period: '7d' }],
         ]);
 
         this.set('period', '30d');

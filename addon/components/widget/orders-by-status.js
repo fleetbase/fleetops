@@ -37,9 +37,7 @@ export default class WidgetOrdersByStatusComponent extends DashboardCardComponen
 
     /** The statuses that had any orders, so the legend lists nothing that is not drawn. */
     get datasets() {
-        return (this.data?.datasets ?? [])
-            .filter((dataset) => dataset.data.some((count) => count > 0))
-            .map((dataset) => ({ ...dataset, maxBarThickness: 26, borderRadius: 3 }));
+        return (this.data?.datasets ?? []).filter((dataset) => dataset.data.some((count) => count > 0)).map((dataset) => ({ ...dataset, maxBarThickness: 26, borderRadius: 3 }));
     }
 
     get total() {

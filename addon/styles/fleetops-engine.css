@@ -4015,6 +4015,7 @@ body[data-theme='dark'] .import-mapping-row:hover,
 }
 
 /* The select inside a mapping row — full width, compact */
+
 /* A 30px control: no vertical padding and a line as tall as the box inside the border, so the text sits centred. */
 select.import-mapping-select {
     width: 100%;
@@ -4551,10 +4552,7 @@ body[data-theme='dark'] .next-google-container-map .fleetops-google-draw > .flee
 }
 
 .fleetops-marker-card:is([data-side='left'], [data-side='right']) .fleetops-marker-card-arrow {
-    top: var(--arrow, 50%);
-    right: -5px;
-    bottom: auto;
-    left: auto;
+    inset: var(--arrow, 50%) -5px auto auto;
     margin: -5px 0 0;
     transform: rotate(-45deg);
 }
@@ -14314,7 +14312,7 @@ body[data-theme='dark'] .driver-panel-paper--none {
     padding: 14px 16px;
     border: 1px solid var(--fb-border, #e2e8f0);
     border-radius: 16px;
-    background-color: var(--fb-surface, #ffffff);
+    background-color: var(--fb-surface, #fff);
     box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
     color: var(--fb-text, #0f172a);
     font-variant-numeric: tabular-nums;
@@ -14432,7 +14430,7 @@ body[data-theme='dark'] .fleetops-kpi-card {
     color: var(--fb-warn);
 }
 
-@media (max-width: 1023px) {
+@media (width <= 1023px) {
     .fleetops-kpi-strip {
         grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
         height: auto;
@@ -14453,7 +14451,7 @@ body[data-theme='dark'] .fleetops-kpi-card {
     padding: 14px 16px;
     border: 1px solid var(--fb-border, #e2e8f0);
     border-radius: 16px;
-    background-color: var(--fb-surface, #ffffff);
+    background-color: var(--fb-surface, #fff);
     color: var(--fb-text, #0f172a);
     font-size: 13px;
     font-variant-numeric: tabular-nums;
@@ -15670,6 +15668,7 @@ body .fb-canvas .fleetops-canvas-map-chrome.next-map-container.next-map-containe
 
 /* Layers (Q1): opens beside the column, its bottom level with the column's. Its body
    scrolls, so a row's ⋯ menu, set on the panel itself, is not cut off by it. */
+
 /* An open layers panel rises above the map drawers (Scope, z-index 800) so their top edge doesn't cut it. */
 .fleetops-map-controls:has(.fleetops-layers-panel) {
     z-index: 801;
@@ -16360,6 +16359,7 @@ body .fb-canvas .fleetops-canvas-map-chrome .next-drawer > .next-drawer-panel-co
 }
 
 /* The checkbox takes the tone bar's place under the pointer, or once anything is checked. */
+
 /* The box is the canonical checkbox (ember-ui layout/controls.css); 16px like everywhere else. */
 .fleetops-active-orders-panel-check {
     flex: none;
@@ -17784,7 +17784,7 @@ body[data-theme='dark'] .fleetops-schedule-sheet .fleetops-schedule-sheet-select
 .fleetops-schedule-sheet-button.is-primary {
     border-color: var(--fb-accent);
     background: var(--fb-accent);
-    color: #ffffff;
+    color: #fff;
 }
 
 .fleetops-schedule-sheet-button.is-primary:hover {
@@ -20277,7 +20277,7 @@ input.form-input.fleetops-tm-mono {
     width: 6px;
     height: 6px;
     border-radius: 3px;
-    background-color: currentColor;
+    background-color: currentcolor;
 }
 
 .fleetops-fi-divider {
@@ -22263,7 +22263,6 @@ body .fleetops-oc-content .oc-flow-canvas {
     border: 1px solid var(--fb-chrome-border);
     background-color: var(--fb-chrome);
     box-shadow: var(--fb-shadow-chrome);
-    -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
 }
 
@@ -23420,6 +23419,7 @@ body[data-theme='dark'] .fleetops-routes-date {
     flex-direction: column;
     gap: 2px;
     min-width: 0;
+    justify-content: center;
 }
 
 .fleetops-routes-sheet-title > .fleetops-routes-muted {
@@ -23441,6 +23441,9 @@ body[data-theme='dark'] .fleetops-routes-date {
     font-weight: 700;
     text-overflow: ellipsis;
     white-space: nowrap;
+
+    /* The driver's name sits right over its details in the sheet header. */
+    line-height: 20px;
 }
 
 .fleetops-routes-sheet-body {
@@ -23890,6 +23893,7 @@ body[data-theme='dark'] .fleetops-routes-date {
     min-width: 0;
     overflow: auto;
     border-right: 1px solid var(--fb-border);
+
     /* The lanes scroll through the day: a track is sized from the grid's own width. */
     container-type: inline-size;
 }
@@ -23995,6 +23999,8 @@ body[data-theme='dark'] .fleetops-routes-date {
 
 .fleetops-lanes-row.is-selected > .fleetops-lanes-head {
     background-image: linear-gradient(color-mix(in srgb, var(--fb-accent) 8%, transparent), color-mix(in srgb, var(--fb-accent) 8%, transparent));
+    justify-content: flex-start;
+    padding-top: 7px;
 }
 
 .fleetops-lanes-row.is-axis > .fleetops-lanes-head {
@@ -24002,11 +24008,6 @@ body[data-theme='dark'] .fleetops-routes-date {
     align-items: center;
     padding: 0 10px 0 12px;
     font-size: 11px;
-}
-
-.fleetops-lanes-row.is-selected > .fleetops-lanes-head {
-    justify-content: flex-start;
-    padding-top: 7px;
 }
 
 .fleetops-lanes-who {
@@ -24114,6 +24115,7 @@ body[data-theme='dark'] .fleetops-routes-date {
 .fleetops-lanes-track {
     position: relative;
     flex: none;
+
     /* A view of --fleetops-lane-view-hours fills the grid (no hour under 48px); the rest of the day scrolls. */
     width: max(calc(var(--fleetops-lane-hours, 12) * 48px), calc((100cqw - var(--fleetops-lane-head)) / var(--fleetops-lane-view-hours, 12) * var(--fleetops-lane-hours, 12)));
 }
@@ -24522,6 +24524,7 @@ body[data-theme='dark'] .fleetops-routes-date {
 /* ── end Routes ── */
 
 /* ── Orchestrator window ── */
+
 /* The Orchestrator on the canvas: a window over the shared live map (steps Pool ·
    Resources · Plan · Review · Plans), floats beside it over the map, the import
    sheet docked beside it, and the plan's pins on the map. */
@@ -24983,7 +24986,7 @@ button.orch-check {
     width: 8px;
     height: 2px;
     border-radius: 1px;
-    background: currentColor;
+    background: currentcolor;
 }
 
 /* Lists */
@@ -25089,6 +25092,7 @@ button.orch-check {
 .orch-avatar {
     border-radius: 999px;
     background: color-mix(in srgb, var(--orch-pin, var(--fb-accent)) 18%, transparent);
+
     /* Pulled toward the text colour so bright pins (lime, cyan) stay readable on their own light tint. */
     color: color-mix(in srgb, var(--orch-pin, var(--fb-accent)) 65%, var(--fb-text));
     font-size: 12px;
@@ -25798,7 +25802,7 @@ button.orch-stop:hover {
     height: 20px;
     border-radius: 999px;
     background: var(--orch-pin, var(--fb-accent));
-    color: #ffffff;
+    color: #fff;
     font-size: 10.5px;
     font-weight: 700;
 }
@@ -26015,7 +26019,7 @@ button.orch-stop:hover {
     padding: 1px 5px;
     border-radius: 4px;
     background: var(--fb-critical);
-    color: #ffffff;
+    color: #fff;
     font-size: 10.5px;
     font-weight: 600;
     transform: translate(-50%, -50%);
@@ -26142,7 +26146,7 @@ button.orch-stop:hover {
     border: 0;
     border-radius: 5px;
     background: var(--orch-pin);
-    color: #ffffff;
+    color: #fff;
     font-size: 10px;
     font-weight: 700;
     transform: translateY(-50%);
@@ -26552,7 +26556,7 @@ button.orch-stop:hover {
 .orch-import-step.is-done .orch-import-step-num {
     border-color: var(--fb-ok);
     background: var(--fb-ok);
-    color: #ffffff;
+    color: #fff;
 }
 
 .orch-import-body {
@@ -26747,7 +26751,7 @@ button.orch-stop:hover {
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
-    color: #ffffff;
+    color: #fff;
     font:
         700 10px/1 ui-sans-serif,
         system-ui,
@@ -26763,7 +26767,7 @@ button.orch-stop:hover {
 .fleetops-orch-pin.is-pool {
     width: 12px;
     height: 12px;
-    border: 2px solid #ffffff;
+    border: 2px solid #fff;
     border-radius: 999px;
     background: var(--orch-pin);
     box-shadow: 0 1px 3px rgba(15, 23, 42, 0.35);
@@ -26774,7 +26778,7 @@ button.orch-stop:hover {
     height: 24px;
     border: 2px solid var(--orch-pin);
     border-radius: 7px;
-    background: #ffffff;
+    background: #fff;
     box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
     color: var(--orch-pin);
     font-size: 11px;
@@ -26784,11 +26788,11 @@ button.orch-stop:hover {
 .fleetops-orch-pin.is-drop {
     width: 28px;
     height: 28px;
-    border: 3px solid #ffffff;
+    border: 3px solid #fff;
     border-radius: 999px;
     background: var(--orch-pin);
     box-shadow: 0 2px 6px rgba(15, 23, 42, 0.5);
-    color: #ffffff;
+    color: #fff;
     font-size: 12px;
     font-weight: 700;
 }
@@ -26796,11 +26800,11 @@ button.orch-stop:hover {
 .fleetops-orch-pin.is-mark {
     width: 24px;
     height: 24px;
-    border: 2.5px solid #ffffff;
+    border: 2.5px solid #fff;
     border-radius: 6px;
     background: var(--orch-pin);
     box-shadow: 0 2px 6px rgba(15, 23, 42, 0.5);
-    color: #ffffff;
+    color: #fff;
     font-size: 11px;
     font-weight: 700;
 }
@@ -26809,11 +26813,11 @@ button.orch-stop:hover {
 .fleetops-orch-pin.is-focus {
     width: 34px;
     height: 34px;
-    border: 3px solid #ffffff;
+    border: 3px solid #fff;
     border-radius: 10px;
     background: var(--orch-pin);
     box-shadow: 0 2px 8px rgba(15, 23, 42, 0.5);
-    color: #ffffff;
+    color: #fff;
     font-size: 15px;
     font-weight: 700;
 }
@@ -26821,7 +26825,7 @@ button.orch-stop:hover {
 .fleetops-orch-pin.is-stop {
     width: 20px;
     height: 20px;
-    border: 2px solid #ffffff;
+    border: 2px solid #fff;
     border-radius: 999px;
     background: var(--orch-pin);
     box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
@@ -26831,7 +26835,7 @@ button.orch-stop:hover {
     width: 14px;
     height: 14px;
     margin: 2px;
-    border: 2px solid #ffffff;
+    border: 2px solid #fff;
     background: #d97706;
     box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
     font-size: 0;
@@ -26854,7 +26858,7 @@ button.orch-stop:hover {
 
 .fleetops-orch-pin.is-selected {
     box-shadow:
-        0 0 0 2px #ffffff,
+        0 0 0 2px #fff,
         0 0 0 4px var(--orch-pin);
 }
 
@@ -27186,7 +27190,7 @@ button.orch-stop:hover {
 .orch-legend-dot.is-stop {
     border-color: var(--fb-surface);
     background: var(--fb-accent);
-    color: #ffffff;
+    color: #fff;
 }
 
 .orch-legend-dot.is-square {
@@ -27199,7 +27203,7 @@ button.orch-stop:hover {
 .orch-legend-dot.is-pickup {
     width: 10px;
     height: 10px;
-    border: 2px solid #ffffff;
+    border: 2px solid #fff;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.35);
 }
 
@@ -27229,7 +27233,7 @@ button.orch-stop:hover {
 
 .orch-legend-key.is-stop {
     background: var(--fb-accent);
-    color: #ffffff;
+    color: #fff;
     font-size: 8.5px;
     font-weight: 700;
 }
@@ -27547,7 +27551,7 @@ button.orch-stop:hover {
     height: 26px;
     border-radius: 999px;
     background: var(--orch-pin);
-    color: #ffffff;
+    color: #fff;
     font-size: 10.5px;
     font-weight: 700;
 }
@@ -28141,15 +28145,6 @@ button.orch-stop:hover {
         0 0 0 3px rgba(255, 255, 255, 0.9),
         inset 0 0 0 3px rgba(255, 255, 255, 0.9);
     pointer-events: none;
-}
-
-/* The driver's name sits right over its details in the sheet header. */
-.fleetops-routes-sheet-name > h2 {
-    line-height: 20px;
-}
-
-.fleetops-routes-sheet-title {
-    justify-content: center;
 }
 
 /* -- Scope tabs: one header and one table look (as the Routes tab) ------------------------- */
@@ -29216,6 +29211,7 @@ body[data-theme] .fleetops-order-chat-input {
     border-radius: 8px;
     background-color: var(--fb-surface);
     color: var(--fb-text);
+    /* stylelint-disable-next-line property-no-unknown -- field-sizing is standard CSS (Chrome 123+), newer than stylelint 15's property list */
     field-sizing: content;
     font-size: 12.5px;
     line-height: 18px;
@@ -30110,6 +30106,7 @@ body[data-theme='dark'] .fleetops-nof-ui {
 .fleetops-nof-options {
     display: flex;
     flex-direction: column;
+
     /* The lines between the switches go from edge to edge of the sheet. */
     margin: 3px -14px -12px;
     border-top: 1px solid var(--fb-border);
@@ -32027,7 +32024,7 @@ body[data-theme] .fleetops-od-tip .btn {
 .fleetops-od-mark.is-pickup {
     border-color: #15803d;
     background-color: #15803d;
-    color: #ffffff;
+    color: #fff;
 }
 
 .fleetops-od-mark.is-late {
@@ -32317,7 +32314,7 @@ body[data-theme] .fleetops-od-route-actions .btn {
 }
 
 .fleetops-od-proofs + .fleetops-od-none {
-    margin-top: 7px;
+    margin-top: 8px;
 }
 
 /* Codes are read by scanners: dark on white on either theme. */
@@ -33291,6 +33288,9 @@ body[data-theme] .fleetops-od-field .form-input {
     color: var(--fb-muted);
     font-size: 12px;
     font-weight: 400;
+    display: flex;
+    align-items: center;
+    gap: 14px;
 }
 
 .fleetops-nof-tiles + .fleetops-od-label {
@@ -33414,10 +33414,6 @@ body[data-theme] .fleetops-od-field .form-input {
     gap: 8px;
 }
 
-.fleetops-od-proofs + .fleetops-od-none {
-    margin-top: 8px;
-}
-
 .fleetops-od-proof {
     min-width: 0;
     margin: 0;
@@ -33457,12 +33453,6 @@ body[data-theme] .fleetops-od-field .form-input {
     font-size: 12px;
     text-overflow: ellipsis;
     white-space: nowrap;
-}
-
-.fleetops-od-label {
-    display: flex;
-    align-items: center;
-    gap: 14px;
 }
 
 .fleetops-od-label > div {
@@ -34059,6 +34049,9 @@ button.fleetops-carriers-link:hover {
     align-items: center;
     gap: 8px;
     width: 100%;
+
+    /* In the send window's footer: what the picked price comes to, above the buttons. */
+    flex-wrap: wrap;
 }
 
 /* What the carriers would charge. */
@@ -34258,6 +34251,10 @@ label.fleetops-carriers-name:has(.fleetops-carrier-quotes-radio) {
 
 .fleetops-carrier-order-head > b {
     font-size: 14px;
+    overflow: hidden;
+    min-width: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .fleetops-carrier-order .fb-settings-tag {
@@ -34430,13 +34427,6 @@ label.fleetops-carriers-name:has(.fleetops-carrier-quotes-radio) {
 .fleetops-carrier-sheet .fleetops-carrier-quotes {
     min-width: 0;
     max-width: 100%;
-}
-
-.fleetops-carrier-order-head > b {
-    overflow: hidden;
-    min-width: 0;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 .fleetops-carrier-order-head > .fleetops-od-name {
@@ -34704,11 +34694,6 @@ label.fleetops-carriers-name:has(.fleetops-carrier-quotes-radio) {
 
 .fleetops-od-carrier-cancel {
     color: var(--fb-danger, #dc2626);
-}
-
-/* In the send window's footer: what the picked price comes to, above the buttons. */
-.fleetops-carrier-foot {
-    flex-wrap: wrap;
 }
 
 .fleetops-carrier-foot > .fleetops-nof-breakdown {
@@ -35477,6 +35462,7 @@ body[data-theme='dark'] .fb-sample-badge {
 }
 
 /* Three to a row once a field has room for a real value (a customer's name, a date and a time). */
+
 /* A classic panel's toolbar row with nothing in it (the route's, when the order has one pickup and one drop-off). */
 .fleetops-pf-section .next-content-panel-body-inner > .flex.justify-between.mb-4:not(:has(button, input, label)) {
     display: none;
