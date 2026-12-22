@@ -2,6 +2,7 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
+import { next } from '@ember/runloop';
 import { task, timeout } from 'ember-concurrency';
 
 /**
@@ -78,7 +79,12 @@ export default class OnboardingCanvasComponent extends Component {
         this.driverId = this.state.driverId ?? null;
         this.orderId = this.state.orderId ?? null;
         this.nudgeDismissed = this.state.nudgeDismissed === true;
-        this.start.perform();
+        // After this render: the loads change task state that this render may already have read.
+        next(this, () => {
+            if (!this.isDestroying && !this.isDestroyed) {
+                this.start.perform();
+            }
+        });
     }
 
     willDestroy() {

@@ -1,6 +1,7 @@
 import Component from '@glimmer/component';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
+import { next } from '@ember/runloop';
 
 /**
  * Settings > Sample data: what it adds, who sees it, and adding or removing it.
@@ -13,7 +14,12 @@ export default class SettingsSampleDataComponent extends Component {
 
     constructor() {
         super(...arguments);
-        this.sampleData.load.perform();
+        // After this render: the load changes task state that this render may already have read.
+        next(this, () => {
+            if (!this.isDestroying && !this.isDestroyed) {
+                this.sampleData.load.perform();
+            }
+        });
     }
 
     get rows() {
