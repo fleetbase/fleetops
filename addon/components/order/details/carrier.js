@@ -2,7 +2,7 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
-import { task, rawTimeout } from 'ember-concurrency';
+import { task, rawTimeout, didCancel } from 'ember-concurrency';
 import { bookingStatus, carrierMoney, carrierTime } from '../../../utils/carrier-format';
 
 const REFRESH_MS = 30000;
@@ -76,6 +76,17 @@ export default class OrderDetailsCarrierComponent extends Component {
         return (this.bookings ?? []).find((booking) => booking.is_proposal) ?? null;
     }
 
+    /** Reads the bookings again. A read that a newer one replaced (the order changed meanwhile) is not a failure. */
+    async reload() {
+        try {
+            await this.load.perform();
+        } catch (error) {
+            if (!didCancel(error)) {
+                throw error;
+            }
+        }
+    }
+
     /** The booking the card is about: the open one, else the last one a carrier really had. */
     get booking() {
         const booking = this.open ?? (this.bookings ?? []).find((one) => one.reference && one.status !== 'skipped') ?? null;
@@ -88,18 +99,29 @@ export default class OrderDetailsCarrierComponent extends Component {
             ...booking,
             statusLabel: status.label,
             tone: status.tone,
-            facts: [
-                { label: 'Reference', value: booking.reference ?? 'Not given yet' },
-                { label: 'Service', value: booking.service_name ?? booking.service ?? '—' },
-                { label: 'Arrives', value: carrierTime(booking.arrives_at) || '—' },
+            money: [
                 { label: "Carrier's price", value: carrierMoney(booking.cost, booking.currency) },
-                { label: 'Service Quote', value: carrierMoney(booking.customer_price, booking.currency) },
-                { label: 'Margin', value: carrierMoney(booking.margin, booking.currency) },
+                { label: 'Added', value: carrierMoney(booking.margin, booking.currency) },
+                { label: 'Service Quote', value: carrierMoney(booking.customer_price, booking.currency), isTotal: true },
+            ],
+            facts: [
+                { label: 'Service', value: booking.service_name ?? booking.service ?? null },
+                { label: 'Arrives', value: carrierTime(booking.arrives_at) || null },
                 driver?.name ? { label: 'Driver', value: [driver.name, driver.phone].filter(Boolean).join(' · ') } : null,
                 driver?.plate || driver?.vehicle ? { label: 'Vehicle', value: [driver.vehicle, driver.plate].filter(Boolean).join(' · ') } : null,
                 { label: 'Booked', value: `${carrierTime(booking.created_at)} · ${booking.booked_by === 'rule' ? 'by a rule' : 'by a dispatcher'}` },
-            ].filter(Boolean),
+            ].filter((fact) => fact?.value),
         };
+    }
+
+    @action async copyReference() {
+        const { reference } = this.booking ?? {};
+        try {
+            await navigator.clipboard.writeText(String(reference));
+            this.notifications.success("The carrier's reference is copied.");
+        } catch {
+            this.notifications.warning(`The browser did not allow copying. Select ${reference} and copy it.`);
+        }
     }
 
     get events() {
@@ -207,21 +229,21 @@ export default class OrderDetailsCarrierComponent extends Component {
     async after(message) {
         this.notifications.success(message);
         this.carrierDispatch.changed();
-        await this.load.perform();
+        await this.reload();
         await this.order.reload?.();
     }
 
     /** The window booked it: the card reads the booking, and the order its new state. */
     @action async booked() {
         this.carrierDispatch.setFailure(this.order.id, null);
-        await this.load.perform();
+        await this.reload();
     }
 
     @action async refresh() {
         this.isBusy = true;
         try {
             await this.carrierDispatch.refresh(this.booking.id);
-            await this.load.perform();
+            await this.reload();
         } catch (error) {
             this.notifications.error(this.carrierDispatch.reason(error));
         } finally {
@@ -258,7 +280,7 @@ export default class OrderDetailsCarrierComponent extends Component {
         } catch (error) {
             if (error?.price_changed) {
                 this.notifications.warning('The price went up since this was proposed. Nothing was booked: say yes again to book at the new price.');
-                await this.load.perform();
+                await this.reload();
             } else {
                 this.notifications.error(this.carrierDispatch.reason(error));
             }
@@ -271,7 +293,7 @@ export default class OrderDetailsCarrierComponent extends Component {
         this.isBusy = true;
         try {
             await this.carrierDispatch.skip(this.proposal.id);
-            await this.load.perform();
+            await this.reload();
         } catch (error) {
             this.notifications.error(this.carrierDispatch.reason(error));
         } finally {

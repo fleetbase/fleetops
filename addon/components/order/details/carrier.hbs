@@ -41,9 +41,33 @@
 
         {{#if (and this.booking this.showsDetails)}}
             <div class="fleetops-od-carrier" data-test-order-carrier-booking>
-                {{#if this.booking.tracking_url}}<a class="fleetops-od-edit" href={{this.booking.tracking_url}} target="_blank" rel="noopener noreferrer">Carrier's tracking page</a>{{/if}}
-                {{#if this.booking.status_note}}<p class="fleetops-od-none">{{this.booking.status_note}}</p>{{/if}}
-                <dl class="fleetops-od-facts">
+                <div class="fleetops-od-carrier-top">
+                    <span>Reference</span>
+                    {{#if this.booking.reference}}
+                        <button
+                            type="button"
+                            class="fleetops-od-copy"
+                            title="Copy {{this.booking.reference}}"
+                            aria-label="Copy the carrier's reference {{this.booking.reference}}"
+                            data-test-order-carrier-reference
+                            {{on "click" this.copyReference}}
+                        ><span>{{this.booking.reference}}</span><FaIcon @icon="copy" @size="xs" /></button>
+                    {{else}}
+                        <em>Not given yet</em>
+                    {{/if}}
+                    {{#if this.booking.tracking_url}}<a class="fleetops-od-edit" href={{this.booking.tracking_url}} target="_blank" rel="noopener noreferrer">Track
+                            <FaIcon @icon="arrow-up-right-from-square" @size="xs" /></a>{{/if}}
+                </div>
+                {{#if this.booking.status_note}}<p class="fleetops-od-carrier-note">{{this.booking.status_note}}</p>{{/if}}
+                <dl class="fleetops-od-carrier-money">
+                    {{#each this.booking.money key="label" as |cell|}}
+                        <div class={{if cell.isTotal "is-total"}}>
+                            <dt>{{cell.label}}</dt>
+                            <dd>{{cell.value}}</dd>
+                        </div>
+                    {{/each}}
+                </dl>
+                <dl class="fleetops-od-carrier-rows">
                     {{#each this.booking.facts key="label" as |fact|}}
                         <div>
                             <dt>{{fact.label}}</dt>
@@ -65,10 +89,12 @@
                 {{/if}}
                 {{#if this.booking.is_open}}
                     <div class="fleetops-od-carrier-actions">
-                        <Button @size="sm" @icon="arrows-rotate" @text="Ask the carrier now" @isLoading={{this.isBusy}} @onClick={{this.refresh}} />
+                        <Button @size="sm" @icon="arrows-rotate" @text="Refresh status" @isLoading={{this.isBusy}} @onClick={{this.refresh}} />
+                        <span class="fleetops-carriers-grow"></span>
                         {{#if this.booking.can_cancel}}<Button
                                 @size="sm"
-                                @type="danger"
+                                @type="link"
+                                @textClass="fleetops-od-carrier-cancel"
                                 @text="Cancel booking"
                                 @disabled={{not this.canBook}}
                                 @onClick={{this.cancel}}

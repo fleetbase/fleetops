@@ -56,13 +56,6 @@
                             </div>
                         </Carrier::Quotes>
                     {{/each}}
-                    {{#if this.selected}}
-                        <dl class="fleetops-nof-breakdown" data-test-carrier-send-breakdown>
-                            <div><dt>{{this.selected.offer.carrier_name}} · {{this.selected.rate.service_name}}</dt><dd>{{this.selected.cost}}</dd></div>
-                            <div><dt>Added to the carrier's price</dt><dd>{{this.selected.margin}}</dd></div>
-                            <div class="is-total"><dt>Service Quote</dt><dd>{{this.selected.quote}}</dd></div>
-                        </dl>
-                    {{/if}}
                 {{else}}
                     <p class="fleetops-od-none">Nothing here can go to a carrier.</p>
                 {{/if}}
@@ -70,6 +63,14 @@
         </:body>
         <:footer>
             <div class="fleetops-carrier-foot">
+                {{#if (and this.order this.selected)}}
+                    {{! always in view: what the price that is picked comes to }}
+                    <dl class="fleetops-nof-breakdown" data-test-carrier-send-breakdown>
+                        <div><dt>{{this.selected.offer.carrier_name}} · {{this.selected.rate.service_name}}</dt><dd>{{this.selected.cost}}</dd></div>
+                        <div><dt>Added to the carrier's price</dt><dd>{{this.selected.margin}}</dd></div>
+                        <div class="is-total"><dt>Service Quote</dt><dd>{{this.selected.quote}}</dd></div>
+                    </dl>
+                {{/if}}
                 <span class="fleetops-carriers-foot">{{this.footLine}}</span>
                 <span class="fleetops-carriers-grow"></span>
                 <Button @size="sm" @text={{this.laterLabel}} @disabled={{this.isBusy}} @onClick={{this.later}} data-test-carrier-send-later />
@@ -145,13 +146,6 @@
                             </div>
                         </Carrier::Quotes>
                     {{/each}}
-                    {{#if this.selected}}
-                        <dl class="fleetops-nof-breakdown" data-test-carrier-send-breakdown>
-                            <div><dt>{{this.selected.offer.carrier_name}} · {{this.selected.rate.service_name}}</dt><dd>{{this.selected.cost}}</dd></div>
-                            <div><dt>Added to the carrier's price</dt><dd>{{this.selected.margin}}</dd></div>
-                            <div class="is-total"><dt>Service Quote</dt><dd>{{this.selected.quote}}</dd></div>
-                        </dl>
-                    {{/if}}
                 {{else}}
                     <p class="fleetops-od-none">Nothing here can go to a carrier.</p>
                 {{/if}}
@@ -159,6 +153,14 @@
         </:body>
         <:footer>
             <div class="fleetops-carrier-foot">
+                {{#if (and this.order this.selected)}}
+                    {{! always in view: what the price that is picked comes to }}
+                    <dl class="fleetops-nof-breakdown" data-test-carrier-send-breakdown>
+                        <div><dt>{{this.selected.offer.carrier_name}} · {{this.selected.rate.service_name}}</dt><dd>{{this.selected.cost}}</dd></div>
+                        <div><dt>Added to the carrier's price</dt><dd>{{this.selected.margin}}</dd></div>
+                        <div class="is-total"><dt>Service Quote</dt><dd>{{this.selected.quote}}</dd></div>
+                    </dl>
+                {{/if}}
                 <span class="fleetops-carriers-foot">{{this.footLine}}</span>
                 <span class="fleetops-carriers-grow"></span>
                 <Button @size="sm" @text={{this.laterLabel}} @disabled={{this.isBusy}} @onClick={{this.later}} data-test-carrier-send-later />
