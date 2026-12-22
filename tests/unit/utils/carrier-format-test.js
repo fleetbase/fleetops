@@ -12,6 +12,10 @@ module('Unit | Utility | carrier-format', function () {
         assert.strictEqual(minorUnits('-1'), null);
         assert.strictEqual(majorUnits(1980), '19.80');
         assert.strictEqual(majorUnits(null), '');
+        // A currency without decimals is kept in whole units, as MoneyInput keeps it.
+        assert.strictEqual(carrierMoney(1980, 'JPY'), 'JPY 1,980');
+        assert.strictEqual(minorUnits('1980', 'MNT'), 1980);
+        assert.strictEqual(majorUnits(1980, 'MNT'), '1980');
     });
 
     test('a status has its words, and one nobody knows is shown as it came', function (assert) {

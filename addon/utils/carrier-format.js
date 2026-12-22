@@ -1,4 +1,5 @@
 import { format, isToday, isValid } from 'date-fns';
+import getCurrency from '@fleetbase/ember-ui/utils/get-currency';
 
 /** What a booking's status is called, and the tone of its pill. */
 export const BOOKING_STATUSES = {
@@ -22,30 +23,42 @@ export function bookingStatus(status, booking = null) {
     return BOOKING_STATUSES[status] ?? { label: String(status ?? '—').replace(/_/g, ' '), tone: 'info' };
 }
 
-/** An amount kept in minor units, as money: 1980, "SGD" → "SGD 19.80". */
+/**
+ * How a currency's minor units are kept, as MoneyInput and format-currency keep them: cents for a
+ * currency with decimals, whole units for one without (yen, won), so 1 for those and 100 for the rest.
+ */
+export function minorUnitFactor(currency) {
+    const data = currency ? getCurrency(String(currency).toUpperCase()) : null;
+    return data && !data.decimalSeparator ? 1 : 100;
+}
+
+/** An amount kept in minor units, as money: 1980, "SGD" → "SGD 19.80"; 1980, "JPY" → "JPY 1,980". */
 export function carrierMoney(amount, currency) {
     if (amount === null || amount === undefined || amount === '') {
         return '—';
     }
-    const value = Number(amount) / 100;
+    const factor = minorUnitFactor(currency);
+    const value = Number(amount) / factor;
     if (!Number.isFinite(value)) {
         return '—';
     }
-    return `${currency ? `${String(currency).toUpperCase()} ` : ''}${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const digits = factor === 1 ? 0 : 2;
+    return `${currency ? `${String(currency).toUpperCase()} ` : ''}${value.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 }
 
 /** What somebody typed as money, in minor units; null when it is empty or no amount. */
-export function minorUnits(text) {
+export function minorUnits(text, currency) {
     if (text === null || text === undefined || String(text).trim() === '') {
         return null;
     }
     const value = Number(String(text).replace(/,/g, ''));
-    return Number.isFinite(value) && value >= 0 ? Math.round(value * 100) : null;
+    return Number.isFinite(value) && value >= 0 ? Math.round(value * minorUnitFactor(currency)) : null;
 }
 
 /** Minor units as the text of an amount field. */
-export function majorUnits(amount) {
-    return amount === null || amount === undefined ? '' : (Number(amount) / 100).toFixed(2);
+export function majorUnits(amount, currency) {
+    const factor = minorUnitFactor(currency);
+    return amount === null || amount === undefined ? '' : (Number(amount) / factor).toFixed(factor === 1 ? 0 : 2);
 }
 
 /** A time a carrier gave: "14:35" today, "21 Dec 14:35" on another day. */
