@@ -25,7 +25,7 @@
         "barryvdh/laravel-dompdf": "^3.1",
         "brick/geo": "0.7.2",
         "cknow/laravel-money": "^8.0",
-        "fleetbase/core-api": "^2.0.10 || dev-release/v2.0.10",
+        "fleetbase/core-api": "^2.1.0 || dev-feature/map-canvas",
         "geocoder-php/google-maps-places-provider": "^1.4",
         "giggsey/libphonenumber-for-php": "^9.0.46",
         "league/geotools": "^1.1.0",
