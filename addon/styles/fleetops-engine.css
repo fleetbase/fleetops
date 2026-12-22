@@ -35288,6 +35288,13 @@ body[data-theme='dark'] .fb-sample-badge {
     background: transparent;
 }
 
+.fleetops-pf-section .panel-title,
+.fleetops-od-slot.is-profile .panel-title {
+    color: var(--fb-text);
+    font-size: 13px;
+    font-weight: 600;
+}
+
 .fleetops-pf-section .next-content-panel-header-left,
 .fleetops-od-slot.is-profile .next-content-panel-header-left {
     color: var(--fb-text);
@@ -35308,6 +35315,7 @@ body[data-theme='dark'] .fb-sample-badge {
     z-index: 5;
     display: flex;
     align-items: center;
+    justify-content: flex-end;
     gap: 8px;
     padding: 10px 14px;
     border-top: 1px solid var(--fb-border);
@@ -35337,6 +35345,11 @@ body[data-theme='dark'] .fb-sample-badge {
         padding: 8px 12px;
         border-bottom: 1px solid var(--fb-border);
         background: var(--fb-surface);
+        scrollbar-width: none;
+    }
+
+    .fleetops-pf-index::-webkit-scrollbar {
+        display: none;
     }
 
     .fleetops-pf-index-item {

@@ -16,7 +16,8 @@ import { task } from 'ember-concurrency';
  * - Existing order: `@details`, the order details controller (`orderSaved`, `endOrderEdit`)
  *
  * The profile may label its index (`form.titles`) and its buttons (`form.labels.create`,
- * `form.labels.save`), and add a line to the footer (`form.note`).
+ * `form.labels.save`), add a line to the footer (`form.note`), and leave out of a new order the
+ * sections that only apply once it exists (`form.skipWhenNew`: native names or component paths).
  */
 export default class OrderProfileFormComponent extends Component {
     @service orderPresentation;
@@ -27,6 +28,8 @@ export default class OrderProfileFormComponent extends Component {
     /** The section the index marks: the one last jumped to, else the first. */
     @tracked current = null;
     body = null;
+    /** What the order had changed once the form had opened (a profile's defaults), so Cancel asks only about the user's own changes. */
+    opened = null;
 
     get order() {
         return this.args.resource;
@@ -46,11 +49,17 @@ export default class OrderProfileFormComponent extends Component {
 
     get sections() {
         const { profile } = this;
-        return this.orderPresentation.renderableSectionsFor(profile, 'form').map((section) => ({
-            ...section,
-            title: this.orderPresentation.formTitleFor(profile, section),
-            anchor: section.key.replace(/[^a-z0-9-]+/gi, '-'),
-        }));
+        // A section that has nothing to show before the order exists (`form.skipWhenNew`) is left out of a new one.
+        const skip = this.isNew ? (profile?.form?.skipWhenNew ?? []) : [];
+        const nameOf = (section) => (section.native ? section.name : (section.component?.path ?? section.component?.name));
+        return this.orderPresentation
+            .renderableSectionsFor(profile, 'form')
+            .filter((section) => !skip.includes(nameOf(section)))
+            .map((section) => ({
+                ...section,
+                title: this.orderPresentation.formTitleFor(profile, section),
+                anchor: section.key.replace(/[^a-z0-9-]+/gi, '-'),
+            }));
     }
 
     get currentKey() {
@@ -72,6 +81,17 @@ export default class OrderProfileFormComponent extends Component {
 
     @action setBody(element) {
         this.body = element;
+        setTimeout(() => {
+            this.opened = this.changes();
+        }, 600);
+    }
+
+    changes() {
+        try {
+            return JSON.stringify(this.order?.changedAttributes?.() ?? {});
+        } catch {
+            return null;
+        }
     }
 
     @action jump(section) {
@@ -105,7 +125,7 @@ export default class OrderProfileFormComponent extends Component {
             details?.endOrderEdit();
         };
 
-        if (!this.order?.hasDirtyAttributes) {
+        if (!this.order?.hasDirtyAttributes || (this.opened !== null && this.changes() === this.opened)) {
             leave();
             return;
         }
