@@ -32,10 +32,10 @@ export const EXTENSIONS_BY_BUSINESS = {
     other: ['storefront', 'samsara', 'ledger'],
 };
 
-/** Fleetbase Navigator in the stores. Google Play is searched for: its listing could not be confirmed. */
+/** Fleetbase Navigator in the stores. */
 export const NAVIGATOR_STORES = {
     ios: 'https://apps.apple.com/app/id1554208255',
-    android: 'https://play.google.com/store/search?q=Fleetbase%20Navigator&c=apps',
+    android: 'https://play.google.com/store/apps/details?id=io.fleetbase.navigator',
 };
 
 export const EXTENSIONS = {
