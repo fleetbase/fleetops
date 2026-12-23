@@ -84,8 +84,8 @@
                         @icon={{icon iconUrl=driver.vehicle_avatar iconSize=(array 24 24)}}
                         @onAdd={{fn this.trigger "onDriverAdded" driver}}
                         @onDestroy={{this.onTrackedMarkerDestroyed}}
-                        @onClick={{fn this.markerCards.click driver.id}}
-                        @onMouseover={{fn this.markerCards.enter driver.id}}
+                        @onClick={{fn this.markerCards.click driver.id null null}}
+                        @onMouseover={{fn this.markerCards.enter driver.id null}}
                         @onMouseout={{this.markerCards.leave}}
                         @draggable={{false}}
                     />
@@ -100,8 +100,8 @@
                         @icon={{icon iconUrl=vehicle.avatar_url iconSize=(array 24 24)}}
                         @onAdd={{fn this.trigger "onVehicleAdded" vehicle}}
                         @onDestroy={{this.onTrackedMarkerDestroyed}}
-                        @onClick={{fn this.markerCards.click vehicle.id}}
-                        @onMouseover={{fn this.markerCards.enter vehicle.id}}
+                        @onClick={{fn this.markerCards.click vehicle.id null null}}
+                        @onMouseover={{fn this.markerCards.enter vehicle.id null}}
                         @onMouseout={{this.markerCards.leave}}
                         @draggable={{false}}
                     />
@@ -116,8 +116,8 @@
                         @riseOnHover={{true}}
                         @alt={{place.address}}
                         @onAdd={{fn this.trigger "onPlaceAdded" place}}
-                        @onClick={{fn this.markerCards.click place.id}}
-                        @onMouseover={{fn this.markerCards.enter place.id}}
+                        @onClick={{fn this.markerCards.click place.id null null}}
+                        @onMouseover={{fn this.markerCards.enter place.id null}}
                         @onMouseout={{this.markerCards.leave}}
                         @draggable={{false}}
                     />
