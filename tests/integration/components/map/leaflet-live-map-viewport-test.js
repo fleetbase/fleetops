@@ -5,6 +5,7 @@ import { hbs } from 'ember-cli-htmlbars';
 import Service from '@ember/service';
 import Component from '@glimmer/component';
 import { setComponentTemplate } from '@ember/component';
+import { initialize as registerTrackingMarker } from '@fleetbase/fleetops-engine/instance-initializers/register-leaflet-tracking-marker';
 
 const LIMIT = 500;
 
@@ -85,6 +86,9 @@ module('Integration | Component | map/leaflet-live-map (viewport loads and track
         stub(
             'abilities',
             class extends Service {
+                can() {
+                    return true;
+                }
                 cannot() {
                     return false;
                 }
@@ -113,9 +117,36 @@ module('Integration | Component | map/leaflet-live-map (viewport loads and track
                     test.livemap = livemap;
                 }
                 setActiveProvider() {}
+                setMapInstance() {}
+                getContextMenuItems() {
+                    return [];
+                }
+                pointBox() {
+                    return null;
+                }
+                viewArea() {
+                    return null;
+                }
             }
         );
-        stub('leaflet-map-manager', class extends Service {});
+        stub(
+            'leaflet-map-manager',
+            class extends Service {
+                setMap() {}
+                setDrawControl() {}
+                setDrawControlFeatureGroup() {}
+            }
+        );
+        // No carrier is on: the map asks for no carriers' drivers.
+        stub(
+            'carrier-dispatch',
+            class extends Service {
+                usable = false;
+                loadUsable() {
+                    return Promise.resolve([]);
+                }
+            }
+        );
         stub(
             'leaflet-contextmenu-manager',
             class extends Service {
@@ -172,6 +203,7 @@ module('Integration | Component | map/leaflet-live-map (viewport loads and track
 
     hooks.afterEach(function () {
         this.container?.remove();
+        this.restorePlugins?.();
     });
 
     /** A Leaflet-like map whose container the test sizes. */
@@ -442,5 +474,68 @@ module('Integration | Component | map/leaflet-live-map (viewport loads and track
         this.set('show', false);
         await settled();
         assert.deepEqual(this.tracker, [['untrack', 'd1', 'C']], 'the map going releases what it still tracks');
+    });
+
+    test("a Leaflet marker's card opens by resting on it and by a click", async function (assert) {
+        // The console serves Leaflet's Draw and contextmenu plugins; here they only have to look loaded.
+        const { L } = window;
+        const plugins = [
+            [L, 'Edit', { Marker: {}, Poly: {} }],
+            [L.Control, 'Draw', {}],
+            [L.Map, 'ContextMenu', {}],
+        ].map(([on, name, value]) => {
+            const before = on[name];
+            on[name] = value;
+            return () => (before === undefined ? delete on[name] : (on[name] = before));
+        });
+        this.restorePlugins = () => plugins.forEach((restore) => restore());
+        registerTrackingMarker(this.owner);
+
+        this.owner.lookup('service:map-settings').isGoogleMaps = false;
+        this.owner.lookup('service:map-manager').markerBox = () => null;
+        const store = this.owner.lookup('service:store');
+        const location = { type: 'Point', coordinates: [103.8, 1.3] };
+        const picture = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+        const records = {};
+        for (const type of ['driver', 'vehicle', 'place']) {
+            records[`${type}s`] = store.push({ data: { id: `${type}-1`, type, attributes: { location, avatar_url: picture, vehicle_avatar: picture } } });
+        }
+        this.response = (url) => {
+            const record = records[url.split('/').pop()];
+            return record ? [record] : [];
+        };
+        this.layers = {};
+        this.added = (record, { target }) => (this.layers[record.id] = target);
+
+        await render(hbs`
+            <div style="width: 400px; height: 300px;">
+                <Map::LeafletLiveMap @onDriverAdded={{this.added}} @onVehicleAdded={{this.added}} @onPlaceAdded={{this.added}} style="width: 400px; height: 300px;" />
+            </div>
+        `);
+        await waitUntil(() => Object.keys(this.layers).length === 3, { timeout: 10000 });
+
+        const { markerCards } = this.livemap;
+        // ember-leaflet hands events on a moment later; what never comes is left to the assertions.
+        const seen = (what) => waitUntil(what, { timeout: 3000 }).catch(() => {});
+        for (const id of ['driver-1', 'vehicle-1', 'place-1']) {
+            const layer = this.layers[id];
+            const event = { latlng: layer.getLatLng(), originalEvent: new MouseEvent('mouseover') };
+
+            layer.fire('mouseover', event);
+            await seen(() => markerCards.hovered);
+            assert.strictEqual(markerCards.hovered?.entry.id, id, `${id} is named at once`);
+            assert.notOk(markerCards.hovered?.at, `${id} stands at its marker, not at the pointer`);
+            await seen(() => markerCards.open);
+            assert.strictEqual(markerCards.open?.entry.id, id, `resting on ${id} opens its card`);
+            assert.false(markerCards.isPinned, 'and it closes when the pointer leaves');
+            markerCards.close();
+
+            layer.fire('click', event);
+            await seen(() => markerCards.open);
+            assert.strictEqual(markerCards.open?.entry.id, id, `a click on ${id} opens its card`);
+            assert.notOk(markerCards.open?.at, 'at its marker');
+            assert.true(markerCards.isPinned, 'and it stays');
+            markerCards.close();
+        }
     });
 });
