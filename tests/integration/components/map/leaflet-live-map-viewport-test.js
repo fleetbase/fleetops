@@ -507,11 +507,10 @@ module('Integration | Component | map/leaflet-live-map (viewport loads and track
         this.layers = {};
         this.added = (record, { target }) => (this.layers[record.id] = target);
 
-        await render(hbs`
-            <div style="width: 400px; height: 300px;">
-                <Map::LeafletLiveMap @onDriverAdded={{this.added}} @onVehicleAdded={{this.added}} @onPlaceAdded={{this.added}} style="width: 400px; height: 300px;" />
-            </div>
-        `);
+        await render(hbs`<Map::LeafletLiveMap @onDriverAdded={{this.added}} @onVehicleAdded={{this.added}} @onPlaceAdded={{this.added}} />`);
+        await waitUntil(() => this.livemap, { timeout: 10000 });
+        // The map waits for a size before it loads.
+        Object.assign(this.livemap.map.getContainer().style, { width: '400px', height: '300px' });
         await waitUntil(() => Object.keys(this.layers).length === 3, { timeout: 10000 });
 
         const { markerCards } = this.livemap;
