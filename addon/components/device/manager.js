@@ -9,6 +9,7 @@ import { pluralize } from 'ember-inflector';
 import { dasherize } from '@ember/string';
 
 export default class DeviceManagerComponent extends Component {
+    @service formSheet;
     @service store;
     @service fetch;
     @service modalsManager;
@@ -52,7 +53,7 @@ export default class DeviceManagerComponent extends Component {
     }
 
     @action addDevice() {
-        this.modalsManager.show('modals/attach-device', {
+        this.formSheet.show('modals/attach-device', {
             title: this.intl.t('device.prompts.select-device-to-attach-title', { resourceName: this.resourceName }),
             acceptButtonText: this.intl.t('device.prompts.confirm-attach-device'),
             selectedDevice: null,

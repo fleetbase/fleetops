@@ -20,7 +20,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main, 'release/v*', 'dev-v*']
+    branches: [main, 'feature/map-canvas', 'release/v*', 'dev-v*']
   workflow_dispatch:
 permissions:
   contents: read
@@ -37,4 +37,14 @@ jobs:
       # published image, not the branch under review. The workflow checks this
       # repository out at the commit under test and swaps it into the container.
       overlay-package: fleetbase/fleetops-api
+      # Release train (Fleetbase v0.10.0): the image's storefront-api 0.5.2, ledger-api 0.1.3
+      # and customer-portal-api 0.1.0 all require fleetops-api ^0.7, so a release/v* branch
+      # carrying 0.8.0 cannot be swapped in alone. Release PRs link those modules' release
+      # tags beside it (their release branches go once merged) (each accepts ^0.7 || ^0.8). Other runs (feature branches, main) are
+      # unchanged. Drop this once those releases are in fleetbase/fleetbase@main.
+      # The stack re-resolves the whole root lock, and fleetbase/fleetbase@main still pins
+      # laravel/octane ~2.22.0, which Composer now refuses (security advisories). Release PRs
+      # build the root from its v0.10.0 train head (feature/map-canvas, octane ~2.28) instead.
+      fleetbase-ref: ${{ startsWith(github.head_ref, 'release/v') && 'feature/map-canvas' || 'main' }}
+      extra-overlays: ${{ startsWith(github.head_ref, 'release/v') && fromJSON('"fleetbase/storefront@v0.6.0 fleetbase/storefront-api\nfleetbase/ledger@v0.2.0 fleetbase/ledger-api\nfleetbase/customer-portal@v0.2.0 fleetbase/customer-portal-api"') || '' }}
     secrets: inherit

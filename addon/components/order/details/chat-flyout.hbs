@@ -1,0 +1,8 @@
+<SheetFlyout @title="Chat" @onClose={{@onClose}} @bodyClass="fleetops-od-fill" class="fleetops-od-flyout" data-test-order-chat-flyout>
+    <:badge>
+        {{#if this.phone}}
+            <a href="tel:{{this.phone}}" class="fleetops-od-icon" aria-label="Call {{this.phone}}" title="Call {{this.phone}}"><FaIcon @icon="phone" @size="sm" /></a>
+        {{/if}}
+    </:badge>
+    <:body><Order::Chat @order={{@order}} /></:body>
+</SheetFlyout>

@@ -67,7 +67,7 @@ test('a plan committed onto the driver\'s open route keeps what is done or under
     [$status, $body] = covManifests_ocCommit();
 
     expect($status)->toBe(200)
-        ->and($body)->toBe(['committed' => ['order_o1', 'order_o2'], 'failed' => [], 'manifests' => ['manifest_one']])
+        ->and($body)->toBe(['committed' => ['order_o1', 'order_o2'], 'failed' => [], 'manifests' => ['manifest_one'], 'scheduled_date' => '2026-08-05', 'published' => [], 'scheduled' => []])
         ->and(Manifest::where('uuid', 'manifest-1')->value('vehicle_uuid'))->toBe('v-1')
         ->and(Manifest::query()->count())->toBe(1);
 

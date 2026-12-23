@@ -1,78 +1,93 @@
-<div class="oc-page px-6 py-4 flex flex-col gap-4">
-    <div class="flex justify-between items-end gap-4">
-        <div class="flex flex-col gap-1 max-w-2xl">
-            <h2 class="oc-section__title">{{t "order-config-manager.entities.title"}}</h2>
-            <span class="oc-section__description">{{t "order-config-manager.entities.description"}}</span>
+{{! The kinds of items orders of this config carry: a card each with its photo, description, size and weight, and a tile to add one. }}
+<div class="oc-page fleetops-oc-pane" data-test-oc-entities>
+    <div class="fleetops-oc-pane-head">
+        <div class="fleetops-oc-pane-head-text">
+            <h3>{{t "order-config-manager.entities.title"}}</h3>
+            <span>{{t "order-config-manager.entities.description"}}</span>
         </div>
-        {{#if this.customEntities.length}}
-            <Button
-                @type="primary"
-                @icon="plus"
-                @text={{t "order-config-manager.entities.new-custom-entity"}}
-                @onClick={{this.createNewCustomEntity}}
-                @permission="fleet-ops update order-config"
-            />
+        {{#if (and this.customEntities.length (can "fleet-ops update order-config"))}}
+            <button type="button" class="fleetops-oc-btn is-primary" data-test-oc-new-entity {{on "click" this.createNewCustomEntity}}>
+                <FaIcon @icon="plus" @size="xs" />
+                {{t "order-config-manager.entities.entity"}}
+            </button>
         {{/if}}
     </div>
 
     {{#if this.customEntities.length}}
-        <div class="oc-entity-grid">
+        <div class="fleetops-oc-entity-grid">
             {{#each this.customEntities as |customEntity index|}}
-                <div class="oc-card oc-entity-card" data-test-custom-entity={{customEntity.name}}>
+                <div class="fleetops-oc-card is-flush fleetops-oc-entity" data-test-custom-entity={{customEntity.name}}>
                     <button
                         type="button"
-                        class="oc-entity-card__media"
+                        class="fleetops-oc-entity-media"
                         aria-label={{t "order-config-manager.entities.edit" name=customEntity.name}}
                         {{on "click" (fn this.editCustomEntity customEntity index)}}
                     >
-                        <Image src={{customEntity.photo_url}} alt={{customEntity.name}} class="oc-entity-card__img" />
+                        {{#if customEntity.photo_url}}
+                            <Image src={{customEntity.photo_url}} alt={{customEntity.name}} class="fleetops-oc-entity-img" />
+                        {{else}}
+                            <span class="fleetops-oc-entity-tile"><FaIcon @icon="box" /></span>
+                        {{/if}}
                     </button>
-                    <div class="oc-entity-card__body">
-                        <div class="flex justify-between items-center gap-2">
-                            <span class="oc-trigger-card__title font-semibold truncate">{{customEntity.name}}</span>
-                            {{#if customEntity.type}}<span class="oc-ov-tag">{{customEntity.type}}</span>{{/if}}
+                    <div class="fleetops-oc-entity-body">
+                        <div class="fleetops-oc-entity-title">
+                            <b>{{customEntity.name}}</b>
+                            {{#if customEntity.type}}<span class="fleetops-oc-chip">{{customEntity.type}}</span>{{/if}}
+                            {{#if (can "fleet-ops update order-config")}}
+                                <button
+                                    type="button"
+                                    class="fleetops-oc-icon-btn"
+                                    aria-label={{t "order-config-manager.entities.edit" name=customEntity.name}}
+                                    title={{t "order-config-manager.common.edit"}}
+                                    {{on "click" (fn this.editCustomEntity customEntity index)}}
+                                >
+                                    <FaIcon @icon="pencil" @size="xs" />
+                                </button>
+                                <button
+                                    type="button"
+                                    class="fleetops-oc-icon-btn"
+                                    aria-label={{t "order-config-manager.common.remove-item" item=customEntity.name}}
+                                    title={{t "order-config-manager.common.remove"}}
+                                    {{on "click" (fn this.deleteCustomEntity customEntity index)}}
+                                >
+                                    <FaIcon @icon="trash" @size="xs" />
+                                </button>
+                            {{/if}}
                         </div>
-                        <span class="oc-line__help oc-entity-card__description">{{customEntity.description}}</span>
-                        <div class="oc-entity-card__specs">
+                        {{#if customEntity.description}}
+                            <span class="fleetops-oc-entity-description">{{customEntity.description}}</span>
+                        {{/if}}
+                        <div class="fleetops-oc-entity-specs">
                             <span><FaIcon @icon="ruler-combined" @size="xs" />{{entity-size customEntity (t "order-config-manager.entities.no-size")}}</span>
                             <span><FaIcon @icon="weight-hanging" @size="xs" />{{entity-weight customEntity (t "order-config-manager.entities.no-weight")}}</span>
-                        </div>
-                        <div class="flex gap-1.5 justify-end">
-                            <Button
-                                @type="default"
-                                @size="xs"
-                                @icon="pencil"
-                                @text={{t "order-config-manager.common.edit"}}
-                                @onClick={{fn this.editCustomEntity customEntity index}}
-                                @permission="fleet-ops update order-config"
-                            />
-                            <Button @type="danger" @size="xs" @icon="trash" @onClick={{fn this.deleteCustomEntity customEntity index}} @permission="fleet-ops update order-config" />
                         </div>
                     </div>
                 </div>
             {{/each}}
+            {{#if (can "fleet-ops update order-config")}}
+                <button type="button" class="fleetops-oc-entity-new" {{on "click" this.createNewCustomEntity}}>
+                    <FaIcon @icon="plus" />
+                    {{t "order-config-manager.entities.new-entity"}}
+                </button>
+            {{/if}}
         </div>
     {{else}}
-        <div class="oc-entity-empty" data-test-entities-empty>
-            <span class="oc-entity-empty__icon"><FaIcon @icon="boxes-packing" @size="lg" /></span>
-            <span class="oc-section__title text-base">{{t "order-config-manager.entities.empty-title"}}</span>
-            <span class="oc-section__description max-w-md text-center">{{t "order-config-manager.entities.empty-body"}}</span>
+        <div class="fleetops-oc-empty-state is-boxed" data-test-entities-empty>
+            <span class="fleetops-oc-empty-icon"><FaIcon @icon="boxes-packing" /></span>
+            <b>{{t "order-config-manager.entities.empty-title"}}</b>
+            <span>{{t "order-config-manager.entities.empty-body"}}</span>
             {{#if (can "fleet-ops update order-config")}}
-                <div class="flex flex-wrap justify-center gap-2 items-center mt-1">
-                    <span class="oc-line__help">{{t "order-config-manager.entities.start-from"}}</span>
+                <div class="fleetops-oc-suggestions">
+                    <span class="fleetops-oc-muted">{{t "order-config-manager.entities.start-from"}}</span>
                     {{#each this.suggestions as |suggestion|}}
-                        <button type="button" class="oc-token oc-token--pill" {{on "click" (fn this.startFrom suggestion)}}>{{suggestion.label}}</button>
+                        <button type="button" class="fleetops-oc-chip is-button" {{on "click" (fn this.startFrom suggestion)}}>{{suggestion.label}}</button>
                     {{/each}}
                 </div>
+                <button type="button" class="fleetops-oc-btn is-primary" data-test-oc-new-entity {{on "click" this.createNewCustomEntity}}>
+                    <FaIcon @icon="plus" @size="xs" />
+                    {{t "order-config-manager.entities.new-custom-entity"}}
+                </button>
             {{/if}}
-            <Button
-                @type="primary"
-                @icon="plus"
-                @text={{t "order-config-manager.entities.new-custom-entity"}}
-                @onClick={{this.createNewCustomEntity}}
-                @permission="fleet-ops update order-config"
-                @wrapperClass="mt-2"
-            />
         </div>
     {{/if}}
 </div>

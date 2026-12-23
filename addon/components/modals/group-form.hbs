@@ -1,6 +1,6 @@
 <Modal::Default @modalIsOpened={{@modalIsOpened}} @options={{@options}} @confirm={{@onConfirm}} @decline={{@onDecline}}>
     <div class="modal-body-container">
-        <div class="text-xs dark:text-gray-100">
+        <div class="text-xs">
             <div class="input-group">
                 <label>
                     {{t "modals.group-form.title"}}
@@ -28,22 +28,22 @@
                         </ModelSelect>
                     </div>
                 </div>
-                <div class="h-48 overflow-y-scroll bg-white border border-gray-200 rounded shadow-sm dark:bg-gray-800 dark:border-gray-900">
+                <div class="h-48 overflow-y-scroll bg-surface border border-border rounded shadow-sm">
                     {{#if @options.group.users}}
                         {{#each @options.group.users as |user|}}
-                            <div class="flex items-center justify-between p-3 text-sm text-gray-800 border-b border-gray-200 dark:border-gray-900 dark:text-gray-100">
+                            <div class="flex items-center justify-between p-3 text-sm text-text border-b border-border">
                                 <span>
                                     {{user.name}}
                                 </span>
                                 <span>
-                                    <a href="javascript:;" class="text-blue-300 no-underline hover:text-blue-500" {{on "click" (fn @options.removeUser user)}}>
+                                    <a href="javascript:;" class="text-accent no-underline hover:text-accent" {{on "click" (fn @options.removeUser user)}}>
                                         <FaIcon @icon="times" @prefix="fas" />
                                     </a>
                                 </span>
                             </div>
                         {{/each}}
                     {{else}}
-                        <div class="flex items-center justify-center h-full dark:text-gray-100">
+                        <div class="flex items-center justify-center h-full">
                             <div class="flex flex-col items-center justify-center w-2/4 h-full my-8 text-center">
                                 <div class="text-base font-semibold">
                                     {{t "modals.group-form.no-users"}}

@@ -1,16 +1,11 @@
 import Route from '@ember/routing/route';
 import { inject as service } from '@ember/service';
 
+/** The maintenance section has no landing page of its own: send its index to the section's first page. */
 export default class MaintenanceIndexRoute extends Route {
-    @service notifications;
     @service hostRouter;
-    @service abilities;
-    @service intl;
 
     beforeModel() {
-        if (this.abilities.cannot('fleet-ops list work-order')) {
-            this.notifications.warning(this.intl.t('common.unauthorized-access'));
-            return this.hostRouter.transitionTo('console.fleet-ops');
-        }
+        return this.hostRouter.replaceWith('console.fleet-ops.maintenance.inspection-forms');
     }
 }

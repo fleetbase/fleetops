@@ -2,15 +2,33 @@
     @registry="fleet-ops:order:details"
     @resource={{@model}}
     @controller={{this}}
-    @headerComponent={{component "order/panel-header" resource=@model}}
+    @headerComponent={{component "order/panel-header" resource=@model isEditing=this.isEditingOrder}}
     @actionButtons={{this.actionButtons}}
     @onPressCancel={{transition-to "operations.orders.index"}}
     @onOverlayReady={{fn (mut this.overlay)}}
     @headerClass="no-bottom-border"
     @bodyClass="no-scroll"
     @width="530px"
+    @layout={{this.canvasShell.layout}}
+    @sheetWidth={{this.sheetWidth}}
+    class={{if this.canvasShell.isCanvas "fleetops-od-sheet"}}
 >
-    <TabNavigation @tabs={{this.tabs}} @contentClass="scrollable" @tablistClass="pl-2">
-        {{outlet}}
-    </TabNavigation>
+    {{#if this.canvasShell.isCanvas}}
+        {{! V1: the order in one scroll, with a fly-out beside it. Keyed by order: another one starts afresh. }}
+        {{#each (array @model) key="id" as |order|}}
+            <Order::DetailsView @resource={{order}} @controller={{this}} @isClosed={{this.isFinished}} />
+        {{/each}}
+        {{! An extension's page (or the activity's) opens beside the order, which stays as it is. }}
+        {{#if this.page}}
+            <SheetFlyout @title={{this.page.label}} @onClose={{this.closePage}} class="fleetops-od-flyout is-page" data-test-order-page={{this.page.key}}>
+                <:body>{{outlet}}</:body>
+            </SheetFlyout>
+        {{else}}
+            {{outlet}}
+        {{/if}}
+    {{else}}
+        <TabNavigation @tabs={{this.tabs}} @contentClass="scrollable" @tablistClass="pl-2">
+            {{outlet}}
+        </TabNavigation>
+    {{/if}}
 </Layout::Resource::Panel>

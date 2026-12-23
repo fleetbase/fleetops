@@ -27,9 +27,9 @@ use Illuminate\Support\Facades\DB;
  *     or by the driver asking (stops they added before);
  *   - not used as any order's pickup, drop-off, return or waypoint.
  *
- * Then, when the organisation geocodes with Google Maps (a Google Maps API key in the
- * console's services settings), Google's Geocoding API for the text, biased to `near`
- * (PlaceSearch::geocode). Those results are not saved: they carry no id, and adding one
+ * Then, when a geocoder is ready (the provider chosen in the console's system admin, or
+ * Google Maps with an API key in the services settings), that geocoder for the text, biased
+ * to `near` where the provider can (PlaceSearch::geocode). Those results are not saved: they carry no id, and adding one
  * as a stop sends its latitude, longitude, name and address.
  *
  * Without a query, the organisation's places nearest to `near`.
@@ -57,7 +57,7 @@ class NavigatorPlaceController extends Controller
         $saved = $this->savedPlaces($companyUuid, $query, $near, $limit);
 
         $geocoded = collect();
-        if ($query !== '' && mb_strlen($query) >= 3 && Geocoding::canGoogleGeocode()) {
+        if ($query !== '' && mb_strlen($query) >= 3 && Geocoding::canGeocode('forward')) {
             $geocoded = PlaceSearch::geocode($query, $near?->getLat(), $near?->getLng())->take($limit);
         }
 
@@ -99,11 +99,11 @@ class NavigatorPlaceController extends Controller
         $limit = max(1, min(10, (int) $request->input('limit', 6)));
 
         $places = collect();
-        if (Geocoding::canGoogleGeocode()) {
+        if (Geocoding::canGeocode('reverse')) {
             try {
                 $places = PlaceSearch::geocode(null, $point->getLat(), $point->getLng());
-            // PlaceSearch::geocode() catches its own failures and answers an empty list.
-            // @codeCoverageIgnoreStart
+                // PlaceSearch::geocode() catches its own failures and answers an empty list.
+                // @codeCoverageIgnoreStart
             } catch (\Throwable) {
                 return response()->apiError('The address lookup failed.', 502);
             }
@@ -190,8 +190,8 @@ class NavigatorPlaceController extends Controller
     /** `near=lat,lng`, or `latitude` and `longitude`. */
     protected static function nearFrom(Request $request): ?Point
     {
-        $lat = $request->input('latitude');
-        $lng = $request->input('longitude');
+        $lat  = $request->input('latitude');
+        $lng  = $request->input('longitude');
         $near = $request->input('near');
         if (is_string($near) && str_contains($near, ',')) {
             [$lat, $lng] = array_map('trim', explode(',', $near, 2));
@@ -204,9 +204,9 @@ class NavigatorPlaceController extends Controller
         return ManifestSequencer::validPoint($point) ? $point : null;
     }
 
-    /** Which geocoder answers text: `google`, or null when only saved places are searched. */
+    /** Which geocoder answers text (`google`, `photon`, ...), or null when only saved places are searched. */
     protected static function geocoderName(): ?string
     {
-        return Geocoding::canGoogleGeocode() ? 'google' : null;
+        return Geocoding::providerName();
     }
 }

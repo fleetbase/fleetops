@@ -204,12 +204,17 @@ test('listener seams build driver queries and resolve assigned drivers', functio
     expect(fleetopsObserverSeamInvoke(Fleetbase\FleetOps\Listeners\HandleOrderDriverAssigned::class, 'findAssignedDriver', [$unassigned]))->toBeNull();
 });
 
-test('live cache invalidation seams flush their tagged buckets', function () {
+test('live cache invalidation seams bump the written record company endpoint versions', function () {
     fleetopsObserverSeamBoot();
-    $flushed = [];
-    app()->instance('cache', new class($flushed) {
-        public function __construct(public array &$flushed)
+    $cache = new class {
+        public array $incremented = [];
+        public array $flushed     = [];
+
+        public function increment($key, $value = 1)
         {
+            $this->incremented[] = $key;
+
+            return 1;
         }
 
         public function tags($tags = null)
@@ -219,38 +224,32 @@ test('live cache invalidation seams flush their tagged buckets', function () {
             return $this;
         }
 
-        public function flush()
-        {
-            return true;
-        }
-
-        public function increment($key, $value = 1)
-        {
-            return 1;
-        }
-
-        public function get($key, $default = null)
-        {
-            return 1;
-        }
-
-        public function put($key, $value, $ttl = null)
-        {
-            return true;
-        }
-
         public function __call($method, $arguments)
         {
             return null;
         }
-    });
+    };
+    app()->instance('cache', $cache);
     Illuminate\Support\Facades\Cache::clearResolvedInstance('cache');
 
-    // Both observers invalidate their own bucket alongside the shared monitor
-    fleetopsObserverSeamInvoke(Fleetbase\FleetOps\Observers\DriverObserver::class, 'invalidateLiveCache');
-    fleetopsObserverSeamInvoke(Fleetbase\FleetOps\Observers\VehicleObserver::class, 'invalidateLiveCache');
+    // The record's company, not the session's (queue and API writes have none)
+    $driver = new Driver();
+    $driver->setRawAttributes(['uuid' => 'driver-seam-1', 'company_uuid' => 'company-seam-2'], true);
+    $vehicle = new Vehicle();
+    $vehicle->setRawAttributes(['uuid' => 'vehicle-seam-1', 'company_uuid' => 'company-seam-2'], true);
 
-    expect(true)->toBeTrue();
+    // Both observers invalidate their own bucket alongside the shared monitor
+    fleetopsObserverSeamInvoke(Fleetbase\FleetOps\Observers\DriverObserver::class, 'invalidateLiveCache', [$driver]);
+    fleetopsObserverSeamInvoke(Fleetbase\FleetOps\Observers\VehicleObserver::class, 'invalidateLiveCache', [$vehicle]);
+
+    expect($cache->incremented)->toBe([
+        'live:company-seam-2:drivers:version',
+        'live:company-seam-2:operations-monitor:version',
+        'live:company-seam-2:vehicles:version',
+        'live:company-seam-2:operations-monitor:version',
+    ])
+        // Versions are the whole invalidation: no tag is flushed
+        ->and($cache->flushed)->toBe([]);
 });
 
 test('service rate observer deletes the models handed to it', function () {

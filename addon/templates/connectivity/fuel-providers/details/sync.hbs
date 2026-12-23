@@ -1,59 +1,56 @@
-<div class="space-y-4 p-4">
-    <section class="rounded-md border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800">
-        <h2 class="text-sm font-bold text-gray-900 dark:text-gray-100">Import transactions</h2>
-        <p class="mt-1 text-xs leading-5 text-gray-500 dark:text-gray-400">Choose the purchase dates to import. Existing transactions are updated without creating duplicate fuel reports.</p>
-        <div class="mt-4 flex flex-wrap items-end gap-4">
-            <InputGroup @name="Start date" @wrapperClass="mb-0">
-                <input type="date" aria-label="Start date" class="form-input" value={{this.from}} {{on "change" (fn this.setDate "from")}} />
-            </InputGroup>
-            <InputGroup @name="End date" @wrapperClass="mb-0">
-                <input type="date" aria-label="End date" class="form-input" value={{this.to}} {{on "change" (fn this.setDate "to")}} />
-            </InputGroup>
+{{! Sync runs: import a date range, then the runs so far, as settings cards. }}
+<div class="fleetops-fi-tab">
+    <Settings::Section @title="Import transactions" @tip="Existing transactions are updated; no fuel report is created twice." data-test-fuel-import>
+        <div class="fleetops-fi-import">
+            <label class="fleetops-fi-import-field">
+                <span class="fleetops-fi-label">From</span>
+                <input type="date" aria-label="Start date" class="form-input" value={{this.from}} data-test-fuel-sync-from {{on "change" (fn this.setDate "from")}} />
+            </label>
+            <label class="fleetops-fi-import-field">
+                <span class="fleetops-fi-label">To</span>
+                <input type="date" aria-label="End date" class="form-input" value={{this.to}} data-test-fuel-sync-to {{on "change" (fn this.setDate "to")}} />
+            </label>
             <Button
                 @icon="rotate"
-                @text="Sync Transactions"
+                @text="Sync transactions"
                 @type="primary"
                 @size="sm"
-                @wrapperClass="flex-shrink-0"
-                @textClass="whitespace-nowrap"
                 @disabled={{this.syncDisabled}}
                 @isLoading={{this.details.syncTransactions.isRunning}}
                 @onClick={{this.sync}}
+                data-test-fuel-sync-range
             />
         </div>
-        {{#if this.dateError}}<p class="mt-3 text-xs text-red-600 dark:text-red-300" role="alert">{{this.dateError}}</p>{{/if}}
-        {{#if this.details.hasPendingSync}}<p class="mt-3 text-xs text-blue-600 dark:text-blue-300" role="status">A sync is in progress. Results update automatically.</p>{{/if}}
-    </section>
-    <section class="overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
-        <div class="flex items-center justify-between gap-3 border-b border-gray-200 p-4 dark:border-gray-700">
-            <div>
-                <h2 class="text-sm font-bold text-gray-900 dark:text-gray-100">Sync history</h2>
-                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Latest 20 runs · Times shown in your local timezone</p>
-            </div>
+        {{#if this.dateError}}<div class="fleetops-fi-card-note is-danger" role="alert">{{this.dateError}}</div>{{/if}}
+        {{#if this.details.hasPendingSync}}<div class="fleetops-fi-card-note is-info" role="status">A sync is in progress. Results update on their own.</div>{{/if}}
+    </Settings::Section>
+
+    <Settings::Section @title="Sync history" @tip="The latest 20 runs, in your local time." @count={{this.details.runs.length}}>
+        <:actions>
             <Button @icon="refresh" @text="Refresh" @size="xs" @onClick={{this.details.refreshActivity}} />
-        </div>
-        <div class="divide-y divide-gray-200 dark:divide-gray-700">
+        </:actions>
+        <:default>
             {{#each this.details.runs as |run|}}
-                <article class="p-4" data-test-sync-run={{run.uuid}}>
-                    <div class="flex flex-wrap items-center justify-between gap-3">
-                        <div class="flex flex-wrap items-center gap-3">
-                            <Badge @status={{run.tone}}>{{run.label}}</Badge>
-                            <span class="text-sm font-medium text-gray-900 dark:text-gray-100" dir="ltr">{{run.window}}</span>
-                        </div>
-                        <time class="text-xs text-gray-500 dark:text-gray-400" dir="ltr">{{run.date}}</time>
+                <article class="fleetops-fi-run" data-test-sync-run={{run.uuid}}>
+                    <div class="fleetops-fi-run-head">
+                        <span class="fb-settings-tag is-{{run.tone}}">{{run.label}}</span>
+                        <span class="fleetops-fi-run-window" dir="ltr">{{run.window}}</span>
+                        <time class="fleetops-fi-run-date" dir="ltr">{{run.date}}</time>
                     </div>
-                    <p class="mt-3 text-sm text-gray-700 dark:text-gray-300" role="status">{{run.result}}</p>
+                    <p class="fleetops-fi-run-result" role="status">{{run.result}}</p>
                     {{#if run.received}}
-                        <div class="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-xs text-gray-500 dark:text-gray-400">
-                            <span>Read: {{run.received}}</span><span>Vehicle matched: {{run.matched}}</span><span>Fuel reports created: {{run.fuel_reports_created}}</span>
+                        <div class="fleetops-fi-run-counts">
+                            <span>Read {{run.received}}</span><span>Vehicle matched {{run.matched}}</span><span>Fuel reports {{run.fuel_reports_created}}</span>
                         </div>
                     {{/if}}
                 </article>
             {{else}}
-                <div class="p-8 text-center"><FaIcon @icon="history" class="text-gray-400" /><h3 class="mt-3 text-sm font-semibold text-gray-900 dark:text-gray-100">No sync history yet</h3><p
-                        class="mt-1 text-xs text-gray-500 dark:text-gray-400"
-                    >Choose a date range above to start an import.</p></div>
+                <div class="fb-settings-empty">
+                    <FaIcon @icon="history" />
+                    <span class="fb-settings-empty-title">No sync history yet</span>
+                    <span class="fb-settings-muted">Choose a date range above to start an import.</span>
+                </div>
             {{/each}}
-        </div>
-    </section>
+        </:default>
+    </Settings::Section>
 </div>

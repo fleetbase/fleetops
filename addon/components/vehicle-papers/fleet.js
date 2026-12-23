@@ -25,6 +25,8 @@ export default class VehiclePapersFleetComponent extends Component {
     @tracked counts = { ended: 0, missing: 0, ending: 0, valid: 0, attention: 0, total_vehicles: 0 };
     @tracked meta = { total: 0, page: 1, limit: PAGE_SIZE };
     @tracked configured = true;
+    /** Kinds are saved, but every one is "Not needed", so no vehicle is held to any. */
+    @tracked noneNeeded = false;
     @tracked loaded = false;
     @tracked loadFailed = false;
     @tracked searchText = this.args.query ?? '';
@@ -143,6 +145,7 @@ export default class VehiclePapersFleetComponent extends Component {
             this.counts = { ended: 0, missing: 0, ending: 0, valid: 0, attention: 0, total_vehicles: 0, ...(response.counts ?? {}) };
             this.meta = { total: 0, page: this.page, limit: PAGE_SIZE, ...(response.meta ?? {}) };
             this.configured = response.configured !== false && this.kinds.length > 0;
+            this.noneNeeded = response.configured !== false && this.kinds.length === 0;
             this.loadFailed = false;
         } catch (error) {
             this.loadFailed = true;

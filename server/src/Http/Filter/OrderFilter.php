@@ -5,7 +5,6 @@ namespace Fleetbase\FleetOps\Http\Filter;
 use Fleetbase\FleetOps\Http\Filter\Concerns\ResolvesPublicRelationUuids;
 use Fleetbase\FleetOps\Http\Resources\v1\Index\Customer as CustomerIndexResource;
 use Fleetbase\FleetOps\Models\Contact;
-use Fleetbase\FleetOps\Models\IntegratedVendor;
 use Fleetbase\FleetOps\Models\Vendor;
 use Fleetbase\FleetOps\Support\Utils;
 use Fleetbase\Http\Filter\Filter;
@@ -18,15 +17,14 @@ class OrderFilter extends Filter
 {
     use ResolvesPublicRelationUuids;
 
-    public function queryForInternal()
+    /**
+     * The orders the console lists: those with a routed payload and tracking.
+     * Shared with the menu's page counts (Support\PageCounts), so both agree.
+     */
+    public static function listable($builder)
     {
-        $companyUuid = $this->request->session()->get('company');
-
-        // apply company scope first for indexed filtering
-        $this->builder->where('orders.company_uuid', $companyUuid);
-
         // replace ambiguous whereRelation with qualified whereHas to avoid alias clashes
-        $this->builder->whereHas('payload', function ($payloadQuery) {
+        $builder->whereHas('payload', function ($payloadQuery) {
             $payloadQuery->where(function ($q) {
                 $q->whereHas('waypoints', function ($w) {
                     $w->whereNotNull('waypoints.uuid');
@@ -41,16 +39,29 @@ class OrderFilter extends Filter
         });
 
         // ensure associated tracking data exists
-        $this->builder->whereHas('trackingNumber', function ($q) {
+        $builder->whereHas('trackingNumber', function ($q) {
             $q->select('uuid');
         });
 
-        $this->builder->whereHas('trackingStatuses', function ($q) {
+        $builder->whereHas('trackingStatuses', function ($q) {
             $q->select('uuid');
         });
+
+        return $builder;
+    }
+
+    public function queryForInternal()
+    {
+        $companyUuid = $this->request->session()->get('company');
+
+        // apply company scope first for indexed filtering
+        $this->builder->where('orders.company_uuid', $companyUuid);
+
+        static::listable($this->builder);
 
         // eager load main relationships to reduce N+1 overhead
         $this->builder->with([
+            'payload' => static fn ($query) => $query->withCount('waypoints'),
             'payload.entities',
             'payload.pickup',
             'payload.dropoff',
@@ -131,6 +142,14 @@ class OrderFilter extends Filter
         }
     }
 
+    /** `open=1`: orders that are not finished, with or without a driver. */
+    public function open($open)
+    {
+        if (Utils::castBoolean($open)) {
+            $this->builder->whereNotIn('status', ['completed', 'expired', 'order_canceled', 'canceled']);
+        }
+    }
+
     public function status(string|array $status)
     {
         // handle `active` alias status
@@ -174,12 +193,12 @@ class OrderFilter extends Filter
     }
 
     /**
-     * A facilitator is a vendor, an integrated vendor or a contact. An id that
+     * A facilitator is a vendor or a contact. An id that
      * resolves to none of them leaves an empty list, which matches no order.
      */
     public function facilitator(string $facilitator)
     {
-        $this->builder->whereIn('facilitator_uuid', $this->resolvePublicRelationUuidsAcross([Vendor::class, IntegratedVendor::class, Contact::class], $facilitator));
+        $this->builder->whereIn('facilitator_uuid', $this->resolvePublicRelationUuidsAcross([Vendor::class, Contact::class], $facilitator));
     }
 
     /**

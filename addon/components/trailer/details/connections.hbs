@@ -20,21 +20,21 @@
                 {{#if connection.vehicle}}
                     <Vehicle::Pill @vehicle={{connection.vehicle}} @onClick={{fn this.viewVehicle connection.vehicle}} @noTooltip={{true}} />
                 {{else}}
-                    <span class="text-sm text-gray-400 dark:text-gray-500">{{t "trailer.attachment.no-vehicle"}}</span>
+                    <span class="text-sm text-muted">{{t "trailer.attachment.no-vehicle"}}</span>
                 {{/if}}
             </div>
             <div class="fleetops-towing-entry-timeline">
                 <div class="fleetops-towing-entry-timeline-row">
-                    <FaIcon @icon="link" class="text-green-500 dark:text-green-400" />
+                    <FaIcon @icon="link" class="text-ok" />
                     <span>{{t "trailer.connections.connected" date=(format-date-fns connection.connected_at "dd MMM yyyy, HH:mm")}}</span>
                 </div>
                 <div class="fleetops-towing-entry-timeline-row">
                     {{#if connection.disconnected_at}}
-                        <FaIcon @icon="link-slash" class="text-gray-400 dark:text-gray-500" />
+                        <FaIcon @icon="link-slash" class="text-muted" />
                         <span>{{t "trailer.connections.disconnected" date=(format-date-fns connection.disconnected_at "dd MMM yyyy, HH:mm")}}</span>
                     {{else}}
-                        <FaIcon @icon="circle" @size="2xs" class="text-green-500 dark:text-green-400 animate-pulse" />
-                        <span class="text-green-600 dark:text-green-400 font-medium">{{t "trailer.connections.still-attached"}}</span>
+                        <FaIcon @icon="circle" @size="2xs" class="text-ok animate-pulse" />
+                        <span class="text-ok font-medium">{{t "trailer.connections.still-attached"}}</span>
                     {{/if}}
                 </div>
                 <div class="fleetops-attachment-list-item-meta">

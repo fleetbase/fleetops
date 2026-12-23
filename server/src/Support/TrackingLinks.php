@@ -203,7 +203,7 @@ class TrackingLinks
             $order->loadMissing(['trackingNumber']);
             $recipient = static::recipient($order);
             $channel   = match (true) {
-                $recipient && $recipient->phone && static::smsAvailable() => self::CHANNEL_SMS,
+                $recipient && $recipient->phone && static::smsAvailable()  => self::CHANNEL_SMS,
                 $recipient && (bool) $recipient->email                     => self::CHANNEL_EMAIL,
                 default                                                    => null,
             };

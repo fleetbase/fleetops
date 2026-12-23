@@ -399,8 +399,8 @@ test('drivers are matched by company and vehicle type, and busy drivers are left
 
     expect($match($unconfigured))->toBe(['free', 'via-user', 'busy', 'finished', 'stale', 'no-show'])
         ->and($match($anyClass))->toBe(['free', 'via-user', 'busy', 'finished', 'stale', 'no-show', 'big-car'])
-        ->and(DriverMatching::vehicleClass($anyClass))->toBeNull()
-        ->and(DriverMatching::vehicleClass($unconfigured))->toBe('ECONOMY');
+        ->and(DriverMatching::vehicleClasses($anyClass))->toBe([])
+        ->and(DriverMatching::vehicleClasses($unconfigured))->toBe(['ECONOMY']);
 
     // The config's policy is off by default.
     $configured = new Order();

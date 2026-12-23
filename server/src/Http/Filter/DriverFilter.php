@@ -25,6 +25,13 @@ class DriverFilter extends Filter
                 $query->whereHas('user');
             }
         );
+
+        // What the driver resource reads for every row, loaded once for the page instead
+        // of per row (audit B-5). Only relations the resource already loads while
+        // rendering, so no `whenLoaded` key appears that was not there before; the
+        // current job comes as `currentOrder` (see Driver resource currentJobTracking()).
+        // Driver::$apiCacheDependencies lists their tables for the cached list.
+        $this->builder->with(['user', 'vehicle', 'currentOrder.trackingNumber', 'customFieldValues.customField'])->withCount('orders');
     }
 
     public function queryForPublic()

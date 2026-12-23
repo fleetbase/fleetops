@@ -1,0 +1,16 @@
+<Resource::Summary
+    @class={{if this.card.badgeTone (concat "is-badge-" this.card.badgeTone)}}
+    @resource={{this.card}}
+    @resourceType="map-marker"
+    @hydrate={{false}}
+    @facts={{this.card.facts}}
+    @live={{this.live}}
+    @note={{this.card.note}}
+    @actions={{this.quickActions}}
+    @menu={{this.card.menu}}
+    @onView={{this.onView}}
+    @viewLabel={{this.card.openLabel}}
+    @showView={{this.canView}}
+    @onClose={{@cards.close}}
+    @onDismiss={{@cards.close}}
+/>

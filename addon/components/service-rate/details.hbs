@@ -88,7 +88,7 @@
                                 </tr>
                             {{else}}
                                 <tr>
-                                    <td colspan="2" class="text-center text-gray-500 italic">No rate fees defined</td>
+                                    <td colspan="2" class="text-center text-muted italic">No rate fees defined</td>
                                 </tr>
                             {{/each}}
                         </tbody>
@@ -116,7 +116,7 @@
                             </tr>
                         {{else}}
                             <tr>
-                                <td colspan="3" class="text-center text-gray-500 italic">No per drop fees defined</td>
+                                <td colspan="3" class="text-center text-muted italic">No per drop fees defined</td>
                             </tr>
                         {{/each}}
                     </tbody>
@@ -157,7 +157,7 @@
                             </tr>
                         {{else}}
                             <tr>
-                                <td colspan="6" class="text-center text-gray-500 italic">No geographic pricing rules defined</td>
+                                <td colspan="6" class="text-center text-muted italic">No geographic pricing rules defined</td>
                             </tr>
                         {{/each}}
                     </tbody>
@@ -188,7 +188,7 @@
                 <div class="field-info-container col-span-2">
                     <div class="field-name">Calculation Formula</div>
                     <div class="field-value">
-                        <code class="dark:text-gray-100">({{@resource.per_meter_flat_rate_fee}}
+                        <code>({{@resource.per_meter_flat_rate_fee}}
                             * {distance}
                             {{@resource.per_meter_unit}}) +
                             {{or @resource.base_fee (format-currency 0 @resource.currency)}}</code>
@@ -201,7 +201,7 @@
             <div class="field-info-container">
                 <div class="field-name">Algorithm Code</div>
                 <div class="field-value">
-                    <pre class="bg-gray-100 dark:bg-gray-900 font-mono p-3 rounded text-xs overflow-x-auto"><code class="font-mono text-xs whitespace-break-spaces">{{n-a @resource.algorithm}}</code></pre>
+                    <pre class="bg-subtle font-mono p-3 rounded text-xs overflow-x-auto"><code class="font-mono text-xs whitespace-break-spaces">{{n-a @resource.algorithm}}</code></pre>
                 </div>
             </div>
         </ContentPanel>
@@ -211,7 +211,7 @@
         <ContentPanel @title={{t "service-rate.fields.percel-fee-title"}} @open={{true}} @wrapperClass="bordered-top">
             <div class="space-y-2">
                 {{#each @resource.parcelFees as |parcelFee|}}
-                    <div class="dark:text-gray-100">
+                    <div>
                         <div class="grid grid-cols-7">
                             <div class="flex flex-col items-start justify-start pt-3">
                                 <img src={{parcel-box-image parcelFee.size}} alt="parcel size {{parcelFee.size}}" width="44" class="w-11" />
@@ -294,7 +294,7 @@
                     </div>
                 {{else}}
                     <div class="col-span-2">
-                        <span class="text-gray-500 text-sm italic">No parcel fees configured</span>
+                        <span class="text-muted text-sm italic">No parcel fees configured</span>
                     </div>
                 {{/each}}
             </div>
@@ -340,7 +340,7 @@
                             {{/if}}
                         {{/let}}
                     {{else}}
-                        <span class="text-gray-500 italic">Not configured</span>
+                        <span class="text-muted italic">Not configured</span>
                     {{/if}}
                 </div>
             </div>
@@ -362,7 +362,7 @@
                             {{/if}}
                         {{/let}}
                     {{else}}
-                        <span class="text-gray-500 italic">Not configured</span>
+                        <span class="text-muted italic">Not configured</span>
                     {{/if}}
                 </div>
             </div>

@@ -5,7 +5,6 @@ namespace Fleetbase\FleetOps\Models;
 use Fleetbase\Casts\Json;
 use Fleetbase\FleetOps\Http\Requests\CreateOrderRequest;
 use Fleetbase\FleetOps\Http\Requests\UpdateOrderRequest;
-use Fleetbase\FleetOps\Integrations\Lalamove\Lalamove;
 use Fleetbase\FleetOps\Support\Payment;
 use Fleetbase\FleetOps\Support\Utils;
 use Fleetbase\Models\Model;
@@ -124,24 +123,9 @@ class ServiceQuote extends Model
         return $this->belongsTo(Payload::class)->withoutGlobalScopes();
     }
 
-    public function integratedVendor(): BelongsTo
-    {
-        return $this->belongsTo(IntegratedVendor::class);
-    }
-
     public function getServiceRateNameAttribute(): ?string
     {
         return data_get($this, 'serviceRate.service_name');
-    }
-
-    public function fromIntegratedVendor(): bool
-    {
-        return (bool) $this->integrated_vendor_uuid || $this->hasMeta('from_integrated_vendor');
-    }
-
-    public static function fromLalamoveQuotation($quotation = null): ServiceQuote
-    {
-        return Lalamove::serviceQuoteFromQuotation($quotation);
     }
 
     public static function resolveFromRequest(Request|CreateOrderRequest|UpdateOrderRequest $request): ?ServiceQuote

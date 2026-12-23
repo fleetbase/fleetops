@@ -54,8 +54,8 @@ class Manifest extends FleetbaseResource
             // Changes the driver proposed that dispatch has not decided yet (driverRouteChangesNeedApproval),
             // with the read of one manifest only: { id, change, summary, created_at, stop_ids?, stop?, pinned?, order? }.
             'pending_proposals' => $this->when($this->relationLoaded('stops'), fn () => \Fleetbase\FleetOps\Support\Manifests\ManifestApprovals::forDriver($this->resource)),
-            'updated_at'       => $this->updated_at,
-            'created_at'       => $this->created_at,
+            'updated_at'        => $this->updated_at,
+            'created_at'        => $this->created_at,
         ];
     }
 }

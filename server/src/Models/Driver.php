@@ -165,10 +165,10 @@ class Driver extends Model
         'online_since'    => 'datetime',
         // Set while the driver is on a break (Support\DriverBreaks): dispatch sees it, and offers wait.
         'break_started_at' => 'datetime',
-        'meta'            => Json::class,
-        'rating_average'  => 'float',
-        'rating_count'    => 'integer',
-        'license_expiry'  => 'date',
+        'meta'             => Json::class,
+        'rating_average'   => 'float',
+        'rating_count'     => 'integer',
+        'license_expiry'   => 'date',
         // Orchestrator
         'skills'          => Json::class,
         'max_travel_time' => 'integer',
@@ -185,13 +185,15 @@ class Driver extends Model
     /**
      * Relation paths the cached driver lists depend on (fleetbase/core-api#301).
      *
-     * Lists eager load nothing, but which drivers they hold depends on the
-     * user (existence, name, email and phone search), the vehicle (vehicle
-     * search) and the fleets (fleet filter, through fleet_drivers).
+     * Which drivers a list holds depends on the user (existence, name, email
+     * and phone search), the vehicle (vehicle search) and the fleets (fleet
+     * filter, through fleet_drivers). Internal lists also eager load the user,
+     * vehicle, current order with its tracking number and custom field values,
+     * and count the assigned orders (DriverFilter), so those tables are listed too.
      *
      * @var string[]
      */
-    protected $apiCacheDependencies = ['user', 'vehicle', 'fleets'];
+    protected $apiCacheDependencies = ['user', 'vehicle', 'fleets', 'orders', 'currentOrder.trackingNumber', 'customFieldValues.customField'];
 
     /**
      * Dynamic attributes that are appended to object.
@@ -489,20 +491,27 @@ class Driver extends Model
             return null;
         }
 
+        // Custom avatars are keyed "Custom: {file name}" and the built-in options win
+        // every other key, so only a custom key needs the files query (which ran once
+        // per serialized row, audit C-7).
+        if (!is_string($key) || !Str::startsWith($key, 'Custom: ')) {
+            return static::getAvatarOptions(includeCustom: false)->get($key);
+        }
+
         return static::getAvatarOptions()->get($key);
     }
 
     /**
      * Get all avatar options for a vehicle.
      */
-    public static function getAvatarOptions(): Collection
+    public static function getAvatarOptions(bool $includeCustom = true): Collection
     {
         $options = [
             'moto-driver.png',
         ];
 
         // Get custom avatars
-        $customAvatars = collect(File::where('type', 'driver-avatar')->get()->mapWithKeys(
+        $customAvatars = collect(($includeCustom ? File::where('type', 'driver-avatar')->get() : collect())->mapWithKeys(
             function ($file) {
                 $key = str_replace(['.svg', '.png'], '', 'Custom: ' . $file->original_filename);
 
@@ -601,6 +610,11 @@ class Driver extends Model
             return Vehicle::getAvatar();
         }
 
+        // An eager loaded vehicle answers without a query per row
+        if ($this->relationLoaded('vehicle')) {
+            return $this->vehicle?->avatar_url;
+        }
+
         return $this->vehicle()->value('avatar_url');
     }
 
@@ -609,6 +623,14 @@ class Driver extends Model
      */
     public function getVendorIdAttribute()
     {
+        if (!$this->vendor_uuid) {
+            return null;
+        }
+
+        if ($this->relationLoaded('vendor')) {
+            return $this->vendor?->public_id;
+        }
+
         return $this->vendor()->select(['uuid', 'public_id', 'name'])->value('public_id');
     }
 
@@ -617,6 +639,20 @@ class Driver extends Model
      */
     public function getVendorNameAttribute()
     {
+        // No vendor, no query; an eager loaded vendor answers without one
+        if (!$this->vendor_uuid) {
+            return null;
+        }
+
+        if ($this->relationLoaded('vendor')) {
+            return $this->vendor?->name;
+        }
+
+        // Read for a whole list at once, apart from `vendor`, which would send the vendor too (Support\ListPreload)
+        if ($this->relationLoaded('vendor_name_record')) {
+            return $this->getRelation('vendor_name_record')?->name;
+        }
+
         return $this->vendor()->select(['uuid', 'public_id', 'name'])->value('name');
     }
 

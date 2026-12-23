@@ -45,6 +45,66 @@ class OrchestrationPayloadBuilder
     }
 
     /**
+     * One entity's weight in kg, from its weight and weight_unit (kg assumed).
+     */
+    protected static function entityWeightKg($entity): float
+    {
+        $rawWeight = (float) (data_get($entity, 'weight') ?? 0);
+
+        return match (strtolower(data_get($entity, 'weight_unit') ?? 'kg')) {
+            'g', 'gram', 'grams'               => $rawWeight / 1000,
+            'lb', 'lbs', 'pound', 'pounds'     => $rawWeight * 0.453592,
+            'oz', 'ounce', 'ounces'            => $rawWeight * 0.0283495,
+            't', 'ton', 'tonne', 'tonnes'      => $rawWeight * 1000,
+            default                            => $rawWeight, // kg assumed
+        };
+    }
+
+    /**
+     * The order's weight as the capacity engines read it (computePayloadDemand): the
+     * payload entities' weights summed in kg, else the order's `weight_kg` meta for an
+     * order whose payload has no entities. Unrounded (to the gram), unlike the demand
+     * vector. `source` is entities, meta or null (no weight known: value 0).
+     *
+     * Read through the order's payload and meta only, so any Order-shaped model works.
+     *
+     * @param Order|object $order
+     *
+     * @return array{value: float, unit: string, source: ?string}
+     */
+    public static function orderWeight(object $order): array
+    {
+        $payload = $order->payload;
+        if ($payload && $payload->entities && $payload->entities->isNotEmpty()) {
+            $total = 0.0;
+            foreach ($payload->entities as $entity) {
+                $total += static::entityWeightKg($entity);
+            }
+
+            return ['value' => round($total, 3), 'unit' => 'kg', 'source' => 'entities'];
+        }
+
+        $meta = static::safeMeta($order, 'weight_kg');
+
+        return is_numeric($meta)
+            ? ['value' => round((float) $meta, 3), 'unit' => 'kg', 'source' => 'meta']
+            : ['value' => 0.0, 'unit' => 'kg', 'source' => null];
+    }
+
+    /**
+     * The vehicle's capacity as the engines read it (buildVehicleCapacity), by name:
+     * weight in kg, volume in m³, pallets and parcels.
+     *
+     * @return array{weight_kg: int, volume_m3: float, pallets: int, parcels: int}
+     */
+    public static function vehicleCapacity(Vehicle $vehicle): array
+    {
+        [$weight, $litres, $pallets, $parcels] = static::buildVehicleCapacity($vehicle);
+
+        return ['weight_kg' => $weight, 'volume_m3' => round($litres / 1000, 3), 'pallets' => $pallets, 'parcels' => $parcels];
+    }
+
+    /**
      * Compute the multi-dimensional capacity demand for a payload by aggregating
      * its entities' weight and volume values.
      *
@@ -61,31 +121,42 @@ class OrchestrationPayloadBuilder
      */
     protected static function computePayloadDemand(Order $order): array
     {
-        $payload = $order->payload;
+        return static::demand($order);
+    }
 
-        if ($payload && $payload->entities && $payload->entities->isNotEmpty()) {
+    /**
+     * computePayloadDemand() for any order-shaped object (a model or a plain
+     * object, as the greedy engine and the unplaced diagnosis receive).
+     *
+     * @param Order|object $order
+     *
+     * @return array{0: int, 1: int, 2: int, 3: int} [weight_kg, volume_litres, pallets, parcels]
+     */
+    public static function demand($order): array
+    {
+        $payload  = data_get($order, 'payload');
+        try {
+            $entities = $payload ? data_get($payload, 'entities') : null;
+        } catch (\Throwable) {
+            // An entities relation that cannot load counts as none: the meta fallback applies.
+            $entities = null;
+        }
+        $entities = $entities instanceof Collection ? $entities : collect(is_iterable($entities) ? $entities : []);
+
+        if ($entities->isNotEmpty()) {
             $totalWeightKg  = 0.0;
             $totalVolumeLit = 0.0;
             $totalParcels   = 0;
 
-            foreach ($payload->entities as $entity) {
+            foreach ($entities as $entity) {
                 // --- Weight ---
-                $rawWeight  = (float) ($entity->weight ?? 0);
-                $weightUnit = strtolower($entity->weight_unit ?? 'kg');
-                $weightKg   = match ($weightUnit) {
-                    'g', 'gram', 'grams'               => $rawWeight / 1000,
-                    'lb', 'lbs', 'pound', 'pounds'     => $rawWeight * 0.453592,
-                    'oz', 'ounce', 'ounces'            => $rawWeight * 0.0283495,
-                    't', 'ton', 'tonne', 'tonnes'      => $rawWeight * 1000,
-                    default                            => $rawWeight, // kg assumed
-                };
-                $totalWeightKg += $weightKg;
+                $totalWeightKg += static::entityWeightKg($entity);
 
                 // --- Volume (L × W × H → m³ → litres) ---
-                $l    = (float) ($entity->length ?? 0);
-                $w    = (float) ($entity->width ?? 0);
-                $h    = (float) ($entity->height ?? 0);
-                $unit = strtolower($entity->dimensions_unit ?? 'm');
+                $l    = (float) (data_get($entity, 'length') ?? 0);
+                $w    = (float) (data_get($entity, 'width') ?? 0);
+                $h    = (float) (data_get($entity, 'height') ?? 0);
+                $unit = strtolower(data_get($entity, 'dimensions_unit') ?? 'm');
 
                 if ($l > 0 && $w > 0 && $h > 0) {
                     // Normalise to metres
@@ -113,10 +184,10 @@ class OrchestrationPayloadBuilder
 
         // Fallback: order meta keys for backwards compatibility
         return [
-            (int) round((float) ($order->getMeta('weight_kg') ?? 0)),
-            (int) round((float) ($order->getMeta('volume_m3') ?? 0) * 1000),
-            (int) ($order->getMeta('pallets') ?? 0),
-            (int) ($order->getMeta('parcels') ?? 1),
+            (int) round((float) (static::safeMeta($order, 'weight_kg') ?? 0)),
+            (int) round((float) (static::safeMeta($order, 'volume_m3') ?? 0) * 1000),
+            (int) (static::safeMeta($order, 'pallets') ?? 0),
+            (int) (static::safeMeta($order, 'parcels') ?? 1),
         ];
     }
 
@@ -132,12 +203,33 @@ class OrchestrationPayloadBuilder
      */
     protected static function buildVehicleCapacity(Vehicle $vehicle): array
     {
+        return static::capacityVector($vehicle);
+    }
+
+    /**
+     * buildVehicleCapacity() for any vehicle-shaped object (a model or a plain object).
+     *
+     * @param Vehicle|object $vehicle
+     *
+     * @return array{0: int, 1: int, 2: int, 3: int} [weight_kg, volume_litres, pallets, parcels]
+     */
+    public static function capacityVector($vehicle): array
+    {
         return [
-            (int) round((float) ($vehicle->payload_capacity ?? static::safeMeta($vehicle, 'max_weight_kg', 0))),
-            (int) round((float) ($vehicle->payload_capacity_volume ?? static::safeMeta($vehicle, 'max_volume_m3', 0)) * 1000),
-            (int) ($vehicle->payload_capacity_pallets ?? static::safeMeta($vehicle, 'max_pallets', 0)),
-            (int) ($vehicle->payload_capacity_parcels ?? static::safeMeta($vehicle, 'max_parcels', 100)),
+            (int) round((float) (data_get($vehicle, 'payload_capacity') ?? static::safeMeta($vehicle, 'max_weight_kg', 0))),
+            (int) round((float) (data_get($vehicle, 'payload_capacity_volume') ?? static::safeMeta($vehicle, 'max_volume_m3', 0)) * 1000),
+            (int) (data_get($vehicle, 'payload_capacity_pallets') ?? static::safeMeta($vehicle, 'max_pallets', 0)),
+            (int) (data_get($vehicle, 'payload_capacity_parcels') ?? static::safeMeta($vehicle, 'max_parcels', 100)),
         ];
+    }
+
+    /**
+     * Whether a run asked to leave vehicle capacity and vehicle skills out
+     * (`ignore_vehicle_constraints`); the driver's skills still apply.
+     */
+    public static function ignoresVehicleConstraints(array $options): bool
+    {
+        return (bool) ($options['ignore_vehicle_constraints'] ?? false);
     }
 
     /**
@@ -323,11 +415,18 @@ class OrchestrationPayloadBuilder
                     return null;
                 }
 
+                $placeId   = data_get($stop['place'] ?? null, 'public_id');
+                $placeUuid = data_get($stop['place'] ?? null, 'uuid');
                 unset($stop['place'], $stop['waypoint_uuid']);
 
-                return array_merge($stop, [
-                    'location' => $coordinates,
-                ]);
+                $stop['location'] = $coordinates;
+                // The place behind the stop, so stops at one place (a hub) can be grouped.
+                if ($placeId !== null || $placeUuid !== null) {
+                    $stop['place_id']   = $placeId;
+                    $stop['place_uuid'] = $placeUuid;
+                }
+
+                return $stop;
             })
             ->filter()
             ->values()
@@ -385,22 +484,26 @@ class OrchestrationPayloadBuilder
     /**
      * Build vehicles for vehicle-only allocation mode — no driver required.
      *
-     * Uses vehicle.location as the start position. Skills and capacity are
-     * read from the vehicle only. Used by the 'assign_vehicles' mode.
+     * Uses vehicle.location as the start position (or its home hub with
+     * `start_at = home_hub`). Skills and capacity are read from the vehicle
+     * only. Used by the 'assign_vehicles' mode.
      */
-    public static function buildVehiclesOnly(Collection $vehicles): array
+    public static function buildVehiclesOnly(Collection $vehicles, array $options = []): array
     {
-        return $vehicles->map(function (Vehicle $vehicle) {
-            if (!$vehicle->location) {
+        return $vehicles->map(function (Vehicle $vehicle) use ($options) {
+            $start    = ConsolidatedPickup::resolveStart($vehicle, $options, 'never');
+            $location = $start['location'];
+            if (!$location) {
                 return null;
             }
             $entry = [
                 'id'        => $vehicle->public_id,
                 'driver_id' => null,
-                'start'     => [$vehicle->location->getLng(), $vehicle->location->getLat()],
+                'start'     => [$location->getLng(), $location->getLat()],
             ];
-            if ($vehicle->return_to_depot && $vehicle->location) {
-                $entry['end'] = [$vehicle->location->getLng(), $vehicle->location->getLat()];
+            static::addStartSource($entry, $start, $options);
+            if ($vehicle->return_to_depot) {
+                $entry['end'] = [$location->getLng(), $location->getLat()];
             }
             $entry['capacity'] = static::buildVehicleCapacity($vehicle);
             if ($vehicle->max_tasks !== null && $vehicle->max_tasks > 0) {
@@ -412,7 +515,8 @@ class OrchestrationPayloadBuilder
                     $vehicle->time_window_end->timestamp,
                 ];
             }
-            $skills = static::resolveSkills($vehicle->skills ?? [], $vehicle->custom_fields ?? []);
+            // ignore_vehicle_constraints: no vehicle skills (this mode has no driver).
+            $skills = static::ignoresVehicleConstraints($options) ? [] : static::resolveSkills($vehicle->skills ?? [], $vehicle->custom_fields ?? []);
             if (!empty($skills)) {
                 $entry['skills'] = $skills;
             }
@@ -424,16 +528,18 @@ class OrchestrationPayloadBuilder
     /**
      * Build vehicles for driver+vehicle allocation mode.
      *
-     * Uses driver.location as the start position, falling back to vehicle.location.
+     * Uses driver.location as the start position, falling back to vehicle.location;
+     * with `start_at = home_hub` the vehicle's home place comes first.
      * Capacity is read from the vehicle. Time windows prefer the driver's explicit
      * window, then the driver's active shift, then the vehicle's window.
      */
-    public static function buildVehicles(Collection $vehicles): array
+    public static function buildVehicles(Collection $vehicles, array $options = []): array
     {
-        return $vehicles->map(function (Vehicle $vehicle) {
+        return $vehicles->map(function (Vehicle $vehicle) use ($options) {
             $driver = $vehicle->driver;
-            // For vehicle-only mode, fall back to vehicle.location when no driver
-            $startLocation = $driver?->location ?? $vehicle->location;
+            // The driver's location, else the vehicle's; the home hub first with start_at = home_hub.
+            $start         = ConsolidatedPickup::resolveStart($vehicle, $options);
+            $startLocation = $start['location'];
             if (!$startLocation) {
                 return null;
             }
@@ -443,8 +549,9 @@ class OrchestrationPayloadBuilder
                 'driver_id' => $driver?->public_id,
                 'start'     => [$startLocation->getLng(), $startLocation->getLat()],
             ];
-            // --- Return to depot ---
-            if ($vehicle->return_to_depot && $startLocation) {
+            static::addStartSource($entry, $start, $options);
+            // --- Return to depot (where the route started) ---
+            if ($vehicle->return_to_depot) {
                 $entry['end'] = [$startLocation->getLng(), $startLocation->getLat()];
             }
 
@@ -484,9 +591,9 @@ class OrchestrationPayloadBuilder
                 }
             }
 
-            // --- Skills ---
+            // --- Skills (the driver's only with ignore_vehicle_constraints) ---
             $skills = array_values(array_unique(array_merge(
-                static::resolveSkills($vehicle->skills ?? [], $vehicle->custom_fields ?? []),
+                static::ignoresVehicleConstraints($options) ? [] : static::resolveSkills($vehicle->skills ?? [], $vehicle->custom_fields ?? []),
                 static::resolveSkills($driver?->skills ?? [], $driver?->custom_fields ?? [])
             )));
             if (!empty($skills)) {
@@ -498,15 +605,32 @@ class OrchestrationPayloadBuilder
     }
 
     /**
+     * With `start_at = home_hub`, say where the entry starts: `start_source`
+     * (home_hub or current_location) and `home_place_id` when it is the hub.
+     * Without the option the entry keeps its old shape.
+     */
+    protected static function addStartSource(array &$entry, array $start, array $options): void
+    {
+        if (ConsolidatedPickup::startAt($options) !== ConsolidatedPickup::START_HOME_HUB) {
+            return;
+        }
+
+        $entry['start_source']  = $start['source'];
+        $entry['home_place_id'] = $start['place_id'];
+    }
+
+    /**
      * Build vehicles for non-geospatial capacity allocation.
      *
      * Unlike buildVehicles(), this intentionally does not require a vehicle or
      * driver location because no routing engine will be asked to calculate
      * travel distance or duration.
      */
-    public static function buildCapacityVehicles(Collection $vehicles): array
+    public static function buildCapacityVehicles(Collection $vehicles, array $options = []): array
     {
-        return $vehicles->map(function (Vehicle $vehicle) {
+        $ignoreVehicle = static::ignoresVehicleConstraints($options);
+
+        return $vehicles->map(function (Vehicle $vehicle) use ($ignoreVehicle) {
             $driver = $vehicle->driver;
             $entry  = [
                 'id'        => $vehicle->public_id,
@@ -536,7 +660,7 @@ class OrchestrationPayloadBuilder
             }
 
             $skills = array_values(array_unique(array_merge(
-                static::resolveSkills($vehicle->skills ?? [], $vehicle->custom_fields ?? []),
+                $ignoreVehicle ? [] : static::resolveSkills($vehicle->skills ?? [], $vehicle->custom_fields ?? []),
                 static::resolveSkills($driver?->skills ?? [], $driver?->custom_fields ?? [])
             )));
             if (!empty($skills)) {
@@ -545,6 +669,15 @@ class OrchestrationPayloadBuilder
 
             return $entry;
         })->values()->toArray();
+    }
+
+    /**
+     * The form two skills are compared in: case, spaces, hyphens and underscores
+     * do not matter, so "Cold-chain", "cold chain" and "cold_chain" are one skill.
+     */
+    public static function skillKey(string $skill): string
+    {
+        return trim((string) preg_replace('/[\s\-_]+/', '_', strtolower(trim($skill))), '_');
     }
 
     /**
@@ -566,14 +699,14 @@ class OrchestrationPayloadBuilder
         // First-class skills column: hash each string identifier to a stable integer
         foreach ($skills as $skill) {
             if (is_string($skill) && !empty($skill)) {
-                $codes[] = abs(crc32($skill)) % 2147483647 + 1;
+                $codes[] = abs(crc32(static::skillKey($skill))) % 2147483647 + 1;
             }
         }
 
         // Backwards-compatible custom fields: boolean-true fields treated as skills
         foreach ($customFields as $key => $value) {
             if ($value === true || $value === 'true' || $value === '1' || $value === 1) {
-                $codes[] = abs(crc32($key)) % 2147483647 + 1;
+                $codes[] = abs(crc32(static::skillKey((string) $key))) % 2147483647 + 1;
             }
         }
 

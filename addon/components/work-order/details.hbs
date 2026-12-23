@@ -2,10 +2,10 @@
 
     {{! ===== OVERVIEW ===== }}
     <ContentPanel @title="Overview" @open={{true}} @wrapperClass="bordered-top">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs dark:text-gray-100">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs">
 
             {{! — Identity — }}
-            <div class="col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-1">
+            <div class="col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-1">
                 Identity
             </div>
             <div class="field-info-container">
@@ -26,7 +26,7 @@
             </div>
 
             {{! — Status & Priority — }}
-            <div class="col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Status & Priority
             </div>
             <div class="field-info-container">
@@ -39,7 +39,7 @@
                 <div class="field-name">Priority</div>
                 <div class="field-value">
                     {{#if (eq @resource.priority "critical")}}
-                        <Badge @status="danger">Critical</Badge>
+                        <Badge @status="error">Critical</Badge>
                     {{else if (eq @resource.priority "high")}}
                         <Badge @status="warning">High</Badge>
                     {{else if (eq @resource.priority "medium")}}
@@ -51,7 +51,7 @@
             </div>
 
             {{! — Assignment — }}
-            <div class="col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Assignment
             </div>
             <div class="field-info-container">
@@ -86,7 +86,7 @@
             {{/if}}
 
             {{! — Scheduling — }}
-            <div class="col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Scheduling
             </div>
             <div class="field-info-container">
@@ -106,7 +106,7 @@
 
     {{! ===== BUDGET ===== }}
     <ContentPanel @title="Budget" @open={{true}} @wrapperClass="bordered-top">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs dark:text-gray-100">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs">
             <div class="field-info-container">
                 <div class="field-name">Estimated Cost</div>
                 <div class="field-value">{{format-currency @resource.estimated_cost @resource.currency}}</div>
@@ -141,7 +141,7 @@
     {{! ===== INSTRUCTIONS ===== }}
     {{#if @resource.instructions}}
         <ContentPanel @title="Instructions" @open={{false}} @wrapperClass="bordered-top">
-            <div class="text-xs text-gray-700 dark:text-gray-300 whitespace-pre-wrap">
+            <div class="text-xs text-text whitespace-pre-wrap">
                 {{@resource.instructions}}
             </div>
         </ContentPanel>
@@ -150,9 +150,9 @@
     {{! ===== COMPLETION & COST BREAKDOWN (only when closed) ===== }}
     {{#if (eq @resource.status "closed")}}
         <ContentPanel @title="Completion & Cost Breakdown" @open={{true}} @wrapperClass="bordered-top">
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs dark:text-gray-100">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs">
 
-                <div class="col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-1">
+                <div class="col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-1">
                     Asset Readings at Completion
                 </div>
                 <div class="field-info-container">
@@ -171,7 +171,7 @@
                     <div class="field-value">{{n-a @resource.meta.completion_data.engine_hours}}</div>
                 </div>
 
-                <div class="col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+                <div class="col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                     Cost Breakdown
                 </div>
                 <div class="field-info-container">
@@ -186,7 +186,7 @@
                     <div class="field-name">Tax</div>
                     <div class="field-value">{{format-currency @resource.meta.completion_data.tax @resource.meta.completion_data.currency}}</div>
                 </div>
-                <div class="field-info-container col-span-2 border-t border-gray-200 dark:border-gray-700 pt-2 mt-1">
+                <div class="field-info-container col-span-2 border-t border-border pt-2 mt-1">
                     <div class="field-name font-semibold">Total Cost</div>
                     <div class="field-value font-semibold">{{format-currency @resource.meta.completion_data.total_cost @resource.meta.completion_data.currency}}</div>
                 </div>

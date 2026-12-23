@@ -1,0 +1,117 @@
+<div class="fleetops-carrier-quotes {{if @limit 'is-short'}}" data-test-carrier-quotes {{did-insert (perform this.load)}} {{did-update (perform this.load) this.key}} ...attributes>
+    {{#if this.error}}
+        <p class="fleetops-nof-note is-warn">{{this.error}}</p>
+    {{else if (and this.load.isRunning (not this.offers))}}
+        <p class="fleetops-nof-note">Asking the carriers…</p>
+    {{else if this.isEmpty}}
+        <p class="fleetops-nof-note">No carrier account is switched on for Fleet-Ops.</p>
+    {{else}}
+        {{#if (and @cards this.rows.length)}}
+            {{! N5: one card a price, in the window that sends an order that exists }}
+            <div class="fleetops-carrier-cards" role="radiogroup" aria-label="Carriers' prices">
+                {{#each this.rows key="key" as |row|}}
+                    <label class="fleetops-carrier-card {{if row.isChosen 'is-on'}}" data-test-carrier-quote={{row.key}}>
+                        <input
+                            type="radio"
+                            class="fleetops-carrier-quotes-radio"
+                            name={{this.radioName}}
+                            checked={{row.isChosen}}
+                            disabled={{@disabled}}
+                            {{on "change" (fn this.select row)}}
+                            data-test-carrier-select
+                        />
+                        {{#if row.offer.logo}}<img class="fleetops-nof-carrier-logo" src={{row.offer.logo}} alt="" />{{/if}}
+                        <span class="fleetops-carrier-card-main">
+                            <span class="fleetops-carrier-card-name">
+                                <b title="{{row.offer.carrier_name}} · {{row.rate.service_name}}">{{row.offer.carrier_name}} · {{row.rate.service_name}}</b>
+                                {{#if row.isCheapest}}<span class="fb-settings-tag is-success">Cheapest</span>{{/if}}
+                                {{#if row.isSoonest}}<span class="fb-settings-tag is-info">Soonest</span>{{/if}}
+                            </span>
+                            <span class="fleetops-carrier-card-about" title={{row.about}}>{{row.about}}</span>
+                        </span>
+                        <span class="fleetops-carrier-card-side">
+                            <b class="fleetops-carrier-card-price">{{row.cost}}</b>
+                            {{#if row.when}}<span>{{row.when}}</span>{{/if}}
+                        </span>
+                    </label>
+                {{/each}}
+            </div>
+        {{else if this.rows.length}}
+            <table class="fleetops-carrier-quotes-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Carrier</th>
+                        <th scope="col">Arrives</th>
+                        <th scope="col" class="is-number">Carrier's price</th>
+                        <th scope="col" class="is-number">Service Quote</th>
+                        {{#unless @limit}}<th scope="col" class="is-number">Margin</th>{{/unless}}
+                        {{#unless @onSelect}}<th scope="col"><span class="sr-only">Choose</span></th>{{/unless}}
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#each this.rows key="key" as |row|}}
+                        <tr class={{if row.isChosen "is-on"}} data-test-carrier-quote={{row.key}}>
+                            <td>
+                                <label class="fleetops-carriers-name">
+                                    {{#if @onSelect}}<input
+                                            type="radio"
+                                            class="fleetops-carrier-quotes-radio"
+                                            name={{this.radioName}}
+                                            checked={{row.isChosen}}
+                                            disabled={{@disabled}}
+                                            {{on "change" (fn this.select row)}}
+                                            data-test-carrier-select
+                                        />{{/if}}
+                                    {{#if row.offer.logo}}<img src={{row.offer.logo}} alt="" />{{/if}}
+                                    <span title="{{row.offer.name}} · {{row.rate.service_name}}"><b>{{row.offer.carrier_name}}</b> · {{row.rate.service_name}}</span>
+                                    {{#if row.isCheapest}}<span class="fb-settings-tag is-success">Cheapest</span>{{/if}}
+                                    {{#if row.isSoonest}}<span class="fb-settings-tag is-info">Soonest</span>{{/if}}
+                                </label>
+                            </td>
+                            <td>{{row.arrives}}</td>
+                            <td class="is-number">{{row.cost}}</td>
+                            <td class="is-number"><b>{{row.quote}}</b></td>
+                            {{#unless @limit}}<td class="is-number">{{row.margin}}</td>{{/unless}}
+                            {{#unless @onSelect}}<td class="is-action">
+                                    <Button
+                                        @size="xs"
+                                        @type={{if row.isChosen "primary" "default"}}
+                                        @text={{if row.isChosen (or @chosenLabel "Chosen") (or @pickLabel "Choose")}}
+                                        @isLoading={{row.isBusy}}
+                                        @disabled={{or @disabled (and @busyKey (not row.isBusy))}}
+                                        @onClick={{fn this.pick row}}
+                                        data-test-carrier-pick
+                                    />
+                                </td>{{/unless}}
+                        </tr>
+                    {{/each}}
+                </tbody>
+            </table>
+        {{/if}}
+        {{#if (and this.contacts.length (not @limit) (not @cards))}}
+            <dl class="fleetops-carrier-contacts" aria-label="Who the driver calls" data-test-carrier-contacts>
+                <dt>Who the driver calls</dt>
+                {{#each this.contacts key="stop" as |contact|}}
+                    <dd class={{unless contact.phone "is-missing"}} title="{{contact.stop}} · {{contact.name}} · {{contact.whose}}">
+                        <b>{{contact.stop}}</b>
+                        <span>{{contact.name}}</span>
+                        <span class="fleetops-carrier-contacts-phone">{{or contact.phone "No number"}}</span>
+                        <span class="fleetops-carrier-contacts-whose">{{contact.whose}}</span>
+                    </dd>
+                {{/each}}
+            </dl>
+        {{/if}}
+        {{#if this.showsRefusals}}
+            {{#each this.refusals key="account" as |offer|}}
+                {{#if @cards}}
+                    <div class="fb-settings-notice is-warning" role="status" data-test-carrier-refusal><FaIcon @icon="circle-exclamation" /><span class="fb-settings-notice-text"><b
+                            >{{offer.name}} cannot take it.</b>
+                            {{offer.cannot}}</span></div>
+                {{else}}
+                    <p class="fleetops-nof-note"><b>{{offer.name}}</b> cannot take it: {{offer.cannot}}</p>
+                {{/if}}
+            {{/each}}
+        {{/if}}
+    {{/if}}
+    {{yield (hash more=this.more count=this.rows.length reload=(perform this.load) isLoading=this.load.isRunning)}}
+</div>

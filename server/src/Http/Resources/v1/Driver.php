@@ -2,6 +2,8 @@
 
 namespace Fleetbase\FleetOps\Http\Resources\v1;
 
+use Fleetbase\FleetOps\Http\Resources\v1\Compact\Vehicle as CompactVehicle;
+use Fleetbase\FleetOps\Support\CompactRequest;
 use Fleetbase\FleetOps\Support\ProfileAccountManager;
 use Fleetbase\FleetOps\Support\Utils;
 use Fleetbase\Http\Resources\FleetbaseResource;
@@ -10,6 +12,7 @@ use Fleetbase\Http\Resources\User;
 use Fleetbase\LaravelMysqlSpatial\Types\Point;
 use Fleetbase\Support\Http;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Carbon;
 
 class Driver extends FleetbaseResource
 {
@@ -22,6 +25,8 @@ class Driver extends FleetbaseResource
      */
     public function toArray($request)
     {
+        $compact = CompactRequest::wants($request);
+
         return $this->withCustomFields([
             'id'                            => $this->when(Http::isInternalRequest(), $this->id, $this->public_id),
             'uuid'                          => $this->when(Http::isInternalRequest(), $this->uuid),
@@ -31,7 +36,9 @@ class Driver extends FleetbaseResource
             'vendor_uuid'                   => $this->when(Http::isInternalRequest(), $this->vendor_uuid),
             'current_job_uuid'              => $this->when(Http::isInternalRequest(), $this->current_job_uuid),
             'public_id'                     => $this->when(Http::isInternalRequest(), $this->public_id),
-            'user'                          => $this->when(Http::isPublicRequest(), fn () => $this->user ? $this->user->public_id : null, new User($this->user)),
+            // A compact driver has no user object: a user without its role and permissions must not reach
+            // the console's store, where IAM could open and save it. Its name, email and phone are below.
+            'user'                          => $this->when(!$compact, fn () => Http::isPublicRequest() ? $this->user?->public_id : new User($this->user)),
             'internal_id'                   => $this->internal_id,
             'is_staff_linked'               => $this->when(Http::isInternalRequest(), fn () => ProfileAccountManager::isStaffAccount($this->user)),
             'login_status'                  => $this->when(Http::isInternalRequest(), fn () => data_get($this, 'user.status')),
@@ -45,15 +52,15 @@ class Driver extends FleetbaseResource
             'license_expiry'                => $this->formatDateOnly($this->license_expiry),
             'photo_url'                     => $this->photo_url,
             'avatar_url'                    => $this->avatar_url,
-            'avatar_value'                  => $this->when(Http::isInternalRequest(), $this->getOriginal('avatar_url')),
+            'avatar_value'                  => $this->when(Http::isInternalRequest(), fn () => $this->avatarValue()),
             'vehicle_name'                  => $this->when(Http::isInternalRequest(), $this->vehicle_name),
             'vehicle_avatar'                => $this->vehicle_avatar,
             'vendor_name'                   => $this->when(Http::isInternalRequest(), $this->vendor_name),
             'assigned_orders_count'         => $this->when(Http::isInternalRequest(), fn () => $this->assignedOrdersCount()),
             'current_order_reference'       => $this->when(Http::isInternalRequest(), fn () => $this->currentOrderReference()),
-            'vehicle'                       => $this->whenLoaded('vehicle', fn () => new VehicleWithoutDriver($this->vehicle)),
+            'vehicle'                       => $this->whenLoaded('vehicle', fn () => $compact ? ($this->vehicle ? new CompactVehicle($this->vehicle) : null) : new VehicleWithoutDriver($this->vehicle)),
             'current_job'                   => $this->whenLoaded('currentJob', fn () => new Order($this->currentJob)),
-            'current_job_id'                => $this->when(Http::isInternalRequest(), data_get($this, 'currentJob.tracking')),
+            'current_job_id'                => $this->when(Http::isInternalRequest(), $this->currentJobTracking()),
             'jobs'                          => $this->whenLoaded('jobs', fn () => $this->getJobs()),
             'vendor'                        => $this->whenLoaded('vendor', fn () => new Vendor($this->vendor)),
             // Public callers receive each assignment as a public id so a write
@@ -72,6 +79,8 @@ class Driver extends FleetbaseResource
             'currency'                      => $this->currencyCode(),
             'city'                          => data_get($this, 'city', Utils::getCapitalCityFromCountryCode($this->country)),
             'online'                        => data_get($this, 'online', false),
+            // Only where the query asked for it (the live map): when the last position was recorded.
+            'last_position_at'              => $this->when(isset($this->resource->last_position_at), fn () => Carbon::parse($this->resource->last_position_at)->toIso8601String()),
             // When the driver went on duty; null while off duty.
             'online_since'                  => $this->online_since,
             // When the driver started the break they are on; null when not on one.
@@ -93,9 +102,41 @@ class Driver extends FleetbaseResource
         ]);
     }
 
+    /**
+     * The avatar as stored, which for a driver in a vehicle is the vehicle's: reading the
+     * original goes through the model's accessor, and that looks the vehicle up again.
+     */
+    protected function avatarValue(): ?string
+    {
+        if ($this->resource->relationLoaded('vehicle') && $this->vehicle) {
+            return $this->vehicle->avatar_url;
+        }
+
+        return $this->getOriginal('avatar_url');
+    }
+
     protected function assignedOrdersCount(): int
     {
+        // Lists load the count with the drivers (withCount('orders'))
+        if (isset($this->resource->orders_count)) {
+            return (int) $this->resource->orders_count;
+        }
+
         return $this->orders()->count();
+    }
+
+    /**
+     * The current job's tracking number. Lists eager load the job as `currentOrder`
+     * (the same row; `currentJob` is not loaded there, so the nested `current_job`
+     * stays out of list rows), which answers without a query per row.
+     */
+    protected function currentJobTracking(): ?string
+    {
+        if (!$this->relationLoaded('currentJob') && $this->relationLoaded('currentOrder')) {
+            return data_get($this, 'currentOrder.tracking');
+        }
+
+        return data_get($this, 'currentJob.tracking');
     }
 
     protected function currentOrderReference(): ?string

@@ -5,6 +5,16 @@ import { action } from '@ember/object';
 import { registerDestructor } from '@ember/destroyable';
 import { task } from 'ember-concurrency';
 
+/** What changes the listed fleets, drivers and vehicles. */
+const CHANGE_EVENTS = [
+    'fleet-ops.driver.saved',
+    'fleet-ops.vehicle.saved',
+    'fleet-ops.fleet.vehicle_assigned',
+    'fleet-ops.fleet.vehicle_unassigned',
+    'fleet-ops.fleet.driver_assigned',
+    'fleet-ops.fleet.driver_unassigned',
+];
+
 export default class LayoutFleetOpsSidebarOperationsMonitorComponent extends Component {
     @service store;
     @service fetch;
@@ -30,10 +40,21 @@ export default class LayoutFleetOpsSidebarOperationsMonitorComponent extends Com
 
     constructor() {
         super(...arguments);
-        registerDestructor(this, () => this.teardownLayoutObservers());
-        this.loadFallbackResources.perform();
+        registerDestructor(this, () => {
+            this.teardownLayoutObservers();
+            CHANGE_EVENTS.forEach((name) => this.universe.off?.(name, this.reload));
+        });
+        this.loadInitially();
         this.listenForChanges();
     }
+
+    loadInitially() {
+        this.loadFallbackResources.perform();
+    }
+
+    reload = () => {
+        this.loadFallbackResources.perform();
+    };
 
     get driverSource() {
         return this.liveDrivers.length ? this.liveDrivers : this.fallbackDrivers;
@@ -88,11 +109,11 @@ export default class LayoutFleetOpsSidebarOperationsMonitorComponent extends Com
     }
 
     get driverOnlineSummary() {
-        return `${this.onlineDriverCount} drivers online`;
+        return `${this.onlineDriverCount} driver${this.onlineDriverCount === 1 ? '' : 's'} online`;
     }
 
     get vehicleOnlineSummary() {
-        return `${this.onlineVehicleCount} vehicles online`;
+        return `${this.onlineVehicleCount} vehicle${this.onlineVehicleCount === 1 ? '' : 's'} online`;
     }
 
     get activeResources() {
@@ -388,12 +409,7 @@ export default class LayoutFleetOpsSidebarOperationsMonitorComponent extends Com
     }
 
     listenForChanges() {
-        this.universe.on('fleet-ops.driver.saved', () => this.loadFallbackResources.perform());
-        this.universe.on('fleet-ops.vehicle.saved', () => this.loadFallbackResources.perform());
-        this.universe.on('fleet-ops.fleet.vehicle_assigned', () => this.loadFallbackResources.perform());
-        this.universe.on('fleet-ops.fleet.vehicle_unassigned', () => this.loadFallbackResources.perform());
-        this.universe.on('fleet-ops.fleet.driver_assigned', () => this.loadFallbackResources.perform());
-        this.universe.on('fleet-ops.fleet.driver_unassigned', () => this.loadFallbackResources.perform());
+        CHANGE_EVENTS.forEach((name) => this.universe.on(name, this.reload));
     }
 
     @action setActiveTab(tab) {

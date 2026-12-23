@@ -531,7 +531,6 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                 $router->post('run', 'OrchestrationController@run');
                 $router->post('commit', 'OrchestrationController@commit');
             });
-
         });
 
         /*
@@ -596,6 +595,7 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                 $router->post('import', $controller('import'));
                                 $router->get('facilitators/{id}', $controller('getAsFacilitator'));
                                 $router->get('customers/{id}', $controller('getAsCustomer'));
+                                $router->get('{id}/vendors', $controller('vendors'));
                                 $router->post('{id}/convert-to-vendor', $controller('convertToVendor'));
                             }
                         );
@@ -688,12 +688,6 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                             }
                         );
                         $router->fleetbaseRoutes(
-                            'integrated-vendors',
-                            function ($router, $controller) {
-                                $router->get('supported', $controller('getSupported'));
-                            }
-                        );
-                        $router->fleetbaseRoutes(
                             'orders',
                             function ($router, $controller) {
                                 $router->get('default-config', $controller('getDefaultOrderConfig'));
@@ -701,14 +695,35 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                 $router->get('statuses', $controller('statuses'));
                                 $router->get('types', $controller('types'));
                                 $router->get('label/{id}', $controller('label'));
+                                // The same for an order still being written.
+                                $router->get('draft-candidates', $controller('draftCandidates'));
                                 $router->get('next-activity/{id}', $controller('nextActivity'));
                                 $router->get('{id}/tracker', 'OrderController@trackerInfo');
                                 $router->get('{id}/eta', 'OrderController@waypointEtas');
+                                // Who could take the order, or with what (`for`: drivers, vehicles or offer).
+                                $router->get('{id}/candidates', $controller('candidates'));
+                                // What may be said to have happened to it, and putting a finished order back.
+                                $router->get('{id}/activity-steps', $controller('activitySteps'));
+                                $router->post('{id}/correct-activity', $controller('correctActivity'));
                                 $router->post('{id}/ping-driver', $controller('pingDriver'));
                                 $router->post('{id}/offer-again', $controller('offerAgain'));
+                                // The order's chats with its customer, its driver and both (Storefront's orders answer the same).
+                                $router->get('{id}/chat', 'OrderChatController@summary');
+                                $router->get('{id}/chat/{kind}', 'OrderChatController@show');
+                                $router->post('{id}/chat/{kind}/messages', 'OrderChatController@send');
+                                $router->post('{id}/chat/{kind}/read', 'OrderChatController@read');
                                 $router->post('{id}/capture-photo/{subjectId?}', $controller('capturePhoto'));
                                 $router->post('process-imports', $controller('importFromFiles'));
                                 $router->patch('route/{id}', $controller('editOrderRoute'));
+                                $router->post('{id}/best-route', $controller('bestRoute'));
+                                // Everything changed in the order's edit form, in one save.
+                                $router->get('{id}/edit', 'OrderEditController@show');
+                                $router->post('{id}/edit', 'OrderEditController@save');
+                                // The driver's round the order is on, or could be on.
+                                $router->get('{id}/manifest', 'OrderManifestController@show');
+                                $router->post('{id}/manifest', 'OrderManifestController@add');
+                                $router->post('{id}/manifest/undo', 'OrderManifestController@undo');
+                                $router->get('{id}/manifest-fit/{manifest}', 'OrderManifestController@fit');
                                 $router->patch('set-destination/{id}/{placeId}', $controller('setDestination'));
                                 $router->patch('update-activity/{id}', $controller('updateActivity'));
                                 $router->get('{id}/proofs/{subjectId?}', $controller('proofs'));
@@ -1009,6 +1024,31 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                     }
                                 );
                                 $router->group(
+                                    ['prefix' => 'carriers'],
+                                    function ($router) {
+                                        $router->get('/', 'CarrierController@index');
+                                        $router->post('accounts', 'CarrierController@saveAccount');
+                                        $router->put('accounts/{id}', 'CarrierController@saveAccount');
+                                        $router->post('accounts/{id}/test', 'CarrierController@testAccount');
+                                        $router->delete('accounts/{id}', 'CarrierController@removeAccount');
+                                        $router->get('rules', 'CarrierController@rules');
+                                        $router->post('rules', 'CarrierController@saveRule');
+                                        $router->put('rules/{id}', 'CarrierController@saveRule');
+                                        $router->delete('rules/{id}', 'CarrierController@removeRule');
+                                        $router->get('approvals', 'CarrierController@approvals');
+                                        $router->post('bookings/{id}/approve', 'CarrierController@approve');
+                                        $router->post('bookings/{id}/skip', 'CarrierController@skip');
+                                        $router->get('bookings', 'CarrierController@bookings');
+                                        $router->get('positions', 'CarrierController@positions');
+                                        $router->post('bookings/{id}/cancel', 'CarrierController@cancel');
+                                        $router->post('bookings/{id}/refresh', 'CarrierController@refresh');
+                                        $router->post('quotes', 'CarrierController@draftQuotes');
+                                        $router->get('orders/{order}/quotes', 'CarrierController@quotes');
+                                        $router->get('orders/{order}/bookings', 'CarrierController@forOrder');
+                                        $router->post('orders/{order}/book', 'CarrierController@book');
+                                    }
+                                );
+                                $router->group(
                                     ['prefix' => 'live'],
                                     function ($router) {
                                         $router->get('coordinates', 'LiveController@coordinates');
@@ -1063,6 +1103,13 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                         $router->get('osrm-settings', 'SettingController@getOsrmSettings');
                                         $router->post('osrm-settings', 'SettingController@saveOsrmSettings');
                                         $router->post('admin-routing-providers', 'SettingController@saveAdminRoutingProviders');
+                                        $router->get('admin-geocoder-settings', 'SettingController@getAdminGeocoderSettings');
+                                        $router->post('admin-geocoder-settings', 'SettingController@saveAdminGeocoderSettings');
+                                        $router->post('admin-geocoder-test', 'SettingController@testAdminGeocoder');
+                                        $router->get('geocoder-settings', 'SettingController@getGeocoderSettings');
+                                        $router->post('geocoder-settings', 'SettingController@saveGeocoderSettings');
+                                        $router->delete('geocoder-settings', 'SettingController@clearGeocoderSettings');
+                                        $router->post('geocoder-test', 'SettingController@testGeocoder');
                                         $router->get('tracking-page-settings', 'SettingController@getTrackingPageSettings');
                                         $router->post('tracking-page-settings', 'SettingController@saveTrackingPageSettings');
                                         $router->post('tracking-page-settings/validate-slug', 'SettingController@validateTrackingPageSlug');
@@ -1090,10 +1137,12 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                         $router->post('telematics-retention/run', 'SettingController@runTelematicsRetention');
                                     }
                                 );
+                                $router->get('page-counts', 'PageCountController@index');
                                 $router->group(
                                     ['prefix' => 'metrics'],
                                     function ($router) {
                                         $router->get('/', 'MetricsController@all');
+                                        $router->get('batch', 'MetricsController@batch');
                                         $router->get('{slug}', 'MetricsController@show');
                                     }
                                 );
@@ -1111,37 +1160,10 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                         $router->get('maintenance-overview', 'AnalyticsController@maintenanceOverview');
                                         $router->get('geofence-violations', 'AnalyticsController@geofenceViolations');
                                         $router->get('live-fleet', 'AnalyticsController@liveFleet');
-                                    }
-                                );
-                                $router->group(
-                                    ['prefix' => 'hubs'],
-                                    function ($router) {
-                                        $router->get('resources', 'HubController@resources');
-                                        $router->get('maintenance', 'HubController@maintenance');
-                                    }
-                                );
-
-                                // radar — the per-record gaps a fleet manager triages each
-                                // morning, computed live, with acknowledge / snooze / assign
-                                // state kept on the core alerts table.
-                                $router->group(
-                                    ['prefix' => 'radar'],
-                                    function ($router) {
-                                        $router->get('items', 'RadarController@items');
-                                        $router->get('summary', 'RadarController@summary');
-                                        $router->get('briefing', 'RadarController@briefing');
-                                        $router->get('agenda', 'RadarController@agenda');
-                                        $router->get('handovers/{key}', 'RadarController@handoverSuggest');
-                                        $router->post('shifts/{id}/extend', 'RadarController@extendShift');
-                                        $router->post('items/bulk', 'RadarController@bulk');
-                                        $router->post('items/{key}/acknowledge', 'RadarController@acknowledge');
-                                        $router->post('items/{key}/snooze', 'RadarController@snooze');
-                                        $router->post('items/{key}/wake', 'RadarController@wake');
-                                        $router->post('items/{key}/assign', 'RadarController@assign');
-                                        $router->post('items/{key}/plan', 'RadarController@plan');
-                                        $router->post('items/{key}/resolve', 'RadarController@resolve');
-                                        $router->post('notices', 'RadarController@storeNotice');
-                                        $router->delete('notices/{id}', 'RadarController@destroyNotice');
+                                        $router->get('dashboard-status', 'AnalyticsController@dashboardStatus');
+                                        $router->get('dashboard-attention', 'AnalyticsController@dashboardAttention');
+                                        $router->get('dashboard-schedule', 'AnalyticsController@dashboardSchedule');
+                                        $router->get('dashboard-activity', 'AnalyticsController@dashboardActivity');
                                     }
                                 );
                                 $router->group(
@@ -1151,12 +1173,23 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                     }
                                 );
                                 $router->group(
+                                    ['prefix' => 'sample-data'],
+                                    function ($router) {
+                                        $router->get('/', 'SampleDataController@status');
+                                        $router->post('/', 'SampleDataController@add');
+                                        $router->delete('/', 'SampleDataController@remove');
+                                    }
+                                );
+                                $router->group(
                                     ['prefix' => 'orchestrator'],
                                     function ($router) {
                                         $router->get('orders', 'OrchestrationController@orders');
                                         $router->post('run', 'OrchestrationController@run');
                                         $router->post('commit', 'OrchestrationController@commit');
                                         $router->get('preview', 'OrchestrationController@preview');
+                                        $router->get('runs', 'OrchestrationController@runs');
+                                        $router->get('runs/{id}', 'OrchestrationController@showRun');
+                                        $router->get('resources', 'OrchestrationController@resources');
                                         $router->get('engines', 'OrchestrationController@engines');
                                         $router->post('import-orders', 'OrchestrationController@importOrders');
                                         $router->get('order-config-fields', 'OrchestrationController@orderConfigFields');
@@ -1176,7 +1209,11 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                         $router->delete('{id}/stops/{stop}', 'ManifestDispatchController@removeStop');
                                         $router->post('{id}/stops/{stop}/lock', 'ManifestDispatchController@lockStop');
                                         $router->get('/', 'ManifestController@index');
+                                        $router->post('publish', 'ManifestController@publishMany');
+                                        $router->get('best-fit', 'ManifestController@bestFit');
                                         $router->get('{id}', 'ManifestController@show');
+                                        $router->post('{id}/publish', 'ManifestController@publish');
+                                        $router->post('{id}/orders', 'ManifestController@insertOrder');
                                         $router->post('{id}/cancel', 'ManifestController@cancel');
                                         $router->delete('{id}', 'ManifestController@destroy');
                                     }
@@ -1223,7 +1260,8 @@ Route::prefix(config('fleetops.api.routing.internal_prefix', 'int') . '/v1')
         $router->get('delivery-attempts', 'DeliveryAttemptController@query');
         $router->get('delivery-attempts/summary', 'DeliveryAttemptController@summary');
         $router->get('delivery-attempts/export', 'DeliveryAttemptController@export');
-        $router->get('orders/{id}/delivery-attempts','DeliveryAttemptController@index');
+        $router->get('orders/{id}/delivery-attempts', 'DeliveryAttemptController@index');
+        $router->post('orders/{id}/delivery-attempts', 'DeliveryAttemptController@record');
         $router->post('orders/{id}/delivery-attempts/instruct', 'DeliveryAttemptController@instruct');
         $router->get('vendors/{id}/personnels', 'VendorController@vendorPersonnels');
         $router->post('vendors/{id}/personnels', 'VendorController@addVendorPersonnel');

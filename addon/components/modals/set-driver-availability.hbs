@@ -1,6 +1,6 @@
 <Modal::Default @modalIsOpened={{@modalIsOpened}} @options={{@options}} @confirm={{@onConfirm}} @decline={{@onDecline}}>
     <div class="modal-body-container">
-        <div class="grid grid-cols-1 gap-4 text-xs dark:text-gray-100">
+        <div class="grid grid-cols-1 gap-4 text-xs">
 
             {{! Availability type selection }}
             <div class="input-group">
@@ -35,7 +35,7 @@
 
             {{! Reason }}
             <div class="input-group">
-                <label>{{t "scheduler.reason"}} <span class="text-gray-400">({{t "common.optional"}})</span></label>
+                <label>{{t "scheduler.reason"}} <span class="text-muted">({{t "common.optional"}})</span></label>
                 <Input @value={{@options.reason}} @type="text" placeholder={{t "scheduler.reason-placeholder"}} class="w-full form-input" />
             </div>
 

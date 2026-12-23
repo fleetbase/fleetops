@@ -1,7 +1,12 @@
 import ResourceActionService from '@fleetbase/ember-core/services/resource-action';
 import { PANEL_DEFAULTS, closePanelsThen } from '../utils/context-panel';
+import { inject as service } from '@ember/service';
+import { next } from '@ember/runloop';
 
 export default class ZoneActionsService extends ResourceActionService {
+    /** Boundary edits and deletes go through the geofence service, which keeps the map and its panels in step. */
+    @service formSheet;
+    @service geofence;
     constructor() {
         super(...arguments);
         this.initialize('zone');
@@ -50,7 +55,7 @@ export default class ZoneActionsService extends ResourceActionService {
                                 text: this.intl.t('zone.actions.edit-boundary'),
                                 icon: 'draw-polygon',
                                 permission: 'fleet-ops update zone',
-                                fn: () => closePanelsThen(this.resourceContextPanel, () => this.transition.edit(zone)),
+                                fn: () => closePanelsThen(this.resourceContextPanel, () => this.geofence.editZone(zone)),
                             },
                             { separator: true },
                             {
@@ -58,7 +63,7 @@ export default class ZoneActionsService extends ResourceActionService {
                                 icon: 'trash',
                                 class: 'text-red-500',
                                 permission: 'fleet-ops delete zone',
-                                fn: () => this.delete(zone, { onConfirm: () => this.resourceContextPanel.closeAll() }),
+                                fn: () => this.geofence.deleteZone(zone, { onConfirm: () => this.resourceContextPanel.closeAll() }),
                             },
                         ],
                     },
@@ -73,17 +78,27 @@ export default class ZoneActionsService extends ResourceActionService {
     modal = {
         create: (attributes = {}, options = {}, saveOptions = {}) => {
             const zone = this.createNewInstance(attributes);
-            return this.modalsManager.show('modals/resource', {
+            return this.formSheet.show('modals/resource-form', {
                 resource: zone,
                 title: this.intl.t('common.create-a-new-resource', { resource: this.intl.t('resource.zone')?.toLowerCase() }),
                 acceptButtonText: this.intl.t('common.create-resource', { resource: this.intl.t('resource.zone') }),
                 component: 'zone/form',
                 confirm: (modal) => this.modalTask.perform(modal, 'saveTask', zone, { refresh: true, ...saveOptions }),
                 ...options,
+                // Cancelling leaves no unsaved zone behind in the store (it would show in lists and counts).
+                decline: (modal, done) => {
+                    // Once the sheet has gone, so its form no longer reads the record.
+                    next(() => {
+                        if (zone.isNew && !zone.isDestroying && !zone.isDestroyed) {
+                            zone.unloadRecord();
+                        }
+                    });
+                    return typeof options.decline === 'function' ? options.decline(modal, done) : done?.();
+                },
             });
         },
         edit: (zone, options = {}, saveOptions = {}) => {
-            return this.modalsManager.show('modals/resource', {
+            return this.formSheet.show('modals/resource-form', {
                 resource: zone,
                 title: this.intl.t('common.edit-resource-name', { resourceName: zone.name }),
                 acceptButtonText: this.intl.t('common.save-changes'),

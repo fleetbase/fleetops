@@ -1,171 +1,321 @@
-<div class="space-y-6">
-    <InfoBlock @type="info" @icon="circle-info" class="mb-4">
-        Configure system-wide routing engine defaults here. Organizations can optionally override these values from their own routing settings, but only with providers that are switched on
-        below.
-    </InfoBlock>
-
-    <ContentPanel @title="Provider Access" @open={{true}} @wrapperClass="bordered-classic">
-        <p class="mb-4 text-sm text-gray-600 dark:text-gray-400">
-            Choose which providers organizations may use for map routing, route optimization, order distance and tracking. A provider switched off here is never called, even if an
-            organization selected it; they fall back to the defaults below. Changes apply on every server within 30 seconds.
-        </p>
-        <div class="space-y-3">
-            {{#each this.providerAccessRows as |provider|}}
-                <div class="flex items-center justify-between rounded-md border border-gray-200 px-3 py-2 dark:border-gray-700" data-test-provider-access={{provider.key}}>
-                    <div>
-                        <div class="text-sm font-semibold">{{provider.label}}</div>
-                        {{#if provider.billed}}
-                            <div class="text-xs text-red-600 dark:text-red-400">Billed per request to the platform's Google Maps key.</div>
-                        {{/if}}
-                    </div>
-                    <Toggle @isToggled={{provider.enabled}} @onToggle={{fn this.toggleProvider provider.key}} />
-                </div>
-            {{/each}}
-        </div>
-    </ContentPanel>
-
-    <ContentPanel @title="Routing Defaults" @open={{true}} @wrapperClass="bordered-classic">
-        <InputGroup
-            @name="Default Routing Engine"
-            @helpText="Used for everything route, distance and time for organizations that have not chosen their own: map routes, each order's distance and time, and live ETAs while it is in progress."
-        >
-            <Select
-                class="w-full"
-                @value={{this.defaultDisplayEngine}}
-                @options={{this.displayEngineOptions}}
-                @optionLabel="name"
-                @optionValue="key"
-                @placeholder="Select default routing engine"
-                @onSelect={{fn (mut this.defaultDisplayEngine)}}
-            />
-        </InputGroup>
-        <InputGroup @name="Default Route Optimization Engine" @helpText="Decides the order stops are visited in, for organizations that have not chosen their own.">
-            <Select
-                class="w-full"
-                @value={{this.defaultOptimizationEngine}}
-                @options={{this.optimizationEngineOptions}}
-                @optionLabel="name"
-                @optionValue="key"
-                @placeholder="Select default route optimization engine"
-                @onSelect={{fn (mut this.defaultOptimizationEngine)}}
-            />
-        </InputGroup>
-        <InputGroup
-            @name="Server-side Routing"
-            @helpText="Straight-line stops every routing call for order distance, time and live ETAs at once, for every organization. Map routes are not affected."
-        >
-            <Select
-                class="w-full"
-                @value={{this.serverRouting}}
-                @options={{this.serverRoutingOptions}}
-                @optionLabel="label"
-                @optionValue="value"
-                @onSelect={{fn (mut this.serverRouting)}}
-                data-test-server-routing
-            />
-        </InputGroup>
-    </ContentPanel>
-
-    <ContentPanel @title="OSRM Server" @open={{true}} @wrapperClass="bordered-classic">
-        <InputGroup @name="OSRM Host" @helpText={{this.osrmHelpText}}>
-            <Input @value={{this.osrmHost}} placeholder="https://osrm.example.com" class="w-full form-input" data-test-osrm-host />
-        </InputGroup>
-    </ContentPanel>
-
-    <ContentPanel @title="Organization Exceptions" @open={{true}} @wrapperClass="bordered-classic">
-        <p class="mb-4 text-sm text-gray-600 dark:text-gray-400">
-            Switch a provider on for specific organizations only, for example Google for a customer who pays for it.
-        </p>
-        <div class="space-y-3">
-            {{#each this.providerExceptionRows as |row|}}
-                <div class="flex items-center gap-3 rounded-md border border-gray-200 px-3 py-2 dark:border-gray-700" data-test-provider-exception={{row.exception.company_uuid}}>
-                    <div class="w-1/3 truncate text-sm font-semibold">{{row.exception.company_name}}</div>
-                    <div class="fleetbase-model-select fleetbase-power-select ember-model-select flex-1">
-                        <PowerSelectMultiple
-                            @options={{this.exceptionProviderOptions}}
-                            @selected={{row.selected}}
-                            @onChange={{fn this.setExceptionProviders row.exception}}
-                            @placeholder="Select providers"
-                            @triggerClass="form-select form-input form-input-sm flex-1"
-                            as |provider|
-                        >
-                            {{provider.label}}
-                        </PowerSelectMultiple>
-                    </div>
-                    <Button @type="danger" @size="xs" @icon="trash" @onClick={{fn this.removeProviderException row.exception}} />
-                </div>
-            {{else}}
-                <div class="text-sm text-gray-500">No exceptions. Every organization follows Provider Access.</div>
-            {{/each}}
-        </div>
-        <InputGroup @name="Add Organization" class="mt-4">
-            <ModelSelect
-                @modelName="company"
-                @query={{hash view="admin"}}
-                @placeholder="Search organizations"
-                @triggerClass="form-select form-input"
-                @infiniteScroll={{false}}
-                @renderInPlace={{true}}
-                @onChange={{this.addProviderException}}
-                as |company|
+{{! In System admin › Platform › Maps and routing it is tagged sections of rows, saved together from the page's settings bar; as a page of its own it keeps its panels. }}
+{{#if @inSection}}
+    <div class="fleetops-admin-sections" data-test-fleetops-admin-routing>
+        <Settings::Draft class="fleetops-admin-sections" @onSave={{perform this.saveSettings}} @onDiscard={{perform this.loadSettings}}>
+            <Settings::Section
+                @title="Provider access"
+                @badge="Fleet-Ops"
+                @tip="System-wide routing defaults. Organizations can override them from their own routing settings, but only with providers switched on here. A provider switched off is never called, even if an organization selected it; they fall back to the defaults below. Changes apply on every server within 30 seconds."
             >
-                {{company.name}}
-            </ModelSelect>
-        </InputGroup>
-    </ContentPanel>
+                {{#each this.providerAccessRows as |provider|}}
+                    <Settings::Row @label={{provider.label}} @sub={{if provider.billed "Billed per request to the platform's Google Maps key"}} data-test-provider-access={{provider.key}}>
+                        <Toggle @isToggled={{provider.enabled}} @onToggle={{fn this.toggleProvider provider.key}} aria-label="Allow {{provider.label}}" />
+                    </Settings::Row>
+                {{/each}}
+            </Settings::Section>
 
-    <ContentPanel @title="Tracking Behaviour" @open={{true}} @wrapperClass="bordered-classic">
-        <p class="mb-2 text-sm text-gray-600 dark:text-gray-400">
-            Live ETAs, remaining distance and route lines come from each organization's routing engine. These settings only tune their behaviour.
-        </p>
-        <div class="flex justify-end">
-            <Button
-                @type="default"
-                @size="xs"
-                @icon={{if this.showTrackingAdvancedSettings "chevron-up" "chevron-down"}}
-                @text="Advanced Settings"
-                @onClick={{this.toggleTrackingAdvancedSettings}}
-            />
-        </div>
-        {{#if this.showTrackingAdvancedSettings}}
-            <div class="mt-4 space-y-4 rounded-md border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-800">
-                <InputGroup @name="Traffic-Aware ETA" @helpText="Use traffic-aware provider calculations when supported.">
-                    <Toggle @isToggled={{this.trackingTrafficEnabled}} @onToggle={{fn (mut this.trackingTrafficEnabled)}} />
-                </InputGroup>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <InputGroup @name="Summary Cache TTL">
-                        <Input @type="number" @value={{this.trackingCacheTtlSeconds}} min="15" max="300" class="form-input w-full" />
-                    </InputGroup>
-                    <InputGroup @name="Route Cache TTL">
-                        <Input @type="number" @value={{this.trackingRouteCacheTtlSeconds}} min="60" max="1800" class="form-input w-full" />
-                    </InputGroup>
-                    <InputGroup @name="Stale Location Threshold">
-                        <Input @type="number" @value={{this.trackingStaleLocationThresholdSeconds}} min="30" max="3600" class="form-input w-full" />
-                    </InputGroup>
-                    <InputGroup @name="Fallback Speed">
-                        <Input @type="number" @value={{this.trackingDefaultVehicleSpeedKph}} min="1" max="160" class="form-input w-full" />
-                    </InputGroup>
-                </div>
+            <Settings::Section @title="Routing defaults" @badge="Fleet-Ops" @tip="For organizations that have not chosen their own engines.">
+                <Settings::Row
+                    @label="Default routing engine"
+                    @sub="Map routes, order distance and time, live ETAs"
+                    @tip="Used for everything route, distance and time for organizations that have not chosen their own: map routes, each order's distance and time, and live ETAs while it is in progress."
+                    @for="fleetops-admin-routing-engine"
+                >
+                    <select id="fleetops-admin-routing-engine" class="form-select form-input" {{on "change" (fn this.setField "defaultDisplayEngine")}}>
+                        <option value="" disabled selected={{not this.defaultDisplayEngine}}>Select an engine</option>
+                        {{#each this.displayEngineOptions as |engine|}}
+                            <option value={{engine.key}} selected={{eq engine.key this.defaultDisplayEngine}}>{{engine.name}}</option>
+                        {{/each}}
+                    </select>
+                </Settings::Row>
+                <Settings::Row @label="Default optimization engine" @sub="Decides the order stops are visited in" @for="fleetops-admin-optimization-engine">
+                    <select id="fleetops-admin-optimization-engine" class="form-select form-input" {{on "change" (fn this.setField "defaultOptimizationEngine")}}>
+                        <option value="" disabled selected={{not this.defaultOptimizationEngine}}>Select an engine</option>
+                        {{#each this.optimizationEngineOptions as |engine|}}
+                            <option value={{engine.key}} selected={{eq engine.key this.defaultOptimizationEngine}}>{{engine.name}}</option>
+                        {{/each}}
+                    </select>
+                </Settings::Row>
+                <Settings::Row
+                    @label="Server-side routing"
+                    @sub="Order distance, time and live ETAs · map routes are not affected"
+                    @tip="Straight-line stops every routing call for order distance, time and live ETAs at once, for every organization. Map routes are not affected."
+                    @for="fleetops-admin-server-routing"
+                >
+                    <select id="fleetops-admin-server-routing" class="form-select form-input" {{on "change" (fn this.setField "serverRouting")}} data-test-server-routing>
+                        {{#each this.serverRoutingOptions as |choice|}}
+                            <option value={{choice.value}} selected={{eq choice.value this.serverRouting}}>{{choice.label}}</option>
+                        {{/each}}
+                    </select>
+                </Settings::Row>
+            </Settings::Section>
+
+            <Settings::Section @title="OSRM server" @badge="Fleet-Ops">
+                <Settings::Row @label="OSRM host" @sub={{this.osrmSub}} @tip={{this.osrmHelpText}} @for="fleetops-admin-osrm-host">
+                    <Input id="fleetops-admin-osrm-host" class="form-input" @value={{this.osrmHost}} placeholder="https://osrm.example.com" data-test-osrm-host />
+                </Settings::Row>
+            </Settings::Section>
+
+            <Settings::Section
+                @title="Organization exceptions"
+                @badge="Fleet-Ops"
+                @count={{this.providerExceptions.length}}
+                @tip="Switch a provider on for specific organizations only, for example Google for a customer who pays for it. Only providers switched off in Provider access can be granted."
+            >
+                {{#each this.providerExceptionRows as |row|}}
+                    <Settings::Row @label={{row.exception.company_name}} data-test-provider-exception={{row.exception.company_uuid}}>
+                        <div class="fleetbase-model-select fleetbase-power-select ember-model-select fleetops-admin-exception-select">
+                            <PowerSelectMultiple
+                                @options={{this.exceptionProviderOptions}}
+                                @selected={{row.selected}}
+                                @onChange={{fn this.setExceptionProviders row.exception}}
+                                @placeholder="Select providers"
+                                @triggerClass="form-select form-input"
+                                as |provider|
+                            >
+                                {{provider.label}}
+                            </PowerSelectMultiple>
+                        </div>
+                        <Button @type="danger" @size="xs" @icon="trash" @onClick={{fn this.removeProviderException row.exception}} data-settings-edit />
+                    </Settings::Row>
+                {{else}}
+                    <Settings::Row>
+                        <:label><span class="fb-settings-muted">No exceptions · every organization follows Provider access</span></:label>
+                    </Settings::Row>
+                {{/each}}
+                <Settings::Row @label="Add organization" @sub="Then choose the providers it may use">
+                    <ModelSelect
+                        @modelName="company"
+                        @query={{hash view="admin"}}
+                        @placeholder="Search organizations"
+                        @triggerClass="form-select form-input"
+                        @infiniteScroll={{false}}
+                        @renderInPlace={{true}}
+                        @onChange={{this.addProviderException}}
+                        as |company|
+                    >
+                        {{company.name}}
+                    </ModelSelect>
+                </Settings::Row>
+            </Settings::Section>
+
+            <Settings::Section
+                @title="Live tracking"
+                @badge="Fleet-Ops"
+                @tip="Live ETAs, remaining distance and route lines come from each organization's routing engine. These settings only tune their behaviour."
+            >
+                <:actions>
+                    <Button
+                        @size="xs"
+                        @icon={{if this.showTrackingAdvancedSettings "chevron-up" "chevron-down"}}
+                        @text={{if this.showTrackingAdvancedSettings "Hide advanced" "Advanced"}}
+                        @onClick={{this.toggleTrackingAdvancedSettings}}
+                    />
+                </:actions>
+                <:default>
+                    <Settings::Row @label="Traffic-aware ETA" @sub="Uses the provider's traffic data when it has it">
+                        <Toggle @isToggled={{this.trackingTrafficEnabled}} @onToggle={{fn (mut this.trackingTrafficEnabled)}} aria-label="Traffic-aware ETA" />
+                    </Settings::Row>
+                    {{#if this.showTrackingAdvancedSettings}}
+                        <Settings::Row @label="Summary cache TTL" @sub="How long a live summary is reused · 15 to 300" @indent={{true}} @for="fleetops-admin-tracking-cache-ttl">
+                            <Settings::Unit @unit="s">
+                                <Input id="fleetops-admin-tracking-cache-ttl" @type="number" @value={{this.trackingCacheTtlSeconds}} placeholder="60" min="15" max="300" class="form-input" />
+                            </Settings::Unit>
+                        </Settings::Row>
+                        <Settings::Row @label="Route cache TTL" @sub="How long a route line is reused · 60 to 1800" @indent={{true}} @for="fleetops-admin-tracking-route-cache-ttl">
+                            <Settings::Unit @unit="s">
+                                <Input id="fleetops-admin-tracking-route-cache-ttl" @type="number" @value={{this.trackingRouteCacheTtlSeconds}} placeholder="600" min="60" max="1800" class="form-input" />
+                            </Settings::Unit>
+                        </Settings::Row>
+                        <Settings::Row @label="Stale location threshold" @sub="A location older than this is stale · 30 to 3600" @indent={{true}} @for="fleetops-admin-tracking-stale">
+                            <Settings::Unit @unit="s">
+                                <Input id="fleetops-admin-tracking-stale" @type="number" @value={{this.trackingStaleLocationThresholdSeconds}} placeholder="300" min="30" max="3600" class="form-input" />
+                            </Settings::Unit>
+                        </Settings::Row>
+                        <Settings::Row @label="Fallback speed" @sub="Used when no better speed is known · 1 to 160" @indent={{true}} @for="fleetops-admin-tracking-speed">
+                            <Settings::Unit @unit="km/h">
+                                <Input id="fleetops-admin-tracking-speed" @type="number" @value={{this.trackingDefaultVehicleSpeedKph}} placeholder="35" min="1" max="160" class="form-input" />
+                            </Settings::Unit>
+                        </Settings::Row>
+                    {{/if}}
+                </:default>
+            </Settings::Section>
+        </Settings::Draft>
+
+        <RegistryYield @registry="fleet-ops:component:admin:routing-settings" as |RegistryComponent|>
+            <RegistryComponent @inSection={{true}} />
+        </RegistryYield>
+    </div>
+{{else}}
+    <div class="space-y-6">
+        <InfoBlock @type="info" @icon="circle-info" class="mb-4">
+            Configure system-wide routing engine defaults here. Organizations can optionally override these values from their own routing settings, but only with providers that are switched
+            on below.
+        </InfoBlock>
+
+        <ContentPanel @title="Provider Access" @open={{true}} @wrapperClass="bordered-classic">
+            <p class="mb-4 text-sm text-muted">
+                Choose which providers organizations may use for map routing, route optimization, order distance and tracking. A provider switched off here is never called, even if an
+                organization selected it; they fall back to the defaults below. Changes apply on every server within 30 seconds.
+            </p>
+            <div class="space-y-3">
+                {{#each this.providerAccessRows as |provider|}}
+                    <div class="flex items-center justify-between rounded-md border border-border px-3 py-2" data-test-provider-access={{provider.key}}>
+                        <div>
+                            <div class="text-sm font-semibold">{{provider.label}}</div>
+                            {{#if provider.billed}}
+                                <div class="text-xs text-critical">Billed per request to the platform's Google Maps key.</div>
+                            {{/if}}
+                        </div>
+                        <Toggle @isToggled={{provider.enabled}} @onToggle={{fn this.toggleProvider provider.key}} />
+                    </div>
+                {{/each}}
             </div>
-        {{/if}}
-    </ContentPanel>
+        </ContentPanel>
 
-    <RegistryYield @registry="fleet-ops:component:admin:routing-settings" as |RegistryComponent|>
-        <div>
-            <RegistryComponent />
-        </div>
-    </RegistryYield>
-    <Spacer @height="200px" />
-</div>
+        <ContentPanel @title="Routing Defaults" @open={{true}} @wrapperClass="bordered-classic">
+            <InputGroup
+                @name="Default Routing Engine"
+                @helpText="Used for everything route, distance and time for organizations that have not chosen their own: map routes, each order's distance and time, and live ETAs while it is in progress."
+            >
+                <Select
+                    class="w-full"
+                    @value={{this.defaultDisplayEngine}}
+                    @options={{this.displayEngineOptions}}
+                    @optionLabel="name"
+                    @optionValue="key"
+                    @placeholder="Select default routing engine"
+                    @onSelect={{fn (mut this.defaultDisplayEngine)}}
+                />
+            </InputGroup>
+            <InputGroup @name="Default Route Optimization Engine" @helpText="Decides the order stops are visited in, for organizations that have not chosen their own.">
+                <Select
+                    class="w-full"
+                    @value={{this.defaultOptimizationEngine}}
+                    @options={{this.optimizationEngineOptions}}
+                    @optionLabel="name"
+                    @optionValue="key"
+                    @placeholder="Select default route optimization engine"
+                    @onSelect={{fn (mut this.defaultOptimizationEngine)}}
+                />
+            </InputGroup>
+            <InputGroup
+                @name="Server-side Routing"
+                @helpText="Straight-line stops every routing call for order distance, time and live ETAs at once, for every organization. Map routes are not affected."
+            >
+                <Select
+                    class="w-full"
+                    @value={{this.serverRouting}}
+                    @options={{this.serverRoutingOptions}}
+                    @optionLabel="label"
+                    @optionValue="value"
+                    @onSelect={{fn (mut this.serverRouting)}}
+                    data-test-server-routing
+                />
+            </InputGroup>
+        </ContentPanel>
 
-<EmberWormhole @to="next-view-section-subheader-actions">
-    <Button
-        @type="primary"
-        @size="sm"
-        @icon="save"
-        @text="Save Changes"
-        @onClick={{perform this.saveSettings}}
-        @isLoading={{or this.saveSettings.isRunning this.loadSettings.isRunning}}
-        @disabled={{this.saveSettings.isRunning}}
-    />
-</EmberWormhole>
+        <ContentPanel @title="OSRM Server" @open={{true}} @wrapperClass="bordered-classic">
+            <InputGroup @name="OSRM Host" @helpText={{this.osrmHelpText}}>
+                <Input @value={{this.osrmHost}} placeholder="https://osrm.example.com" class="w-full form-input" data-test-osrm-host />
+            </InputGroup>
+        </ContentPanel>
+
+        <ContentPanel @title="Organization Exceptions" @open={{true}} @wrapperClass="bordered-classic">
+            <p class="mb-4 text-sm text-muted">
+                Switch a provider on for specific organizations only, for example Google for a customer who pays for it.
+            </p>
+            <div class="space-y-3">
+                {{#each this.providerExceptionRows as |row|}}
+                    <div class="flex items-center gap-3 rounded-md border border-border px-3 py-2" data-test-provider-exception={{row.exception.company_uuid}}>
+                        <div class="w-1/3 truncate text-sm font-semibold">{{row.exception.company_name}}</div>
+                        <div class="fleetbase-model-select fleetbase-power-select ember-model-select flex-1">
+                            <PowerSelectMultiple
+                                @options={{this.exceptionProviderOptions}}
+                                @selected={{row.selected}}
+                                @onChange={{fn this.setExceptionProviders row.exception}}
+                                @placeholder="Select providers"
+                                @triggerClass="form-select form-input form-input-sm flex-1"
+                                as |provider|
+                            >
+                                {{provider.label}}
+                            </PowerSelectMultiple>
+                        </div>
+                        <Button @type="danger" @size="xs" @icon="trash" @onClick={{fn this.removeProviderException row.exception}} />
+                    </div>
+                {{else}}
+                    <div class="text-sm text-muted">No exceptions. Every organization follows Provider Access.</div>
+                {{/each}}
+            </div>
+            <InputGroup @name="Add Organization" class="mt-4">
+                <ModelSelect
+                    @modelName="company"
+                    @query={{hash view="admin"}}
+                    @placeholder="Search organizations"
+                    @triggerClass="form-select form-input"
+                    @infiniteScroll={{false}}
+                    @renderInPlace={{true}}
+                    @onChange={{this.addProviderException}}
+                    as |company|
+                >
+                    {{company.name}}
+                </ModelSelect>
+            </InputGroup>
+        </ContentPanel>
+
+        <ContentPanel @title="Tracking Behaviour" @open={{true}} @wrapperClass="bordered-classic">
+            <p class="mb-2 text-sm text-muted">
+                Live ETAs, remaining distance and route lines come from each organization's routing engine. These settings only tune their behaviour.
+            </p>
+            <div class="flex justify-end">
+                <Button
+                    @type="default"
+                    @size="xs"
+                    @icon={{if this.showTrackingAdvancedSettings "chevron-up" "chevron-down"}}
+                    @text="Advanced Settings"
+                    @onClick={{this.toggleTrackingAdvancedSettings}}
+                />
+            </div>
+            {{#if this.showTrackingAdvancedSettings}}
+                <div class="mt-4 space-y-4 rounded-md border border-border bg-subtle p-3">
+                    <InputGroup @name="Traffic-Aware ETA" @helpText="Use traffic-aware provider calculations when supported.">
+                        <Toggle @isToggled={{this.trackingTrafficEnabled}} @onToggle={{fn (mut this.trackingTrafficEnabled)}} />
+                    </InputGroup>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <InputGroup @name="Summary Cache TTL">
+                            <Input @type="number" @value={{this.trackingCacheTtlSeconds}} placeholder="60" min="15" max="300" class="form-input w-full" />
+                        </InputGroup>
+                        <InputGroup @name="Route Cache TTL">
+                            <Input @type="number" @value={{this.trackingRouteCacheTtlSeconds}} placeholder="600" min="60" max="1800" class="form-input w-full" />
+                        </InputGroup>
+                        <InputGroup @name="Stale Location Threshold">
+                            <Input @type="number" @value={{this.trackingStaleLocationThresholdSeconds}} placeholder="300" min="30" max="3600" class="form-input w-full" />
+                        </InputGroup>
+                        <InputGroup @name="Fallback Speed">
+                            <Input @type="number" @value={{this.trackingDefaultVehicleSpeedKph}} placeholder="35" min="1" max="160" class="form-input w-full" />
+                        </InputGroup>
+                    </div>
+                </div>
+            {{/if}}
+        </ContentPanel>
+
+        <RegistryYield @registry="fleet-ops:component:admin:routing-settings" as |RegistryComponent|>
+            <div>
+                <RegistryComponent />
+            </div>
+        </RegistryYield>
+        <Spacer @height="200px" />
+    </div>
+
+    <EmberWormhole @to="next-view-section-subheader-actions">
+        <Button
+            @type="primary"
+            @size="sm"
+            @icon="save"
+            @text="Save Changes"
+            @onClick={{perform this.saveSettings}}
+            @isLoading={{or this.saveSettings.isRunning this.loadSettings.isRunning}}
+            @disabled={{this.saveSettings.isRunning}}
+        />
+    </EmberWormhole>
+{{/if}}

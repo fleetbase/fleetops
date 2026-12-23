@@ -13,19 +13,25 @@ import { next } from '@ember/runloop';
 import getModelName from '@fleetbase/ember-core/utils/get-model-name';
 import ensureLeafletPluginsReady, { hasLeafletPluginsReady } from '../../utils/leaflet-plugin-loader';
 import { FIT_VEHICLES_MAX_ZOOM, isZoom, positionedBounds } from '../../utils/map-default-view';
+import { FLEET_LAYERS } from '../../services/map-layers';
+import { filterLayerRecords } from '../../utils/canvas-shell';
+import { seedReadings } from '../../utils/live-readings';
+import MarkerCards from '../../utils/marker-cards';
 
 export default class MapLeafletLiveMapComponent extends Component {
     liveViewportReloadDebounceMs = 300;
     liveViewportResourceLimit = 500;
+    /** How long a Google map may take to report its first bounds before the live load goes ahead without them. */
+    liveViewportBoundsWaitMs = 10000;
 
     @service mapManager;
+    @service mapLayers;
     @service mapSettings;
     @service leafletMapManager;
     @service leafletLayerVisibilityManager;
     @service leafletContextmenuManager;
     @service resourceContextPanel;
     @service serviceAreaActions;
-    @service zoneActions;
     @service placeActions;
     @service vehicleActions;
     @service driverActions;
@@ -39,6 +45,8 @@ export default class MapLeafletLiveMapComponent extends Component {
     @service('universe/menu-service') menuService;
     @service geofenceEventBus;
     @service currentUser;
+    @service sandbox;
+    @service resourceRegistry;
 
     /** properties */
     id = guidFor(this);
@@ -49,7 +57,6 @@ export default class MapLeafletLiveMapComponent extends Component {
     @tracked latitude = this.location.getLatitude();
     @tracked longitude = this.location.getLongitude();
     @tracked contextmenuItems = [];
-    @tracked theme = 'light';
     @tracked routes = [];
     @tracked drivers = [];
     @tracked vehicles = [];
@@ -57,9 +64,48 @@ export default class MapLeafletLiveMapComponent extends Component {
     @tracked leafletPluginsReady = hasLeafletPluginsReady();
     _viewportReloadLocks = new Set();
 
-    get tileUrl() {
-        return this.mapSettings.getLeafletTileUrl(this.theme);
+    /**
+     * The area the drivers, vehicles and places were last loaded for: `{ bounds, complete, revision }`.
+     * A move that stays inside it reloads nothing, unless a load was cut off at the limit.
+     */
+    #loadedViewport = null;
+
+    /** Markers whose records the movement tracker follows: marker → record. */
+    #trackedMarkers = new Map();
+
+    #sizeObserver = null;
+    #idleListener = null;
+
+    /** Set while the first load runs: viewport reloads wait for it, which catches up after. */
+    #loading = false;
+
+    /**
+     * The drivers, vehicles and places drawn: all of them, unless the canvas backdrop
+     * passes `@layerFilter` (a tool such as the Orchestrator showing only its own).
+     */
+    get shownDrivers() {
+        return filterLayerRecords(this.drivers, this.args.layerFilter, 'drivers');
     }
+
+    get shownVehicles() {
+        return filterLayerRecords(this.vehicles, this.args.layerFilter, 'vehicles');
+    }
+
+    get shownPlaces() {
+        return filterLayerRecords(this.places, this.args.layerFilter, 'places');
+    }
+
+    /** The label and card of everything on this map. A record's Open is what opens it. */
+    markerCards = new MarkerCards({
+        boxOf: (id) => this.mapManager.markerBox(id),
+        boxAt: (at) => this.mapManager.pointBox(at),
+        isShown: ({ type, record }) => !record || this.mapLayers.shows(pluralize(type), record),
+        onOpen: ({ type, record }) => this.trigger(`on${capitalize(camelize(type))}Clicked`, record),
+        onCenter: ({ record, card }) => {
+            const target = record ?? { latitude: card.point.lat, longitude: card.point.lng };
+            return this.mapManager.showInView(target) || this.mapManager.focusResource(target);
+        },
+    });
 
     constructor() {
         super(...arguments);
@@ -86,15 +132,37 @@ export default class MapLeafletLiveMapComponent extends Component {
         this.universe.on('fleet-ops.geofence.entered', this._geofenceEnteredHandler);
         this.universe.on('fleet-ops.geofence.exited', this._geofenceExitedHandler);
 
+        // Sample data added or removed: load the drivers, vehicles and places again now.
+        this._sampleDataChangedHandler = () => {
+            this.#loadedViewport = null;
+            this.reloadResourcesInViewport.perform();
+        };
+        this.universe.on('fleet-ops.sample-data.changed', this._sampleDataChangedHandler);
+
         if (!this.shouldUseGoogleMaps && !this.leafletPluginsReady) {
             this.prepareLeafletPlugins();
         }
+
+        // A service area or zone deleted anywhere (panel, details, this map's menu) leaves the map.
+        this._stopRemovalListener = this.geofence.onRemoved((record, zones) => {
+            if (this.geofence.isZone(record)) {
+                this.#removeZoneFromMapState(record);
+            } else {
+                this.#removeServiceAreaFromMapState(record, zones);
+            }
+            this.rebuildMapContextMenu();
+        });
     }
 
     willDestroy() {
         super.willDestroy();
+        this.markerCards.dispose();
 
         // Clean up event listener using stored reference
+        if (this._sampleDataChangedHandler) {
+            this.universe.off('fleet-ops.sample-data.changed', this._sampleDataChangedHandler);
+            this._sampleDataChangedHandler = null;
+        }
         if (this._locationUpdateHandler) {
             this.universe.off('user.located', this._locationUpdateHandler);
             this._locationUpdateHandler = null;
@@ -111,10 +179,21 @@ export default class MapLeafletLiveMapComponent extends Component {
             this.universe.off('fleet-ops.geofence.exited', this._geofenceExitedHandler);
             this._geofenceExitedHandler = null;
         }
+        this._stopRemovalListener?.();
+        this._stopRemovalListener = null;
         if (this._viewportReloadHandler && this.map && typeof this.map.off === 'function') {
             this.map.off('moveend', this._viewportReloadHandler);
             this.map.off('zoomend', this._viewportReloadHandler);
             this._viewportReloadHandler = null;
+        }
+        this.#sizeObserver?.disconnect();
+        this.#sizeObserver = null;
+        this.#idleListener?.remove?.();
+        this.#idleListener = null;
+
+        // The map is gone: its markers' channels go too.
+        for (const marker of [...this.#trackedMarkers.keys()]) {
+            this.#untrackMarker(marker);
         }
     }
 
@@ -122,6 +201,7 @@ export default class MapLeafletLiveMapComponent extends Component {
         this.#setMap(map);
         this.#createMapContextMenu(map);
         this.trigger('onLoad', ...arguments);
+        map.on('click', this.markerCards.mapClicked);
         this.load.perform();
         // Listen for map move/zoom events to trigger viewport-based resource reload
         this._viewportReloadHandler = () => this.reloadResourcesInViewport.perform();
@@ -139,6 +219,11 @@ export default class MapLeafletLiveMapComponent extends Component {
         this.#setMapFromAdapter(map);
         this.trigger('onLoad', { target: map });
         this.load.perform();
+    }
+
+    /** The canvas draws its windows over this map, so its cards keep clear of them. */
+    get isBackdrop() {
+        return (this.args.wrapperClass ?? '').includes('fleetops-backdrop-live-map-inner');
     }
 
     suspendViewportReload(lockId = 'default') {
@@ -180,7 +265,23 @@ export default class MapLeafletLiveMapComponent extends Component {
     @action onDriverAdded(driver, { target: layer }) {
         this.#setResourceLayer(driver, layer);
         this.#createDriverContextMenu(driver, layer);
-        this.movementTracker.track(driver);
+        this.#trackMarker(driver, layer);
+        this.markerCards.add('driver', driver);
+    }
+
+    /** A driver or vehicle marker left the map: its record's channel is released. */
+    @action onTrackedMarkerDestroyed({ target: marker } = {}) {
+        this.#untrackMarker(marker);
+    }
+
+    /** The Google map dropped a marker (`#removeMarkersNotIn`), by record id. */
+    @action onMarkerRemoved(markerId) {
+        this.markerCards.remove(markerId);
+        for (const [marker, record] of [...this.#trackedMarkers]) {
+            if (record?.id === markerId) {
+                this.#untrackMarker(marker);
+            }
+        }
     }
 
     @action onDriverClicked(driver) {
@@ -195,7 +296,8 @@ export default class MapLeafletLiveMapComponent extends Component {
     @action onVehicleAdded(vehicle, { target: layer }) {
         this.#setResourceLayer(vehicle, layer);
         this.#createVehicleContextMenu(vehicle, layer);
-        this.movementTracker.track(vehicle);
+        this.#trackMarker(vehicle, layer);
+        this.markerCards.add('vehicle', vehicle);
     }
 
     @action onVehicleClicked(vehicle) {
@@ -209,6 +311,7 @@ export default class MapLeafletLiveMapComponent extends Component {
 
     @action onPlaceAdded(place, { target: layer }) {
         this.#setResourceLayer(place, layer);
+        this.markerCards.add('place', place);
     }
 
     @action onPlaceClicked(place) {
@@ -223,11 +326,25 @@ export default class MapLeafletLiveMapComponent extends Component {
     @action onServiceAreaLayerAdded(serviceArea, { target: layer }) {
         this.#setResourceLayer(serviceArea, layer, { hidden: true });
         this.#createServiceAreaContextMenu(serviceArea, layer);
+        this.markerCards.add('service-area', serviceArea);
+        this.mapManager.bindShapeCard(serviceArea.id, layer);
+        this.geofence.layerAdded(serviceArea, { hidden: true });
     }
 
     @action onZoneLayerAdd(zone, { target: layer }) {
         this.#setResourceLayer(zone, layer, { hidden: true });
         this.#createZoneContextMenu(zone, layer);
+        this.markerCards.add('zone', zone);
+        this.mapManager.bindShapeCard(zone.id, layer);
+        this.geofence.layerAdded(zone, { hidden: true });
+    }
+
+    @action onServiceAreaClicked(serviceArea) {
+        this.resourceRegistry.open(serviceArea, { resourceType: 'service-area' });
+    }
+
+    @action onZoneClicked(zone) {
+        this.resourceRegistry.open(zone, { resourceType: 'zone' });
     }
 
     @action rebuildMapContextMenu() {
@@ -252,6 +369,32 @@ export default class MapLeafletLiveMapComponent extends Component {
      *
      * @return {Boolean} whether the view was fitted
      */
+    /**
+     * K10: with drivers loaded and none of them online, one chip over the map
+     * says so (the map stays) and offers to fit the map to where they were last seen.
+     */
+    get offlineFleet() {
+        if (!this.load.isIdle || this.drivers.length === 0 || this.drivers.some((driver) => driver.online)) {
+            return null;
+        }
+
+        return { offline: this.drivers.length };
+    }
+
+    @action showLastKnownPositions() {
+        const bounds = positionedBounds(this.drivers);
+        if (!bounds) return false;
+
+        const options = { maxZoom: FIT_VEHICLES_MAX_ZOOM, padding: [40, 40] };
+        if (typeof this.mapManager.fitBounds === 'function' && this.mapManager.adapter) {
+            this.mapManager.fitBounds(bounds, options);
+        } else {
+            this.map?.fitBounds?.(bounds, options);
+        }
+
+        return true;
+    }
+
     @task *fitToPositionedVehicles() {
         if (!this.mapSettings.fitMapToVehicles || this.abilities.cannot('fleet-ops list vehicle')) {
             return false;
@@ -280,12 +423,20 @@ export default class MapLeafletLiveMapComponent extends Component {
 
     /** load resources and wait for stuff here and trigger map ready **/
     @task *load() {
+        this.#loading = true;
         try {
-            yield this.fitToPositionedVehicles.perform();
+            // An order opening with the map puts its route in view: that decides where the map is.
+            if (!this.mapManager.isMoveExpected) {
+                yield this.fitToPositionedVehicles.perform();
+            }
+
+            // A map without a size has no area yet (its bounds are a point): wait for it, so
+            // the first load asks for what the map shows instead of loading twice.
+            yield this.#whenMapSized();
+            yield this.mapManager.whenMoved?.();
 
             // Get initial map bounds for spatial filtering (provider-agnostic)
-            const mapBounds = this.mapManager.getBounds?.() ?? (this.map ? this.map.getBounds() : null);
-            const bounds = this.#serializeBoundsForRequest(mapBounds);
+            const bounds = this.#currentRequestBounds();
             const params = this.#liveViewportRequestParams(bounds);
 
             const data = yield all([
@@ -295,12 +446,19 @@ export default class MapLeafletLiveMapComponent extends Component {
                 this.loadResource.perform('places', { params }),
                 this.loadResource.perform('service-areas'),
             ]);
+            this.#rememberLoadedViewport(bounds, data.slice(1, 4));
 
             this.#createMapContextMenu(this.map);
             this.trigger('onLoaded', { map: this.map, data });
             this.ready = true;
         } catch (err) {
             debug('Failed to load live map: ' + err.message);
+        }
+
+        // Moves while loading were held back: catch up if the map left the loaded area.
+        this.#loading = false;
+        if (!this.isDestroying && !this.isDestroyed) {
+            this.reloadResourcesInViewport.perform();
         }
     }
 
@@ -311,24 +469,28 @@ export default class MapLeafletLiveMapComponent extends Component {
         if (this.isViewportReloadSuspended) {
             return;
         }
+        // The first load reads the bounds once the map is sized and catches up after.
+        if (this.#loading) {
+            return;
+        }
 
         yield timeout(this.liveViewportReloadDebounceMs);
 
-        if (this.isViewportReloadSuspended) {
+        if (this.isViewportReloadSuspended || this.#loading) {
             return;
         }
 
         // Get current map bounds (provider-agnostic)
-        const rawBounds = this.mapManager.getBounds?.() ?? this.map?.getBounds();
-        if (!rawBounds) return;
-        const bounds = this.#serializeBoundsForRequest(rawBounds);
+        const bounds = this.#currentRequestBounds();
         if (!bounds) return;
+        if (this.#isInsideLoadedViewport(bounds)) return;
         const params = this.#liveViewportRequestParams(bounds);
 
         // Reload spatially-filtered resources (drivers, vehicles, places)
         // Orders, routes, and service-areas are not spatially filtered
         try {
-            yield all([this.loadResource.perform('vehicles', { params }), this.loadResource.perform('drivers', { params }), this.loadResource.perform('places', { params })]);
+            const data = yield all([this.loadResource.perform('vehicles', { params }), this.loadResource.perform('drivers', { params }), this.loadResource.perform('places', { params })]);
+            this.#rememberLoadedViewport(bounds, data);
         } catch (err) {
             debug('Failed to reload resources in viewport: ' + err.message);
         }
@@ -346,11 +508,15 @@ export default class MapLeafletLiveMapComponent extends Component {
 
         const name = camelize(path);
         const callback = `on${capitalize(name)}Loaded`;
-        const params = options.params ?? {};
+        // A compact driver leaves out what the map does not show: the user's permissions and the vehicle's details.
+        const params = path === 'drivers' ? { ...options.params, compact: 1 } : (options.params ?? {});
         const url = `fleet-ops/live/${path}`;
 
         try {
-            const data = yield this.fetch.get(url, params, { normalizeToEmberData: true, normalizeModelType: singularize(dasherize(name)) });
+            // Read before it becomes records: a driver's speed and last position time are not on the model.
+            const answer = yield this.fetch.get(url, params);
+            seedReadings(name, answer);
+            const data = this.fetch.normalizeModel?.(answer, singularize(dasherize(name))) ?? answer;
 
             this.trigger(callback, data);
             this[name] = data;
@@ -541,13 +707,180 @@ export default class MapLeafletLiveMapComponent extends Component {
         return null;
     }
 
+    /** The map's bounds as `[south, west, north, east]`, or null when it has none yet. */
+    #currentRequestBounds() {
+        const rawBounds = this.mapManager.getBounds?.() ?? (this.map ? this.map.getBounds?.() : null);
+        const bounds = this.#serializeBoundsForRequest(rawBounds);
+        if (!bounds) return null;
+
+        // A zero-size map reports its centre as its bounds.
+        const [south, west, north, east] = bounds;
+        return south === north && west === east ? null : bounds;
+    }
+
+    /**
+     * Resolves once the map has an area to load for. A Leaflet map waits for its
+     * container to have a size (telling Leaflet about it); a Google map has no bounds
+     * until it first settles, so it waits for its first `idle` with bounds. Anything
+     * else (and tests without a container) resolves at once.
+     */
+    #whenMapSized() {
+        const map = this.map;
+        const container = typeof map?.getContainer === 'function' ? map.getContainer() : null;
+        const hasSize = () => container.clientWidth > 0 && container.clientHeight > 0;
+        if (!container) {
+            return this.#whenMapHasBounds(map);
+        }
+        if (typeof ResizeObserver === 'undefined') {
+            return Promise.resolve();
+        }
+
+        const settle = () => {
+            const size = map.getSize?.();
+            // Leaflet keeps the size it read last; a container sized since needs telling.
+            if (size && (size.x !== container.clientWidth || size.y !== container.clientHeight)) {
+                map.invalidateSize?.({ pan: false });
+            }
+        };
+
+        if (hasSize()) {
+            settle();
+            return Promise.resolve();
+        }
+
+        return new Promise((resolve) => {
+            this.#sizeObserver?.disconnect();
+            const observer = new ResizeObserver(() => {
+                if (!hasSize() || this.isDestroying || this.isDestroyed) return;
+                observer.disconnect();
+                if (this.#sizeObserver === observer) this.#sizeObserver = null;
+                settle();
+                resolve();
+            });
+            this.#sizeObserver = observer;
+            observer.observe(container);
+        });
+    }
+
+    /** A Google map: resolves at its first `idle` that has bounds (at once if it has them). */
+    #whenMapHasBounds(map) {
+        if (this.#currentRequestBounds() || typeof map?.addListener !== 'function') {
+            return Promise.resolve();
+        }
+
+        return new Promise((resolve) => {
+            this.#idleListener?.remove?.();
+            let fallback = null;
+            const startFallback = () => {
+                if (fallback === null && document.visibilityState !== 'hidden') {
+                    fallback = setTimeout(done, this.liveViewportBoundsWaitMs);
+                }
+            };
+            const done = () => {
+                listener.remove?.();
+                clearTimeout(fallback);
+                document.removeEventListener('visibilitychange', startFallback);
+                if (this.#idleListener === listener) this.#idleListener = null;
+                resolve();
+            };
+            const listener = map.addListener('idle', () => {
+                if (!this.#currentRequestBounds() || this.isDestroying || this.isDestroyed) return;
+                done();
+            });
+            // A map that never settles where it can be seen (a bad key never draws) still loads,
+            // unbounded as before, and its first settled view reloads for its area. A hidden tab
+            // draws nothing until shown, so the wait starts when it is.
+            document.addEventListener('visibilitychange', startFallback);
+            startFallback();
+            this.#idleListener = listener;
+        });
+    }
+
+    /**
+     * Remember the area a viewport load covered. It counts as complete only when every
+     * resource came back whole: one cut off at the limit may be missing records a
+     * smaller area inside it would list.
+     */
+    #rememberLoadedViewport(bounds, results = []) {
+        const complete = Boolean(bounds) && results.every((records) => records !== undefined && (records?.length ?? 0) < this.liveViewportResourceLimit);
+        this.#loadedViewport = bounds ? { bounds, complete, revision: this.sandbox?.revision } : null;
+    }
+
+    /** Whether the area is inside the last complete load, whose records are all still loaded. */
+    #isInsideLoadedViewport([south, west, north, east]) {
+        const loaded = this.#loadedViewport;
+        if (!loaded?.complete || loaded.revision !== this.sandbox?.revision) {
+            return false;
+        }
+
+        // Records unloaded since (test mode switched, the store emptied) need loading again.
+        const records = [...this.drivers, ...this.vehicles, ...this.places];
+        if (records.some((record) => record?.isDestroying || record?.isDestroyed)) {
+            return false;
+        }
+
+        const [loadedSouth, loadedWest, loadedNorth, loadedEast] = loaded.bounds;
+        return south >= loadedSouth && west >= loadedWest && north <= loadedNorth && east <= loadedEast;
+    }
+
+    /** Follow a marker's record on its socket channel, until the marker goes. */
+    #trackMarker(record, marker) {
+        if (!record || !marker) return;
+
+        const previous = this.#trackedMarkers.get(marker);
+        if (previous && previous !== record) {
+            this.movementTracker.untrack(previous, { owner: marker });
+        }
+        this.#trackedMarkers.set(marker, record);
+        this.movementTracker.track(record, { owner: marker });
+    }
+
+    #untrackMarker(marker) {
+        const record = this.#trackedMarkers.get(marker);
+        if (!record) return;
+
+        this.#trackedMarkers.delete(marker);
+        this.movementTracker.untrack(record, { owner: marker });
+        this.markerCards.remove(record.id);
+    }
+
+    /** The marker's card offers what a right-click does, less what its own Open does. */
+    @action cardMenuFor({ type, record }) {
+        if (type === 'place') {
+            return this.#placeMenuItems(record);
+        }
+
+        const items = this.mapManager
+            .getContextMenuItems(`${type}:${record.public_id}`)
+            .filter((item) => !item.isView)
+            .map(({ separator, text, cardText, glyph, danger, callback }) => ({ separator, label: cardText ?? text, icon: glyph, danger, fn: callback }));
+
+        // What deletes goes last, apart from the rest.
+        return [...items.filter(({ danger }) => !danger), { separator: true }, ...items.filter(({ danger }) => danger)];
+    }
+
+    #placeMenuItems(place) {
+        return [
+            {
+                label: this.intl.t('live-map.card.edit-place'),
+                icon: 'pencil',
+                permission: 'fleet-ops update place',
+                fn: () => this.placeActions.panel.edit(place, { useDefaultSaveTask: true }),
+            },
+            { separator: true },
+            { label: this.intl.t('live-map.card.delete-place'), icon: 'trash', danger: true, permission: 'fleet-ops delete place', fn: () => this.placeActions.delete(place) },
+        ];
+    }
+
     #liveViewportRequestParams(bounds) {
         return bounds ? { bounds, limit: this.liveViewportResourceLimit } : { limit: this.liveViewportResourceLimit };
     }
 
     #setResourceLayer(model, layer, options = {}) {
-        const { hidden = false } = options;
         const type = getModelName(model);
+        // A marker added while its layer is hidden or filtered (Layers panel) starts hidden.
+        const fleetLayer = FLEET_LAYERS.includes(pluralize(type)) ? pluralize(type) : null;
+        const hidden = options.hidden ?? (fleetLayer ? !this.mapLayers.shows(fleetLayer, model) : false);
         // Leaflet backward-compat: keep leafletLayer for existing code
         set(model, 'leafletLayer', layer);
         set(layer, 'record_id', model.id);
@@ -558,6 +891,10 @@ export default class MapLeafletLiveMapComponent extends Component {
             this.mapManager.registerPolygon?.(model.id, layer, { type, hidden });
         } else {
             this.mapManager.registerMarker?.(model.id, layer, { type, hidden });
+            // The leaflet visibility manager above only reaches a Leaflet map; this hides it on any.
+            if (fleetLayer && hidden) {
+                this.mapManager.hideLayer?.(layer);
+            }
         }
     }
 
@@ -619,20 +956,24 @@ export default class MapLeafletLiveMapComponent extends Component {
             },
             {
                 text: this.intl.t('live-map.edit-zone', { zoneName }),
-                callback: () => this.zoneActions.modal.edit(zone),
+                cardText: this.intl.t('live-map.card.edit-zone'),
+                glyph: 'pencil',
+                callback: () => this.geofence.editZoneDetails(zone),
+            },
+            {
+                text: this.intl.t('live-map.edit-boundaries', { resource: zoneName }),
+                cardText: this.intl.t('live-map.card.edit-boundaries'),
+                glyph: 'draw-polygon',
+                callback: () => this.geofence.editZone(zone),
             },
             {
                 text: this.intl.t('live-map.delete-zone', { zoneName }),
-                callback: () => this.#deleteZone(zone),
+                cardText: this.intl.t('live-map.card.delete-zone'),
+                glyph: 'trash',
+                danger: true,
+                callback: () => this.geofence.deleteZone(zone),
             },
         ];
-
-        if (!this.mapManager.isGoogleMaps) {
-            items.splice(2, 0, {
-                text: this.intl.t('live-map.edit-boundaries', { resource: zoneName }),
-                callback: () => this.geofence.editZone(zone),
-            });
-        }
 
         // create contextmenu registry
         const contextmenuRegistry = this.leafletContextmenuManager.createContextMenu(this.#resourceContextKey('zone', zone), layer, items, { zone });
@@ -649,28 +990,36 @@ export default class MapLeafletLiveMapComponent extends Component {
             },
             {
                 text: this.intl.t('live-map.blur-service', { serviceName }),
+                cardText: this.intl.t('live-map.card.hide-service'),
+                glyph: 'eye-slash',
                 callback: () => this.geofence.blurServiceArea(serviceArea),
             },
             {
                 text: this.intl.t('live-map.create-zone', { serviceName }),
+                cardText: this.intl.t('live-map.card.create-zone'),
+                glyph: 'plus',
                 callback: () => this.geofence.createZone(serviceArea),
             },
             {
                 text: this.intl.t('live-map.edit-service', { serviceName }),
-                callback: () => this.serviceAreaActions.modal.edit(serviceArea),
+                cardText: this.intl.t('live-map.card.edit-service'),
+                glyph: 'pencil',
+                callback: () => this.geofence.editServiceAreaDetails(serviceArea),
+            },
+            {
+                text: this.intl.t('live-map.edit-boundaries', { resource: serviceName }),
+                cardText: this.intl.t('live-map.card.edit-boundaries'),
+                glyph: 'draw-polygon',
+                callback: () => this.geofence.editServiceArea(serviceArea),
             },
             {
                 text: this.intl.t('live-map.delete-service', { serviceName }),
-                callback: () => this.#deleteServiceArea(serviceArea),
+                cardText: this.intl.t('live-map.card.delete-service'),
+                glyph: 'trash',
+                danger: true,
+                callback: () => this.geofence.deleteServiceArea(serviceArea),
             },
         ];
-
-        if (!this.mapManager.isGoogleMaps) {
-            items.splice(4, 0, {
-                text: this.intl.t('live-map.edit-boundaries', { resource: serviceName }),
-                callback: () => this.geofence.editServiceArea(serviceArea),
-            });
-        }
 
         // create contextmenu registry
         const contextmenuRegistry = this.leafletContextmenuManager.createContextMenu(this.#resourceContextKey('service-area', serviceArea), layer, items, { serviceArea });
@@ -687,71 +1036,19 @@ export default class MapLeafletLiveMapComponent extends Component {
         return resource?.get?.('name') || resource?.name || resource?.display_name || resource?.public_id || resource?.id || '';
     }
 
-    #deleteServiceArea(serviceArea) {
-        const zones = Array.from(serviceArea?.zones ?? []);
-
-        return this.serviceAreaActions.delete(
-            serviceArea,
-            {},
-            {
-                callback: () => {
-                    this.#removeServiceAreaFromMapState(serviceArea, zones);
-                    this.rebuildMapContextMenu();
-                },
-            }
-        );
-    }
-
-    #deleteZone(zone) {
-        return this.zoneActions.delete(
-            zone,
-            {},
-            {
-                callback: () => {
-                    this.#removeZoneFromMapState(zone);
-                    this.rebuildMapContextMenu();
-                },
-            }
-        );
-    }
-
     #removeServiceAreaFromMapState(serviceArea, zones = []) {
-        const serviceAreaId = serviceArea?.id;
         const serviceAreaKey = this.#resourceContextKey('service-area', serviceArea);
 
         zones.forEach((zone) => this.#removeZoneFromMapState(zone));
         this.#removeOverlay(serviceArea);
         this.leafletContextmenuManager.removeContextMenu(serviceAreaKey);
-
-        this.serviceAreaActions.serviceAreas = Array.from(this.serviceAreaActions.serviceAreas ?? []).filter((candidate) => candidate?.id !== serviceAreaId);
     }
 
     #removeZoneFromMapState(zone) {
-        const zoneId = zone?.id;
         const zoneKey = this.#resourceContextKey('zone', zone);
 
         this.#removeOverlay(zone);
         this.leafletContextmenuManager.removeContextMenu(zoneKey);
-
-        for (const serviceArea of Array.from(this.serviceAreaActions.serviceAreas ?? [])) {
-            const zones = serviceArea?.zones;
-            if (!zones) {
-                continue;
-            }
-
-            const currentZones = Array.from(zones);
-            const nextZones = currentZones.filter((candidate) => candidate?.id !== zoneId);
-            if (nextZones.length !== currentZones.length) {
-                if (typeof zones.removeObject === 'function') {
-                    zones.removeObject(zone);
-                } else {
-                    serviceArea.set?.('zones', nextZones);
-                }
-                break;
-            }
-        }
-
-        this.serviceAreaActions.serviceAreas = Array.from(this.serviceAreaActions.serviceAreas ?? []);
     }
 
     #removeOverlay(resource) {
@@ -759,6 +1056,7 @@ export default class MapLeafletLiveMapComponent extends Component {
             return;
         }
 
+        this.markerCards.remove(resource.id);
         this.mapManager.removeOverlay?.(resource.id);
 
         const layer = resource?.leafletLayer;
@@ -806,28 +1104,48 @@ export default class MapLeafletLiveMapComponent extends Component {
         }
     }
 
+    /** Whether the user may do what a marker's menu item does. */
+    #allows({ permission }) {
+        return !permission || !this.abilities.cannot(permission);
+    }
+
     #createDriverContextMenu(driver, layer) {
         let items = [
             {
                 separator: true,
             },
             {
+                isView: true,
                 text: this.intl.t('live-map.view-driver', { driverName: driver.name }),
                 callback: () => this.driverActions.panel.view(driver),
             },
             {
                 text: this.intl.t('live-map.edit-driver', { driverName: driver.name }),
+                cardText: this.intl.t('live-map.card.edit-driver'),
+                glyph: 'pencil',
+                permission: 'fleet-ops update driver',
                 callback: () => this.driverActions.panel.edit(driver, { useDefaultSaveTask: true }),
             },
             {
                 text: this.intl.t('live-map.delete-driver', { driverName: driver.name }),
+                cardText: this.intl.t('live-map.card.delete-driver'),
+                glyph: 'trash',
+                danger: true,
+                permission: 'fleet-ops delete driver',
                 callback: () => this.driverActions.delete(driver),
             },
-            {
-                text: this.intl.t('live-map.view-vehicle-for', { driverName: driver.name }),
-                callback: () => this.vehicleActions.panel.view(driver.vehicle),
-            },
-        ];
+            ...(driver.vehicle_uuid
+                ? [
+                      {
+                          text: this.intl.t('live-map.view-vehicle-for', { driverName: driver.name }),
+                          cardText: this.intl.t('live-map.card.view-vehicle'),
+                          glyph: 'truck',
+                          permission: 'fleet-ops view vehicle',
+                          callback: () => this.vehicleActions.panel.view(driver.vehicle),
+                      },
+                  ]
+                : []),
+        ].filter((item) => this.#allows(item));
 
         // append items from universe registry
         const registeredContextMenuItems = this.menuService.getMenuItems('fleet-ops:contextmenu:driver');
@@ -864,18 +1182,26 @@ export default class MapLeafletLiveMapComponent extends Component {
                 separator: true,
             },
             {
+                isView: true,
                 text: this.intl.t('live-map.view-vehicle', { vehicleName: vehicle.displayName }),
                 callback: () => this.vehicleActions.panel.view(vehicle),
             },
             {
                 text: this.intl.t('live-map.edit-vehicle', { vehicleName: vehicle.displayName }),
+                cardText: this.intl.t('live-map.card.edit-vehicle'),
+                glyph: 'pencil',
+                permission: 'fleet-ops update vehicle',
                 callback: () => this.vehicleActions.panel.edit(vehicle, { useDefaultSaveTask: true }),
             },
             {
                 text: this.intl.t('live-map.delete-vehicle', { vehicleName: vehicle.displayName }),
+                cardText: this.intl.t('live-map.card.delete-vehicle'),
+                glyph: 'trash',
+                danger: true,
+                permission: 'fleet-ops delete vehicle',
                 callback: () => this.vehicleActions.delete(vehicle),
             },
-        ];
+        ].filter((item) => this.#allows(item));
 
         // append items from universe registry
         const registeredContextMenuItems = this.menuService.getMenuItems('fleet-ops:contextmenu:vehicle');

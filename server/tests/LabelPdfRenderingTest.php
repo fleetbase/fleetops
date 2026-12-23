@@ -78,3 +78,20 @@ test('label pdf loads html with utf8 and applies renderer options', function () 
         ->and($wrapper->dompdf->options)->toBe(LabelPdf::dompdfOptions())
         ->and(LabelPdf::options())->toBe(LabelPdf::dompdfOptions());
 });
+
+test('several labels become one file, a label a page', function () {
+    $wrapper = new FleetOpsLabelPdfWrapperFake();
+    $app     = new Container();
+    $app->instance('dompdf.wrapper', $wrapper);
+    Barryvdh\DomPDF\Facade\Pdf::setFacadeApplication($app);
+    Barryvdh\DomPDF\Facade\Pdf::clearResolvedInstances();
+
+    $label = fn (string $text) => "<html><head><style>.a{}</style></head><body bgcolor=\"#fff\"><p>{$text}</p></body></html>";
+    LabelPdf::fromLabels([$label('One'), $label('Two'), '<p>Three</p>']);
+    [$html] = $wrapper->loadedHtml[0];
+
+    expect(substr_count($html, '<body>'))->toBe(1)
+        ->and(substr_count($html, '<style>'))->toBe(1)
+        ->and(substr_count($html, 'page-break-before'))->toBe(2)
+        ->and($html)->toContain('<p>One</p>')->toContain('<p>Two</p>')->toContain('<p>Three</p>');
+});

@@ -32,7 +32,7 @@ class PlaceObserver
      */
     public function created(Place $place)
     {
-        LiveCacheService::invalidate('places');
+        LiveCacheService::invalidate('places', $place->company_uuid);
     }
 
     /**
@@ -42,7 +42,7 @@ class PlaceObserver
      */
     public function updated(Place $place)
     {
-        LiveCacheService::invalidate('places');
+        LiveCacheService::invalidate('places', $place->company_uuid);
     }
 
     /**
@@ -52,6 +52,6 @@ class PlaceObserver
      */
     public function deleted(Place $place)
     {
-        LiveCacheService::invalidate('places');
+        LiveCacheService::invalidate('places', $place->company_uuid);
     }
 }

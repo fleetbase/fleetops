@@ -1,0 +1,14 @@
+{{! Connect a fuel integration: a stepped sheet over the hub. }}
+<Sheet @title="Connect fuel integration" @width="lg" @onClose={{this.cancel}} class="fleetops-fi-sheet" data-test-fuel-connect-sheet>
+    <:body>
+        <FuelIntegration::Form
+            @resource={{this.connection}}
+            @initialProviderKey={{this.setupProvider}}
+            @saveLabel="Create integration"
+            @footerHelp="Then sync it to import the provider's bills into Fuel Transactions."
+            @isSaving={{this.save.isRunning}}
+            @onCancel={{this.cancel}}
+            @onSave={{perform this.save this.connection}}
+        />
+    </:body>
+</Sheet>

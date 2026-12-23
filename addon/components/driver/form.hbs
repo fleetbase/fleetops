@@ -25,7 +25,7 @@
                     @disabled={{cannot-write @resource}}
                 />
                 <div class="px-1">
-                    <span class="text-gray-300 dark:text-gray-600 text-xs">{{t "common.upload-image-supported"}}</span>
+                    <span class="text-muted text-xs">{{t "common.upload-image-supported"}}</span>
                 </div>
             </div>
         </div>
@@ -46,7 +46,7 @@
                 <PhoneInput @value={{@resource.phone}} @onInput={{fn (mut @resource.phone)}} class="form-input w-full" disabled={{or (cannot-write @resource) @resource.is_staff_linked}} />
             </InputGroup>
             {{#if @resource.is_staff_linked}}
-                <div class="lg:col-span-2 -mt-1 mb-2 text-xs text-gray-500 dark:text-gray-400" data-test-staff-linked-helper>{{t "profile-account.staff-linked-helper"}}</div>
+                <div class="lg:col-span-2 -mt-1 mb-2 text-xs text-muted" data-test-staff-linked-helper>{{t "profile-account.staff-linked-helper"}}</div>
             {{else if @resource.isNew}}
                 <ProfileIdentityHint @email={{@resource.email}} @phone={{@resource.phone}} @type="driver" class="lg:col-span-2" />
             {{/if}}
@@ -156,7 +156,7 @@
     {{! ORCHESTRATOR CONSTRAINTS }}
     <ContentPanel @title="Orchestrator Constraints" @open={{true}} @wrapperClass="bordered-top">
         <div class="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-2 no-input-group-padding text-xs">
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-1">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-1">
                 Skills & Certifications
             </div>
             <div class="col-span-1 lg:col-span-2">
@@ -174,10 +174,10 @@
                     </MultiSelect>
                 </InputGroup>
             </div>
-            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-1 lg:col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 Route Limits
             </div>
-            <div class="col-span-1 lg:col-span-2 text-xs text-gray-500 dark:text-gray-400 -mt-1">
+            <div class="col-span-1 lg:col-span-2 text-xs text-muted -mt-1">
                 Hard caps applied by the Orchestrator when building a single route. These are separate from the driver's shift schedule, which controls availability windows.
             </div>
             <InputGroup

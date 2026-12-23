@@ -1,0 +1,50 @@
+<section class="fleetops-map-hud is-panel" aria-label={{@pick.title}} data-test-pick-panel>
+    {{#if @pick.isLoading}}
+        <Spinner class="text-sm flex flex-row items-center" @iconClass="mr-2" @loadingMessage="Finding the address…" />
+    {{else if (eq @pick.kind "moved")}}
+        <b>{{@pick.title}}</b>
+        <p>Keep the new position for</p>
+        <div class="fleetops-nof-line">
+            <Button @size="sm" @type="primary" @text="This order only" @onClick={{@onMoveForOrder}} data-test-move-order />
+            {{#if @canMoveSavedPlace}}
+                <Button @size="sm" @text="The saved place too" @isLoading={{@isMovingSavedPlace}} @onClick={{@onMoveSavedPlace}} data-test-move-place />
+            {{/if}}
+            <button type="button" class="fleetops-nof-quiet" {{on "click" @onCancelPick}}>Put it back</button>
+        </div>
+        {{#if @canMoveSavedPlace}}<p>Changing the saved place moves it for every future order.</p>{{/if}}
+    {{else}}
+        <b>{{@pick.title}}</b>
+        {{#if @pick.saved}}
+            <p>{{or @pick.saved.name @pick.saved.street1}}, a saved place, is here</p>
+        {{else if @pick.fits}}
+            <p>{{@pick.fits}}</p>
+        {{/if}}
+        {{#if @pick.weight}}
+            <p class="is-warn">{{@pick.weight.detour}}</p>
+            {{#each @pick.weight.late as |stop|}}
+                <div class="fleetops-nof-line is-apart"><span>{{stop.label}} · {{stop.name}}</span><b class="is-critical">{{stop.note}}</b></div>
+            {{/each}}
+        {{/if}}
+        {{#if (eq @pick.kind "stop")}}
+            <div class="fleetops-nof-line">
+                {{#if @pick.saved}}
+                    <Button @size="sm" @type="primary" @text="Use saved place" @onClick={{fn @onUse @pick.saved null}} data-test-use-saved />
+                    <Button @size="sm" @text="Address only" @onClick={{fn @onUse null null}} />
+                {{else}}
+                    <Button @size="sm" @type="primary" @text="Use this address" @onClick={{fn @onUse null null}} data-test-use-address />
+                {{/if}}
+            </div>
+        {{else}}
+            <div class="fleetops-nof-line">
+                {{#if @pick.isFirst}}
+                    <Button @size="sm" @type="primary" @text="Pick up here" @onClick={{fn @onUse @pick.saved "pickup"}} />
+                    <Button @size="sm" @text="Drop off here" @onClick={{fn @onUse @pick.saved "dropoff"}} />
+                {{else}}
+                    <Button @size="sm" @type="primary" @text="Drop off here" @onClick={{fn @onUse @pick.saved "dropoff"}} data-test-drop-here />
+                    <Button @size="sm" @text="Pick up here" @onClick={{fn @onUse @pick.saved "pickup"}} />
+                {{/if}}
+                {{#if @pick.saved}}<button type="button" class="fleetops-nof-quiet" {{on "click" (fn @onUse null "dropoff")}}>Address only</button>{{/if}}
+            </div>
+        {{/if}}
+    {{/if}}
+</section>

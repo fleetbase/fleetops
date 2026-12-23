@@ -1,18 +1,16 @@
 <Modal::Default @modalIsOpened={{@modalIsOpened}} @options={{@options}} @confirm={{@onConfirm}} @decline={{@onDecline}}>
     <div class="modal-body-container my-5">
         {{#if @options.isProcessing}}
-            <div
-                class="min-h-56 dropzone w-full rounded px-4 py-8 min-h text-gray-900 dark:text-white text-center flex flex-col items-center justify-center border-2 border-dashed border-gray-200 dark:border-indigo-500"
-            >
+            <div class="min-h-56 dropzone w-full rounded px-4 py-8 min-h text-text text-center flex flex-col items-center justify-center border-2 border-dashed border-border">
                 <div class="flex items-center justify-center py-5">
-                    <Spinner class="text-sm dark:text-gray-100" @loadingMessage={{t "modals.order-import.loading-message"}} />
+                    <Spinner class="text-sm" @loadingMessage={{t "modals.order-import.loading-message"}} />
                 </div>
             </div>
         {{else}}
             {{#let (file-queue name="spreadsheets" onFileAdded=this.queueFile accept=(join "," @options.acceptedFileTypes)) as |queue|}}
                 <FileDropzone
                     @queue={{queue}}
-                    class="min-h-56 dropzone w-full rounded px-4 py-8 min-h text-gray-900 dark:text-white text-center flex flex-col items-center justify-center border-2 border-dashed border-gray-200 dark:border-indigo-500"
+                    class="min-h-56 dropzone w-full rounded px-4 py-8 min-h text-text text-center flex flex-col items-center justify-center border-2 border-dashed border-border"
                     as |dropzone|
                 >
                     {{#if dropzone.active}}
@@ -23,14 +21,14 @@
                         {{/if}}
                     {{else if queue.files.length}}
                         <div class="my-2">
-                            <FaIcon @icon="file-import" class="text-indigo-500 mr-2" />
+                            <FaIcon @icon="file-import" class="text-accent mr-2" />
                             {{pluralize queue.files.length "spreadsheet"}}
                             {{t "modals.order-import.ready-upload"}}
                         </div>
                         <div class="my-2">({{queue.progress}}%)</div>
                     {{else}}
                         <h4 class="font-semibold mb-8">
-                            <FaIcon @icon="file-import" class="text-indigo-500 mr-2" />
+                            <FaIcon @icon="file-import" class="text-accent mr-2" />
                             {{t "modals.order-import.upload-spreadsheets"}}
                         </h4>
                         <div>
@@ -57,7 +55,7 @@
             {{#if @options.uploadQueue}}
                 <div class="mx-0 my-6">
                     <div class="flex items-center justify-between mb-4">
-                        <span class="leading-6 dark:text-gray-100">{{t "modals.order-import.upload-queue"}}</span>
+                        <span class="leading-6">{{t "modals.order-import.upload-queue"}}</span>
                     </div>
 
                     <div class="table-wrapper table-fluid">
@@ -76,7 +74,7 @@
                                             <td>
                                                 {{#if (eq column.key "delete")}}
                                                     <a href="javascript:;" {{on "click" (fn @options.removeFile file)}}>
-                                                        <FaIcon @icon="trash" class="text-red-500" />
+                                                        <FaIcon @icon="trash" class="text-critical" />
                                                     </a>
                                                 {{else if (eq column.key "type")}}
                                                     <FileIcon @file={{file}} />

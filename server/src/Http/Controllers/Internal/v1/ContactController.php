@@ -140,6 +140,33 @@ class ContactController extends FleetOpsController
         ]);
     }
 
+    /**
+     * The vendors a contact belongs to as personnel, with their role there.
+     */
+    public function vendors(string $id)
+    {
+        $contact = Contact::where('company_uuid', session('company'))
+            ->where(fn ($query) => $query->where('uuid', $id)->orWhere('public_id', $id))
+            ->first();
+
+        if (!$contact) {
+            return response()->error('Contact not found.', 404);
+        }
+
+        $vendors = $contact->vendorMemberships()->with('vendor')->latest()->get()
+            ->filter(fn (VendorPersonnel $personnel) => $personnel->vendor !== null)
+            ->map(fn (VendorPersonnel $personnel) => [
+                'id'        => $personnel->vendor->uuid,
+                'public_id' => $personnel->vendor->public_id,
+                'name'      => $personnel->vendor->name,
+                'type'      => $personnel->vendor->type,
+                'role'      => $personnel->role ?? 'member',
+                'status'    => $personnel->status ?? 'active',
+            ]);
+
+        return response()->json(['vendors' => $vendors->values()]);
+    }
+
     #[SkipAuthorizationCheck]
     public function convertToVendor(Request $request, string $id)
     {
@@ -189,6 +216,17 @@ class ContactController extends FleetOpsController
     }
 
     /**
+     * The list a spreadsheet belongs to: Customers and Contacts are separate
+     * pages over one table, so each exports and imports only its own type.
+     */
+    protected static function spreadsheetType(Request $request): ?string
+    {
+        $type = $request->input('type');
+
+        return in_array($type, ['contact', 'customer'], true) ? $type : null;
+    }
+
+    /**
      * Export the contacts to excel or csv.
      *
      * @return \Illuminate\Http\Response
@@ -197,9 +235,10 @@ class ContactController extends FleetOpsController
     {
         $format       = $request->input('format', 'xlsx');
         $selections   = $request->inputArray('selections');
-        $fileName     = trim(Str::slug('contacts-' . date('Y-m-d-H:i')) . '.' . $format);
+        $type         = static::spreadsheetType($request);
+        $fileName     = trim(Str::slug(($type === 'customer' ? 'customers-' : 'contacts-') . date('Y-m-d-H:i')) . '.' . $format);
 
-        return Excel::download(new ContactExport($selections), $fileName);
+        return Excel::download(new ContactExport($selections, $type), $fileName);
     }
 
     /**
@@ -215,7 +254,7 @@ class ContactController extends FleetOpsController
 
         foreach ($files as $file) {
             try {
-                $import = new ContactImport();
+                $import = new ContactImport(static::spreadsheetType($request) ?? 'contact');
                 Excel::import($import, $file->path, $disk);
                 $importedCount += $import->imported;
             } catch (\Throwable $e) {

@@ -36,9 +36,8 @@ use Illuminate\Support\Carbon;
  */
 class VehicleActivityController extends Controller
 {
-    public const KINDS = ['check', 'fuel', 'issue', 'repair', 'trailer'];
-
     use ResolvesOwnDriver;
+    public const KINDS = ['check', 'fuel', 'issue', 'repair', 'trailer'];
 
     public function index(Request $request, string $id)
     {
@@ -69,8 +68,8 @@ class VehicleActivityController extends Controller
         $events = array_slice($events, 0, $limit);
 
         // Names of the people who did each thing, in one read.
-        $users = User::whereIn('uuid', array_values(array_unique(array_filter(array_column($events, 'by_uuid')))))->get()->keyBy('uuid');
-        $me    = session('user');
+        $users  = User::whereIn('uuid', array_values(array_unique(array_filter(array_column($events, 'by_uuid')))))->get()->keyBy('uuid');
+        $me     = session('user');
         $events = array_map(function (array $event) use ($users, $me) {
             $uuid = $event['by_uuid'];
             unset($event['by_uuid']);

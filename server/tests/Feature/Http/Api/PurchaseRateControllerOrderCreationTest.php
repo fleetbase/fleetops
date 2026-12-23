@@ -9,21 +9,18 @@ use Fleetbase\FleetOps\Models\ServiceRate;
 use Illuminate\Database\ConnectionResolver;
 use Illuminate\Database\Eloquent\Model as EloquentModel;
 use Illuminate\Database\SQLiteConnection;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Http;
 
 /**
  * Covers PurchaseRateController::createOrderFromServiceQuote against SQLite:
  * the plain default-type order path, payload construction from preliminary
- * data (including the corrected return-place handling), payload and service
- * rate adoption from the quote, and the integrated-vendor failure branch
- * returning an api error response.
+ * data (including the corrected return-place handling), and payload and
+ * service rate adoption from the quote.
  *
- * Exercising this surface uncovered and fixed two latent bugs: the
+ * Exercising this surface uncovered and fixed a latent bug: the
  * preliminary-data block called setDropoff($return) instead of
  * setReturn($return) (fataling on quotes without a return place and
- * mislabeling it otherwise), and the vendor-failure branch returned a
- * JsonResponse from a method declared `?Order`.
+ * mislabeling it otherwise).
  */
 if (!function_exists('Fleetbase\Support\session')) {
     eval('namespace Fleetbase\Support; function session($key = null, $default = null) { if ($key === null) { return new class { public function has($k) { return \session($k) !== null; } public function get($k, $d = null) { return \session($k, $d); } }; } return \session($key, $default); }');
@@ -89,7 +86,6 @@ function fleetopsPurchaseRateOrderBoot(): SQLiteConnection
         'payloads'           => ['uuid', 'public_id', 'company_uuid', 'pickup_uuid', 'dropoff_uuid', 'return_uuid', 'current_waypoint_uuid', 'meta', 'cod_amount', 'cod_currency', 'cod_payment_method'],
         'service_quotes'     => ['uuid', 'public_id', 'request_id', 'company_uuid', 'payload_uuid', 'integrated_vendor_uuid', 'service_rate_uuid', 'amount', 'currency', 'meta', '_key'],
         'service_rates'      => ['uuid', 'public_id', 'company_uuid', 'service_name', 'type', 'base_fee', 'currency'],
-        'integrated_vendors' => ['uuid', 'public_id', 'company_uuid', 'provider', 'credentials', 'options', 'sandbox'],
         'places'             => ['uuid', 'public_id', 'company_uuid', 'name', 'street1', 'city', 'country', 'location', 'meta', '_key', 'owner_uuid', 'phone'],
         'waypoints'          => ['uuid', 'public_id', 'company_uuid', 'payload_uuid', 'place_uuid', 'tracking_number_uuid', 'order_id'],
         'entities'           => ['uuid', 'public_id', 'company_uuid', 'payload_uuid', 'name', 'type'],
@@ -198,70 +194,4 @@ test('order creation adopts the quote payload and service rate type', function (
     expect($order)->toBeInstanceOf(Order::class)
         ->and($connection->table('orders')->value('payload_uuid'))->toBe('payload-9')
         ->and($connection->table('orders')->value('type'))->toBe('express');
-});
-
-test('integrated vendor orders record the vendor order in order meta', function () {
-    $connection = fleetopsPurchaseRateOrderBoot();
-    app()->bind(Fleetbase\FleetOps\Integrations\Lalamove\Lalamove::class, function () {
-        return new class {
-            public function setIntegratedVendor($vendor)
-            {
-                return $this;
-            }
-
-            public function createOrderFromServiceQuote($serviceQuote, $request)
-            {
-                return ['id' => 'lalamove-order-1', 'status' => 'ASSIGNING_DRIVER'];
-            }
-
-            public function __call($method, $arguments)
-            {
-                return $this;
-            }
-        };
-    });
-
-    $connection->table('integrated_vendors')->insert([
-        'uuid'         => 'iv-2',
-        'public_id'    => 'integrated_vendor_meta',
-        'company_uuid' => 'company-1',
-        'provider'     => 'lalamove',
-        'credentials'  => json_encode(['api_key' => 'key', 'api_secret' => 'secret']),
-        'sandbox'      => '1',
-    ]);
-
-    $quote   = fleetopsPurchaseRateOrderQuote(['uuid' => 'sq-meta-1', 'integrated_vendor_uuid' => 'iv-2']);
-    $request = CreatePurchaseRateRequest::create('/x', 'POST', []);
-
-    $order = fleetopsPurchaseRateOrderProbe()->callHelper('createOrderFromServiceQuote', $quote, $request);
-
-    expect($order)->toBeInstanceOf(Order::class)
-        ->and($order->getMeta('integrated_vendor'))->toBe('integrated_vendor_meta')
-        ->and($order->getMeta('integrated_vendor_order'))->toMatchArray(['id' => 'lalamove-order-1']);
-
-    // Drop the stub binding so later tests resolve the real integration
-    app()->offsetUnset(Fleetbase\FleetOps\Integrations\Lalamove\Lalamove::class);
-});
-
-test('integrated vendor failures return an api error response', function () {
-    $connection = fleetopsPurchaseRateOrderBoot();
-    Http::fake(['*' => Http::response(['message' => 'vendor exploded'], 500)]);
-
-    $connection->table('integrated_vendors')->insert([
-        'uuid'         => 'iv-1',
-        'public_id'    => 'integrated_vendor_x',
-        'company_uuid' => 'company-1',
-        'provider'     => 'lalamove',
-        'credentials'  => json_encode(['api_key' => 'key', 'api_secret' => 'secret']),
-        'sandbox'      => '1',
-    ]);
-
-    $quote   = fleetopsPurchaseRateOrderQuote(['integrated_vendor_uuid' => 'iv-1']);
-    $request = CreatePurchaseRateRequest::create('/x', 'POST', []);
-
-    $response = fleetopsPurchaseRateOrderProbe()->callHelper('createOrderFromServiceQuote', $quote, $request);
-
-    expect($response)->toBeInstanceOf(JsonResponse::class)
-        ->and($response->getData(true))->toHaveKey('error')
-        ->and($connection->table('orders')->count())->toBe(0);
 });

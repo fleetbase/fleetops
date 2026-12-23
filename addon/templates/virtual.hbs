@@ -1,10 +1,15 @@
-<Layout::Section::Header @title={{@model.title}} />
-
-<Layout::Section::Body id="fleetops-virtual-body" class="overflow-y-scroll h-full">
-    <div id="fleetops-virtual-container" class="container mx-auto h-screen">
-        <div id="fleetops-virtual-wrapper" class="max-w-3xl my-10 mx-auto">
+{{! A page an extension registers in Fleet-Ops' menu, in its own window. }}
+{{! A settings page (section "settings") is a Settings::Page, which lays itself out and names the window, so it fills the window as it is. }}
+{{! Any other page: its title, then the extension's component in a centred column. }}
+<div id="fleetops-virtual-body" class="fleetops-window-page" {{window-claim}}>
+    {{#if (eq @model.section "settings")}}
+        {{component (lazy-engine-component @model.component) params=@model.componentParams}}
+    {{else}}
+        <div id="fleetops-virtual-wrapper" class="fleetops-virtual-page">
+            {{#if @model.title}}
+                <h1 class="fleetops-virtual-page-title">{{@model.title}}</h1>
+            {{/if}}
             {{component (lazy-engine-component @model.component) params=@model.componentParams}}
         </div>
-    </div>
-    <Spacer @height="300px" />
-</Layout::Section::Body>
+    {{/if}}
+</div>

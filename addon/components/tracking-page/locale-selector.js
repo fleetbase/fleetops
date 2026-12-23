@@ -25,6 +25,10 @@ export default class TrackingPageLocaleSelectorComponent extends LocaleSelectorT
 
     @action changeLocale(locale) {
         this.currentLocale = locale;
-        this.intl.setLocale([locale]);
+        this.intl.setLocale([locale])?.then?.((switched) => {
+            if (switched === false) {
+                this.currentLocale = this.intl.primaryLocale;
+            }
+        });
     }
 }

@@ -18,13 +18,14 @@ import { ICON_GROUPS, actionIcon, actionLabel } from '../../utils/order-config-a
 const NODE_WIDTH = 236;
 const NODE_HEIGHT = 64;
 
-/** Role tile icons, drawn on a 24 × 24 grid. */
-const ROLE_ICONS = {
-    start: 'M8 5v14l11-7z',
-    step: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
-    complete: 'M5 12l5 5L20 7',
-    end: 'M7 7h10v10H7z',
-};
+/** Where a node's label and code start, after its role band. */
+const NODE_TEXT_X = 16;
+
+/**
+ * A node's role band: a 4px border down its left side, following the node's 12px corners, drawn
+ * in the role's colour (start, step, completes, ends).
+ */
+const ROLE_BAND = `M12 0A12 12 0 0 0 0 12V${NODE_HEIGHT - 12}A12 12 0 0 0 12 ${NODE_HEIGHT}A8 11 0 0 1 4 ${NODE_HEIGHT - 11}V11A8 11 0 0 1 12 0Z`;
 
 /** Action icons on a node, drawn on a 24 × 24 grid, keyed by the icon names in order-config-action-meta. */
 const ACTION_PATHS = {
@@ -108,6 +109,9 @@ export default class OrderConfigManagerActivityFlowComponent extends Component {
     /** True while the canvas fills the window. */
     @tracked isFullscreen = false;
     onFullscreenKeydown;
+
+    /** The node of the step whose editor is open. */
+    selectedNodeView = null;
 
     graphScrollContainer;
     horizontalScrollbar;
@@ -453,17 +457,15 @@ export default class OrderConfigManagerActivityFlowComponent extends Component {
             {
                 attrs: {
                     body: { width: 'calc(w)', height: 'calc(h)', rx: 12, ry: 12 },
-                    tile: { x: 12, y: 'calc(0.5*h-16)', width: 32, height: 32, rx: 9, ry: 9 },
-                    tileIcon: { transform: 'translate(20, 24) scale(0.67)' },
-                    status: { x: 54, y: 'calc(0.5*h-4)', fontSize: 13, fontWeight: 600, textVerticalAnchor: 'middle' },
-                    meta: { x: 54, y: 'calc(0.5*h+13)', fontSize: 11, textVerticalAnchor: 'middle' },
+                    band: { d: ROLE_BAND },
+                    status: { x: NODE_TEXT_X, y: 'calc(0.5*h-8)', fontSize: 13, fontWeight: 600, textVerticalAnchor: 'middle' },
+                    meta: { x: NODE_TEXT_X, y: 'calc(0.5*h+10)', fontSize: 11, textVerticalAnchor: 'middle' },
                 },
             },
             {
                 markup: [
                     { tagName: 'rect', selector: 'body', className: 'flow-activity' },
-                    { tagName: 'rect', selector: 'tile', className: 'flow-activity-tile' },
-                    { tagName: 'path', selector: 'tileIcon', className: 'flow-activity-tile-icon' },
+                    { tagName: 'path', selector: 'band', className: 'flow-activity-band' },
                     { tagName: 'text', selector: 'status', className: 'flow-activity-status' },
                     { tagName: 'text', selector: 'meta', className: 'flow-activity-meta' },
                     ...chip(0),
@@ -862,8 +864,21 @@ export default class OrderConfigManagerActivityFlowComponent extends Component {
         const activity = this.getActivityById(model.id);
         if (activity) {
             const parentActivity = this.getActivityById(activity.get('parentId'));
+            this.selectNode(elementView);
             this.editActivity(activity, parentActivity);
         }
+    }
+
+    /** Outlines the step whose editor is open; one at a time. */
+    selectNode(elementView) {
+        this.clearSelectedNode();
+        elementView?.el?.classList.add('is-selected');
+        this.selectedNodeView = elementView;
+    }
+
+    clearSelectedNode() {
+        this.selectedNodeView?.el?.classList.remove('is-selected');
+        this.selectedNodeView = null;
     }
 
     /**
@@ -1024,7 +1039,7 @@ export default class OrderConfigManagerActivityFlowComponent extends Component {
     }
 
     /**
-     * What a step's node shows: a tile for its role (start, step, completes the order, ends it),
+     * What a step's node shows: a band down its left side for its role (start, step, completes the order, ends it),
      * its status and code, and an icon for each thing that happens when an order reaches it.
      *
      * @param {Object} activity
@@ -1038,13 +1053,19 @@ export default class OrderConfigManagerActivityFlowComponent extends Component {
         const actions = (activity.get('actions') ?? []).map((trigger) => trigger?.action).filter(Boolean);
         const shown = actions.slice(0, 3);
         const roleText = role === 'step' ? '' : ` · ${this.intl.t(`order-config-manager.flow.role-${role}`)}`;
-        const textWidth = width - 54 - 12 - shown.length * 23;
+        const textWidth = width - NODE_TEXT_X - 12 - shown.length * 23;
         const attrs = {
             body: { class: `flow-activity flow-activity--${role}` },
-            tile: { class: `flow-activity-tile flow-activity-tile--${role}` },
-            tileIcon: { d: ROLE_ICONS[role], class: `flow-activity-tile-icon flow-activity-tile-icon--${role}` },
+            band: { class: `flow-activity-band flow-activity-band--${role}` },
             status: { text: joint.util.breakText(status, { width: textWidth }, { 'font-size': 13, 'font-weight': 600 }, { maxLineCount: 1, ellipsis: true }) },
-            meta: { text: joint.util.breakText(`${code}${roleText}`, { width: textWidth }, { 'font-size': 11 }, { maxLineCount: 1, ellipsis: true }) },
+            meta: {
+                text: joint.util.breakText(
+                    `${code}${roleText}`,
+                    { width: textWidth },
+                    { 'font-size': 11, 'font-family': 'ui-monospace, SFMono-Regular, Menlo, monospace' },
+                    { maxLineCount: 1, ellipsis: true }
+                ),
+            },
         };
         for (let index = 0; index < 3; index++) {
             const name = shown[index];
@@ -1346,6 +1367,7 @@ export default class OrderConfigManagerActivityFlowComponent extends Component {
      * @returns {Object} - The newly created activity object.
      */
     createNewActivity(targetActivity, options = {}) {
+        this.clearSelectedNode();
         const activity = createFlowActivity();
         return this.editActivity(activity, targetActivity, options);
     }
@@ -1390,11 +1412,13 @@ export default class OrderConfigManagerActivityFlowComponent extends Component {
                     this.addNewLinkedActivity(targetActivity, activity);
                 }
                 this.refreshActivityNode(activity);
+                this.clearSelectedNode();
                 this.resourceContextPanel.closeAll();
                 await this.persistFlow.perform();
             }),
             onClose: () => {
                 contextComponentCallback(this, 'onContextChanged', null);
+                this.clearSelectedNode();
                 this.refreshActivityNode(activity);
             },
         });

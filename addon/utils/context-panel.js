@@ -20,15 +20,23 @@ export const PANEL_DEFAULTS = Object.freeze({
 export function registeredPanelTabs(menuService, registry) {
     const tabs = menuService?.getMenuItems?.(registry);
 
-    return (isArray(tabs) ? tabs : []).filter((tab) => tab && (tab.component || tab.render)).map((tab) => ({ ...tab, key: tab.key ?? tab.id ?? dasherize(tab.label ?? tab.title ?? 'tab') }));
+    return (isArray(tabs) ? tabs : [])
+        .filter((tab) => tab && (tab.component || tab.render))
+        .map((tab) => ({
+            ...tab,
+            // a panel's tab is a component in the panel, never a page: the route an extension registered it under belongs to
+            // the details page, and a link to it from the panel names a route the console does not have
+            route: undefined,
+            key: tab.key ?? tab.id ?? dasherize(tab.label ?? tab.title ?? 'tab'),
+        }));
 }
 
 /**
- * Close every open context panel, then run the next step — how a panel's
- * edit button swaps the details panel for the form panel.
+ * Run the next step of a panel's edit button: the form opens over the details
+ * it was asked from, so that closing the form comes back to them (and to the
+ * page under them). It used to close every panel first, which sent whoever
+ * closed the form back to the page instead of the record they were looking at.
  */
 export async function closePanelsThen(resourceContextPanel, next) {
-    await resourceContextPanel?.closeAll?.();
-
     return next();
 }

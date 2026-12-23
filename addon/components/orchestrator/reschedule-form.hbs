@@ -1,0 +1,85 @@
+{{! template-lint-disable no-invalid-interactive }}
+{{! Orchestrator::RescheduleForm — move orders to another day, each keeping its time or all at one. }}
+<div
+    class="orch-reschedule {{if @embedded 'is-embedded' 'orch-popover orch-reschedule-pop'}}"
+    role={{unless @embedded "dialog"}}
+    aria-label={{unless @embedded this.title}}
+    data-test-orch-reschedule
+    {{on "keydown" this.keydown}}
+    ...attributes
+>
+    {{#unless @embedded}}
+        <div class="orch-popover-head">
+            <FaIcon @icon="calendar-day" @size="xs" class="orch-muted" aria-hidden="true" />
+            <strong>{{this.title}}</strong>
+            <span class="orch-grow"></span>
+            <button type="button" class="orch-btn is-icon" aria-label={{t "orchestrator.canvas.close"}} {{on "click" @onCancel}}><FaIcon @icon="xmark" @size="xs" /></button>
+        </div>
+        {{#if @hint}}<p class="orch-popover-hint">{{@hint}}</p>{{/if}}
+    {{/unless}}
+
+    <div class="orch-reschedule-body">
+        <div class="orch-field">
+            <span>{{t "orchestrator.reschedule.move-to"}}</span>
+            <div class="orch-reschedule-days">
+                {{#each this.quickDays as |option|}}
+                    <button
+                        type="button"
+                        class="orch-filter-chip"
+                        aria-pressed={{if option.pressed "true" "false"}}
+                        data-test-orch-reschedule-day={{option.day}}
+                        {{on "click" (fn this.pickDay option.day)}}
+                    >{{option.label}}</button>
+                {{/each}}
+                <input
+                    type="date"
+                    class="orch-input orch-reschedule-date"
+                    value={{this.day}}
+                    aria-label={{t "orchestrator.reschedule.pick-day"}}
+                    data-test-orch-reschedule-date
+                    {{on "click" this.openPicker}}
+                    {{on "change" this.inputDay}}
+                />
+            </div>
+        </div>
+
+        <div class="orch-field">
+            <span>{{t "orchestrator.reschedule.time"}}</span>
+            <div class="orch-reschedule-time">
+                <div class="orch-segment" role="radiogroup" aria-label={{t "orchestrator.reschedule.time"}}>
+                    <button type="button" role="radio" aria-checked={{if this.setsTime "false" "true"}} data-test-orch-reschedule-keep-time {{on "click" (fn this.setTimeMode false)}}>{{t
+                            "orchestrator.reschedule.keep-time"
+                        }}</button>
+                    <button type="button" role="radio" aria-checked={{if this.setsTime "true" "false"}} data-test-orch-reschedule-set-time {{on "click" (fn this.setTimeMode true)}}>{{t
+                            "orchestrator.reschedule.set-time"
+                        }}</button>
+                </div>
+                {{#if this.setsTime}}
+                    <input
+                        type="time"
+                        class="orch-input orch-reschedule-clock"
+                        value={{this.time}}
+                        aria-label={{t "orchestrator.reschedule.set-time"}}
+                        data-test-orch-reschedule-clock
+                        {{on "change" this.inputTime}}
+                    />
+                {{/if}}
+            </div>
+        </div>
+
+        <p class="orch-reschedule-summary" data-test-orch-reschedule-summary>
+            <FaIcon @icon="circle-info" @size="xs" aria-hidden="true" />
+            <span>{{this.summary}}</span>
+        </p>
+    </div>
+
+    {{#unless @embedded}}
+        <div class="orch-popover-foot">
+            <button type="button" class="orch-btn" {{on "click" @onCancel}}>{{t "orchestrator.canvas.cancel"}}</button>
+            <button type="button" class="orch-btn is-primary" disabled={{not this.canApply}} data-test-orch-reschedule-apply {{on "click" this.apply}}>
+                {{#if @isRunning}}<Spinner @size="xs" />{{else}}<FaIcon @icon="calendar-check" @size="xs" />{{/if}}
+                {{or @applyLabel (t "orchestrator.reschedule.apply" count=@count)}}
+            </button>
+        </div>
+    {{/unless}}
+</div>

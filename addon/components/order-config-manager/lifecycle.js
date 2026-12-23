@@ -299,7 +299,8 @@ export default class OrderConfigManagerLifecycleComponent extends Component {
                 items: [
                     completed ? { role: 'complete', label: this.label(completed), note: this.t('glance-complete') } : null,
                     canceled ? { role: 'end', label: this.label(canceled), note: this.t('glance-canceled') } : null,
-                    ...terminal.map((code) => ({ role: 'end', label: this.label(code) })),
+                    // The complete and cancel steps are listed above; only the others that end an order.
+                    ...terminal.filter((code) => code !== completed && code !== canceled).map((code) => ({ role: 'end', label: this.label(code) })),
                 ].filter(Boolean),
             },
             {

@@ -1,0 +1,17 @@
+<InputGroup @name={{or @label "Vehicle types"}} @wrapperClass="fleetops-nof-field">
+    <MultiSelect
+        @options={{this.options}}
+        @selected={{this.selected}}
+        @onChange={{this.choose}}
+        @closeOnSelect={{false}}
+        @placeholder="Any"
+        @searchEnabled={{true}}
+        @searchField="label"
+        @disabled={{cannot-write @resource}}
+        data-test-order-required-vehicle-type
+        ...attributes
+        as |option|
+    >
+        {{option.label}}
+    </MultiSelect>
+</InputGroup>

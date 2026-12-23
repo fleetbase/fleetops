@@ -1,0 +1,10 @@
+{{! A form modal's frame: the modal in a modal, a padded body in a sheet (FormSheetService passes @inSheet). }}
+{{#if @inSheet}}
+    <div class="fleetops-form-sheet-body {{@sheetBodyClass}}" ...attributes>
+        {{yield @options}}
+    </div>
+{{else}}
+    <Modal::Default @modalIsOpened={{@modalIsOpened}} @modalId={{@modalId}} @modalClass={{@modalClass}} @options={{@options}} @confirm={{@confirm}} @decline={{@decline}} ...attributes>
+        {{yield @options}}
+    </Modal::Default>
+{{/if}}

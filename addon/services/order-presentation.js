@@ -22,15 +22,46 @@ import { isArray } from '@ember/array';
  *
  * Native section names — form: details, route, payload, service-rate, notes, documents,
  * orchestrator-constraints, metadata, custom-fields. Details: activity, delivery-attempts, detail,
- * custom-fields, purchase-rate, tracking, proof, notes, integrated-vendor-details, route, payload,
+ * custom-fields, purchase-rate, tracking, proof, notes, route, payload,
  * documents, comments, metadata.
  *
  * `hidden.actions` takes built-in action ids, the same ids the order table and details use in
  * the resource view registries: dispatch, assign-driver, unassign-driver, offer-again,
  * edit-order-details, update-activity, view-label, listen-to-socket-channel, view-metadata,
  * cancel, delete.
+ *
+ * The window UI (canvas) reads two more keys:
+ *
+ *   sheet: {
+ *       actions: ExtensionComponent,     // before the order sheet's own action buttons
+ *       sections: [ExtensionComponent],  // at the top of the sheet's scroll
+ *       hidden: ['progress', 'assigned'], // native blocks left out of the sheet (SHEET_BLOCKS)
+ *       launchers: ['activity'],         // the sheet's own fly-out buttons kept (default: all)
+ *       labels: { proof: 'Files', edit: 'Edit loan' }, // other words for its buttons
+ *       header(order) {},                // { title, line, code }: the sheet's title, the line under it, false to leave out the QR code
+ *       menu(order) {},                  // [{ id, text, icon, class, disabled, permission, fn }]: first in the ⋯ menu
+ *   },
+ *   form: { titles: { details: 'Loan', '<extension path>': 'Customer' } }, // the form's section index
+ *   discard(order) {},                    // an edit was abandoned: drop the extension's unsaved values
+ *
+ * Without `sheet` a profiled order's sheet is the standard one. The form (new and edit) is the
+ * profile's `form.sections` beside an index, on the canvas as in the classic panel.
  */
 export const ORDER_PRESENTATION_REGISTRY = 'fleet-ops:order-presentation';
+
+/** Native blocks of the canvas order sheet a profile can leave out (`sheet.hidden`). */
+export const SHEET_BLOCKS = ['progress', 'stops', 'assigned', 'customers', 'facts', 'codes', 'proof', 'custom-fields', 'tracking', 'notes', 'comments', 'metadata'];
+
+const NATIVE_FORM_TITLES = {
+    details: 'Details',
+    route: 'Route',
+    payload: 'Items',
+    'service-rate': 'Service rate',
+    notes: 'Notes',
+    documents: 'Documents',
+    'custom-fields': 'Custom fields',
+    metadata: 'Metadata',
+};
 
 export default class OrderPresentationService extends Service {
     @service('universe/registry-service') registryService;
@@ -102,6 +133,44 @@ export default class OrderPresentationService extends Service {
     hiddenFieldsFor(orderOrConfig) {
         const hidden = this.profileFor(orderOrConfig)?.hidden?.fields;
         return isArray(hidden) ? hidden : [];
+    }
+
+    /**
+     * The canvas sheet of the profile applying to an order, or null: `{ actions, sections, hidden, launchers, labels, header, menu }`.
+     */
+    sheetFor(orderOrConfig) {
+        const sheet = this.profileFor(orderOrConfig)?.sheet;
+        if (!sheet || typeof sheet !== 'object') {
+            return null;
+        }
+
+        return {
+            actions: sheet.actions ?? null,
+            sections: isArray(sheet.sections) ? sheet.sections : [],
+            hidden: isArray(sheet.hidden) ? sheet.hidden : [],
+            launchers: isArray(sheet.launchers) ? sheet.launchers : null,
+            labels: sheet.labels ?? {},
+            header: typeof sheet.header === 'function' ? sheet.header : null,
+            menu: typeof sheet.menu === 'function' ? sheet.menu : null,
+        };
+    }
+
+    /** The label of a form section in the profile's section index. */
+    formTitleFor(profile, section) {
+        const titles = profile?.form?.titles ?? {};
+        if (section.native) {
+            return titles[section.name] ?? NATIVE_FORM_TITLES[section.name] ?? section.name;
+        }
+        const path = section.component?.path ?? section.component?.name;
+        return titles[path] ?? path?.split('/').pop()?.replace(/-/g, ' ') ?? 'Section';
+    }
+
+    /** Lets the profile drop its unsaved values when an edit of the order is abandoned. */
+    discard(order) {
+        const profile = this.profileFor(order);
+        if (profile && typeof profile.discard === 'function') {
+            profile.discard(order);
+        }
     }
 
     /**

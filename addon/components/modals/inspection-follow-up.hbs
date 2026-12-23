@@ -1,6 +1,6 @@
 <Modal::Default @modalIsOpened={{@modalIsOpened}} @options={{@options}} @confirm={{@onConfirm}} @decline={{@onDecline}}>
-    <div class="modal-body-container space-y-3 text-sm dark:text-gray-100">
-        <p class="text-gray-600 dark:text-gray-300">{{@options.summary}}</p>
+    <div class="modal-body-container space-y-3 text-sm">
+        <p class="text-muted">{{@options.summary}}</p>
 
         {{#if this.hasNothingToDo}}
             <div class="inspection-follow-up__empty">{{t "inspection.follow-up.nothing-failed"}}</div>

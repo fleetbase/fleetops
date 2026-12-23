@@ -1,0 +1,89 @@
+import Component from '@glimmer/component';
+import { tracked } from '@glimmer/tracking';
+import { feedItems, feedTime } from '@fleetbase/ember-ui/components/activity-feed';
+import { isArray } from '@ember/array';
+import { action } from '@ember/object';
+import { changeKind } from '../../utils/activity-kinds';
+
+const PROOF_WINDOW_MS = 15 * 60 * 1000;
+const timeOf = (value) => new Date(value ?? 0).getTime() || 0;
+
+/**
+ * `Order::Story` — the order's activity (V1): what is next and what is happening
+ * now, then every change and comment, newest first, on one rail. A change
+ * carries the proof captured with it (signature, photo, scan). Filtered to All,
+ * Changes or Comments, with the line to write a comment on at the bottom.
+ *
+ * - `@source`: the order's comments (`CommentSource`), shared with the sheet
+ * - `@order`: the order (its tracking statuses are the changes)
+ * - `@lead`: `{ key, kind, title, time, detail }` shown above the history
+ * - `@proofs`: the order's proofs of delivery
+ *
+ * The block goes beside the filter.
+ */
+export default class OrderStoryComponent extends Component {
+    @tracked filter = 'all';
+
+    get storyFilters() {
+        const labels = { all: 'All', changes: 'Changes', comments: 'Comments' };
+        return ['all', 'changes', 'comments'].map((id) => ({ id, label: labels[id], isSelected: id === this.filter }));
+    }
+
+    get statuses() {
+        const order = this.args.order;
+        const own = order?.tracking_number_uuid;
+        return (order?.tracking_statuses ?? []).filter((status) => !own || status.tracking_number_uuid === own);
+    }
+
+    get proofs() {
+        return isArray(this.args.proofs) ? this.args.proofs : [];
+    }
+
+    /** Each proof goes with the change nearest it in time (within 15 minutes); the rest stand alone. */
+    get changes() {
+        const statuses = this.statuses;
+        const changes = statuses.map((status) => ({ status, title: status.status, detail: status.details, at: status.created_at, proofs: [] }));
+        const loose = [];
+
+        for (const proof of this.proofs) {
+            const at = timeOf(proof.created_at);
+            let nearest = null;
+            for (const change of changes) {
+                const distance = Math.abs(timeOf(change.at) - at);
+                if (distance <= PROOF_WINDOW_MS && (!nearest || distance < nearest.distance)) {
+                    nearest = { change, distance };
+                }
+            }
+            if (nearest) {
+                nearest.change.proofs.push(proof);
+            } else {
+                loose.push({ status: { code: 'proof' }, title: 'Proof captured', detail: proof.remarks, at: proof.created_at, proofs: [proof] });
+            }
+        }
+
+        return [...changes, ...loose];
+    }
+
+    /** Newest first, under what is next and now. */
+    get storyItems() {
+        const items = feedItems({ changes: this.changes, comments: this.args.source?.comments ?? [], filter: this.filter })
+            .reverse()
+            .map((item) => {
+                if (item.kind !== 'change') {
+                    return item;
+                }
+                const kind = item.change.status?.code === 'proof' ? { icon: 'signature', tone: 'ok' } : changeKind(item.change.status);
+                return { ...item, icon: kind.icon, tone: kind.tone, time: feedTime(item.at) };
+            });
+        const lead = this.filter === 'comments' ? [] : (this.args.lead ?? []);
+        return [...lead.map((item) => ({ ...item, isLead: true })), ...items];
+    }
+
+    get emptyText() {
+        return { all: 'Nothing has happened yet', changes: 'No changes yet', comments: 'No comments yet' }[this.filter];
+    }
+
+    @action setFilter(id) {
+        this.filter = id;
+    }
+}

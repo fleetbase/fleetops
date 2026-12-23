@@ -1,0 +1,174 @@
+{{! Attach synced devices to vehicles and trailers: unattached devices on the left, assets and their devices on the right. }}
+<div class="fleetops-tm-tab">
+    <section class="fleetops-tm-table-card">
+        <header class="fleetops-tm-table-head is-stacked">
+            <div class="fleetops-tm-table-heading">
+                <h3 class="fleetops-tm-table-title">Attachments</h3>
+                <span class="fleetops-tm-muted">{{this.syncedDevices.length}} of {{this.totalSyncedDevices}} synced devices loaded</span>
+            </div>
+            <div class="fleetops-tm-attach-filters">
+                <Input
+                    @value={{this.query}}
+                    @type="text"
+                    class="form-input form-input-sm"
+                    aria-label="Search assets or devices"
+                    placeholder="Search assets or devices"
+                    {{on "input" this.updateQuery}}
+                />
+                <select class="form-select form-select-sm" aria-label="Device status" {{on "change" this.updateStatus}}>
+                    <option value="" selected={{not this.status}}>Any status</option>
+                    <option value="active" selected={{eq this.status "active"}}>Active</option>
+                    <option value="online" selected={{eq this.status "online"}}>Online</option>
+                    <option value="recently_offline" selected={{eq this.status "recently_offline"}}>Recently offline</option>
+                    <option value="offline" selected={{eq this.status "offline"}}>Offline</option>
+                    <option value="long_offline" selected={{eq this.status "long_offline"}}>Long offline</option>
+                    <option value="never_connected" selected={{eq this.status "never_connected"}}>Never connected</option>
+                    <option value="inactive" selected={{eq this.status "inactive"}}>Inactive</option>
+                </select>
+                <div class="fleetops-tm-attach-vehicle">
+                    <ModelSelect
+                        @modelName="vehicle"
+                        @selectedItemComponent={{component "select-option/vehicle" compact=true}}
+                        @query={{hash telematic_uuid=this.telematic.id}}
+                        @selectedModel={{this.selectedVehicle}}
+                        @placeholder="Any vehicle"
+                        @triggerClass="fleetops-attachments-vehicle-filter-trigger form-select form-select-sm w-full"
+                        @infiniteScroll={{false}}
+                        @renderInPlace={{false}}
+                        @allowClear={{true}}
+                        @onChange={{this.updateSelectedVehicle}}
+                        as |vehicle|
+                    >
+                        <SelectOption::Vehicle @option={{vehicle}} />
+                    </ModelSelect>
+                </div>
+                <Button @icon="refresh" @size="sm" @helpText="Refresh" @isLoading={{this.isRefreshing}} @disabled={{this.isRefreshing}} @onClick={{this.refresh}} />
+            </div>
+        </header>
+
+        {{#if (or (eq this.emptyStateVariant "error") (eq this.emptyStateVariant "not_synced") (eq this.emptyStateVariant "filtered_empty"))}}
+            <div class="fleetops-tm-table-empty">
+                <Telematic::TabEmptyState
+                    @tone={{this.emptyStateContent.tone}}
+                    @icon={{this.emptyStateContent.icon}}
+                    @title={{this.emptyStateContent.title}}
+                    @message={{this.emptyStateContent.message}}
+                    @note={{this.emptyStateContent.note}}
+                    @primaryText={{this.emptyStateContent.primaryText}}
+                    @primaryIcon={{this.emptyStateContent.primaryIcon}}
+                    @primaryAction={{this.emptyStateContent.primaryAction}}
+                    @secondaryText={{this.emptyStateContent.secondaryText}}
+                    @secondaryIcon={{this.emptyStateContent.secondaryIcon}}
+                    @secondaryAction={{this.emptyStateContent.secondaryAction}}
+                />
+            </div>
+        {{else}}
+            <div class="fleetops-tm-attach">
+                <div class="fleetops-tm-attach-pane is-unattached" data-test-telematic-unattached>
+                    <div class="fleetops-tm-attach-pane-head">
+                        <span class="fleetops-tm-attach-pane-text">
+                            <b>Unattached <span class="fleetops-tm-muted">{{this.filteredUnattachedCount}}</span></b>
+                            {{#if this.selectedDevice}}
+                                <span class="fleetops-tm-accent">Selected {{this.selectedDeviceName}}. Choose an asset on the right.</span>
+                            {{else}}
+                                <span class="fleetops-tm-muted">Select a device, then choose a vehicle or trailer.</span>
+                            {{/if}}
+                        </span>
+                        {{#if this.selectedDevice}}
+                            <Button @icon="times" @size="xs" @helpText="Clear selection" @onClick={{this.clearSelectedDevice}} />
+                        {{/if}}
+                    </div>
+
+                    <div class="fleetops-tm-attach-scroll">
+                        {{#each this.unattachedDevices as |device|}}
+                            <div class="fleetops-tm-attach-device is-selectable {{if (eq this.selectedDevice device) 'is-selected'}}" {{on "click" (fn this.selectUnattachedDevice device)}}>
+                                <span class="fleetops-tm-attach-device-icon" aria-hidden="true"><FaIcon @icon="microchip" @size="sm" /></span>
+                                <span class="fleetops-tm-attach-device-text">
+                                    <span class="fleetops-tm-attach-device-name">
+                                        <b>{{or device.displayName device.name device.device_id}}</b>
+                                        <span class="fb-settings-tag">{{smart-humanize (or device.connection_status device.status "unknown")}}</span>
+                                    </span>
+                                    <span class="fleetops-tm-muted fleetops-tm-mono">{{or device.public_id device.device_id device.serial_number device.imei device.id}}</span>
+                                </span>
+                                <span class="fleetops-tm-attach-device-actions">
+                                    <Button @icon="eye" @size="xs" @helpText="View device" @onClick={{fn this.deviceActions.transition.view device}} />
+                                    {{#if (eq this.selectedDevice device)}}
+                                        <Button @icon="link" @text="Attach" @size="xs" @type="primary" @onClick={{fn this.openAttachDeviceModal device}} />
+                                    {{else}}
+                                        <Button @icon="link" @size="xs" @helpText="Attach" @onClick={{fn this.openAttachDeviceModal device}} />
+                                    {{/if}}
+                                </span>
+                            </div>
+                        {{else}}
+                            <div class="fleetops-tm-attach-note is-success">All visible synced devices are mapped to assets.</div>
+                        {{/each}}
+                    </div>
+                </div>
+
+                <div class="fleetops-tm-attach-pane" data-test-telematic-assets>
+                    <div class="fleetops-tm-attach-pane-head">
+                        <span class="fleetops-tm-attach-pane-text">
+                            <b>Assets <span class="fleetops-tm-muted">{{this.assetGroups.length}}</span></b>
+                            {{#if this.selectedDevice}}
+                                <span class="fleetops-tm-accent">Choose an asset for {{this.selectedDeviceName}}</span>
+                            {{else}}
+                                <span class="fleetops-tm-muted">Attached devices grouped by vehicle or trailer.</span>
+                            {{/if}}
+                        </span>
+                    </div>
+
+                    <div class="fleetops-tm-attach-scroll">
+                        {{#each this.assetGroups as |group|}}
+                            <div class="fleetops-tm-attach-asset">
+                                <div class="fleetops-tm-attach-asset-head">
+                                    <Image
+                                        src={{resource-image (or group.asset.photo_url group.asset.avatar_url) (if (eq group.asset.asset_class "trailer") "trailer" "vehicle")}}
+                                        @fallbackSrc={{(placeholder-image (if (eq group.asset.asset_class "trailer") "trailer" "vehicle"))}}
+                                        alt={{group.name}}
+                                        class="fleetops-tm-attach-asset-photo"
+                                    />
+                                    <span class="fleetops-tm-attach-device-text">
+                                        <b>{{or group.asset.displayName group.asset.display_name group.asset.name group.name}}</b>
+                                        <span class="fleetops-tm-muted">
+                                            {{n-a (or group.asset.plate_number group.asset.internal_id group.asset.call_sign group.asset.vin)}}
+                                            ·
+                                            {{group.devices.length}}
+                                            {{if (eq group.devices.length 1) "device" "devices"}}
+                                        </span>
+                                    </span>
+                                    {{#if this.selectedDevice}}
+                                        <Button @icon="link" @text="Attach here" @size="xs" @type="primary" @onClick={{fn this.attachSelectedDeviceToGroup group}} />
+                                    {{/if}}
+                                </div>
+                                <div class="fleetops-tm-attach-asset-devices">
+                                    {{#each group.devices as |device|}}
+                                        <div class="fleetops-tm-attach-device">
+                                            <span class="fleetops-tm-attach-device-text">
+                                                <span class="fleetops-tm-attach-device-name">
+                                                    <b>{{or device.displayName device.name device.device_id}}</b>
+                                                    <span class="fb-settings-tag">{{smart-humanize (or device.connection_status device.status "unknown")}}</span>
+                                                </span>
+                                                <span class="fleetops-tm-muted">
+                                                    <span class="fleetops-tm-mono">{{or device.public_id device.device_id device.serial_number device.imei device.id}}</span>
+                                                    ·
+                                                    {{n-a (format-date-fns device.last_online_at "dd MMM HH:mm")}}
+                                                </span>
+                                            </span>
+                                            <span class="fleetops-tm-attach-device-actions">
+                                                <Button @icon="eye" @size="xs" @helpText="View device" @onClick={{fn this.deviceActions.transition.view device}} />
+                                                <Button @icon="shuffle" @size="xs" @helpText="Move to another asset" @onClick={{fn this.openAttachDeviceModal device}} />
+                                                <Button @icon="unlink" @size="xs" @type="danger" @helpText="Detach" @onClick={{fn this.detachDevice device}} />
+                                            </span>
+                                        </div>
+                                    {{/each}}
+                                </div>
+                            </div>
+                        {{else}}
+                            <div class="fleetops-tm-attach-note">No visible asset groups. Attach a device from the left pane or adjust the filters.</div>
+                        {{/each}}
+                    </div>
+                </div>
+            </div>
+        {{/if}}
+    </section>
+</div>

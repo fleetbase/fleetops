@@ -127,11 +127,10 @@ test('strict point resolver accepts spatial expressions points geojson and strin
         ->and(Utils::getPointFromCoordinatesStrict('47.9131423 106.9338169')->getLat())->toEqual(47.9131423);
 });
 
-test('vendor and country helpers resolve prefix and globe-backed polygons', function () {
+test('country helpers resolve globe-backed polygons', function () {
     $polygon = Utils::createPolygonFromCountry('mn');
 
-    expect(Utils::isIntegratedVendorId('integrated_vendor_demo'))->toBeTrue()
-        ->and($polygon)->toBeInstanceOf(MultiPolygon::class)
+    expect($polygon)->toBeInstanceOf(MultiPolygon::class)
         ->and(Utils::createPolygonFromCountry('missing-country-code'))->toBeNull();
 });
 

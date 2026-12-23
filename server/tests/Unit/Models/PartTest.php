@@ -397,3 +397,11 @@ test('part import save branch persists through late static model', function () {
         ->and($part->sku)->toBe('SAVE-1')
         ->and($part->currency)->toBe('USD');
 });
+
+test('part low stock threshold prefers the reorder point, then the spec threshold, then the default', function () {
+    expect(Part::lowStockThreshold(['reorder_point' => 6, 'specs' => ['low_stock_threshold' => 9]]))->toBe(6)
+        ->and(Part::lowStockThreshold(['reorder_point' => 0, 'specs' => ['low_stock_threshold' => 9]]))->toBe(9)
+        ->and(Part::lowStockThreshold(['reorder_point' => null, 'specs' => '{"low_stock_threshold":3}']))->toBe(3)
+        ->and(Part::lowStockThreshold(['reorder_point' => null, 'specs' => null]))->toBe(Part::DEFAULT_LOW_STOCK)
+        ->and(Part::DEFAULT_LOW_STOCK)->toBe(5);
+});

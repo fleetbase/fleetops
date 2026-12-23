@@ -65,6 +65,7 @@ class FetchStubService extends Service {
 
 class UniverseStubService extends Service {
     on() {}
+    off() {}
 }
 
 class MapManagerStubService extends Service {
@@ -125,10 +126,10 @@ module('Integration | Component | layout/fleet-ops-sidebar/operations-monitor', 
 
     test('it sorts online resources first and shows online counts', async function (assert) {
         await render(hbs`<Layout::FleetOpsSidebar::OperationsMonitor />`);
-        await waitUntil(() => this.element.textContent.includes('1 drivers online'));
+        await waitUntil(() => this.element.textContent.includes('1 driver online'));
 
-        assert.dom('.fleet-ops-operations-monitor').includesText('1 drivers online');
-        assert.dom('.fleet-ops-operations-monitor').includesText('1 vehicles online');
+        assert.dom('.fleet-ops-operations-monitor').includesText('1 driver online');
+        assert.dom('.fleet-ops-operations-monitor').includesText('1 vehicle online');
         assert.dom('[data-test-operations-monitor-list]').exists('resource list has a dedicated scroll wrapper');
         assert.dom('[data-test-operations-monitor-list] [data-test-operations-monitor-row]').exists('rows render inside the scroll wrapper');
         assert.dom('[data-test-operations-monitor-tab="drivers"]').hasText('Drivers');
@@ -168,5 +169,24 @@ module('Integration | Component | layout/fleet-ops-sidebar/operations-monitor', 
         assert.dom('[data-test-operations-monitor-list]').includesText('North Fleet');
         assert.dom('[data-test-operations-monitor-list]').includesText('North Subfleet');
         assert.dom('[data-test-operations-monitor-list]').includesText('Offline Driver');
+    });
+
+    test('Live operations, in the menu: one line each, folds, and keeps its tabs', async function (assert) {
+        window.localStorage.removeItem('fleetops-live-operations-folded');
+        await render(hbs`<Layout::FleetOpsSidebar::LiveOperations />`);
+        await waitUntil(() => this.element.textContent.includes('North Fleet'));
+
+        assert.dom('[data-test-live-operations-online]').hasAttribute('title', '1 driver online, 1 vehicle online');
+        assert.dom('[data-test-operations-monitor-row="fleet"] .fleetops-live-ops-detail').hasText('1 driver · 1 vehicle');
+
+        await click('[data-test-operations-monitor-tab="vehicles"]');
+        assert.dom('[data-test-operations-monitor-row]').exists({ count: 3 });
+        assert.dom('[data-test-operations-monitor-row] .fleetops-live-ops-name').hasText('Online Truck', 'online first');
+
+        await click('[data-test-live-operations-toggle]');
+        assert.dom('[data-test-live-operations-toggle]').hasAttribute('aria-expanded', 'false');
+        assert.dom('[data-test-operations-monitor-list]').doesNotExist();
+        assert.strictEqual(window.localStorage.getItem('fleetops-live-operations-folded'), 'true', 'remembered');
+        window.localStorage.removeItem('fleetops-live-operations-folded');
     });
 });

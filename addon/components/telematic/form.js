@@ -20,38 +20,32 @@ export default class TelematicFormComponent extends Component {
     @tracked initialProviderApplied = false;
 
     get setupSteps() {
-        return [
-            {
-                icon: 'plug',
-                label: 'Provider',
-                complete: this.activeStep > 0 && this.isProviderStepValid,
-                active: this.activeStep === 0,
-            },
-            {
-                icon: 'key',
-                label: 'Credentials',
-                complete: this.activeStep > 1 && this.areCredentialsValid,
-                active: this.activeStep === 1,
-            },
-            {
-                icon: 'circle-check',
-                label: 'Test',
-                complete: this.activeStep > 2 && this.isTestStepValid,
-                active: this.activeStep === 2,
-            },
-            {
-                icon: 'link',
-                label: 'Webhook',
-                complete: this.activeStep > 3 && this.isIntegrationStepValid,
-                active: this.activeStep === 3,
-            },
-            {
-                icon: 'clipboard-check',
-                label: 'Review',
-                complete: false,
-                active: this.activeStep === 4,
-            },
+        const steps = [
+            { icon: 'plug', label: 'Provider', valid: this.isProviderStepValid },
+            { icon: 'key', label: 'Credentials', valid: this.areCredentialsValid },
+            { icon: 'circle-check', label: 'Test', valid: this.isTestStepValid },
+            { icon: 'link', label: 'Webhook', valid: this.isIntegrationStepValid },
+            { icon: 'clipboard-check', label: 'Review', valid: false },
         ];
+        // A step past the current one is reachable while every step before it can be left.
+        let reachable = true;
+
+        return steps.map(({ valid, ...step }, index) => {
+            const entry = {
+                ...step,
+                complete: this.activeStep > index && valid,
+                active: this.activeStep === index,
+                reachable: index <= this.activeStep || reachable,
+            };
+            reachable = reachable && this.canLeaveStep(index);
+            return entry;
+        });
+    }
+
+    /** The sheet's title: the chosen provider once there is one ("Connect Samsara"). */
+    get sheetTitle() {
+        const label = this.selectedProvider?.label;
+        return label ? `Connect ${label}` : this.args.sheetTitle;
     }
 
     get providerCards() {
@@ -365,7 +359,7 @@ export default class TelematicFormComponent extends Component {
             return '--:--:--';
         }
 
-        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
     }
 
     isSensitiveMetadataKey(key) {

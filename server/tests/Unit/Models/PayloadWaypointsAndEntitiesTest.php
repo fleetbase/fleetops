@@ -68,7 +68,7 @@ function fleetopsPayloadWaypointBoot(): SQLiteConnection
     $tables = [
         'payloads'          => ['uuid', 'public_id', 'company_uuid', 'pickup_uuid', 'dropoff_uuid', 'return_uuid', 'current_waypoint_uuid', 'type', 'meta', '_key'],
         'places'            => ['uuid', 'public_id', 'company_uuid', 'owner_uuid', 'name', 'street1', 'city', 'country', 'location', 'meta', 'type', '_key', '_import_id'],
-        'waypoints'         => ['uuid', 'public_id', 'company_uuid', 'payload_uuid', 'place_uuid', 'tracking_number_uuid', 'customer_uuid', 'customer_type', 'order', 'type', '_import_id', '_key'],
+        'waypoints'         => ['uuid', 'public_id', 'company_uuid', 'payload_uuid', 'place_uuid', 'tracking_number_uuid', 'customer_uuid', 'customer_type', 'order', 'type', 'time_window_start', 'time_window_end', 'service_time', 'notes', 'pod_method', 'pod_required', '_import_id', '_key'],
         'entities'          => ['uuid', 'public_id', 'internal_id', 'company_uuid', 'payload_uuid', 'destination_uuid', 'tracking_number_uuid', 'customer_uuid', 'customer_type', 'photo_uuid', 'name', 'type', 'meta', 'qr_code', 'barcode', '_import_id', '_key'],
         'contacts'          => ['uuid', 'public_id', 'company_uuid', 'name', 'type', 'meta', '_key'],
         'tracking_numbers'  => ['uuid', 'public_id', 'company_uuid', 'tracking_number', 'owner_uuid', 'owner_type', 'region', 'qr_code', 'barcode', 'status_uuid', '_key'],
@@ -188,6 +188,47 @@ test('insert waypoints resolve nested places existing uuids and customers', func
     // The freshly created place records the submitted search uuid
     $created = $connection->table('places')->where('name', 'Fresh Stop')->first();
     expect($created)->not->toBeNull();
+});
+
+test('stops keep their time window, time at stop, proof, note and customer', function () {
+    $connection = fleetopsPayloadWaypointBoot();
+    $connection->table('payloads')->insert(['uuid' => 'payload-1', 'company_uuid' => 'company-1']);
+    $connection->table('contacts')->insert(['uuid' => '33333333-3333-4333-8333-333333333333', 'company_uuid' => 'company-1', 'name' => 'Lion City Catering']);
+    $connection->table('places')->insert(['uuid' => '11111111-1111-4111-8111-111111111111', 'public_id' => 'place_paystop', 'company_uuid' => 'company-1', 'name' => 'Stop A']);
+
+    $stop = [
+        'place_uuid'        => '11111111-1111-4111-8111-111111111111',
+        // The place is merged over the stop: its own type and notes must not win.
+        'place'             => ['uuid' => '11111111-1111-4111-8111-111111111111', 'type' => 'warehouse', 'notes' => 'About the place'],
+        'customer'          => ['uuid' => '33333333-3333-4333-8333-333333333333'],
+        'customer_type'     => 'fleet-ops:customer-contact',
+        'time_window_start' => '2026-12-21T10:00:00+08:00',
+        'time_window_end'   => 'not a date',
+        'service_time'      => 600,
+        'notes'             => 'Ring twice',
+        'pod_method'        => 'signature',
+        'pod_required'      => true,
+    ];
+
+    fleetopsPayloadWaypointFetch('payload-1')->insertWaypoints([$stop]);
+    $row = $connection->table('waypoints')->first();
+
+    expect($row->time_window_start)->toBe('2026-12-21 02:00:00')
+        ->and($row->time_window_end)->toBeNull()
+        ->and((int) $row->service_time)->toBe(600)
+        ->and($row->notes)->toBe('Ring twice')
+        ->and($row->pod_method)->toBe('signature')
+        ->and((bool) $row->pod_required)->toBeTrue()
+        ->and($row->customer_uuid)->toBe('33333333-3333-4333-8333-333333333333');
+
+    // An update that does not mention them keeps them; one that does, changes them.
+    fleetopsPayloadWaypointFetch('payload-1')->updateWaypoints([['place_uuid' => '11111111-1111-4111-8111-111111111111', 'notes' => '', 'service_time' => 300]]);
+    $row = $connection->table('waypoints')->whereNull('deleted_at')->first();
+
+    expect($row->notes)->toBeNull()
+        ->and((int) $row->service_time)->toBe(300)
+        ->and($row->pod_method)->toBe('signature')
+        ->and($row->time_window_start)->toBe('2026-12-21 02:00:00');
 });
 
 test('update waypoints resolve places by uuid public id and mixed input', function () {
@@ -345,4 +386,33 @@ test('waypoint setters ignore non array input and exhausted destinations', funct
     $payload->setRelation('waypointMarkers', collect());
     expect($payload->setNextWaypointDestination())->toBe($payload)
         ->and($connection->table('payloads')->where('uuid', 'payload-guard-1')->value('current_waypoint_uuid'))->toBeNull();
+});
+
+test('a stop named by its own id keeps it with another address, and its items follow', function () {
+    $connection = fleetopsPayloadWaypointBoot();
+    $connection->table('payloads')->insert(['uuid' => 'payload-1', 'company_uuid' => 'company-1']);
+    $connection->table('places')->insert([
+        ['uuid' => '11111111-1111-4111-8111-111111111111', 'public_id' => 'place_moved01', 'company_uuid' => 'company-1', 'name' => 'Stop A'],
+        ['uuid' => '22222222-2222-4222-8222-222222222222', 'public_id' => 'place_moved02', 'company_uuid' => 'company-1', 'name' => 'Stop B'],
+        ['uuid' => '33333333-3333-4333-8333-333333333333', 'public_id' => 'place_moved03', 'company_uuid' => 'company-1', 'name' => 'Stop C'],
+    ]);
+    $connection->table('waypoints')->insert([
+        ['uuid' => 'wp-1', 'public_id' => 'waypoint_moved01', 'company_uuid' => 'company-1', 'payload_uuid' => 'payload-1', 'place_uuid' => '11111111-1111-4111-8111-111111111111', 'order' => 0],
+        ['uuid' => 'wp-2', 'public_id' => 'waypoint_moved02', 'company_uuid' => 'company-1', 'payload_uuid' => 'payload-1', 'place_uuid' => '22222222-2222-4222-8222-222222222222', 'order' => 1],
+    ]);
+    $connection->table('entities')->insert([
+        ['uuid' => 'entity-1', 'company_uuid' => 'company-1', 'payload_uuid' => 'payload-1', 'destination_uuid' => '11111111-1111-4111-8111-111111111111'],
+        ['uuid' => 'entity-2', 'company_uuid' => 'company-1', 'payload_uuid' => 'payload-1', 'destination_uuid' => '22222222-2222-4222-8222-222222222222'],
+    ]);
+
+    // The second stop first, and the first one now at the address the second had no claim to.
+    fleetopsPayloadWaypointFetch('payload-1')->updateWaypoints([
+        ['place_uuid' => '22222222-2222-4222-8222-222222222222', 'waypoint_public_id' => 'waypoint_moved02'],
+        ['place_uuid' => '33333333-3333-4333-8333-333333333333', 'waypoint_public_id' => 'waypoint_moved01'],
+    ]);
+
+    $stops = $connection->table('waypoints')->whereNull('deleted_at')->orderBy('order')->pluck('place_uuid', 'uuid')->all();
+    expect($stops)->toBe(['wp-2' => '22222222-2222-4222-8222-222222222222', 'wp-1' => '33333333-3333-4333-8333-333333333333'])
+        ->and($connection->table('entities')->where('uuid', 'entity-1')->value('destination_uuid'))->toBe('33333333-3333-4333-8333-333333333333')
+        ->and($connection->table('entities')->where('uuid', 'entity-2')->value('destination_uuid'))->toBe('22222222-2222-4222-8222-222222222222');
 });

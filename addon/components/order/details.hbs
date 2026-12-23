@@ -26,7 +26,6 @@
                 Tracking=(component "order/details/tracking" resource=@resource isLoading=@isLoading)
                 Proof=(component "order/details/proof" resource=@resource reloadToken=this.effectiveProofReloadToken isLoading=@isLoading)
                 Notes=(component "order/details/notes" resource=@resource onChange=@onNotesChanged isLoading=@isLoading)
-                IntegratedVendorDetails=(component "order/details/integrated-vendor-details" resource=@resource isLoading=@isLoading)
                 Route=(component "order/details/route" resource=@resource onChange=@onRouteChanged isLoading=@isLoading)
                 RegistryYield=(component
                     "registry-yield" registry="fleet-ops:component:order:details" resource=@resource controller=@controller permission=(get-write-permission @resource) isLoading=@isLoading
@@ -90,7 +89,6 @@
         <Order::Details::DeliveryAttempts @resource={{@resource}} @onChange={{this.handleActivityChanged}} @isLoading={{@isLoading}} />
         <Order::Details::Proof @resource={{@resource}} @reloadToken={{this.effectiveProofReloadToken}} @isLoading={{@isLoading}} />
         <Order::Details::Notes @resource={{@resource}} @onChange={{@onNotesChanged}} @isLoading={{@isLoading}} />
-        <Order::Details::IntegratedVendorDetails @resource={{@resource}} @isLoading={{@isLoading}} />
         <Order::Details::Route @resource={{@resource}} @onChange={{@onRouteChanged}} @isLoading={{@isLoading}} />
         <RegistryYield @registry="fleet-ops:component:order:details" as |RegistryComponent|>
             <RegistryComponent @resource={{@resource}} @controller={{@controller}} @permission={{get-write-permission @resource}} @isLoading={{@isLoading}} />

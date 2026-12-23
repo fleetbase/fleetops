@@ -285,9 +285,9 @@ class CashHandoverController extends Controller
     {
         $orders = Order::whereIn('uuid', $handover->orderUuids())->get();
         foreach ($orders as $order) {
-            $meta                 = (array) $order->meta;
+            $meta                  = (array) $order->meta;
             $meta['cash_handover'] = ['id' => $handover->public_id, 'status' => $handover->status, 'at' => optional($handover->confirmed_at ?? $handover->handed_at)->toISOString()];
-            $order->meta          = $meta;
+            $order->meta           = $meta;
             $order->saveQuietly();
             if (method_exists($order, 'invalidateApiCache')) {
                 $order->invalidateApiCache();

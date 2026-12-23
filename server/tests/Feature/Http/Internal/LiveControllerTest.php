@@ -1,5 +1,10 @@
 <?php
 
+// Auth::getUserFromSession() asks auth() for the signed-in user; the harness has no guard.
+if (!function_exists('Fleetbase\Support\auth')) {
+    eval('namespace Fleetbase\Support; function auth() { return new class { public function user() { return new \\Fleetbase\\Models\\User(); } public function id() { return null; } }; }');
+}
+
 use Fleetbase\FleetOps\Http\Controllers\Internal\v1\LiveController;
 use Fleetbase\FleetOps\Models\Driver;
 use Fleetbase\FleetOps\Models\Vehicle;
@@ -86,6 +91,11 @@ class FleetOpsLiveControllerCacheFake
     public function increment(string $key): int
     {
         return 1;
+    }
+
+    public function remember(string $key, int $ttl, Closure $callback): mixed
+    {
+        return $this->tagged->remember($key, $ttl, $callback);
     }
 
     public function tags(array $tags): FleetOpsLiveControllerTaggedCacheFake
@@ -254,6 +264,21 @@ function fleetopsLiveControllerUseMonitorDatabase(): SQLiteConnection
         $table->timestamp('updated_at')->nullable();
         $table->timestamp('deleted_at')->nullable();
     });
+    // The live cache checks the user's directives on the endpoint's permissions
+    $schema->create('permissions', function ($table) {
+        $table->string('id');
+        $table->string('name');
+        $table->string('guard_name')->nullable();
+    });
+    $schema->create('directives', function ($table) {
+        $table->increments('id');
+        foreach (['uuid', 'company_uuid', 'permission_uuid', 'subject_type', 'subject_uuid', 'key', 'rules'] as $column) {
+            $table->string($column)->nullable();
+        }
+        $table->timestamp('deleted_at')->nullable();
+    });
+    config(['auth.defaults.guard' => 'sanctum']);
+    Fleetbase\Support\PermissionIndex::flush();
 
     return $connection;
 }
@@ -581,7 +606,9 @@ test('live controller builds operations monitor snapshots from scoped records', 
     $root     = $fleets->get('fleet-root');
     $child    = collect($root['subfleets'])->firstWhere('uuid', 'fleet-child');
 
-    expect($cache->tagCalls)->toBe([['live:company-uuid', 'live:company-uuid:operations-monitor']])
+    // Kept per company, connection and endpoint version, untagged
+    expect($cache->tagCalls)->toBe([])
+        ->and($cache->tagged->rememberCalls[0]['key'])->toStartWith('live:company-uuid:' . LiveCacheService::connectionName() . ':operations-monitor:v0:')
         ->and($cache->tagged->rememberCalls[0]['ttl'])->toBe(LiveCacheService::DEFAULT_TTL)
         ->and($snapshot['meta'])->toMatchArray([
             'ttl'            => LiveCacheService::DEFAULT_TTL,

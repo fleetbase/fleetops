@@ -112,8 +112,8 @@ class DriverDaySummary
             'cash_on_delivery_due'  => static::cashDueOn($completedOrders),
             // What drivers said they took, from the record made when they confirmed it.
             'cash_on_delivery_collected' => static::cashCollectedOn($completedOrders),
-            'first_activity_at'     => $moments->first(),
-            'last_activity_at'      => $moments->last(),
+            'first_activity_at'          => $moments->first(),
+            'last_activity_at'           => $moments->last(),
         ];
     }
 

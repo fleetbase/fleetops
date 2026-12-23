@@ -81,10 +81,6 @@ export default class OrderFormDetailsComponent extends Component {
         };
     }
 
-    get integratedVendorServiceType() {
-        return this.args.resource?.type;
-    }
-
     @action selectFacilitator(model) {
         this.args.resource.set('facilitator', model);
         this.args.resource.set('driver', null);
@@ -119,6 +115,10 @@ export default class OrderFormDetailsComponent extends Component {
         this.requestServiceQuoteRefresh('details.order_config.changed');
 
         try {
+            if (this.args.loadCustomFields) {
+                yield this.args.loadCustomFields(orderConfig);
+                return;
+            }
             const customFieldsManager = yield this.customFieldsRegistry.loadSubjectCustomFields.perform(orderConfig);
             this.orderCreation.addContext('cfManager', customFieldsManager);
             this.customFields = customFieldsManager;
@@ -143,6 +143,10 @@ export default class OrderFormDetailsComponent extends Component {
             debug('Unable to load and set driver vehicle: ' + err.message);
         }
 
+        if (this.args.resource.isNew === false) {
+            return;
+        }
+
         // Show & track driver assigned
         this.leafletLayerVisibilityManager.hideCategory('drivers');
         this.leafletLayerVisibilityManager.showModelLayer(this.args.resource.driver_assigned);
@@ -151,13 +155,6 @@ export default class OrderFormDetailsComponent extends Component {
     @action setScheduledAt(value) {
         this.args.resource.scheduled_at = value;
         this.requestServiceQuoteRefresh('details.scheduled_at.changed');
-    }
-
-    @action selectIntegratedServiceType(serviceType) {
-        const type = serviceType?.key ?? serviceType?.value ?? serviceType;
-        this.args.resource.type = type;
-        this.args.resource.payload.set('type', type);
-        this.requestServiceQuoteRefresh('details.integrated_service_type.changed');
     }
 
     @action toggleAdhoc(toggled) {

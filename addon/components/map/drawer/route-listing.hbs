@@ -1,0 +1,410 @@
+<div class="fleetops-route-listing" data-test-route-listing>
+    {{! On the canvas the filters and search sit in the Scope header; elsewhere on their own row. }}
+    {{#unless this.inHeader}}
+        <div class="fleetops-route-listing-toolbar" {{did-insert this.setInlineToolbar}}></div>
+    {{/unless}}
+    {{#if this.toolbarTarget}}
+        {{#in-element this.toolbarTarget insertBefore=null}}
+            {{! The day: today's routes, or any day's before or planned ahead }}
+            <Orchestrator::DayPicker
+                class="fleetops-route-listing-day"
+                @day={{this.day}}
+                @pickLabel={{t "live-map-drawer.route-listing.pick-day"}}
+                @onSetDay={{this.setDay}}
+                data-test-route-day
+            />
+            {{! List | Lanes (Q3) }}
+            <span class="fleetops-route-listing-segment fleetops-lanes-switch" role="group" aria-label={{t "live-map-drawer.route-listing.view.label"}}>
+                {{#each this.viewOptions as |option|}}
+                    <button type="button" aria-pressed={{if option.checked "true" "false"}} data-test-route-view={{option.view}} {{on "click" (fn this.setView option.view)}}><FaIcon
+                            @icon={{option.icon}}
+                            aria-hidden="true"
+                        />{{option.label}}</button>
+                {{/each}}
+            </span>
+            <span class="fleetops-route-listing-segment" role="group" aria-label={{t "live-map-drawer.route-listing.filter-label"}}>
+                {{#each this.filters as |option|}}
+                    <button
+                        type="button"
+                        aria-pressed={{if option.pressed "true" "false"}}
+                        title={{t "live-map-drawer.route-listing.filter-count" label=option.label count=option.count}}
+                        data-test-route-filter={{option.filter}}
+                        data-count={{option.count}}
+                        {{on "click" (fn this.setFilter option.filter)}}
+                    >{{option.label}}</button>
+                {{/each}}
+            </span>
+            <label class="fleetops-route-listing-search">
+                <FaIcon @icon="magnifying-glass" aria-hidden="true" />
+                <input
+                    type="search"
+                    aria-label={{t "live-map-drawer.route-listing.search"}}
+                    placeholder={{t "live-map-drawer.route-listing.search"}}
+                    value={{this.query}}
+                    data-test-route-search
+                    {{on "input" this.setQuery}}
+                />
+            </label>
+        {{/in-element}}
+    {{/if}}
+
+    {{#if (eq this.view "lanes")}}
+        <div class="fleetops-lanes" data-test-route-lanes>
+            <div
+                class="fleetops-lanes-grid {{unless this.showNow 'is-other-day'}}"
+                role="grid"
+                aria-label={{t "live-map-drawer.route-listing.lanes.label"}}
+                style={{this.gridStyle}}
+                data-test-route-lanes-grid
+                {{did-insert this.setGrid}}
+            >
+                <div class="fleetops-lanes-row is-axis" role="row">
+                    <div class="fleetops-lanes-head" role="columnheader">
+                        <span class="fleetops-route-listing-muted">{{t "live-map-drawer.route-listing.lanes.drivers" count=this.lanes.length}}</span>
+                    </div>
+                    <div class="fleetops-lanes-axis" role="columnheader" aria-label={{t "live-map-drawer.route-listing.lanes.axis"}}>
+                        {{#each this.hours as |hour|}}
+                            <span class="fleetops-lanes-hour {{if hour.isDay 'is-day'}}" style={{hour.style}}>{{hour.label}}</span>
+                        {{/each}}
+                        {{#if this.showNow}}<span class="fleetops-lanes-now-label" aria-hidden="true">{{this.nowLabel}}</span>{{/if}}
+                    </div>
+                </div>
+
+                {{#each this.lanes key="id" as |lane|}}
+                    <div
+                        class="fleetops-lanes-row {{if lane.selected 'is-selected'}} {{if lane.isDropTarget 'is-drop-target'}}"
+                        role="row"
+                        aria-selected={{if lane.selected "true" "false"}}
+                        data-test-route-lane={{lane.id}}
+                        {{on "dragover" (fn this.dragOver lane)}}
+                        {{on "dragleave" (fn this.dragLeave lane)}}
+                        {{on "drop" (fn this.drop lane)}}
+                    >
+                        <div class="fleetops-lanes-head" role="rowheader">
+                            <span class="fleetops-lanes-who">
+                                <span class="fleetops-lanes-initials" style={{lane.chipStyle}} aria-hidden="true">{{lane.initials}}</span>
+                                <button
+                                    type="button"
+                                    class="fleetops-lanes-name"
+                                    aria-label={{t "live-map-drawer.route-listing.lanes.show" name=lane.driver id=lane.id}}
+                                    data-test-route-lane-name
+                                    {{on "click" (fn this.chooseLane lane)}}
+                                >{{lane.driver}}</button>
+                                {{#if lane.selected}}
+                                    {{#if lane.late}}<span class="fleetops-routes-badge is-delayed">{{lane.lateLabel}}</span>{{/if}}
+                                {{else}}
+                                    <span class="fleetops-route-listing-muted fleetops-lanes-count">{{lane.done}}/{{lane.total}}</span>
+                                    <span class="fleetops-lanes-late {{if lane.late 'is-late' 'is-ok'}}">{{lane.lateLabel}}</span>
+                                {{/if}}
+                            </span>
+                            {{#if lane.selected}}
+                                <span class="fleetops-route-listing-muted fleetops-lanes-sub">{{lane.subtitle}}</span>
+                                {{#if lane.pending}}
+                                    <span class="fleetops-lanes-pending"><span aria-hidden="true"></span>{{t "live-map-drawer.route-listing.lanes.pending" count=lane.pending}}</span>
+                                {{/if}}
+                            {{/if}}
+                        </div>
+                        <div class="fleetops-lanes-track" role="gridcell" aria-label="{{lane.id}}, {{lane.summary}}" style={{lane.lineStyle}} {{on "click" (fn this.focusLane lane)}}>
+                            {{#if lane.carriedOver}}
+                                <span class="fleetops-lanes-carried" title={{t "routes-board.carried-over" date=lane.carriedOver}}>‹ {{lane.carriedOver}}</span>
+                            {{/if}}
+                            {{#if lane.selected}}
+                                <span class="fleetops-lanes-tag is-plan" aria-hidden="true">{{t "live-map-drawer.route-listing.lanes.plan"}}</span>
+                                <span class="fleetops-lanes-tag is-live" aria-hidden="true">{{t "live-map-drawer.route-listing.lanes.live"}}</span>
+                                {{#if lane.planLineStyle}}<span class="fleetops-lanes-line is-plan" style={{lane.planLineStyle}}></span>{{/if}}
+                                <svg class="fleetops-lanes-links" aria-hidden="true">
+                                    {{#each lane.connectors as |link|}}
+                                        <line x1={{link.x1}} y1="22" x2={{link.x2}} y2="36" class={{if link.late "is-late"}}></line>
+                                    {{/each}}
+                                </svg>
+                                {{#each lane.chips as |chip|}}
+                                    {{#if chip.planStyle}}<span class="fleetops-lanes-plan-dot" style={{chip.planStyle}} aria-hidden="true"></span>{{/if}}
+                                {{/each}}
+                            {{/if}}
+                            {{#if lane.pastStyle}}<span class="fleetops-lanes-line is-past" style={{lane.pastStyle}}></span>{{/if}}
+                            {{#if lane.aheadStyle}}<span class="fleetops-lanes-line is-ahead" style={{lane.aheadStyle}}></span>{{/if}}
+                            {{#if lane.proposalStyle}}
+                                <span class="fleetops-lanes-proposal" style={{lane.proposalStyle}} aria-hidden="true"></span>
+                                <span class="fleetops-lanes-proposal-label" style={{lane.proposalLabelStyle}}>{{t "live-map-drawer.route-listing.lanes.proposed"}}</span>
+                            {{/if}}
+                            {{#each lane.chips as |chip|}}
+                                <button
+                                    type="button"
+                                    class="fleetops-stop-num fleetops-lanes-chip is-{{chip.timing}} {{if chip.chosen 'is-chosen'}} {{if chip.movable 'is-movable'}}"
+                                    style={{chip.style}}
+                                    title={{chip.title}}
+                                    aria-label={{chip.title}}
+                                    aria-pressed={{if chip.chosen "true" "false"}}
+                                    draggable={{if chip.movable "true" "false"}}
+                                    data-test-route-lane-stop={{chip.timing}}
+                                    {{on "click" (fn this.chooseStop lane chip)}}
+                                    {{on "dragstart" (fn this.dragStart lane chip)}}
+                                    {{on "dragend" this.dragEnd}}
+                                >{{#if lane.selected}}{{chip.number}}{{/if}}{{#if chip.lock}}<span class="fleetops-lanes-lock is-{{chip.lock}}" aria-hidden="true"><FaIcon
+                                                @icon="lock"
+                                            /></span>{{/if}}</button>
+                            {{/each}}
+                            {{#if lane.isDropTarget}}
+                                {{#if this.impact}}
+                                    <div class="fleetops-lanes-impact {{if this.impact.late 'is-late'}}" role="status" data-test-route-lane-impact>
+                                        <strong>{{this.impact.title}}</strong>
+                                        <span>{{this.impact.detail}}</span>
+                                        {{#if this.impact.saving}}<span class="fleetops-lanes-impact-saving" data-test-route-lane-saving>{{this.impact.saving}}</span>{{/if}}
+                                    </div>
+                                {{/if}}
+                            {{/if}}
+                        </div>
+                    </div>
+                {{else}}
+                    <div class="fleetops-lanes-row is-note" role="row">
+                        <div role="gridcell">{{if this.loaded this.emptyLabel ""}}</div>
+                    </div>
+                {{/each}}
+
+                {{#if this.hiddenLaneCount}}
+                    <div class="fleetops-lanes-row is-note" role="row">
+                        <div role="gridcell">
+                            <span>{{this.hiddenLaneSummary}}</span>
+                            <button type="button" class="fleetops-lanes-link" data-test-route-lanes-all {{on "click" this.showAllLanes}}>{{t
+                                    "live-map-drawer.route-listing.lanes.show-all"
+                                    count=this.routes.length
+                                }}</button>
+                        </div>
+                    </div>
+                {{/if}}
+            </div>
+
+            <aside class="fleetops-lanes-aside" aria-label={{t "live-map-drawer.route-listing.lanes.aside"}}>
+                {{#if this.chosenStop}}
+                    {{#let this.chosenStop as |chosen|}}
+                        <section class="fleetops-lanes-stop" aria-label="{{chosen.number}}, {{chosen.stop.name}}" data-test-route-lane-chosen>
+                            <span class="fleetops-lanes-stop-head">
+                                <span class="fleetops-stop-num is-small is-{{chosen.timing}}">{{chosen.number}}</span>
+                                <strong class="fleetops-routes-ellipsis">{{chosen.stop.name}}</strong>
+                                {{#if chosen.canLock}}
+                                    <button
+                                        type="button"
+                                        class="fleetops-routes-icon is-small {{if chosen.locked 'is-lock'}}"
+                                        aria-label={{if chosen.locked (t "manifest-panel.unlock") (t "manifest-panel.lock")}}
+                                        title={{if chosen.locked (t "manifest-panel.unlock") (t "manifest-panel.lock")}}
+                                        {{on "click" (perform this.toggleLock)}}
+                                    ><FaIcon @icon={{if chosen.locked "lock" "lock-open"}} /></button>
+                                {{/if}}
+                                {{#if chosen.order}}
+                                    <button
+                                        type="button"
+                                        class="fleetops-routes-icon is-small"
+                                        aria-label={{t "live-map-drawer.route-listing.lanes.open-order" id=(or chosen.order.tracking_number chosen.order.id)}}
+                                        title={{t "live-map-drawer.route-listing.lanes.open-order" id=(or chosen.order.tracking_number chosen.order.id)}}
+                                        {{on "click" this.openOrder}}
+                                    ><FaIcon @icon="box" /></button>
+                                {{/if}}
+                            </span>
+                            <span class="fleetops-routes-ellipsis fleetops-routes-soft">{{chosen.role}}{{#if chosen.order}}
+                                    ·
+                                    <span class="is-mono">{{or chosen.order.tracking_number chosen.order.id}}</span>{{/if}}</span>
+                            <span class="fleetops-routes-ellipsis fleetops-routes-soft">
+                                {{#if chosen.plan}}{{t "manifest-panel.canvas.plan" time=chosen.plan}} · {{/if}}{{chosen.liveLabel}}
+                                {{chosen.live}}
+                                {{#if chosen.late}}<strong class="is-warn">+{{chosen.late}}</strong>{{/if}}
+                                {{#if chosen.due}} · {{t "live-map-drawer.route-listing.lanes.due" time=chosen.due}}{{/if}}
+                            </span>
+                        </section>
+                    {{/let}}
+                {{/if}}
+
+                {{#if this.proposal}}
+                    <section class="fleetops-routes-proposal is-compact" aria-label={{t "manifest-panel.canvas.proposal-label"}} data-test-route-lane-proposal>
+                        <strong class="fleetops-routes-ellipsis">{{this.proposal.summary}}</strong>
+                        <span class="fleetops-routes-ellipsis fleetops-routes-soft">{{this.proposalAsked}}</span>
+                        {{#if this.declining}}
+                            <textarea
+                                class="fleetops-routes-field"
+                                rows="2"
+                                aria-label={{t "manifest-panel.proposals.reason"}}
+                                placeholder={{t "manifest-panel.proposals.reason"}}
+                                {{on "input" this.setDeclineReason}}
+                            >{{this.declineReason}}</textarea>
+                            <span class="fleetops-routes-row is-end">
+                                <button type="button" class="fleetops-routes-button is-small" {{on "click" this.cancelDecline}}>{{t "manifest-panel.cancel"}}</button>
+                                <button type="button" class="fleetops-routes-button is-small is-danger" disabled={{this.decline.isRunning}} {{on "click" (perform this.decline)}}>{{t
+                                        "manifest-panel.proposals.decline"
+                                    }}</button>
+                            </span>
+                        {{else}}
+                            <span class="fleetops-routes-row is-end">
+                                <button type="button" class="fleetops-routes-button is-small" {{on "click" this.startDecline}}>{{t "live-map-drawer.route-listing.lanes.decline"}}</button>
+                                <button type="button" class="fleetops-routes-button is-small is-primary" disabled={{this.approve.isRunning}} {{on "click" (perform this.approve)}}>{{t
+                                        "manifest-panel.proposals.approve"
+                                    }}</button>
+                            </span>
+                        {{/if}}
+                    </section>
+                {{/if}}
+
+                {{#if this.lateOpen}}
+                    <section class="fleetops-lanes-late-order" aria-label={{t "live-map-drawer.route-listing.lanes.late-order"}} data-test-route-late-order>
+                        <span class="fleetops-lanes-label">
+                            <span>{{t "live-map-drawer.route-listing.lanes.late-order"}}</span>
+                            <button type="button" class="fleetops-routes-icon is-small" aria-label={{t "manifest-panel.cancel"}} {{on "click" this.toggleLate}}><FaIcon
+                                    @icon="xmark"
+                                /></button>
+                        </span>
+                        <ModelSelect
+                            @modelName="order"
+                            @selectedItemComponent={{component "select-option/order" compact=true}}
+                            @selectedModel={{this.lateOrder}}
+                            @placeholder={{t "live-map-drawer.route-listing.lanes.choose-order"}}
+                            @triggerClass="form-select form-input form-input-sm w-full"
+                            @infiniteScroll={{false}}
+                            @query={{hash sort="-created_at" unassigned=true}}
+                            @renderInPlace={{true}}
+                            @onChange={{this.chooseLateOrder}}
+                            as |order|
+                        >
+                            <SelectOption::Order @option={{order}} />
+                        </ModelSelect>
+                        {{#if this.findFits.isRunning}}
+                            <span class="fleetops-route-listing-muted">{{t "live-map-drawer.route-listing.lanes.pricing"}}</span>
+                        {{else if this.lateFits}}
+                            {{#if this.lateCandidates.length}}
+                                <span class="fleetops-lanes-label">{{t "live-map-drawer.route-listing.lanes.best-fit"}}</span>
+                                <ul class="fleetops-lanes-fits" role="radiogroup" aria-label={{t "live-map-drawer.route-listing.lanes.best-fit"}}>
+                                    {{#each this.lateCandidates as |candidate|}}
+                                        <li>
+                                            <label class={{if candidate.checked "is-checked"}}>
+                                                <input type="radio" name="fleetops-late-fit" checked={{candidate.checked}} {{on "change" (fn this.setLateChoice candidate.id)}} />
+                                                <span class="fleetops-lanes-fit-swatch" style={{candidate.chipStyle}} aria-hidden="true"></span>
+                                                <span class="fleetops-lanes-fit-text">
+                                                    <span><strong>{{candidate.name}}</strong> <span class="fleetops-route-listing-muted">{{candidate.where}}</span></span>
+                                                    <span class="fleetops-lanes-fit-detail">{{candidate.detail}}</span>
+                                                </span>
+                                            </label>
+                                        </li>
+                                    {{/each}}
+                                </ul>
+                                <button
+                                    type="button"
+                                    class="fleetops-routes-button is-ok"
+                                    disabled={{or (not this.lateChoice) this.insertLate.isRunning}}
+                                    data-test-route-late-insert
+                                    {{on "click" (perform this.insertLate)}}
+                                >{{t "live-map-drawer.route-listing.lanes.insert" name=(or this.lateChoiceName "")}}</button>
+                            {{else}}
+                                <span class="fleetops-route-listing-muted">{{t "live-map-drawer.route-listing.lanes.no-fit"}}</span>
+                            {{/if}}
+                        {{/if}}
+                    </section>
+                {{/if}}
+
+                {{#unless (or this.chosenStop this.proposal this.lateOpen)}}
+                    <p class="fleetops-route-listing-muted fleetops-lanes-hint">{{if
+                            this.selectedId
+                            (t "live-map-drawer.route-listing.lanes.hint-stop")
+                            (t "live-map-drawer.route-listing.lanes.hint-lane")
+                        }}</p>
+                {{/unless}}
+
+                <span class="fleetops-routes-spacer"></span>
+                {{#unless this.lateOpen}}
+                    <button type="button" class="fleetops-routes-button is-wide" data-test-route-late-open {{on "click" this.toggleLate}}><FaIcon @icon="plus" />
+                        {{t "live-map-drawer.route-listing.lanes.late-order"}}</button>
+                {{/unless}}
+                {{#if this.selectedId}}
+                    <button type="button" class="fleetops-routes-button is-wide" data-test-route-lane-open {{on "click" this.openSelected}}>{{t
+                            "live-map-drawer.route-listing.lanes.open-in-routes"
+                            id=this.selectedId
+                        }}
+                        <FaIcon @icon="arrow-up-right-from-square" /></button>
+                {{/if}}
+            </aside>
+        </div>
+    {{else}}
+        <div class="fleetops-route-listing-body">
+            {{#if this.rows.length}}
+                <table class="fleetops-route-listing-table">
+                    <thead>
+                        <tr>
+                            <th>{{t "live-map-drawer.route-listing.column.route"}}</th>
+                            <th>{{t "live-map-drawer.route-listing.column.status"}}</th>
+                            <th>{{t "live-map-drawer.route-listing.column.driver"}}</th>
+                            <th>{{t "live-map-drawer.route-listing.column.stops"}}</th>
+                            <th class="is-wide">{{t "live-map-drawer.route-listing.column.stop-by-stop"}}</th>
+                            <th>{{t "live-map-drawer.route-listing.column.next"}}</th>
+                            <th>{{t "live-map-drawer.route-listing.column.finish"}}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{#each this.rows as |row|}}
+                            <tr class="{{if row.selected 'is-selected'}}" data-test-route-row={{row.id}} {{on "click" (fn this.selectRoute row)}}>
+                                <td class="is-strong">{{row.id}}</td>
+                                <td><span class="fleetops-route-state is-{{row.state}}" data-test-route-state>{{row.stateLabel}}</span></td>
+                                <td>
+                                    {{row.driver}}
+                                    {{#if row.vehicle}}<span class="fleetops-route-listing-muted"> · {{row.vehicle}}</span>{{/if}}
+                                </td>
+                                <td>{{row.progress}}</td>
+                                <td class="is-wide">
+                                    <span class="fleetops-route-stops" role="group" aria-label={{row.summary}}>
+                                        {{#each row.stops as |entry|}}
+                                            <button
+                                                type="button"
+                                                class="fleetops-route-stop is-{{entry.timing}}"
+                                                title={{entry.title}}
+                                                aria-label={{entry.title}}
+                                                data-test-route-stop={{entry.timing}}
+                                                {{on "click" (fn this.flyToStop row entry.stop)}}
+                                            >{{entry.glyph}}</button>
+                                        {{/each}}
+                                    </span>
+                                </td>
+                                <td>
+                                    {{#if row.next}}
+                                        <span class="fleetops-route-listing-next">{{row.next.name}}</span>
+                                        {{#if row.next.eta}}<span class="fleetops-route-listing-muted"> · {{row.next.eta}}</span>{{/if}}
+                                    {{else}}
+                                        <span class="fleetops-route-listing-muted">—</span>
+                                    {{/if}}
+                                </td>
+                                <td class="fleetops-route-listing-finish {{if row.late 'is-late'}}">
+                                    {{or row.finish "—"}}
+                                    {{#if row.late}}<span data-test-route-late> (+{{row.late}} {{t "live-map-drawer.route-listing.min"}})</span>{{/if}}
+                                    <button
+                                        type="button"
+                                        class="fleetops-route-listing-open"
+                                        data-test-route-open
+                                        aria-label={{t "live-map-drawer.route-listing.open" id=row.id}}
+                                        title={{t "live-map-drawer.route-listing.open" id=row.id}}
+                                        {{on "click" (fn this.openRoute row)}}
+                                    ><FaIcon @icon="arrow-up-right-from-square" /></button>
+                                </td>
+                            </tr>
+                        {{/each}}
+                    </tbody>
+                </table>
+            {{else if this.loaded}}
+                <Table::EmptyState
+                    @variant="compact"
+                    @icon="route"
+                    @title={{if this.query (t "live-map-drawer.route-listing.empty-search") this.emptyLabel}}
+                    @description={{t "live-map-drawer.route-listing.empty-description"}}
+                />
+            {{else}}
+                <div class="fleetops-route-listing-loading"><Spinner /></div>
+            {{/if}}
+        </div>
+    {{/if}}
+
+    <div class="fleetops-route-listing-legend" aria-hidden="true">
+        {{#each this.legend as |item|}}
+            <span><span class="fleetops-route-stop is-{{item.timing}}">{{item.glyph}}</span>{{item.label}}</span>
+        {{/each}}
+        {{#if (eq this.view "lanes")}}
+            <span><span class="fleetops-routes-legend-proposed is-lanes"></span>{{t "routes-board.canvas.proposed"}}</span>
+            <span><span class="fleetops-lanes-plan-dot is-legend"></span>{{t "live-map-drawer.route-listing.lanes.planned"}}</span>
+            <span class="fleetops-route-listing-hint">{{t "live-map-drawer.route-listing.lanes.footer-hint"}}</span>
+        {{else}}
+            <span class="fleetops-route-listing-hint">{{t "live-map-drawer.route-listing.hint"}}</span>
+        {{/if}}
+    </div>
+</div>

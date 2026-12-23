@@ -1,0 +1,102 @@
+{{! Orchestrator::UnplacedPanel — what the engine couldn't place, why, and the fix for it (O3). }}
+<section class="orch-float orch-unplaced {{if this.collapsed 'is-collapsed'}}" aria-label={{t "orchestrator.canvas.couldnt-place"}} data-test-orch-unplaced>
+    <header class="orch-float-head">
+        <strong>{{t "orchestrator.canvas.couldnt-place"}} <span class="orch-warn-text">{{@items.length}}</span></strong>
+        <span class="orch-grow"></span>
+        <button type="button" class="orch-btn is-small" disabled={{@isRunning}} data-test-orch-rerun-unplaced {{on "click" @onRerun}}>
+            <FaIcon @icon="bolt" @size="xs" />
+            {{t "orchestrator.canvas.rerun-these" count=@items.length}}
+        </button>
+        <button
+            type="button"
+            class="orch-btn is-icon"
+            aria-expanded={{if this.collapsed "false" "true"}}
+            aria-label={{if this.collapsed (t "orchestrator.expand-panel") (t "orchestrator.collapse-panel")}}
+            {{on "click" this.toggle}}
+        ><FaIcon @icon={{if this.collapsed "chevron-down" "chevron-up"}} @size="xs" /></button>
+    </header>
+    {{#unless this.collapsed}}
+        <ul class="orch-unplaced-list">
+            {{#each this.entries key="id" as |item|}}
+                <li class="orch-unplaced-item" draggable="true" data-test-orch-unplaced-item={{item.id}} {{on "dragstart" (fn this.dragStart item)}}>
+                    <span class="orch-diamond" aria-hidden="true"></span>
+                    <div class="orch-unplaced-main">
+                        <div class="orch-unplaced-top">
+                            <strong class="orch-mono">{{item.tracking}}</strong>
+                            <span class="orch-muted">{{or item.window item.weight}}</span>
+                        </div>
+                        {{#if item.address}}<div class="orch-muted">{{item.address}}</div>{{/if}}
+                        <div class="orch-warn-text">{{item.message}}</div>
+                        {{#if item.details.length}}
+                            <ul class="orch-unplaced-why" aria-label={{t "orchestrator.canvas.why-each-vehicle"}} data-test-orch-unplaced-why>
+                                {{#each item.details key="key" as |detail|}}
+                                    <li>{{#if detail.label}}<strong>{{detail.label}}</strong> {{/if}}<span>{{detail.message}}</span></li>
+                                {{/each}}
+                            </ul>
+                        {{/if}}
+                        <div class="orch-fixes" role="group" aria-label={{t "orchestrator.canvas.fixes"}}>
+                            {{#each item.fixes as |fix|}}
+                                <button
+                                    type="button"
+                                    class="orch-fix {{if fix.active 'is-on'}}"
+                                    aria-expanded={{if (or (eq fix.kind "skill") (eq fix.kind "window")) (if fix.active "true" "false")}}
+                                    disabled={{@isRunning}}
+                                    data-test-orch-fix={{fix.kind}}
+                                    {{on "click" (fn this.chooseFix item fix.kind)}}
+                                >{{t (concat "orchestrator.canvas.fix-" fix.kind)}}</button>
+                            {{/each}}
+                            <button type="button" class="orch-fix" disabled={{@isRunning}} data-test-orch-fix="rerun" {{on "click" (fn this.rerunOne item)}}>{{t
+                                    "orchestrator.canvas.re-run"
+                                }}</button>
+                        </div>
+                        {{#if (eq item.editing "skill")}}
+                            <div class="orch-fix-form" data-test-orch-fix-form="skill">
+                                <span class="orch-fix-form-text">{{t "orchestrator.canvas.fix-skill-needs" skills=(join ", " item.skills)}}</span>
+                                {{#let (this.driversFor item) as |drivers|}}
+                                    {{#if drivers.length}}
+                                        <select class="orch-input" aria-label={{t "orchestrator.canvas.fix-skill-driver"}} {{on "change" this.setDriver}}>
+                                            {{#each drivers as |driver|}}
+                                                <option value={{driver.id}} selected={{eq driver.id this.driverId}}>{{driver.name}}{{if
+                                                        driver.inRun
+                                                        (concat " · " (t "orchestrator.canvas.in-this-run"))
+                                                    }}</option>
+                                            {{/each}}
+                                        </select>
+                                        <div class="orch-fix-form-actions">
+                                            <button type="button" class="orch-btn is-small" {{on "click" this.cancelFix}}>{{t "orchestrator.canvas.cancel"}}</button>
+                                            <button type="button" class="orch-btn is-small is-primary" disabled={{not this.driverId}} {{on "click" (fn this.applySkill item)}}>{{t
+                                                    "orchestrator.canvas.fix-skill-apply"
+                                                }}</button>
+                                        </div>
+                                    {{else}}
+                                        <span class="orch-muted">{{t "orchestrator.canvas.fix-skill-none"}}</span>
+                                    {{/if}}
+                                {{/let}}
+                            </div>
+                        {{else if (eq item.editing "window")}}
+                            <div class="orch-fix-form" data-test-orch-fix-form="window">
+                                <span class="orch-fix-form-text">{{t "orchestrator.canvas.fix-window-now" window=(or item.window "—")}}</span>
+                                <div class="orch-fix-form-row">
+                                    <input
+                                        type="time"
+                                        class="orch-time"
+                                        aria-label={{t "orchestrator.canvas.fix-window-from"}}
+                                        value={{this.windowStart}}
+                                        {{on "change" this.setWindowStart}}
+                                    />
+                                    <span class="orch-muted">–</span>
+                                    <input type="time" class="orch-time" aria-label={{t "orchestrator.canvas.fix-window-to"}} value={{this.windowEnd}} {{on "change" this.setWindowEnd}} />
+                                </div>
+                                <div class="orch-fix-form-actions">
+                                    <button type="button" class="orch-btn is-small" {{on "click" this.cancelFix}}>{{t "orchestrator.canvas.cancel"}}</button>
+                                    <button type="button" class="orch-btn is-small is-primary" {{on "click" (fn this.applyWindow item)}}>{{t "orchestrator.canvas.fix-window-apply"}}</button>
+                                </div>
+                            </div>
+                        {{/if}}
+                    </div>
+                </li>
+            {{/each}}
+        </ul>
+        <footer class="orch-unplaced-foot">{{t "orchestrator.canvas.drag-to-place"}}</footer>
+    {{/unless}}
+</section>

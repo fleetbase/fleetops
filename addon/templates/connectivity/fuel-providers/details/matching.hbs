@@ -1,13 +1,48 @@
-<div class="mx-auto w-full max-w-7xl px-4 py-4 md:px-6">
-    <section class="rounded-md border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800">
-        <h2 class="text-sm font-bold text-gray-900 dark:text-gray-100">Transaction Matching</h2>
-        <p class="mt-1 text-xs leading-5 text-gray-500 dark:text-gray-300">This is the order used when imported fuel transactions are matched to vehicles or orders.</p>
-        <div class="mt-4">
-            <FuelIntegration::MatchingPriority @order={{@model.sync_settings.matching_order}} />
+{{! Matching: the rules that link a purchase to a vehicle, as settings cards, beside what the latest run matched. }}
+<div class="fleetops-fi-tab">
+    <div class="fleetops-fi-columns">
+        <div class="fleetops-fi-stack">
+            <Settings::Section
+                @title="Matching priority"
+                @tip="Each purchase is matched by the first identifier, top to bottom, that finds a vehicle or order."
+                @bare={{true}}
+                data-test-fuel-matching
+            >
+                <:actions>
+                    <Button @icon="pen" @text="Edit rules" @size="xs" @onClick={{fn this.details.openSettings "matching"}} data-test-fuel-edit-matching />
+                </:actions>
+                <:default>
+                    <FuelIntegration::MatchingPriority @order={{@model.sync_settings.matching_order}} />
+                </:default>
+            </Settings::Section>
+            <Settings::Section @title="After matching">
+                <Settings::Row @label="Create fuel reports" @sub="Each matched purchase becomes a Fuel Report">
+                    <span class="fb-settings-tag {{if @model.sync_settings.auto_create_fuel_reports 'is-success'}}">{{if @model.sync_settings.auto_create_fuel_reports "On" "Off"}}</span>
+                </Settings::Row>
+            </Settings::Section>
         </div>
-        <div class="mt-4 flex flex-wrap items-center gap-2">
-            <Button @icon="receipt" @text="Review Unmatched Transactions" @size="sm" @onClick={{this.reviewUnmatchedTransactions}} />
-            <Button @icon="cog" @text="Edit Matching Rules" @size="sm" @onClick={{transition-to "connectivity.fuel-providers.edit" @model}} />
-        </div>
-    </section>
+
+        <Settings::Section @title="Latest run">
+            <:actions>
+                {{#if this.details.latestRun}}<span class="fb-settings-tag is-{{this.details.latestRun.tone}}">{{this.details.latestRun.label}}</span>{{/if}}
+            </:actions>
+            <:default>
+                {{#if this.details.latestRun.received}}
+                    <Settings::Row @label="Read"><span class="fb-settings-value">{{this.details.latestRun.received}}</span></Settings::Row>
+                    <Settings::Row @label="Matched to a vehicle"><span class="fb-settings-value">{{this.details.latestRun.matched}}</span></Settings::Row>
+                    <Settings::Row @label="Fuel reports created"><span class="fb-settings-value">{{this.details.latestRun.fuel_reports_created}}</span></Settings::Row>
+                {{else if this.details.latestRun}}
+                    <div class="fleetops-fi-card-note">{{this.details.latestRun.result}}</div>
+                {{else}}
+                    <div class="fleetops-fi-card-note">No syncs yet.</div>
+                {{/if}}
+                <Settings::Row @label="Needs matching" @sub="In all imported purchases">
+                    <span class="fb-settings-tag {{if this.details.totals.unmatched 'is-warning'}}">{{n-a this.details.totals.unmatched "0"}}</span>
+                </Settings::Row>
+                <div class="fleetops-fi-card-foot">
+                    <Button @icon="receipt" @text="Review unmatched" @size="xs" @onClick={{this.reviewUnmatchedTransactions}} data-test-fuel-review-unmatched />
+                </div>
+            </:default>
+        </Settings::Section>
+    </div>
 </div>

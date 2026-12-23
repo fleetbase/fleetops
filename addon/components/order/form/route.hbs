@@ -40,7 +40,7 @@
             {{#let (get this.waypointRouteStops index) as |stop|}}
                 <div
                     id={{concat "waypoint_" (add index 1)}}
-                    class="fleetops-order-form-waypoint {{if stop.required 'fleetops-order-form-waypoint--required'}} border rounded-md px-3 py-2 shadow-sm border-gray-300 dark:border-gray-900 mb-3"
+                    class="fleetops-order-form-waypoint {{if stop.required 'fleetops-order-form-waypoint--required'}} border rounded-md px-3 py-2 shadow-sm border-border mb-3"
                     data-test-waypoint-row={{add index 1}}
                 >
                     {{#if stop.required}}
@@ -48,7 +48,7 @@
                     {{/if}}
                     <div class="flex items-start justify-between">
                         <div class="fleetops-order-form-waypoint__marker grip-cursor">
-                            <FaIcon @icon="grip-lines" @prefix="fas" class="text-gray-400" />
+                            <FaIcon @icon="grip-lines" @prefix="fas" class="text-muted" />
                             <span class="index-count fleetops-route-stop-badge fleetops-order-form-waypoint__badge" style={{stop.badgeStyle}}>{{stop.label}}</span>
                         </div>
 
@@ -70,15 +70,8 @@
                                 >
                                     <SelectOption::Place @option={{place}} />
                                 </ModelSelect>
-                                {{#if (and @resource.facilitator.isIntegratedVendor (is-not-facilitator-supported-place @resource.facilitator waypoint.place))}}
-                                    <InfoBlock
-                                        class="my-2 px-4 py-1.5 danger"
-                                        @blockClass="flex flex-row items-center"
-                                        @text={{concat @resource.facilitator.name (t "order.fields.infoblock-text")}}
-                                    />
-                                {{/if}}
                                 {{#if waypoint.place.hasInvalidCoordinates}}
-                                    <div class="leading-5 text-sm text-red-400 mt-2">
+                                    <div class="leading-5 text-sm text-critical mt-2">
                                         <FaIcon @icon="exclamation-triangle" class="mr-1" />
                                         {{t "order.fields.invalid-coordinates"}}
                                     </div>
@@ -106,7 +99,7 @@
                                     <div class={{if (eq waypoint.type "dropoff") "is-checked"}}>
                                         <div class="flex flex-row items-center">
                                             <RadioButton
-                                                @radioClass="focus:ring-blue-500 h-4 w-4 text-blue-500"
+                                                @radioClass="focus:ring-accent h-4 w-4 text-accent"
                                                 @radioId={{concat "waypoint_" index "_dropoff"}}
                                                 @value="dropoff"
                                                 @groupValue={{waypoint.type}}
@@ -119,7 +112,7 @@
                                     <div class={{if (eq waypoint.type "pickup") "is-checked"}}>
                                         <div class="flex flex-row items-center">
                                             <RadioButton
-                                                @radioClass="focus:ring-blue-500 h-4 w-4 text-blue-500"
+                                                @radioClass="focus:ring-accent h-4 w-4 text-accent"
                                                 @radioId={{concat "waypoint_" index "_pickup"}}
                                                 @value="pickup"
                                                 @groupValue={{waypoint.type}}
@@ -146,7 +139,7 @@
             {{/let}}
         </DragSortList>
     {{else}}
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs dark:text-gray-100">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs">
             <InputGroup @name={{t "order.fields.pickup"}} @required={{true}}>
                 <div class="flex items-center justify-end">
                     <div class="flex-row space-x-1 pr-0.5">
@@ -178,12 +171,8 @@
                     <SelectOption::Place @option={{place}} />
                 </ModelSelect>
 
-                {{#if (and @resource.facilitator.isIntegratedVendor (is-not-facilitator-supported-place @resource.facilitator @resource.payload.pickup))}}
-                    <InfoBlock class="my-2 px-4 py-1.5 danger" @blockClass="flex flex-row items-center" @text={{concat @resource.facilitator.name (t "order.fields.infoblock-text")}} />
-                {{/if}}
-
                 {{#if @resource.payload.pickup.hasInvalidCoordinates}}
-                    <div class="leading-5 text-sm text-red-400 mt-2">
+                    <div class="leading-5 text-sm text-critical mt-2">
                         <FaIcon @icon="exclamation-triangle" class="mr-1" />
                         {{t "order.fields.invalid-coordinates"}}
                     </div>
@@ -221,12 +210,8 @@
                     <SelectOption::Place @option={{place}} />
                 </ModelSelect>
 
-                {{#if (and @resource.facilitator.isIntegratedVendor (is-not-facilitator-supported-place @resource.facilitator @resource.payload.dropoff))}}
-                    <InfoBlock class="my-2 px-4 py-1.5 danger" @blockClass="flex flex-row items-center" @text={{concat @resource.facilitator.name (t "order.fields.infoblock-text")}} />
-                {{/if}}
-
                 {{#if @resource.payload.dropoff.hasInvalidCoordinates}}
-                    <div class="leading-5 text-sm text-red-400 mt-2">
+                    <div class="leading-5 text-sm text-critical mt-2">
                         <FaIcon @icon="exclamation-triangle" class="mr-1" />
                         {{t "order.fields.invalid-coordinates"}}
                     </div>
@@ -259,12 +244,8 @@
                     <SelectOption::Place @option={{place}} />
                 </ModelSelect>
 
-                {{#if (and @resource.facilitator.isIntegratedVendor (is-not-facilitator-supported-place @resource.facilitator @resource.payload.return))}}
-                    <InfoBlock class="my-2 px-4 py-1.5 danger" @blockClass="flex flex-row items-center" @text={{concat @resource.facilitator.name (t "order.fields.infoblock-text")}} />
-                {{/if}}
-
                 {{#if @resource.payload.return.hasInvalidCoordinates}}
-                    <div class="leading-5 text-sm text-red-400 mt-2">
+                    <div class="leading-5 text-sm text-critical mt-2">
                         <FaIcon @icon="exclamation-triangle" class="mr-1" />
                         {{t "order.fields.invalid-coordinates"}}
                     </div>

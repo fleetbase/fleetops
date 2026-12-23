@@ -56,7 +56,7 @@ class DriverDuty
                     'started_at'   => $driver->online_since ?? $at,
                 ]);
                 // Going online makes today's route ready (route optimisation, phase 0).
-                \Fleetbase\FleetOps\Support\Manifests\ManifestBuilder::make()->activateToday($driver);
+                Manifests\ManifestBuilder::make()->activateToday($driver);
             }
 
             return;

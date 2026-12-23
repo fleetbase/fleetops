@@ -1,7 +1,6 @@
 <?php
 
 use Fleetbase\FleetOps\Http\Controllers\Internal\v1\ServiceQuoteController;
-use Fleetbase\FleetOps\Models\IntegratedVendor;
 use Fleetbase\FleetOps\Models\Payload;
 use Fleetbase\FleetOps\Models\Place;
 use Fleetbase\FleetOps\Models\PurchaseRate;
@@ -66,7 +65,6 @@ function fleetopsInternalServiceQuoteHelpersBoot(): SQLiteConnection
         'places'              => ['uuid', 'public_id', 'company_uuid', 'name'],
         'waypoints'           => ['uuid', 'public_id', 'company_uuid', 'payload_uuid', 'place_uuid', 'order'],
         'entities'            => ['uuid', 'public_id', 'company_uuid', 'payload_uuid', 'name'],
-        'integrated_vendors'  => ['uuid', 'public_id', 'company_uuid', 'provider'],
     ];
     foreach ($tables as $table => $columns) {
         $schema->create($table, function ($blueprint) use ($columns) {
@@ -106,23 +104,16 @@ test('service quote lookup and purchase rate helpers execute against the databas
     expect($connection->table('purchase_rates')->count())->toBe(1);
 });
 
-test('payload place and vendor lookup helpers execute against the database', function () {
+test('payload and place lookup helpers execute against the database', function () {
     $connection = fleetopsInternalServiceQuoteHelpersBoot();
     $connection->table('payloads')->insert(['uuid' => 'payload-1', 'public_id' => 'payload_test', 'company_uuid' => 'company-1']);
     $connection->table('places')->insert(['uuid' => 'place-1', 'public_id' => 'place_test', 'company_uuid' => 'company-1', 'name' => 'Depot']);
-    $connection->table('integrated_vendors')->insert(['uuid' => 'iv-1', 'public_id' => 'integrated_vendor_1', 'provider' => 'lalamove', 'company_uuid' => 'company-1']);
 
     $probe = new FleetOpsInternalServiceQuoteHelpersProbe();
 
     expect($probe->callProtected('findPayloadForQuote', ['payload_test']))->toBeInstanceOf(Payload::class)
         ->and($probe->callProtected('findPayloadForQuote', ['payload-1']))->toBeInstanceOf(Payload::class)
         ->and($probe->callProtected('findPayloadForQuote', ['missing']))->toBeNull();
-
-    expect($probe->callProtected('findIntegratedVendorForQuote', ['integrated_vendor_1']))->toBeInstanceOf(IntegratedVendor::class)
-        ->and($probe->callProtected('findIntegratedVendorForQuote', ['missing']))->toBeNull();
-
-    expect($probe->callProtected('findIntegratedVendorForPreliminaryQuote', ['lalamove']))->toBeInstanceOf(IntegratedVendor::class)
-        ->and($probe->callProtected('findIntegratedVendorForPreliminaryQuote', ['missing']))->toBeNull();
 
     $place = new Place();
     $place->setRawAttributes(['uuid' => 'existing-place'], true);

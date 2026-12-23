@@ -57,47 +57,48 @@ export default class TelematicHubComponent extends Component {
         return this.integrations.filter((integration) => WARNING_STATUSES.includes(integration.status) || integration.meta?.last_error || integration.meta?.last_sync_error).length;
     }
 
+    /** The stat strip under the window bar: four figures, each with its next step. */
     get kpiWidgets() {
+        const providers = this.connectedProviderKeys.size;
         return [
             {
-                icon: 'plug',
-                label: 'Provider count',
+                label: 'Connections',
                 value: this.activeProviderCount,
-                help: 'Connected provider accounts',
-                action: 'Connect a provider',
+                help: `${providers} provider${providers === 1 ? '' : 's'}`,
+                action: 'Connect',
                 routeAction: 'create',
-                accent: 'blue',
-                accentClass: 'fleetops-connectivity-kpi-accent-blue',
             },
+            { label: 'Synced devices', value: this.syncedDeviceCount, help: 'Discovered from providers', action: 'Review', routeAction: 'devices' },
             {
-                icon: 'satellite-dish',
-                label: 'Synced Devices',
-                value: this.syncedDeviceCount,
-                help: 'Discovered from providers',
-                action: 'Review synced devices',
-                routeAction: 'devices',
-                accent: 'green',
-                accentClass: 'fleetops-connectivity-kpi-accent-green',
-            },
-            {
-                icon: 'truck',
                 label: 'Unattached devices',
                 value: this.unattachedDeviceCount,
-                help: this.unattachedDeviceCount > 0 ? 'Devices need vehicles' : 'No open attachment count',
-                action: 'Attach to vehicles',
+                help: this.unattachedDeviceCount > 0 ? 'Need a vehicle' : 'All attached',
+                action: 'Attach',
                 routeAction: 'attachments',
-                accent: 'amber',
-                accentClass: 'fleetops-connectivity-kpi-accent-amber',
+                isWarning: this.unattachedDeviceCount > 0,
             },
             {
-                icon: 'wave-square',
                 label: 'Health warnings',
                 value: this.healthWarningCount,
-                help: this.healthWarningCount > 0 ? 'Warnings need review' : 'No warnings',
-                action: 'Review health',
+                help: this.healthWarningCount > 0 ? 'Stale or failing feeds' : 'All feeds healthy',
+                action: 'Review',
                 routeAction: 'health',
-                accent: 'rose',
-                accentClass: 'fleetops-connectivity-kpi-accent-rose',
+                isWarning: this.healthWarningCount > 0,
+            },
+        ];
+    }
+
+    /** The table header's buttons: reload and connect a provider. */
+    get actionButtons() {
+        return [
+            { id: 'refresh', icon: 'refresh', helpText: 'Reload', onClick: this.refresh },
+            {
+                id: 'create',
+                text: 'Connect provider',
+                type: 'primary',
+                icon: 'plus',
+                permission: 'fleet-ops create telematic',
+                onClick: () => this.telematicActions.transition.create(),
             },
         ];
     }

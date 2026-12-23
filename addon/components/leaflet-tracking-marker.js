@@ -292,6 +292,17 @@ export default class LeafletTrackingMarkerComponent extends MarkerLayer {
         }
     }
 
+    /**
+     * Leaflet's `remove` event cannot tell the owner the marker is gone: ember-leaflet
+     * drops the layer's listeners before taking it off the map. `@onDestroy` is called
+     * with the layer instead, so whoever tracks the marker's record can stop.
+     */
+    willDestroyLayer() {
+        if (typeof this.args.onDestroy === 'function' && this._layer) {
+            this.args.onDestroy({ target: this._layer });
+        }
+    }
+
     createLayer() {
         ensureLeafletDrawEditNamespace(L);
         const { rotationAngle, location } = this.args;

@@ -170,3 +170,22 @@ test('ownDriver, the caller\'s vehicle and the company\'s vehicles', function ()
     covPay_personRequest();
     expect(covPay_OwnDriverProbe::mayUse(Vehicle::where('uuid', 'vehicle-1')->first()))->toBeFalse();
 });
+
+test('ownDriver refuses a driver of another organization that an unscoped lookup returned', function () {
+    $db = covPay_tokenWorld();
+    $db->table('drivers')->where('uuid', 'driver-bob')->update(['company_uuid' => 'other-co']);
+    $probe = new covPay_OwnDriverProbe();
+
+    // The column list remembered for drivers has no company_uuid, so findRecordOrFail cannot
+    // scope itself to the organization and hands back Bob of the other one.
+    $tables = new ReflectionProperty(Fleetbase\Support\SchemaColumns::class, 'tables');
+    Fleetbase\Support\SchemaColumns::flush();
+    $tables->setValue(null, [config('database.default') . '|drivers' => ['columns' => ['uuid' => true, 'public_id' => true], 'at' => time()]]);
+    try {
+        expect(Driver::findRecordOrFail('driver_bob')->company_uuid)->toBe('other-co')
+            ->and($probe->own('driver_bob'))->toBeNull()
+            ->and($probe->own('driver_ann')->uuid)->toBe('driver-ann');
+    } finally {
+        Fleetbase\Support\SchemaColumns::flush();
+    }
+});

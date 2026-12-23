@@ -52,12 +52,12 @@ export default function toCalendarDate(utcDate, timezone) {
             hour: '2-digit',
             minute: '2-digit',
             second: '2-digit',
-            hour12: false,
+            hourCycle: 'h23',
         }).formatToParts(date);
 
         const get = (type) => parseInt(parts.find((p) => p.type === type)?.value ?? '0', 10);
 
-        // hour12: false can return 24 for midnight — normalise to 0.
+        // hourCycle: 'h23' can return 24 for midnight — normalise to 0.
         const hour = get('hour') % 24;
 
         // Construct a Date whose LOCAL fields equal the company wall-clock time.

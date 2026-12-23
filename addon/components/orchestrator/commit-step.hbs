@@ -1,0 +1,104 @@
+{{! Orchestrator::CommitStep — accepted routes, when drivers get them, and Commit (O3). }}
+<div class="orch-step orch-commit" data-test-orch-commit-step>
+    <div class="orch-scroll orch-pad">
+        <div class="orch-card orch-commit-figures">
+            <div>
+                <strong>{{@acceptedCount}}</strong>
+                <span>{{t "orchestrator.canvas.accepted-of" accepted=@acceptedCount total=@routeCount}}</span>
+            </div>
+            <div>
+                <strong>{{@acceptedOrderCount}}</strong>
+                <span>{{t "orchestrator.canvas.n-orders" count=@acceptedOrderCount}}</span>
+            </div>
+            {{#if @totals.distance}}
+                <div>
+                    <strong>{{@totals.distance}}</strong>
+                    <span>{{t "orchestrator.canvas.driving" time=(or @totals.driving "—")}}</span>
+                </div>
+            {{/if}}
+        </div>
+
+        {{#if @changeSummary}}
+            <div class="orch-notice" data-test-orch-change-summary>
+                <FaIcon @icon="code-compare" @size="xs" />
+                <span>{{@changeSummary}}</span>
+            </div>
+        {{/if}}
+
+        {{#if (or @rejectedOrderCount @unplacedCount)}}
+            <div class="orch-notice">
+                <FaIcon @icon="circle-info" @size="xs" />
+                <span>
+                    {{#if @rejectedOrderCount}}{{t "orchestrator.canvas.rejected-return" count=@rejectedOrderCount}}{{/if}}
+                    {{#if @unplacedCount}}{{#if @rejectedOrderCount}} · {{/if}}{{t "orchestrator.canvas.n-unplaced" count=@unplacedCount}}{{/if}}
+                </span>
+            </div>
+        {{/if}}
+
+        <div class="orch-section-head is-tight">
+            <span class="orch-eyebrow">{{t "orchestrator.canvas.routes-to-commit"}}</span>
+        </div>
+        <ul class="orch-card orch-commit-routes">
+            {{#each this.routes key="vehicleId" as |row|}}
+                <li class="orch-commit-route {{if row.rejected 'is-rejected'}}" data-test-orch-commit-route={{row.vehicleId}}>
+                    <span class="orch-swatch" style={{html-safe (concat "--orch-pin:" row.color)}}></span>
+                    <span class="orch-commit-route-name">
+                        <strong>{{row.name}}</strong>
+                        <span class="orch-muted">{{t "orchestrator.canvas.n-stops" count=row.stopCount}}{{#if row.startFinish}} · {{row.startFinish}}{{/if}}</span>
+                    </span>
+                    <span class="orch-decision">
+                        <button
+                            type="button"
+                            class="orch-accept {{unless row.rejected 'is-on'}}"
+                            aria-pressed={{if row.rejected "false" "true"}}
+                            aria-label={{t "orchestrator.canvas.accept"}}
+                            title={{t "orchestrator.canvas.accept"}}
+                            {{on "click" (fn this.setRejected row false)}}
+                        ><FaIcon @icon="check" @size="xs" /></button>
+                        <button
+                            type="button"
+                            class="orch-reject {{if row.rejected 'is-on'}}"
+                            aria-pressed={{if row.rejected "true" "false"}}
+                            aria-label={{t "orchestrator.canvas.reject"}}
+                            title={{t "orchestrator.canvas.reject"}}
+                            {{on "click" (fn this.setRejected row true)}}
+                        ><FaIcon @icon="xmark" @size="xs" /></button>
+                    </span>
+                </li>
+            {{/each}}
+        </ul>
+
+        <div class="orch-section-head is-tight">
+            <span class="orch-eyebrow" id="orch-publish-label">{{t "orchestrator.canvas.publish-to-drivers"}}</span>
+        </div>
+        <div class="orch-card orch-publish-options" role="radiogroup" aria-labelledby="orch-publish-label" data-test-orch-publish>
+            {{#each this.publishOptions as |option|}}
+                <div class="orch-publish-option {{if option.checked 'is-on'}}">
+                    <button type="button" role="radio" aria-checked={{if option.checked "true" "false"}} {{on "click" (fn @onSetPublishMode option.id)}}>
+                        <span class="orch-radio" aria-hidden="true"></span>
+                        <span class="orch-switch-text">
+                            <span>{{t (concat "orchestrator.canvas.publish-" option.id "-title")}}</span>
+                            <span class="orch-publish-hint">{{t (concat "orchestrator.canvas.publish-" option.id "-hint") day=@dayLabel}}</span>
+                        </span>
+                    </button>
+                    {{#if (and option.checked (eq option.id "at"))}}
+                        <input type="time" class="orch-time" aria-label={{t "orchestrator.canvas.publish-time" day=@dayLabel}} value={{@publishTime}} {{on "change" @onSetPublishTime}} />
+                    {{/if}}
+                </div>
+            {{/each}}
+        </div>
+    </div>
+
+    <footer class="orch-footer">
+        <button type="button" class="orch-btn" {{on "click" @onBack}}>
+            <FaIcon @icon="chevron-left" @size="xs" />
+            {{t "orchestrator.canvas.step-review"}}
+        </button>
+        <span class="orch-grow"></span>
+        <button type="button" class="orch-btn" {{on "click" @onDiscard}}>{{t "orchestrator.canvas.discard"}}</button>
+        <button type="button" class="orch-btn is-primary" disabled={{or @isCommitting (not @acceptedCount)}} data-test-orch-commit {{on "click" @onCommit}}>
+            <FaIcon @icon="check" @size="xs" />
+            {{t "orchestrator.canvas.commit-routes" count=@acceptedCount}}
+        </button>
+    </footer>
+</div>

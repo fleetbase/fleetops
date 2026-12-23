@@ -152,6 +152,11 @@ class ManifestBuilder
      * The driver's manifest for a day: the one being worked, else one ready, else a draft,
      * else that day's completed one (reopened when work is added). Created when asked to
      * and there is none.
+     *
+     * A route made here is `published` at once: it is built from orders the driver already
+     * holds, so there is nothing for a dispatcher to release. A `draft` found here is an
+     * Orchestrator plan for the day not yet published; work for that day joins it and
+     * reaches the driver when it is published.
      */
     public function openFor(Driver $driver, string $date, bool $create = false, ?string $companyUuid = null, string $source = ManifestEvents::SOURCE_SYSTEM): ?Manifest
     {
@@ -161,7 +166,7 @@ class ManifestBuilder
             ->where('driver_uuid', $driver->uuid)
             ->whereDate('scheduled_date', $date)
             ->whereIn('status', [...Manifest::OPEN_STATUSES, 'completed'])
-            ->orderByRaw("FIELD(status, 'in_progress', 'active', 'draft', 'completed')")
+            ->orderByRaw("FIELD(status, 'in_progress', 'active', 'published', 'draft', 'completed')")
             ->orderBy('created_at')
             ->first();
 
@@ -173,7 +178,8 @@ class ManifestBuilder
             'company_uuid'   => $companyUuid,
             'driver_uuid'    => $driver->uuid,
             'vehicle_uuid'   => $driver->vehicle_uuid,
-            'status'         => 'draft',
+            'status'         => Manifest::STATUS_PUBLISHED,
+            'published_at'   => now(),
             'revision'       => 0,
             'scheduled_date' => $date,
             'stop_count'     => 0,
@@ -368,8 +374,8 @@ class ManifestBuilder
         $manifest->recount();
 
         // A route this builder made and nobody started, left with nothing on it, is not a route.
-        if ((int) $manifest->stop_count === 0 && $manifest->status === 'draft' && data_get($manifest->meta, 'origin') === 'auto') {
-            ManifestEvents::record($manifest, ManifestEvents::TYPE_STATUS, ManifestEvents::SOURCE_SYSTEM, null, ['status' => 'draft'], ['status' => 'deleted'], ['meta' => ['reason' => 'empty']]);
+        if ((int) $manifest->stop_count === 0 && in_array($manifest->status, [Manifest::STATUS_DRAFT, Manifest::STATUS_PUBLISHED], true) && data_get($manifest->meta, 'origin') === 'auto') {
+            ManifestEvents::record($manifest, ManifestEvents::TYPE_STATUS, ManifestEvents::SOURCE_SYSTEM, null, ['status' => $manifest->status], ['status' => 'deleted'], ['meta' => ['reason' => 'empty']]);
             $manifest->delete();
 
             return;
@@ -443,8 +449,8 @@ class ManifestBuilder
     }
 
     /**
-     * The driver went online, or opened their route: today's manifest is made sure of and
-     * a draft becomes active.
+     * The driver went online, or opened their route: today's manifest is made sure of and,
+     * when it was published, becomes active. A draft stays the dispatcher's.
      */
     public function activateToday(Driver $driver, string $source = ManifestEvents::SOURCE_DRIVER): ?Manifest
     {
@@ -462,12 +468,12 @@ class ManifestBuilder
         }
     }
 
-    /** draft → active, with an event. */
+    /** published → active, with an event. */
     public function activate(Manifest $manifest, string $source = ManifestEvents::SOURCE_DRIVER): Manifest
     {
-        if ($manifest->status === 'draft') {
+        if ($manifest->status === Manifest::STATUS_PUBLISHED) {
             $manifest->activate();
-            ManifestEvents::record($manifest, ManifestEvents::TYPE_STATUS, $source, null, ['status' => 'draft'], ['status' => 'active']);
+            ManifestEvents::record($manifest, ManifestEvents::TYPE_STATUS, $source, null, ['status' => Manifest::STATUS_PUBLISHED], ['status' => 'active']);
         }
 
         return $manifest;

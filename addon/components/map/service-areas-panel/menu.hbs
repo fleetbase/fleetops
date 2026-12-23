@@ -1,0 +1,20 @@
+<ul
+    class="fleetops-service-areas-panel-menu fb-chrome-popover"
+    role="menu"
+    aria-label={{t "map.service-areas-panel.actions" name=@row.name}}
+    data-test-service-areas-actions
+    {{did-insert @onInsert}}
+>
+    {{#each @items as |item|}}
+        {{#if item.separator}}
+            <li class="fb-chrome-menu-separator" role="separator"></li>
+        {{else}}
+            <li role="none">
+                <button type="button" class="fb-chrome-menu-item {{if item.danger 'is-danger'}}" role="menuitem" data-test-service-areas-action={{item.id}} {{on "click" (fn @onRun item)}}>
+                    <FaIcon @icon={{item.icon}} @fixedWidth={{true}} aria-hidden="true" />
+                    <span class="fb-chrome-menu-item-text"><span>{{item.label}}</span></span>
+                </button>
+            </li>
+        {{/if}}
+    {{/each}}
+</ul>

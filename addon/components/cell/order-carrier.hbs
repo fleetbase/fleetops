@@ -1,0 +1,9 @@
+{{! The carrier that has the order: its logo and its name, on one line. }}
+{{#if this.carrier}}
+    <span class="fleetops-cell-carrier" title={{this.carrier.name}} data-test-order-carrier-cell ...attributes>
+        {{#if this.carrier.logo}}<img src={{this.carrier.logo}} alt="" />{{/if}}
+        <span>{{this.carrier.name}}</span>
+    </span>
+{{else}}
+    <span class="text-muted" ...attributes>-</span>
+{{/if}}

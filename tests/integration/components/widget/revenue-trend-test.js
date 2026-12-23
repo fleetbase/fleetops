@@ -87,4 +87,31 @@ module('Integration | Component | widget/revenue-trend', function (hooks) {
 
         assert.dom('[data-test-revenue-data]').hasText('1234.567');
     });
+
+    test('with no revenue in the period it shows a ghost chart (K10)', async function (assert) {
+        revenueTrendResponse = {
+            labels: ['2026-06-01', '2026-06-02'],
+            datasets: [
+                { label: 'Revenue', data: [0, '0'] },
+                { label: 'Orders', yAxisID: 'y1', data: [3, 4] },
+            ],
+            summary: { total: 0, currency: 'USD', delta_pct: 0 },
+        };
+
+        await render(hbs`<Widget::RevenueTrend />`);
+        await waitFor('[data-test-revenue-trend-empty]');
+
+        assert.dom('[data-test-revenue-trend-empty]').hasClass('fb-chart-placeholder');
+        assert.dom('[data-test-revenue-data]').doesNotExist();
+
+        revenueTrendResponse = { labels: [], datasets: [{ label: 'Revenue' }], summary: {} };
+        await render(hbs`<Widget::RevenueTrend />`);
+        await waitFor('[data-test-revenue-trend-empty]');
+        assert.dom('[data-test-revenue-trend-empty]').exists('a dataset with no data, and no total');
+
+        revenueTrendResponse = { labels: [] };
+        await render(hbs`<Widget::RevenueTrend />`);
+        await waitFor('[data-test-revenue-trend-empty]');
+        assert.dom('[data-test-revenue-trend-empty]').exists('no datasets at all');
+    });
 });

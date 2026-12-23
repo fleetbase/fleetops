@@ -77,4 +77,31 @@ module('Unit | Service | route-engine', function (hooks) {
         assert.strictEqual(service.get('google'), google);
         assert.strictEqual(service.availableServices.length, 3);
     });
+
+    test('a lazy display engine is listed at once and forwards to the real engine on first use', async function (assert) {
+        const service = this.owner.lookup('service:route-engine');
+        let loads = 0;
+        const valhalla = {
+            name: 'Valhalla',
+            computeRoute: (...args) => Promise.resolve(['route', ...args]),
+            optimize: (...args) => Promise.resolve(['optimized', ...args]),
+        };
+        service.registerLazy('valhalla', { name: 'Valhalla', load: () => (loads++, valhalla) }, { display: true });
+
+        assert.deepEqual(
+            service.allServices.map(({ key, name }) => [key, name]),
+            [['valhalla', 'Valhalla']]
+        );
+        assert.true(service.get('valhalla').isLazy, 'the stand-in is registered until it loads');
+        assert.strictEqual(loads, 0);
+
+        assert.deepEqual(await service.get('valhalla').computeRoute('a', 'b'), ['route', 'a', 'b']);
+        assert.deepEqual(await service.get('valhalla').optimize('c'), ['optimized', 'c']);
+        assert.strictEqual(loads, 1, 'the engine loads once');
+
+        const real = { name: 'Real', computeRoute: () => 'real' };
+        service.register('osrm', real);
+        service.registerLazy('osrm', { name: 'Stand-in', load: () => assert.ok(false, 'never loads') });
+        assert.strictEqual(service.get('osrm'), real, 'a real registration wins');
+    });
 });

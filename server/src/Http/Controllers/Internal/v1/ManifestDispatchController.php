@@ -14,6 +14,7 @@ use Fleetbase\FleetOps\Support\Manifests\ManifestRevert;
 use Fleetbase\FleetOps\Support\Manifests\ManifestSequencer;
 use Fleetbase\FleetOps\Support\Manifests\ManifestStops;
 use Fleetbase\FleetOps\Support\Manifests\ManifestStopSync;
+use Fleetbase\FleetOps\Support\Manifests\ManifestTiming;
 use Fleetbase\FleetOps\Support\NavigatorSettings;
 use Fleetbase\FleetOps\Tracking\ManifestRouteService;
 use Fleetbase\FleetOps\Traits\AuthorizesMethods;
@@ -28,7 +29,8 @@ use Illuminate\Support\Facades\Log;
  *
  *   GET    manifests/day?date=                     the day's routes: driver, vehicle, status,
  *                                                  progress, finish, revision, pending proposals,
- *                                                  road geometry for the map (`geometry=0` leaves it out)
+ *                                                  road geometry for the map (`geometry=0` leaves it out);
+ *                                                  `manifest=` narrows it to that one route
  *   GET    manifests/{id}/plan                     the panel: stops in order (role/kind, status,
  *                                                  arrival estimate, window, locks), proposals
  *   GET    manifests/{id}/events                   the history, newest first, paged, with summaries
@@ -84,6 +86,8 @@ class ManifestDispatchController extends Controller
          */
         $carryOver = $date >= now()->subDay()->toDateString() && $date <= now()->addDay()->toDateString();
         $manifests = Manifest::where('company_uuid', session('company'))
+            // One route only (`manifest=`): Scope draws the chosen route without the day's geometry.
+            ->when($request->filled('manifest'), fn ($query) => $query->where('public_id', $request->input('manifest')))
             ->where(function ($query) use ($date, $carryOver) {
                 $query->whereDate('scheduled_date', $date);
                 if ($carryOver) {
@@ -100,17 +104,25 @@ class ManifestDispatchController extends Controller
         $routes   = app(ManifestRouteService::class);
 
         $rows = $manifests->map(function (Manifest $manifest) use ($pending, $geometry, $routes, $date) {
-            $row = $this->summary($manifest, $pending[$manifest->uuid] ?? 0);
+            $row                 = $this->summary($manifest, $pending[$manifest->uuid] ?? 0);
             $row['carried_over'] = $manifest->scheduled_date && $manifest->scheduled_date->toDateString() < $date;
-            $row['stops'] = $manifest->stops->map(fn (ManifestStop $stop) => [
-                'id'       => $stop->public_id,
-                'sequence' => (int) $stop->sequence,
-                'status'   => $stop->status,
-                'kind'     => $stop->kind,
-                'role'     => $stop->role,
-                'name'     => ManifestPins::nameOf($stop),
-                'location' => $this->locationOf($stop),
-            ])->values()->all();
+            // Each stop against its plan, and the route as a whole (Scope › Routes, fleetbase#377).
+            $timing        = ManifestTiming::of($manifest->stops, $manifest->status);
+            $row['state']  = $timing['state'];
+            $row['late_s'] = $timing['late_s'];
+            $row['stops']  = $manifest->stops->values()->map(fn (ManifestStop $stop, int $index) => [
+                'id'                => $stop->public_id,
+                'sequence'          => (int) $stop->sequence,
+                'status'            => $stop->status,
+                'kind'              => $stop->kind,
+                'role'              => $stop->role,
+                'name'              => ManifestPins::nameOf($stop),
+                'location'          => $this->locationOf($stop),
+                'estimated_arrival' => $stop->estimated_arrival?->toISOString(),
+                'actual_arrival'    => $stop->actual_arrival?->toISOString(),
+                'timing'            => $timing['stops'][$index]['timing'] ?? null,
+                'late_s'            => $timing['stops'][$index]['late_s'] ?? 0,
+            ])->all();
             $row['route'] = null;
             if ($geometry && $manifest->stops->count() >= 2) {
                 try {
@@ -510,6 +522,22 @@ class ManifestDispatchController extends Controller
         ];
     }
 
+    /** A model's position as { latitude, longitude }, or null when it has none (or sits at 0,0). */
+    protected static function positionOf($model): ?array
+    {
+        $point = $model?->location;
+        if (!$point || !method_exists($point, 'getLat')) {
+            return null;
+        }
+        $lat = (float) $point->getLat();
+        $lng = (float) $point->getLng();
+        if ($lat === 0.0 && $lng === 0.0) {
+            return null;
+        }
+
+        return ['latitude' => $lat, 'longitude' => $lng];
+    }
+
     protected function summary(Manifest $manifest, int $pending): array
     {
         $stops   = $manifest->relationLoaded('stops') ? $manifest->stops : $manifest->stops()->get();
@@ -526,7 +554,17 @@ class ManifestDispatchController extends Controller
             'status'            => $manifest->status,
             'revision'          => (int) $manifest->revision,
             'scheduled_date'    => $manifest->scheduled_date?->toDateString(),
-            'driver'            => $driver ? ['id' => $driver->public_id, 'name' => $driver->name, 'phone' => $driver->phone, 'photo_url' => $driver->photo_url, 'online' => (bool) $driver->online] : null,
+            'driver'            => $driver ? [
+                'id'        => $driver->public_id,
+                'uuid'      => $driver->uuid,
+                'name'      => $driver->name,
+                'phone'     => $driver->phone,
+                'photo_url' => $driver->photo_url,
+                'online'    => (bool) $driver->online,
+                // Where the driver is, else their vehicle: the Routes page draws them from here and follows the socket.
+                'location'  => static::positionOf($driver) ?? ($vehicle ? static::positionOf($vehicle) : null),
+                'heading'   => is_numeric($driver->heading) ? (float) $driver->heading : null,
+            ] : null,
             'vehicle'           => $vehicle ? ['id' => $vehicle->public_id, 'name' => $vehicle->display_name, 'plate_number' => $vehicle->plate_number] : null,
             'total'             => $stops->count(),
             'done'              => $done,

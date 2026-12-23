@@ -9,11 +9,19 @@ import { later, cancel } from '@ember/runloop';
  * a container with no size: the tiles stay grey and the view is centred on
  * the wrong point. The map is re-measured and re-fitted once the overlay has
  * settled, and again whenever its container changes size.
+ *
+ * @arg resource The service area or zone
+ * @arg kind     What it is, under its name in its label
  */
 export default class GeofenceMapComponent extends Component {
     map = null;
     resizeObserver = null;
     timer = null;
+
+    /** Its label: the details are beside the map already. */
+    get card() {
+        return { name: this.args.resource?.name, line: this.args.kind, icon: 'draw-polygon', labelOnly: true };
+    }
 
     /** Each polygon's outer ring as Leaflet `[lat, lng]` pairs. */
     get polygons() {

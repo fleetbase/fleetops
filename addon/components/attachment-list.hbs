@@ -1,9 +1,9 @@
 <div class="fleetops-attachment-list {{@wrapperClass}}" ...attributes>
     <div class="fleetops-attachment-list-header">
         <div class="min-w-0">
-            <h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100">{{@title}}</h3>
+            <h3 class="text-sm font-semibold text-text">{{@title}}</h3>
             {{#if @description}}
-                <p class="text-xs text-gray-500 dark:text-gray-400">{{@description}}</p>
+                <p class="text-xs text-muted">{{@description}}</p>
             {{/if}}
         </div>
         <div class="flex flex-row items-center space-x-2 shrink-0">
@@ -43,10 +43,10 @@
         </div>
     {{else}}
         <div class="fleetops-attachment-list-empty">
-            <FaIcon @icon={{or @emptyIcon "box-open"}} @size="2x" class="text-gray-400 dark:text-gray-500 mb-2" />
-            <h3 class="text-base font-semibold text-gray-700 dark:text-gray-300">{{@emptyTitle}}</h3>
+            <FaIcon @icon={{or @emptyIcon "box-open"}} @size="2x" class="text-muted mb-2" />
+            <h3 class="text-base font-semibold text-text">{{@emptyTitle}}</h3>
             {{#if @emptyDescription}}
-                <p class="text-sm text-gray-500 dark:text-gray-400">{{@emptyDescription}}</p>
+                <p class="text-sm text-muted">{{@emptyDescription}}</p>
             {{/if}}
             {{#if (and @actionText (not @hideEmptyAction))}}
                 <Button

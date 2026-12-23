@@ -44,16 +44,26 @@ class Payload extends FleetbaseResource
             // Entity count instead of full entities
             'entities_count' => $this->whenLoaded('entities', function () {
                 return $this->entities->count();
-            }, $this->entities()->count()),
+            }, fn () => $this->entities()->count()),
 
             // Waypoint count for lightweight route-shape summaries.
             'waypoints_count' => $this->whenLoaded('waypoints', function () {
                 return $this->waypoints->count();
-            }, $this->waypoints()->count()),
+            }, fn () => $this->waypointsCount()),
 
             'type'       => $this->type,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];
+    }
+
+    protected function waypointsCount(): int
+    {
+        // Lists load the count with the payloads (withCount('waypoints'))
+        if (isset($this->resource->waypoints_count)) {
+            return (int) $this->resource->waypoints_count;
+        }
+
+        return $this->waypoints()->count();
     }
 }

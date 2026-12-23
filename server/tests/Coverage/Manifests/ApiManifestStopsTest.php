@@ -140,7 +140,8 @@ test('adding a stop is refused when the organisation turned it off, the route is
         covManifests_apiRefused($controller->addStop(covManifests_asDriverRequest(['kind' => 'fuel', 'planned_duration_s' => $duration]), 'manifest_one'), 422, 'planned_duration_s must be a number of seconds, up to 12 hours.', 'invalid_duration');
     }
 
-    Manifest::query()->update(['status' => 'cancelled']);
+    // Cancelled after it was published: the driver still sees it, and is told it was called off.
+    Manifest::query()->update(['status' => 'cancelled', 'published_at' => now()]);
     covManifests_apiRefused($controller->addStop(covManifests_asDriverRequest(['kind' => 'fuel']), 'manifest_one'), 422, 'This route was cancelled.', 'manifest_closed');
 });
 
@@ -302,7 +303,7 @@ test('only a stop of no order still to do comes off; a driver only their own', f
 
 test('the last stop of a route nobody started takes the route with it', function () {
     covManifests_Db::driver();
-    covManifests_Db::manifest(['status' => 'draft', 'meta' => json_encode(['origin' => 'auto'])]);
+    covManifests_Db::manifest(['status' => 'published', 'meta' => json_encode(['origin' => 'auto'])]);
     covManifests_Db::place('p1', 51.5, -0.1);
     covManifests_Db::stop('only', 1, ['place_uuid' => 'p1', 'kind' => 'fuel', 'added_by' => 'driver']);
     covManifests_asDriverRequest();

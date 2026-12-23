@@ -2,6 +2,7 @@ import Route from '@ember/routing/route';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
 import getResourceNameFromTransition from '@fleetbase/ember-core/utils/get-resource-name-from-transition';
+import { denyAccess } from '@fleetbase/ember-ui/utils/access';
 
 export default class ApplicationRoute extends Route {
     @service loader;
@@ -23,14 +24,15 @@ export default class ApplicationRoute extends Route {
 
     async beforeModel() {
         if (this.abilities.cannot('fleet-ops see extension')) {
-            this.notifications.warning(this.intl.t('common.unauthorized-access'));
+            // In the canvas a card says which module and why (K10); the classic layout keeps its toast.
+            if (!denyAccess({ module: 'Fleet-Ops' })) {
+                this.notifications.warning(this.intl.t('common.unauthorized-access'));
+            }
             return this.hostRouter.transitionTo('console');
         }
 
-        await this.location.getUserLocation();
-        await this.#loadRoutingSettings();
-        await this.#loadTrackingSettings();
-        await this.#loadMapSettings();
+        // Independent of one another, so they load side by side rather than one after another.
+        await Promise.all([this.location.getUserLocation(), this.#loadRoutingSettings(), this.#loadTrackingSettings(), this.#loadMapSettings()]);
     }
 
     async #loadRoutingSettings() {

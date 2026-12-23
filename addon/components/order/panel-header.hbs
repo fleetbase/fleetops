@@ -1,36 +1,56 @@
-<div class="px-4 py-2">
-    <div class="flex flex-1 flex-row items-start justify-between">
-        <div class="flex flex-row space-x-3">
-            <div class="pt-1">
-                <div class="rounded-md bg-white p-1">
-                    <img src={{concat "data:image/png;base64," @resource.tracking_number.qr_code}} class="w-12 h-12" alt={{@resource.public_id}} />
+{{#if this.isCanvas}}
+    {{! The window's own controls are in the header's row: the order's actions are in the body. }}
+    <SheetHead @icon="box" @title={{if @isEditing (concat "Edit " this.title) this.title}} @header={{hash resource=@resource}} class="fleetops-od-head">
+        <:lead>
+            {{#if (and this.qrCode this.showCode (not @isEditing))}}
+                <span class="fleetops-od-qr" data-test-order-qr>
+                    <img src={{this.qrCode}} alt="QR code for {{@resource.tracking}}" />
+                </span>
+            {{/if}}
+        </:lead>
+        <:facts>
+            {{#if @resource.status}}
+                <span class="fleetops-sheet-pill is-{{this.statusTone}}" data-test-sheet-pill="status">● {{this.statusLabel}}</span>
+            {{/if}}
+            {{#if (and this.typeLine (not @isEditing))}}<span class="fleetops-od-head-line" title={{this.typeLine}} data-test-order-type>{{this.typeLine}}</span>{{/if}}
+            {{#if (and this.timeLine (not @isEditing))}}<span class="fleetops-od-head-line" data-test-order-time>{{this.timeLine}}</span>{{/if}}
+        </:facts>
+    </SheetHead>
+{{else}}
+    <div class="px-4 py-2">
+        <div class="flex flex-1 flex-row items-start justify-between">
+            <div class="flex flex-row space-x-3">
+                <div class="pt-1">
+                    <div class="rounded-md bg-surface p-1">
+                        <img src={{concat "data:image/png;base64," @resource.tracking_number.qr_code}} class="w-12 h-12" alt={{@resource.public_id}} />
+                    </div>
+                </div>
+                <div class="flex flex-col">
+                    <div class="font-semibold">{{@resource.tracking}}</div>
+                    <div class="flex flex-row space-x-1">
+                        <Badge @status={{@resource.status}} />
+                        {{#if @resource.dispatched_at}}
+                            <Badge @status="dispatched">{{concat "Dispatched at " @resource.dispatchedAt}}</Badge>
+                        {{/if}}
+                    </div>
+                    <div class="mt-1">
+                        <div class="text-xs text-muted">Date Created: {{@resource.createdAt}}</div>
+                        <div class="text-xs text-muted">Type: {{smart-humanize @resource.type}}</div>
+                    </div>
                 </div>
             </div>
-            <div class="flex flex-col">
-                <div class="font-semibold">{{@resource.tracking}}</div>
-                <div class="flex flex-row space-x-1">
-                    <Badge @status={{@resource.status}} />
-                    {{#if @resource.dispatched_at}}
-                        <Badge @status="dispatched">{{concat "Dispatched at " @resource.dispatchedAt}}</Badge>
-                    {{/if}}
-                </div>
-                <div class="mt-1">
-                    <div class="text-xs text-gray-400 dark:text-gray-500">Date Created: {{@resource.createdAt}}</div>
-                    <div class="text-xs text-gray-400 dark:text-gray-500">Type: {{smart-humanize @resource.type}}</div>
-                </div>
+            <div class="next-view-header-right">
+                <Layout::Resource::Panel::HeaderActions
+                    @resource={{@resource}}
+                    @saveTask={{@saveTask}}
+                    @saveOptions={{@saveOptions}}
+                    @saveDisabled={{@saveDisabled}}
+                    @pojoResource={{@pojoResource}}
+                    @authSchema={{@authSchema}}
+                    @actionButtons={{@actionButtons}}
+                    @onPressCancel={{@onPressCancel}}
+                />
             </div>
-        </div>
-        <div class="next-view-header-right">
-            <Layout::Resource::Panel::HeaderActions
-                @resource={{@resource}}
-                @saveTask={{@saveTask}}
-                @saveOptions={{@saveOptions}}
-                @saveDisabled={{@saveDisabled}}
-                @pojoResource={{@pojoResource}}
-                @authSchema={{@authSchema}}
-                @actionButtons={{@actionButtons}}
-                @onPressCancel={{@onPressCancel}}
-            />
         </div>
     </div>
-</div>
+{{/if}}

@@ -7,8 +7,7 @@ use Illuminate\Database\SQLiteConnection;
 
 /**
  * Covers the FleetOpsLookupController protected search helpers against
- * SQLite: contact and vendor name searches scoped to the session company,
- * and the integrated-vendor listing.
+ * SQLite: contact and vendor name searches scoped to the session company.
  */
 function fleetopsLookupDbBoot(): SQLiteConnection
 {
@@ -37,7 +36,6 @@ function fleetopsLookupDbBoot(): SQLiteConnection
     $tables = [
         'contacts'           => ['uuid', 'public_id', 'company_uuid', 'user_uuid', 'name', 'email', 'phone', 'type', 'meta', '_key'],
         'vendors'            => ['uuid', 'public_id', 'company_uuid', 'name', 'email', 'phone', 'type', 'meta', '_key'],
-        'integrated_vendors' => ['uuid', 'public_id', 'company_uuid', 'provider', 'credentials', 'options', 'sandbox', 'status', '_key'],
     ];
     foreach ($tables as $table => $columns) {
         $schema->create($table, function ($blueprint) use ($columns) {
@@ -58,14 +56,11 @@ function fleetopsLookupDbBoot(): SQLiteConnection
     $connection->table('vendors')->insert([
         ['uuid' => 'vendor-lookup-1', 'company_uuid' => 'company-1', 'name' => 'Lookup Vendor'],
     ]);
-    $connection->table('integrated_vendors')->insert([
-        ['uuid' => 'iv-lookup-1', 'public_id' => 'integrated_vendor_lookupone', 'company_uuid' => 'company-1', 'provider' => 'lalamove'],
-    ]);
 
     return $connection;
 }
 
-test('lookup helpers search company scoped contacts vendors and integrations', function () {
+test('lookup helpers search company scoped contacts and vendors', function () {
     fleetopsLookupDbBoot();
 
     $controller = new FleetOpsLookupController();
@@ -83,8 +78,4 @@ test('lookup helpers search company scoped contacts vendors and integrations', f
     $vendors = $helper('searchVendors', 'Lookup', 10);
     expect($vendors)->toHaveCount(1)
         ->and($vendors->first()->name)->toBe('Lookup Vendor');
-
-    $integrated = $helper('integratedVendors');
-    expect($integrated)->toHaveCount(1)
-        ->and($integrated->first()->provider)->toBe('lalamove');
 });

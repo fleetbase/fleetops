@@ -1,0 +1,137 @@
+<Sheet @title={{this.title}} @width="lg" @onClose={{this.cancel}} class="fleetops-carrier-sheet" data-test-carrier-account-form>
+    <:body>
+        <form class="fleetops-carrier-form" {{on "submit" this.save}}>
+            {{#if this.error}}
+                <div class="fb-settings-notice is-danger" role="alert"><FaIcon @icon="circle-exclamation" /><span class="fb-settings-notice-text">{{this.error}}</span></div>
+            {{/if}}
+            {{#if this.failed}}
+                <div class="fb-settings-notice is-danger" role="alert"><FaIcon @icon="circle-exclamation" /><span class="fb-settings-notice-text"><b>Saved, but
+                            {{@carrier.name}}
+                            did not accept the keys.</b>
+                        {{this.failed}}</span></div>
+            {{/if}}
+            {{#if @carrier.help}}<p class="fleetops-carriers-foot">{{@carrier.help}}</p>{{/if}}
+
+            <Settings::Section @title="Account">
+                <Settings::Row @label="Name" @sub="How it shows in lists" @for="carrier-account-name">
+                    <input
+                        id="carrier-account-name"
+                        type="text"
+                        class="form-input"
+                        maxlength="80"
+                        placeholder={{@carrier.name}}
+                        value={{this.draft.name}}
+                        {{on "input" (fn this.type "name")}}
+                    />
+                </Settings::Row>
+                {{#if @carrier.shared.length}}
+                    <Settings::Row @label="Keys" @sub="Use keys this organization already keeps, or type them in">
+                        <div class="fb-window-segment" role="radiogroup" aria-label="Keys">
+                            {{#each @carrier.shared key="id" as |shared|}}
+                                <button
+                                    type="button"
+                                    role="radio"
+                                    class="fb-window-segment-option"
+                                    aria-checked={{if (eq this.draft.source shared.id) "true" "false"}}
+                                    {{on "click" (fn this.setSource shared.id)}}
+                                >{{shared.label}}</button>
+                            {{/each}}
+                            <button
+                                type="button"
+                                role="radio"
+                                class="fb-window-segment-option"
+                                aria-checked={{if this.draft.source "false" "true"}}
+                                {{on "click" (fn this.setSource "")}}
+                            >Type them in</button>
+                        </div>
+                    </Settings::Row>
+                {{/if}}
+                {{#unless this.isShared}}
+                    {{#each this.fields key="key" as |field|}}
+                        <Settings::Row @label={{field.label}} @sub={{field.help}} @for={{field.id}}>
+                            {{#if field.isToggle}}
+                                <Toggle @isToggled={{field.value}} @onToggle={{fn this.setField field}} aria-label={{field.label}} />
+                            {{else if field.isSelect}}
+                                <select id={{field.id}} class="form-select form-input" {{on "change" (fn this.typeField field)}}>
+                                    {{#unless field.required}}<option value="" selected={{not field.value}}>—</option>{{/unless}}
+                                    {{#each field.choices key="value" as |choice|}}<option value={{choice.value}} selected={{choice.isOn}}>{{choice.label}}</option>{{/each}}
+                                </select>
+                            {{else}}
+                                <input
+                                    id={{field.id}}
+                                    type={{field.inputType}}
+                                    class="form-input"
+                                    autocomplete="off"
+                                    placeholder={{field.hint}}
+                                    required={{field.isNeeded}}
+                                    value={{field.value}}
+                                    {{on "input" (fn this.typeField field)}}
+                                />
+                            {{/if}}
+                        </Settings::Row>
+                    {{/each}}
+                    {{#if @carrier.has_sandbox}}
+                        <Settings::Row @label="Test mode" @sub="Use the carrier's test environment: nothing is really sent or charged" @for="carrier-account-sandbox">
+                            <Toggle @isToggled={{this.draft.is_sandbox}} @onToggle={{fn this.setKey "is_sandbox"}} aria-label="Test mode" data-test-carrier-sandbox />
+                        </Settings::Row>
+                    {{/if}}
+                {{/unless}}
+            </Settings::Section>
+
+            <Settings::Section @title="In Fleet-Ops">
+                <Settings::Row @label="Send orders to it" @sub="Dispatchers see its prices when they assign an order, and overflow rules may use it" @for="carrier-account-on">
+                    <Toggle @isToggled={{this.draft.is_on}} @onToggle={{fn this.setKey "is_on"}} aria-label="Send orders to it" data-test-carrier-on />
+                </Settings::Row>
+                <Settings::Row @label="Add to the carrier's price" @sub="A percentage on top of what the carrier charges, for the order's Service Quote" @for="carrier-account-markup">
+                    <span class="fleetops-carrier-unit"><input
+                            id="carrier-account-markup"
+                            type="number"
+                            min="0"
+                            max="1000"
+                            step="0.5"
+                            class="form-input"
+                            placeholder="0"
+                            value={{this.draft.markup_percent}}
+                            {{on "input" (fn this.type "markup_percent")}}
+                        /><span>%</span></span>
+                </Settings::Row>
+                <Settings::Row @label="Add at least" @sub="When the percentage comes to less than this amount" @for="carrier-account-least">
+                    <MoneyInput
+                        id="carrier-account-least"
+                        class="w-full"
+                        @value={{this.draft.markup_min}}
+                        @onChange={{fn this.setKey "markup_min"}}
+                        aria-label="Add at least"
+                        data-test-carrier-least
+                    />
+                </Settings::Row>
+            </Settings::Section>
+            <p class="fleetops-carriers-foot">{{this.example}}</p>
+
+            {{#if this.account.webhook_url}}
+                <Settings::Section @title="Live updates">
+                    <Settings::Row @label="Address for the carrier's updates" @sub="Give this to the carrier where it asks for a webhook" @stacked={{true}}>
+                        <span class="fleetops-carrier-unit"><input
+                                type="text"
+                                class="form-input"
+                                readonly
+                                value={{this.account.webhook_url}}
+                                aria-label="Address for the carrier's updates"
+                            /><Button @size="sm" @icon="copy" @text={{if this.isCopied "Copied" "Copy"}} @onClick={{this.copyAddress}} /></span>
+                    </Settings::Row>
+                </Settings::Section>
+            {{/if}}
+            {{#if @carrier.help_url}}<a class="fleetops-carriers-link" href={{@carrier.help_url}} target="_blank" rel="noopener noreferrer">Where to find these keys</a>{{/if}}
+            {{! Enter in a field saves }}
+            <button type="submit" hidden></button>
+        </form>
+    </:body>
+    <:footer>
+        <div class="fleetops-carrier-foot">
+            <span class="fleetops-carriers-foot">The connection is tested when it is saved.</span>
+            <span class="fleetops-carriers-grow"></span>
+            <Button @size="sm" @text="Cancel" @onClick={{this.cancel}} />
+            <Button @size="sm" @type="primary" @text={{if this.account "Save" "Connect"}} @isLoading={{this.isSaving}} @onClick={{this.save}} data-test-carrier-account-save />
+        </div>
+    </:footer>
+</Sheet>

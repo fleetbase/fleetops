@@ -1,32 +1,18 @@
-<div class="flex flex-col gap-3 p-3">
-    <div class="flex flex-col gap-1">
-        <h2 class="text-base font-bold text-gray-900 dark:text-gray-100">Sensor Inventory + Health</h2>
-        <p class="text-xs text-gray-500 dark:text-gray-300">Readings, thresholds, and reporting health for this device.</p>
-    </div>
-
-    <section class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+{{! Sensors on this device: its figures as a stat strip, then the table in one card. }}
+<div class="fleetops-tm-tab">
+    <div class="fleetops-stat-strip is-boxed" data-test-device-tab-stats>
         {{#each this.metrics as |metric|}}
-            <div class="fleet-ops-widget fleet-ops-kpi-tile fleetops-connectivity-kpi-tile {{metric.accentClass}} relative min-h-[82px] overflow-hidden rounded-md border bg-white shadow-sm dark:bg-gray-800">
-                <div class="flex h-full items-start justify-between gap-2 p-3">
-                    <div class="min-w-0">
-                        <div class="truncate text-[10px] font-bold uppercase text-gray-500 dark:text-gray-400">{{metric.label}}</div>
-                        <div class="mt-1 text-xl font-extrabold leading-none text-gray-900 dark:text-gray-50">{{metric.value}}</div>
-                    </div>
-                    <div class="fleetops-connectivity-kpi-icon flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md text-[13px]">
-                        <FaIcon @icon={{metric.icon}} />
-                    </div>
-                </div>
+            <div class="fleetops-stat">
+                <span class="fleetops-stat-label">{{metric.label}}</span>
+                <span class="fleetops-stat-value">{{metric.value}}</span>
             </div>
         {{/each}}
-    </section>
+    </div>
 
-    <section class="overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
-        <div class="fleetops-provider-connections-header border-b border-gray-200 px-3 py-2 dark:border-gray-700">
-            <div>
-                <h3 class="text-sm font-bold text-gray-900 dark:text-gray-100">Device Sensors</h3>
-                <p class="mt-1 text-xs text-gray-500 dark:text-gray-300">Filter by type, status, and last reading.</p>
-            </div>
-            <div class="fleetops-provider-connections-actions flex min-w-0 flex-wrap items-center gap-2 lg:ml-auto lg:flex-nowrap lg:justify-end">
+    <section class="fleetops-tm-table-card">
+        <header class="fleetops-tm-table-head">
+            <h3 class="fleetops-tm-table-title">Device sensors<Settings::Tip @text="Filter by type, status, and last reading." /></h3>
+            <div class="fleetops-tm-table-actions">
                 <Layout::Resource::TabularActions
                     @title="Device Sensors"
                     @searchQuery={{this.sensors_query}}
@@ -37,14 +23,12 @@
                     @actionButtons={{this.actionButtons}}
                     @bulkActions={{this.bulkActions}}
                     @controller={{this}}
-                    @searchInputClass="fleetops-provider-connections-search"
-                    @filterPickerButtonClass="fleetops-provider-connections-action-button"
-                    @columnPickerButtonClass="fleetops-provider-connections-action-button"
+                    @searchInputClass="fleetops-tm-search"
                     @filterPickerSize="sm"
                     @columnPickerSize="sm"
                 />
             </div>
-        </div>
+        </header>
 
         <Layout::Resource::Tabular
             @resource="sensor"
@@ -55,7 +39,7 @@
             @onPageChange={{fn (mut this.sensors_page)}}
             @controller={{this}}
             @withoutHeader={{true}}
-            @tableWrapperClass="no-table-extra-spacing"
+            @tableWrapperClass="no-table-extra-spacing fleetops-tm-table"
             @emptyStateComponent={{component
                 "table/empty-state"
                 variant="compact"

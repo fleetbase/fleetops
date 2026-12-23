@@ -1,0 +1,65 @@
+{{#if this.host}}
+    {{#in-element this.host insertBefore=null}}
+        <section
+            class="fleetops-map-hud fleetops-od-live {{if @isShort 'is-short'}}"
+            aria-label="Trip"
+            data-test-order-live-bar={{this.bar.mode}}
+            {{did-update this.onZoomed @isZoomed}}
+            ...attributes
+        >
+            {{#if this.canReplay}}
+                <button
+                    type="button"
+                    class="fleetops-od-icon"
+                    aria-label={{if this.isPlaying "Pause the replay" "Replay the trip"}}
+                    title={{if this.isPlaying "Pause" "Replay the trip"}}
+                    disabled={{this.startReplay.isRunning}}
+                    data-test-order-replay
+                    {{on "click" this.togglePlay}}
+                >
+                    {{#if this.startReplay.isRunning}}<Spinner />{{else}}<FaIcon @icon={{if this.isPlaying "pause" "play"}} @size="sm" />{{/if}}
+                </button>
+            {{/if}}
+
+            <div class="fleetops-od-live-trip {{unless this.hasTrack 'is-plain'}}">
+                <div class="fleetops-od-live-times">
+                    {{#if (and this.bar.from (not @isShort))}}<span>{{this.bar.from}}</span>{{/if}}
+                    <b data-test-order-live-label>{{this.label}}</b>
+                    {{#if this.bar.to}}<span>{{this.bar.to}}</span>{{/if}}
+                </div>
+                {{#if this.hasTrack}}
+                    {{! template-lint-disable no-invalid-interactive }}
+                    <div class="fleetops-od-live-track {{if this.isReplaying 'is-replay'}}" style={{html-safe this.trackStyle}} {{on "click" this.seek}}><i></i></div>
+                {{/if}}
+            </div>
+
+            {{#if this.facts.length}}<span class="fleetops-map-hud-sep" aria-hidden="true"></span>{{/if}}
+            {{#each this.facts key="key" as |fact|}}
+                <div class="fleetops-od-live-fact" data-test-order-live-fact={{fact.key}}>
+                    <small>{{fact.label}}</small>
+                    <b>{{fact.value}}</b>
+                </div>
+            {{/each}}
+
+            {{#if this.isReplaying}}
+                <Button @size="sm" @icon="xmark" @text={{unless @isShort "End replay"}} @onClick={{this.endReplay}} aria-label="End replay" />
+            {{else if @isZoomed}}
+                <Button @size="sm" @icon="route" @text="Whole route" @onClick={{this.wholeRoute}} data-test-order-whole-route />
+            {{else}}
+                {{#if this.canFollow}}
+                    <Button
+                        @size="sm"
+                        @icon="location-crosshairs"
+                        @text={{if this.isFollowing "Following" (if @isShort "Follow" "Follow driver")}}
+                        @onClick={{this.toggleFollow}}
+                        class={{if this.isFollowing "is-on"}}
+                        data-test-order-follow
+                    />
+                {{/if}}
+                {{#if this.isFollowing}}
+                    <Button @size="sm" @icon="route" @text="Whole route" @onClick={{this.wholeRoute}} />
+                {{/if}}
+            {{/if}}
+        </section>
+    {{/in-element}}
+{{/if}}

@@ -10,9 +10,7 @@ module('Integration | Component | order/form/route', function (hooks) {
 
     test('it marks pickup and dropoff as required in single-route mode', async function (assert) {
         this.set('resource', {
-            facilitator: {
-                isIntegratedVendor: false,
-            },
+            facilitator: {},
             payload: {
                 pickup: null,
                 dropoff: null,
@@ -35,9 +33,7 @@ module('Integration | Component | order/form/route', function (hooks) {
             customer: null,
             driver_assigned: null,
             id: 'test-order',
-            facilitator: {
-                isIntegratedVendor: false,
-            },
+            facilitator: {},
             payload: {
                 pickup: null,
                 dropoff: null,
@@ -78,9 +74,7 @@ module('Integration | Component | order/form/route', function (hooks) {
             customer: null,
             driver_assigned: null,
             id: 'test-order',
-            facilitator: {
-                isIntegratedVendor: false,
-            },
+            facilitator: {},
             payload: {
                 pickup: null,
                 dropoff: null,
@@ -127,9 +121,7 @@ module('Integration | Component | order/form/route', function (hooks) {
             customer: null,
             driver_assigned: null,
             id: 'test-order',
-            facilitator: {
-                isIntegratedVendor: false,
-            },
+            facilitator: {},
             payload: {
                 pickup,
                 dropoff: null,

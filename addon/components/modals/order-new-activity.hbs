@@ -1,6 +1,6 @@
 <Modal::Default @modalIsOpened={{@modalIsOpened}} @options={{@options}} @confirm={{@onConfirm}} @decline={{@onDecline}}>
     <div class="modal-body-container">
-        <p class="mb-5 dark:text-gray-100">{{t "modals.order-new-activity.select-message"}}</p>
+        <p class="mb-5">{{t "modals.order-new-activity.select-message"}}</p>
 
         {{#if @options.order.activityHasEnded}}
             <InfoBlock class="warning mt-2" @icon="exclamation-triangle">
@@ -19,7 +19,7 @@
                     <div class="radio-group-item shadow-sm {{if (eq @options.selected index) 'is-checked'}}">
                         <div class="flex items-center h-5">
                             <RadioButton
-                                @radioClass="focus:ring-blue-500"
+                                @radioClass="focus:ring-accent"
                                 @radioId={{concat "activity_" index}}
                                 @value={{index}}
                                 @groupValue={{@options.selected}}
@@ -35,12 +35,7 @@
                                 {{activity.details}}
 
                                 {{#if (eq activity.code "dispatched")}}
-                                    <InfoBlock
-                                        class="warning xs mt-2"
-                                        @icon="exclamation-triangle"
-                                        @textClass="text-yellow-900 focus:text-yellow-900"
-                                        @text={{t "modals.order-new-activity.dispatch"}}
-                                    />
+                                    <InfoBlock class="warning xs mt-2" @icon="exclamation-triangle" @textClass="text-warn focus:text-warn" @text={{t "modals.order-new-activity.dispatch"}} />
                                 {{/if}}
                             </span>
                         </label>
@@ -53,7 +48,7 @@
                 <div class="radio-group-item shadow-sm {{if (eq @options.selected 'custom') 'is-checked'}}">
                     <div class="flex items-center h-5">
                         <RadioButton
-                            @radioClass="focus:ring-blue-500"
+                            @radioClass="focus:ring-accent"
                             @radioId="activity_custom"
                             @value="custom"
                             @groupValue={{@options.selected}}

@@ -3,7 +3,9 @@
 namespace Fleetbase\FleetOps\Orchestration\Engines;
 
 use Fleetbase\FleetOps\Orchestration\Contracts\OrchestrationEngineInterface;
+use Fleetbase\FleetOps\Orchestration\Support\ConsolidatedPickup;
 use Fleetbase\FleetOps\Orchestration\Support\OrchestrationPayloadBuilder;
+use Fleetbase\FleetOps\Orchestration\Support\RouteMetrics;
 use Fleetbase\FleetOps\Support\Routing\HostPolicy;
 use Fleetbase\Models\Setting;
 use Fleetbase\Support\HostedRouting;
@@ -89,7 +91,8 @@ class VroomOrchestrationEngine implements OrchestrationEngineInterface
         }
 
         $tasks         = OrchestrationPayloadBuilder::buildRouteTasks($orders);
-        $vroomVehicles = OrchestrationPayloadBuilder::buildVehicles($vehicles);
+        $vroomVehicles = OrchestrationPayloadBuilder::buildVehicles($vehicles, $options);
+        $pickupsFirst  = ConsolidatedPickup::enabled($options);
 
         [$routeTasks, $invalidTasks] = $this->partitionRouteTasks($tasks);
 
@@ -101,8 +104,28 @@ class VroomOrchestrationEngine implements OrchestrationEngineInterface
             ], $invalidTasks);
         }
 
+        // ignore_vehicle_constraints: no capacity on the vehicles and no amounts on
+        // the jobs (buildVehicles() already left the vehicles' own skills out).
+        $ignoreVehicle = OrchestrationPayloadBuilder::ignoresVehicleConstraints($options);
+        if ($ignoreVehicle) {
+            $routeTasks = array_map(function (array $task) {
+                unset($task['amount']);
+
+                return $task;
+            }, $routeTasks);
+        }
+
         $jobIdReverse = [];
         $profile      = $options['profile'] ?? env('VROOM_PROFILE', 'driving');
+
+        // Pickups first: every order with a pickup is loaded before the route's first
+        // drop-off. When all of them load at one hub, every vehicle drives there first
+        // and VROOM plans the deliveries from the hub (see loadAtHub()).
+        $hub      = $pickupsFirst ? $this->sharedPickupLocation($routeTasks) : null;
+        $approach = [];
+        if ($hub) {
+            $vroomVehicles = $this->loadAtHub($vroomVehicles, $hub, $approach);
+        }
 
         // Map normalized vehicle entries to VROOM vehicle objects.
         // The 'driver_id' key is not part of the VROOM spec — we carry it in
@@ -110,13 +133,15 @@ class VroomOrchestrationEngine implements OrchestrationEngineInterface
         $vroomPayload = [
             'jobs'      => [],
             'shipments' => [],
-            'vehicles'  => array_map(function (array $v) use ($profile) {
+            'vehicles'  => array_map(function (array $v) use ($profile, $ignoreVehicle) {
                 $vehicle = [
                     'id'          => crc32($v['id']), // VROOM requires integer IDs
                     'description' => json_encode(['vehicle_id' => $v['id'], 'driver_id' => $v['driver_id']]),
-                    'start'       => $v['start'],
-                    'capacity'    => $v['capacity'],
+                    'start'       => $v['solver_start'] ?? $v['start'],
                 ];
+                if (!$ignoreVehicle) {
+                    $vehicle['capacity'] = $v['capacity'];
+                }
                 if ($profile) {
                     $vehicle['profile'] = $profile;
                 }
@@ -143,7 +168,18 @@ class VroomOrchestrationEngine implements OrchestrationEngineInterface
             ],
         ];
 
+        $loaded = [];
         foreach ($routeTasks as $task) {
+            if ($pickupsFirst && $this->loadsFirst($task)) {
+                $job = $this->mapTaskToLoadedJob($task, $jobIdReverse);
+                if ($job) {
+                    $vroomPayload['jobs'][]  = $job;
+                    $loaded[$task['id']]     = true;
+                }
+
+                continue;
+            }
+
             if (count($task['stops']) > 1) {
                 $shipment = $this->mapTaskToShipment($task, $jobIdReverse);
                 if ($shipment) {
@@ -167,17 +203,211 @@ class VroomOrchestrationEngine implements OrchestrationEngineInterface
         }
 
         $result = $this->callVroom($vroomPayload);
+        $mapped = $this->mapVroomResponse($result, $jobIdReverse);
+        if ($pickupsFirst) {
+            $mapped = $this->placePickupsFirst($mapped, $result, $orders, $vroomVehicles, $loaded, $hub, $approach);
+        }
 
-        return $this->mergeInvalidTasks(
-            $this->mapVroomResponse($result, $jobIdReverse),
-            $invalidTasks
-        );
+        return $this->mergeInvalidTasks($mapped, $invalidTasks);
+    }
+
+    /**
+     * Whether a task is loaded before the route's deliveries under pickups_first:
+     * it has a pickup and at least one other stop.
+     */
+    protected function loadsFirst(array $task): bool
+    {
+        return count($task['stops'] ?? []) > 1 && ($task['stops'][0]['role'] ?? null) === 'pickup';
+    }
+
+    /**
+     * The one pickup location every loaded task shares, as [lng, lat], or null
+     * when they load at several places (or none load at all).
+     */
+    protected function sharedPickupLocation(array $routeTasks): ?array
+    {
+        $locations = [];
+        foreach ($routeTasks as $task) {
+            if ($this->loadsFirst($task)) {
+                $location                                                        = $task['stops'][0]['location'];
+                $locations[sprintf('%.5f,%.5f', $location[0], $location[1])]     = $location;
+            }
+        }
+
+        return count($locations) === 1 ? reset($locations) : null;
+    }
+
+    /**
+     * Start every vehicle at the hub. The drive there from where the vehicle
+     * really starts (its approach) is measured, kept in $approach by vehicle id,
+     * and taken off the start of its time window, so VROOM checks the
+     * deliveries' time windows from the moment the vehicle can be at the hub.
+     * `start` keeps the real start; VROOM gets the hub.
+     */
+    protected function loadAtHub(array $vroomVehicles, array $hub, array &$approach): array
+    {
+        foreach ($vroomVehicles as &$vehicle) {
+            $leg = RouteMetrics::measure(
+                [$vehicle['start'][1], $vehicle['start'][0]],
+                [['order_id' => '_hub', 'lat' => $hub[1], 'lng' => $hub[0]]],
+                0
+            );
+            $approach[$vehicle['id']] = ['distance' => $leg['distance'], 'duration' => $leg['duration'], 'timed' => isset($vehicle['time_window'])];
+
+            $vehicle['solver_start'] = $hub;
+            if (isset($vehicle['time_window'])) {
+                $vehicle['time_window'][0] = min($vehicle['time_window'][0] + $leg['duration'], $vehicle['time_window'][1]);
+            }
+        }
+
+        return $vroomVehicles;
+    }
+
+    /**
+     * A task loaded before the route starts delivering becomes a VROOM job at its
+     * drop-off whose amount is a `delivery`: VROOM counts it on board from the
+     * start, so the vehicle's capacity is checked against everything it loads,
+     * which is what a pickups-first route carries after its last pickup.
+     */
+    protected function mapTaskToLoadedJob(array $task, array &$jobIdReverse): ?array
+    {
+        $stops = $task['stops'] ?? [];
+        $last  = $stops[count($stops) - 1] ?? null;
+        if (!$last || empty($last['location'])) {
+            return null;
+        }
+
+        $orderId              = $task['id'];
+        $intId                = crc32($orderId);
+        $jobIdReverse[$intId] = $orderId;
+
+        $job = [
+            'id'          => $intId,
+            'location'    => $last['location'],
+            'description' => ($task['description'] ?? $orderId) . ' delivery',
+        ];
+        if (array_key_exists('amount', $task)) {
+            $job['delivery'] = $task['amount'];
+        }
+
+        $this->copyTaskFields($task, $job, ['service', 'time_windows', 'skills', 'priority']);
+
+        return $job;
+    }
+
+    /**
+     * Put each route's pickups ahead of its deliveries (VROOM planned the deliveries).
+     *
+     * With one hub the timings are VROOM's from the hub plus the drive there.
+     * With several hubs VROOM planned the deliveries from the vehicle's start; a
+     * route whose pickups are all at its start keeps VROOM's timings, any other
+     * gets the loading tour in front and its timings cleared, so RouteMetrics
+     * estimates the whole route, and the summary warns that its time windows were
+     * checked without the loading tour.
+     */
+    protected function placePickupsFirst(array $result, array $vroomResult, Collection $orders, array $vroomVehicles, array $loaded, ?array $hub, array $approach): array
+    {
+        $assignments  = $result['assignments'];
+        $ordersById   = $orders->keyBy('public_id');
+        $vehiclesById = collect($vroomVehicles)->keyBy('id');
+        $startTime    = now()->timestamp;
+        $routeStarts  = [];
+        foreach ($vroomResult['routes'] ?? [] as $route) {
+            $vehicleId = json_decode($route['description'] ?? '{}', true)['vehicle_id'] ?? null;
+            $startStep = collect($route['steps'] ?? [])->firstWhere('type', 'start');
+            if ($vehicleId) {
+                $routeStarts[$vehicleId] = $this->absoluteArrival($startStep['arrival'] ?? null, $startTime);
+            }
+        }
+
+        $estimated = [];
+        foreach (ConsolidatedPickup::routes($assignments) as $vehicleId => $indexes) {
+            $pickups = [];
+            foreach ($indexes as $i) {
+                $orderId = $assignments[$i]['order_id'];
+                $pickup  = isset($loaded[$orderId]) ? ConsolidatedPickup::pickupOf($ordersById->get($orderId)) : null;
+                if ($pickup) {
+                    $pickups[] = $pickup;
+                }
+            }
+            if (!$pickups) {
+                continue;
+            }
+
+            $vehicle = $vehiclesById->get($vehicleId);
+            $start   = $vehicle ? [$vehicle['start'][1], $vehicle['start'][0]] : null;
+            ConsolidatedPickup::stampRoute($assignments, $indexes, ConsolidatedPickup::orderPickups($start, $pickups));
+
+            if ($hub) {
+                $leg   = $approach[$vehicleId] ?? ['distance' => 0, 'duration' => 0, 'timed' => true];
+                // Without a time window VROOM's timeline starts at the hub, so the drive there comes first.
+                $shift = $leg['timed'] ? 0 : $leg['duration'];
+                foreach ($indexes as $i) {
+                    foreach (['distance' => 'distance', 'route_distance' => 'distance', 'duration' => 'duration', 'route_duration' => 'duration'] as $key => $part) {
+                        if (isset($assignments[$i][$key])) {
+                            $assignments[$i][$key] += $leg[$part];
+                        }
+                    }
+                    if (isset($assignments[$i]['arrival'])) {
+                        $assignments[$i]['arrival'] += $shift;
+                    }
+                    if (isset($assignments[$i]['pickup_position']) && isset($routeStarts[$vehicleId])) {
+                        $assignments[$i]['pickup_arrival'] = $routeStarts[$vehicleId] + $shift;
+                    }
+                }
+                continue;
+            }
+
+            if (ConsolidatedPickup::allAtStart($start, $pickups)) {
+                foreach ($indexes as $i) {
+                    if (isset($assignments[$i]['pickup_position'])) {
+                        $assignments[$i]['pickup_arrival'] = $routeStarts[$vehicleId] ?? null;
+                    }
+                }
+                continue;
+            }
+
+            $estimated[] = $vehicleId;
+            foreach ($indexes as $i) {
+                foreach (['arrival', 'duration', 'distance', 'route_distance', 'route_duration', 'pickup_arrival'] as $key) {
+                    $assignments[$i][$key] = null;
+                }
+            }
+        }
+
+        $summary = $result['summary'] ?? [];
+        if ($hub || $estimated) {
+            // Route totals changed: RouteMetrics adds them up again.
+            unset($summary['distance'], $summary['duration']);
+        }
+        $summary['pickups_first'] = [
+            'enabled'           => true,
+            'honoured'          => true,
+            'loading'           => $hub ? 'single_hub' : 'per_route',
+            'estimated_routes'  => $estimated,
+        ];
+        if ($estimated) {
+            $summary['warnings']   = $summary['warnings'] ?? [];
+            $summary['warnings'][] = [
+                'code'        => 'pickups_first_loading_estimated',
+                'vehicle_ids' => $estimated,
+                'message'     => sprintf(
+                    'VROOM planned the deliveries from each vehicle\'s start; on %d route(s) the drive to several pickup places was added before them, so their times are estimates and their time windows were not re-checked with it.',
+                    count($estimated)
+                ),
+            ];
+        }
+
+        $result['assignments'] = $assignments;
+        $result['summary']     = $summary;
+
+        return $result;
     }
 
     protected function allocateCapacityOnly(Collection $orders, Collection $vehicles, array $options = []): array
     {
         $tasks         = OrchestrationPayloadBuilder::buildCapacityTasks($orders);
-        $vroomVehicles = OrchestrationPayloadBuilder::buildCapacityVehicles($vehicles);
+        $vroomVehicles = OrchestrationPayloadBuilder::buildCapacityVehicles($vehicles, $options);
 
         [$capacityTasks, $invalidTasks] = $this->partitionRouteTasks($tasks);
 
@@ -241,7 +471,7 @@ class VroomOrchestrationEngine implements OrchestrationEngineInterface
     {
         $matrixSize      = count($capacityTasks) + 1;
         $profile         = $options['profile'] ?? 'capacity_only';
-        $respectCapacity = (bool) ($options['respect_capacity'] ?? true);
+        $respectCapacity = !OrchestrationPayloadBuilder::ignoresVehicleConstraints($options) && (bool) ($options['respect_capacity'] ?? true);
         $respectSkills   = (bool) ($options['respect_skills'] ?? true);
         $vehiclePacking  = $this->resolveVehiclePacking($options);
         $fixedCost       = $this->resolveVehicleFixedCost($options);
@@ -393,7 +623,7 @@ class VroomOrchestrationEngine implements OrchestrationEngineInterface
                 if (!$orderId) {
                     continue;
                 }
-                ++$sequence;
+                $sequence++;
                 foreach ($openPickups as $pickupOrderId => $pickupArrival) {
                     $pickups[$pickupOrderId] = [$sequence, $pickupArrival];
                 }

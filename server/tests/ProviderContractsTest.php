@@ -42,6 +42,7 @@ use Fleetbase\FleetOps\Providers\FleetOpsServiceProvider;
 use Fleetbase\FleetOps\Providers\NotificationServiceProvider;
 use Fleetbase\FleetOps\Providers\ReportSchemaServiceProvider;
 use Fleetbase\FleetOps\Support\FuelProviders\FuelProviderRegistry;
+use Fleetbase\FleetOps\Support\Geocoding\GeocoderProviderRegistry;
 use Fleetbase\FleetOps\Support\GeofenceIntersectionService;
 use Fleetbase\FleetOps\Tracking\TrackingProviderRegistry;
 use Fleetbase\Listeners\SendResourceLifecycleWebhook;
@@ -163,6 +164,13 @@ class FleetOpsProviderContractsScheduledEventFake
         return $this;
     }
 
+    public function runInBackground(): self
+    {
+        $this->methods[] = ['runInBackground'];
+
+        return $this;
+    }
+
     public function storeOutputInDb(): self
     {
         $this->methods[] = ['storeOutputInDb'];
@@ -272,11 +280,13 @@ test('fleetops service provider executes package registration and boot wiring', 
                 OrchestrationEngineRegistry::class,
                 TrackingProviderRegistry::class,
                 FuelProviderRegistry::class,
+                GeocoderProviderRegistry::class,
             ])
             ->and(($app->singletons[GeofenceIntersectionService::class])())->toBeInstanceOf(GeofenceIntersectionService::class)
             ->and(($app->singletons[OrchestrationEngineRegistry::class])())->toBeInstanceOf(OrchestrationEngineRegistry::class)
             ->and(($app->singletons[TrackingProviderRegistry::class])())->toBeInstanceOf(TrackingProviderRegistry::class)
-            ->and(($app->singletons[FuelProviderRegistry::class])())->toBeInstanceOf(FuelProviderRegistry::class);
+            ->and(($app->singletons[FuelProviderRegistry::class])())->toBeInstanceOf(FuelProviderRegistry::class)
+            ->and(($app->singletons[GeocoderProviderRegistry::class])())->toBeInstanceOf(GeocoderProviderRegistry::class);
 
         fleetopsProviderContractsEvents();
         $provider->boot();
@@ -316,6 +326,7 @@ test('fleetops service provider executes package registration and boot wiring', 
                 'fleetops:watch-vehicle-papers',
             ])
             ->and($provider->schedule?->commands['fleetops:dispatch-orders']->methods)->toContain(['everyMinute'], ['withoutOverlapping'], ['storeOutputInDb'])
+            ->and($provider->schedule?->commands['fleetops:move-sample-fleet']->methods)->toContain(['everyMinute'], ['withoutOverlapping'], ['runInBackground'])
             ->and($provider->schedule?->commands['fleetops:update-estimations']->methods)->toContain(['everyTenMinutes'], ['withoutOverlapping'])
             ->and($provider->schedule?->commands['fleetops:sync-telematics']->expiresAt)->toBe(2)
             ->and($provider->schedule?->commands['fleetops:drain-telematic-inbox']->expiresAt)->toBe(2)

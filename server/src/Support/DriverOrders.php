@@ -732,9 +732,9 @@ class DriverOrders
             }
 
             if ($ours && $position < count($rest)) {
-                $ordered = [...$fixed, ...array_slice($rest, 0, $position), ...$ours, ...array_slice($rest, $position)];
+                $ordered   = [...$fixed, ...array_slice($rest, 0, $position), ...$ours, ...array_slice($rest, $position)];
                 $sequencer = ManifestSequencer::make();
-                [$valid] = $sequencer->validate($manifest, array_map(fn ($s) => $s->public_id, $ordered));
+                [$valid]   = $sequencer->validate($manifest, array_map(fn ($s) => $s->public_id, $ordered));
                 if ($valid) {
                     $sequencer->apply($manifest, $valid, ManifestEvents::SOURCE_DRIVER, 'driver_order', ManifestSequencer::pointOf($driver), ['order' => $order->public_id, 'join' => $mode]);
                 }

@@ -36,7 +36,7 @@ use Illuminate\Support\Facades\Http;
  * Covers Utils geo helpers: company transaction currency fallbacks, point
  * resolution from mixed inputs including database-backed public ids and
  * uuids, coordinate extraction, OSRM distance matrices with cached and live
- * responses, integrated vendor id lookups, and geometry conversions.
+ * responses, and geometry conversions.
  */
 function fleetopsUtilsGeoBoot(): SQLiteConnection
 {
@@ -123,7 +123,6 @@ function fleetopsUtilsGeoBoot(): SQLiteConnection
         'places'             => ['uuid', 'public_id', 'company_uuid', 'name', 'location'],
         'drivers'            => ['uuid', 'public_id', 'company_uuid', 'user_uuid', 'location'],
         'users'              => ['uuid', 'public_id', 'company_uuid', 'name', 'type', 'status'],
-        'integrated_vendors' => ['uuid', 'company_uuid', 'provider'],
     ];
     foreach ($tables as $table => $columns) {
         $schema->create($table, function ($blueprint) use ($columns) {
@@ -246,15 +245,6 @@ test('osrm distance matrices serve cached results and fetch live routes', functi
         ->and($live->time)->toBe(765.0)
         ->and(count($redis->store))->toBe(2);
     config(['fleetops.osrm.host' => null]);
-});
-
-test('integrated vendor ids match prefixes and provider rows', function () {
-    $connection = fleetopsUtilsGeoBoot();
-    $connection->table('integrated_vendors')->insert(['uuid' => 'iv-1', 'company_uuid' => 'company-1', 'provider' => 'lalamove']);
-
-    expect(Utils::isIntegratedVendorId('integrated_vendor_123'))->toBeTrue()
-        ->and(Utils::isIntegratedVendorId('lalamove'))->toBeTrue()
-        ->and(Utils::isIntegratedVendorId('bogus'))->toBeFalse();
 });
 
 test('formatting distance and geometry helpers cover unit and centroid math', function () {

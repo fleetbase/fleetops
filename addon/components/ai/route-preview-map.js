@@ -7,41 +7,15 @@ import { debug } from '@ember/debug';
 import { colorForId, routeColorForStatus, routeStyleForStatus, waypointIconHtml } from '../../utils/route-colors';
 import { buildRoutePointMarkerPresentation, buildRoutePointsFromPayload } from '../../utils/route-visualization';
 import ensureLeafletPluginsReady, { hasLeafletPluginsReady } from '../../utils/leaflet-plugin-loader';
+import MarkerCards from '../../utils/marker-cards';
+import { markerBoxAt } from '../../utils/marker-card-placement';
+import { placeLabel } from '../../utils/marker-card-content';
+import { buildGoogleMapStyles } from '../../services/map-adapter/google';
+import { onConsoleThemeChange } from '@fleetbase/ember-ui/utils/map-theme';
 
+const GOOGLE_STOP_SIZE = 32;
 const PREVIEW_MAX_ZOOM_TWO_POINTS = 13;
 const PREVIEW_MAX_ZOOM_MULTI_POINTS = 12;
-const GOOGLE_MAP_STYLES = [
-    {
-        featureType: 'all',
-        elementType: 'labels.icon',
-        stylers: [{ visibility: 'off' }],
-    },
-    {
-        featureType: 'poi',
-        elementType: 'all',
-        stylers: [{ visibility: 'off' }],
-    },
-    {
-        featureType: 'transit',
-        elementType: 'all',
-        stylers: [{ visibility: 'off' }],
-    },
-    {
-        featureType: 'administrative.land_parcel',
-        elementType: 'all',
-        stylers: [{ visibility: 'off' }],
-    },
-    {
-        featureType: 'road',
-        elementType: 'labels.icon',
-        stylers: [{ visibility: 'off' }],
-    },
-    {
-        featureType: 'landscape.man_made',
-        elementType: 'labels',
-        stylers: [{ visibility: 'off' }],
-    },
-];
 
 export default class AiRoutePreviewMapComponent extends Component {
     @service mapSettings;
@@ -55,15 +29,25 @@ export default class AiRoutePreviewMapComponent extends Component {
 
     leafletMap = null;
     googleMarkers = [];
+    googleProjection = null;
+    googleCards = new MarkerCards({ boxOf: (id) => this.googleMarkerBox(id) });
     googlePolylines = [];
     googleTrafficLayer = null;
     googleTransitLayer = null;
     googleListeners = [];
     computeToken = 0;
     googleApiLoadPromise = null;
+    googleMapElement = null;
+    // The light or dark look the Google map was made with: a Map ID map keeps it for life.
+    googleMapTheme = null;
+
+    // A Google preview follows the console theme (the Leaflet one follows by itself).
+    stopWatchingTheme = onConsoleThemeChange(() => this.themeChanged());
 
     willDestroy() {
         super.willDestroy(...arguments);
+        this.stopWatchingTheme();
+        this.googleCards.dispose();
         this.clearGoogleListeners();
         this.clearGoogleRoute();
         this.googleTrafficLayer?.setMap(null);
@@ -158,17 +142,11 @@ export default class AiRoutePreviewMapComponent extends Component {
                     ...presentation,
                     index,
                     location,
-                    title: presentation.title,
-                    address: this.addressLabel(routePoint.place),
+                    id: `stop-${index}`,
+                    card: placeLabel(routePoint.place, { name: presentation.title, line: this.addressLabel(routePoint.place) }),
                 };
             })
             .filter((stop) => stop.location.every((coordinate) => Number.isFinite(coordinate)));
-    }
-
-    get tileUrl() {
-        const theme = document.body?.dataset?.theme;
-
-        return this.mapSettings.getLeafletTileUrl(theme === 'dark' ? 'dark' : 'light');
     }
 
     get emptyText() {
@@ -218,9 +196,50 @@ export default class AiRoutePreviewMapComponent extends Component {
     @action async setupGoogleMap(element) {
         await this.mapSettings.load();
         await this.loadGoogleMapsApi();
+        await this.createGoogleMap(element);
+        this.syncPreview();
+    }
 
+    /**
+     * The console theme or the theme setting changed. A map without a Map ID restyles in
+     * place; a Map ID map takes colorScheme only when it is made, so it is made again in the
+     * same element and the route already calculated is drawn on it.
+     */
+    @action async themeChanged() {
+        if (!this.googleMap) {
+            return;
+        }
+
+        if (!this.mapSettings.googleMapsMapId || this.mapSettings.resolvedMapTheme === this.googleMapTheme) {
+            this.applyGoogleViewSettings();
+            return;
+        }
+
+        const element = this.googleMapElement;
+        this.clearGoogleListeners();
+        this.clearGoogleRoute();
+        this.googleTrafficLayer?.setMap(null);
+        this.googleTransitLayer?.setMap(null);
+        this.googleTrafficLayer = null;
+        this.googleTransitLayer = null;
+        this.googleMap = null;
+
+        await this.createGoogleMap(element);
+        if (this.isDestroying || this.isDestroyed) {
+            return;
+        }
+
+        await this.drawGoogleRoute().catch((error) => this.logRenderError(error));
+    }
+
+    async createGoogleMap(element) {
         const googleMaps = window.google;
         const { Map } = await googleMaps.maps.importLibrary('maps');
+        if (this.isDestroying || this.isDestroyed) {
+            return;
+        }
+
+        const theme = this.mapSettings.resolvedMapTheme;
         const mapOptions = {
             center: { lat: this.center.lat, lng: this.center.lng },
             zoom: 12,
@@ -233,11 +252,16 @@ export default class AiRoutePreviewMapComponent extends Component {
 
         if (this.mapSettings.googleMapsMapId) {
             mapOptions.mapId = this.mapSettings.googleMapsMapId;
+            // A Map ID map takes its light or dark look from colorScheme, set only here.
+            mapOptions.colorScheme = theme === 'dark' ? 'DARK' : 'LIGHT';
         }
 
+        element.replaceChildren();
+        this.googleMapElement = element;
+        this.googleMapTheme = theme;
         this.googleMap = new Map(element, mapOptions);
+        this.projectGoogleMap();
         this.applyGoogleViewSettings();
-        this.syncPreview();
     }
 
     @action syncPreview() {
@@ -317,11 +341,11 @@ export default class AiRoutePreviewMapComponent extends Component {
     }
 
     get googleMapStyles() {
-        if (this.mapSettings.showGoogleMapsTransitLayer) {
-            return GOOGLE_MAP_STYLES.filter((style) => style.featureType !== 'transit');
-        }
-
-        return GOOGLE_MAP_STYLES;
+        return buildGoogleMapStyles({
+            showTransitLayer: this.mapSettings.showGoogleMapsTransitLayer,
+            theme: this.mapSettings.resolvedMapTheme,
+            mapTypeId: this.mapSettings.googleMapsMapType ?? 'roadmap',
+        });
     }
 
     fitLeafletMap() {
@@ -373,7 +397,6 @@ export default class AiRoutePreviewMapComponent extends Component {
                 marker = new AdvancedMarkerElement({
                     map: this.googleMap,
                     position,
-                    title: stop.title,
                     content,
                     zIndex: stop.zIndexOffset,
                 });
@@ -381,16 +404,45 @@ export default class AiRoutePreviewMapComponent extends Component {
                 marker = new googleMaps.maps.Marker({
                     map: this.googleMap,
                     position,
-                    title: stop.title,
                     zIndex: stop.zIndexOffset,
                     icon: this.googleWaypointIcon(stop.waypointLabel, stop.waypointColor),
                 });
             }
 
             this.googleMarkers.push(marker);
+            this.labelGoogleMarker(marker, stop);
         });
 
         this.fitGoogleMap();
+    }
+
+    /** Its label, as on every other map; see utils/marker-cards. */
+    labelGoogleMarker(marker, { id, card }) {
+        this.googleCards.addCard(id, card);
+        const enter = () => this.googleCards.enter(id);
+        const leave = () => this.googleCards.leave(id);
+        if (marker.content) {
+            marker.content.addEventListener('mouseenter', enter);
+            marker.content.addEventListener('mouseleave', leave);
+        } else {
+            marker.addListener('mouseover', enter);
+            marker.addListener('mouseout', leave);
+        }
+    }
+
+    /** Where a stop is drawn; null until Google has drawn the map once. */
+    googleMarkerBox(id) {
+        const location = this.markerStops.find((stop) => stop.id === id)?.location;
+        const point = location && this.googleProjection?.getProjection?.()?.fromLatLngToContainerPixel?.(new window.google.maps.LatLng(...location));
+        return point ? markerBoxAt(point, [GOOGLE_STOP_SIZE, GOOGLE_STOP_SIZE]) : null;
+    }
+
+    /** Only there to tell where a point of the map is on the screen. */
+    projectGoogleMap() {
+        const overlay = new window.google.maps.OverlayView();
+        overlay.onAdd = overlay.draw = overlay.onRemove = () => {};
+        overlay.setMap(this.googleMap);
+        this.googleProjection = overlay;
     }
 
     fitGoogleMap() {

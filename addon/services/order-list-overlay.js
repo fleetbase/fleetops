@@ -173,6 +173,21 @@ export default class OrderListOverlayService extends Service {
         }
     }
 
+    /**
+     * Only the orders, for the canvas active orders panel: it lists no fleets, so it
+     * skips their drivers and jobs, the heaviest of the three requests.
+     */
+    @task *loadOrders() {
+        const excludeIds = this.store.peekAll('order').map((o) => o.public_id);
+
+        try {
+            yield Promise.all([this.loadUnassignedOrders(excludeIds), this.loadActiveOrders(excludeIds)]);
+            this.loaded = true;
+        } catch (err) {
+            debug(`OrderListOverlayService.loadOrders: ${err?.message ?? err}`);
+        }
+    }
+
     #peekOrders(filterFn) {
         const records = this.store.peekAll('order');
         const predicate = typeof filterFn === 'function' ? filterFn : () => true;
@@ -180,7 +195,10 @@ export default class OrderListOverlayService extends Service {
     }
 
     #peekUnassignedOrders() {
-        return this.#peekOrders((order) => !order.driver_assigned_uuid);
+        // A record loaded elsewhere may have its driver by name or flag only, without the uuid;
+        // and an order that is done is not waiting for anyone.
+        const FINISHED = ['completed', 'canceled', 'expired', 'order_canceled', 'returned'];
+        return this.#peekOrders((order) => !order.driver_assigned_uuid && !order.driver_assigned && !order.has_driver_assigned && !order.driver_name && !FINISHED.includes(order.status));
     }
 
     #peekActiveOrders() {

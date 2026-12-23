@@ -72,7 +72,7 @@ module('Integration | Component | device-event/details', function (hooks) {
 
         assert.deepEqual(this.owner.lookup('service:host-router').transitions, [
             ['console.fleet-ops.connectivity.devices.index.details', 'device_uuid_1'],
-            ['console.fleet-ops.connectivity.telematics.details', 'telematic_uuid_1'],
+            ['console.fleet-ops.connectivity.telematics.index.details', 'telematic_uuid_1'],
         ]);
     });
 

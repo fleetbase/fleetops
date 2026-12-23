@@ -1,6 +1,6 @@
 <div class="flex flex-row items-start space-x-2">
     <div class="flex flex-row justify-end">
-        <div class="border border-dashed border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-600 rounded-lg flex items-center justify-center">
+        <div class="border border-dashed border-border bg-surface rounded-lg flex items-center justify-center">
             <div class="flex items-center justify-center h-20 w-24">
                 <Image alt={{this.model.displayName}} src={{or this.model.avatar_custom_url this.model.avatar_url}} @fallbackSrc={{@defaultAvatar}} class="w-12 h-12" />
             </div>
@@ -18,7 +18,7 @@
             as |option|
         >
             <div class="flex flex-row space-x-2">
-                <div class="border border-dashed border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-600 rounded-lg flex items-center justify-center">
+                <div class="border border-dashed border-border bg-surface rounded-lg flex items-center justify-center">
                     <div class="flex items-center justify-center h-10 w-10">
                         {{#if (is-uuid option.value)}}
                             <WithRecord @id={{option.value}} @type="file" as |file isLoading|>
@@ -29,7 +29,7 @@
                                 {{else}}
                                     <div class="flex items-center justify-center text-center">
                                         <FaIcon @icon="image" />
-                                        <span class="text-xs text-gray-400 dark:text-gray-600">{{t "avatar-picker.select-for-preview"}}</span>
+                                        <span class="text-xs text-muted">{{t "avatar-picker.select-for-preview"}}</span>
                                     </div>
                                 {{/if}}
                             </WithRecord>

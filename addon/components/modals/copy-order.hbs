@@ -1,0 +1,55 @@
+<Modal::Default @modalIsOpened={{@modalIsOpened}} @options={{@options}} @confirm={{@onConfirm}} @decline={{@onDecline}}>
+    <div class="modal-body-container fleetops-copy" data-test-copy-order>
+        <div class="fleetops-copy-find">
+            {{! template-lint-disable no-autofocus-attribute }}
+            <input
+                type="search"
+                class="form-input"
+                placeholder="Tracking number, internal ID or an address"
+                aria-label="Find an order"
+                autofocus
+                value={{this.query}}
+                {{on "input" this.search}}
+            />
+            {{#if @options.customer}}
+                <label class="fleetops-copy-check">
+                    <input type="checkbox" class="form-checkbox" checked={{this.onlyCustomer}} {{on "change" this.toggleCustomer}} />
+                    <span>Only {{@options.customer.name}}</span>
+                </label>
+            {{/if}}
+        </div>
+
+        <div class="fleetops-copy-list {{if this.load.isRunning 'is-loading'}}">
+            <table>
+                <thead><tr><th>Order</th><th>Customer</th><th>Route</th><th class="is-number">Stops</th><th>Date</th></tr></thead>
+                <tbody>
+                    {{#each this.rows key="order.id" as |row|}}
+                        <tr class={{if row.isOn "is-on"}} data-test-copy-order-row={{row.order.id}}>
+                            <td><button type="button" aria-pressed={{if row.isOn "true" "false"}} title={{row.number}} {{on "click" (fn this.choose row.order)}}>{{row.number}}</button></td>
+                            <td title={{row.customer}}>{{row.customer}}</td>
+                            <td title={{row.route}}>{{row.route}}</td>
+                            <td class="is-number">{{row.stops}}</td>
+                            <td>{{row.date}}</td>
+                        </tr>
+                    {{else}}
+                        <tr class="is-empty"><td colspan="5">{{if
+                                    this.load.isRunning
+                                    "Looking for orders…"
+                                    (if this.hasFailed "The orders could not be loaded." "No order matches.")
+                                }}</td></tr>
+                    {{/each}}
+                </tbody>
+            </table>
+        </div>
+
+        <fieldset class="fleetops-copy-parts">
+            <legend>What to copy</legend>
+            {{#each this.parts key="key" as |part|}}
+                <label class="fleetops-copy-check" title={{part.hint}}>
+                    <input type="checkbox" class="form-checkbox" checked={{part.isOn}} {{on "change" (fn this.togglePart part.key)}} />
+                    <span>{{part.label}}</span>
+                </label>
+            {{/each}}
+        </fieldset>
+    </div>
+</Modal::Default>

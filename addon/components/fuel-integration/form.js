@@ -2,6 +2,7 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
+import { guidFor } from '@ember/object/internals';
 import { task } from 'ember-concurrency';
 import copyToClipboard from '@fleetbase/ember-core/utils/copy-to-clipboard';
 
@@ -16,8 +17,18 @@ export default class FuelIntegrationFormComponent extends Component {
     @tracked selectedAt = new Date().toISOString();
     @tracked testedAt;
 
+    /** Prefix for the ids that tie each label to its field. */
+    fieldId = guidFor(this);
+
     constructor() {
         super(...arguments);
+        // A step to open on (e.g. `matching` from an integration's Matching tab).
+        if (this.args.initialStepKey) {
+            this.activeStep = Math.max(
+                this.setupSteps.findIndex((step) => step.key === this.args.initialStepKey),
+                0
+            );
+        }
         this.loadProviders.perform();
     }
 
@@ -31,7 +42,7 @@ export default class FuelIntegrationFormComponent extends Component {
             { key: 'credentials', icon: 'key', label: 'Credentials', complete: this.hasRequiredCredentials },
             { key: 'test', icon: 'plug', label: 'Test', complete: this.connectionTestResult?.success === true },
             { key: 'sync', icon: 'clock-rotate-left', label: 'Sync', complete: Boolean(this.syncSettings.window_days) },
-            { key: 'matching', icon: 'route', label: 'Matching', complete: this.matchingOrder.length > 0 },
+            { key: 'matching', icon: 'route', label: 'Matching', complete: (this.matchingOrder?.length ?? 0) > 0 },
         ]
             .filter((step) => !this.isEditing || step.key !== 'provider')
             .map((step, index) => ({

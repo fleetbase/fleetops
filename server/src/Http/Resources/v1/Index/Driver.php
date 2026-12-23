@@ -56,6 +56,11 @@ class Driver extends FleetbaseResource
 
     protected function assignedOrdersCount(): int
     {
+        // Lists load the count with the drivers (withCount('orders'))
+        if (isset($this->resource->orders_count)) {
+            return (int) $this->resource->orders_count;
+        }
+
         return $this->orders()->count();
     }
 

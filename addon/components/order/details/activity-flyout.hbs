@@ -1,0 +1,7 @@
+<SheetFlyout @title="Activity" @onClose={{@onClose}} @bodyClass="fleetops-od-fill" class="fleetops-od-flyout" data-test-order-activity-flyout>
+    <:body>
+        <Order::Story @source={{@comments}} @order={{@order}} @lead={{@lead}} @proofs={{@proofs}}>
+            <Button @size="sm" @icon="wave-square" @text="Update activity" @disabled={{@isClosed}} @permission="fleet-ops update order" @onClick={{@onUpdateActivity}} />
+        </Order::Story>
+    </:body>
+</SheetFlyout>

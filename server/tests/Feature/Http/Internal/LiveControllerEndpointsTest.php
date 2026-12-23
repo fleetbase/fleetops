@@ -1,5 +1,10 @@
 <?php
 
+// Auth::getUserFromSession() asks auth() for the signed-in user; the harness has no guard.
+if (!function_exists('Fleetbase\Support\auth')) {
+    eval('namespace Fleetbase\Support; function auth() { return new class { public function user() { return new \\Fleetbase\\Models\\User(); } public function id() { return null; } }; }');
+}
+
 use Fleetbase\FleetOps\Http\Controllers\Internal\v1\LiveController;
 use Illuminate\Database\ConnectionResolver;
 use Illuminate\Database\Eloquent\Model as EloquentModel;
@@ -62,6 +67,11 @@ class FleetOpsLiveEndpointsCacheFake
     public function increment(string $key): int
     {
         return 1;
+    }
+
+    public function remember(string $key, int $ttl, Closure $callback): mixed
+    {
+        return $callback();
     }
 }
 
@@ -128,6 +138,17 @@ function fleetopsLiveEndpointsBoot(): SQLiteConnection
         'vendors'           => ['uuid', 'public_id', 'company_uuid', 'name'],
         'files'             => ['uuid', 'public_id', 'company_uuid', 'type', 'path', 'disk'],
         'entities'          => ['uuid', 'public_id', 'company_uuid', 'payload_uuid', 'name', 'type'],
+        // The live cache checks the user's directives on the endpoint's permission
+        'permissions'         => ['name', 'guard_name'],
+        'companies'           => ['uuid', 'public_id', 'name', 'currency', 'timezone', 'options'],
+        'custom_field_values' => ['uuid', 'company_uuid', 'custom_field_uuid', 'subject_uuid', 'subject_type', 'value', 'value_type'],
+        'custom_fields'       => ['uuid', 'company_uuid', 'name', 'label', 'type', 'subject_type'],
+        'company_users'       => ['uuid', 'company_uuid', 'user_uuid', 'status', 'external'],
+        'model_has_roles'     => ['role_id', 'model_type', 'model_uuid'],
+        'roles'               => ['name', 'guard_name', 'company_uuid'],
+        'settings'            => ['key', 'value'],
+        'positions'           => ['uuid', 'company_uuid', 'subject_uuid', 'subject_type', 'order_uuid', 'destination_uuid', 'coordinates', 'heading', 'speed', 'altitude'],
+        'directives'          => ['uuid', 'company_uuid', 'permission_uuid', 'subject_type', 'subject_uuid', 'key', 'rules'],
     ];
     foreach ($tables as $table => $columns) {
         $schema->create($table, function ($blueprint) use ($columns) {
@@ -141,8 +162,20 @@ function fleetopsLiveEndpointsBoot(): SQLiteConnection
     }
 
     session(['company' => 'company-1']);
+    config(['auth.defaults.guard' => 'sanctum']);
+    // Endpoints render their resources into the JSON they keep
+    app()->instance('request', Request::create('/int/v1/fleet-ops/live', 'GET'));
+    Fleetbase\Support\PermissionIndex::flush();
 
     return $connection;
+}
+
+/** The rows of a live endpoint's JSON answer, with or without a data wrapper. */
+function fleetopsLiveEndpointsRows(JsonResponse $response): array
+{
+    $data = $response->getData(true);
+
+    return array_key_exists('data', $data) ? $data['data'] : $data;
 }
 
 function fleetopsLiveEndpointsWkb(float $latitude, float $longitude): string
@@ -202,12 +235,15 @@ test('orders returns the live order query collection', function () {
     $connection = fleetopsLiveEndpointsBoot();
     fleetopsLiveEndpointsSeedOrder($connection);
 
-    $collection = (new LiveController())->orders(Request::create('/x', 'GET', ['active' => '1']));
-    expect($collection->count())->toBe(1);
+    // The endpoint answers with the rendered JSON it keeps, not the resource collection
+    $response = (new LiveController())->orders(Request::create('/x', 'GET', ['active' => '1']));
+    expect($response)->toBeInstanceOf(JsonResponse::class)
+        ->and(fleetopsLiveEndpointsRows($response))->toHaveCount(1)
+        ->and(fleetopsLiveEndpointsRows($response)[0]['id'])->toBe('order_live');
 
     // Excluded public ids are filtered out
     $excluded = (new LiveController())->orders(Request::create('/x', 'GET', ['exclude' => ['order_live']]));
-    expect($excluded->count())->toBe(0);
+    expect(fleetopsLiveEndpointsRows($excluded))->toHaveCount(0);
 });
 
 test('drivers and vehicles list located records within viewport bounds', function () {
@@ -230,24 +266,23 @@ test('drivers and vehicles list located records within viewport bounds', functio
     ]);
 
     $drivers = (new LiveController())->drivers(Request::create('/x', 'GET'));
-    expect($drivers->count())->toBe(1);
+    expect(fleetopsLiveEndpointsRows($drivers))->toHaveCount(1);
 
     // Bounded requests apply the viewport constraint. SQLite binds the
     // normalized float bounds as TEXT, and REAL-vs-TEXT comparisons never
     // match — the viewport clause executes but filters everything here.
     $bounded = (new LiveController())->drivers(Request::create('/x', 'GET', ['bounds' => [0, 0, 1, 1], 'limit' => 10]));
-    expect($bounded->count())->toBe(0);
+    expect(fleetopsLiveEndpointsRows($bounded))->toHaveCount(0);
 
-    $vehicles = (new LiveController())->vehicles(Request::create('/x', 'GET'));
-    expect($vehicles->count())->toBe(1);
+    $vehicles = fleetopsLiveEndpointsRows((new LiveController())->vehicles(Request::create('/x', 'GET')));
+    expect($vehicles)->toHaveCount(1);
 
     // The live feed eager-loads the trailers currently coupled to each vehicle so the
-    // map popover can list them without a second request per marker.
-    $vehicle = $vehicles->collection->first()->resource;
-    expect($vehicle->relationLoaded('currentTrailers'))->toBeTrue()
-        ->and($vehicle->relationLoaded('devices'))->toBeTrue()
-        ->and($vehicle->currentTrailers->pluck('uuid')->all())->toBe(['trailer-1']);
-    expect((new LiveController())->vehicles(Request::create('/x', 'GET', ['bounds' => [0, 0, 1, 1]]))->count())->toBe(0);
+    // map popover can list them without a second request per marker (whenLoaded keys).
+    expect($vehicles[0])->toHaveKey('devices')
+        ->and($vehicles[0]['devices'])->toBe([])
+        ->and(array_column($vehicles[0]['trailers'], 'name'))->toBe(['Reefer 12']);
+    expect(fleetopsLiveEndpointsRows((new LiveController())->vehicles(Request::create('/x', 'GET', ['bounds' => [0, 0, 1, 1]]))))->toHaveCount(0);
 });
 
 test('places lists located places for the company', function () {
@@ -261,5 +296,28 @@ test('places lists located places for the company', function () {
     $request->setLaravelSession(app('session.store'));
 
     $places = (new LiveController())->places($request);
-    expect($places->count())->toBe(1);
+    expect(fleetopsLiveEndpointsRows($places))->toHaveCount(1);
+});
+
+test('a cached answer is served as the JSON it was rendered to, without querying or rendering again', function () {
+    fleetopsLiveEndpointsBoot();
+    $cache = new class extends FleetOpsLiveEndpointsCacheFake {
+        public array $keys = [];
+
+        public function remember(string $key, int $ttl, Closure $callback): mixed
+        {
+            $this->keys[] = [$key, $ttl];
+
+            return '{"data":[{"id":"order_cached"}]}';
+        }
+    };
+    Cache::swap($cache);
+
+    // No order exists: the answer comes from the cache alone
+    $response = (new LiveController())->orders(Request::create('/x', 'GET'));
+
+    expect($response)->toBeInstanceOf(JsonResponse::class)
+        ->and($response->getContent())->toBe('{"data":[{"id":"order_cached"}]}')
+        ->and($cache->keys[0][0])->toStartWith('live:company-1:')
+        ->and($cache->keys[0][1])->toBe(30);
 });

@@ -3,8 +3,8 @@ import { inject as service } from '@ember/service';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { task } from 'ember-concurrency';
-import * as XLSX from 'xlsx';
 import { buildRouteTypeSummary } from '../../utils/order-route-summary';
+import spreadsheetLibrary from '../../utils/spreadsheet-library';
 
 /**
  * Orchestrator Import Modal
@@ -223,6 +223,21 @@ const ALIASES = {
     entity_dimensions_unit: ['dimensions unit', 'dim unit', 'entity dim unit'],
     entity_destination: ['entity destination', 'item destination', 'deliver to', 'waypoint'],
 };
+
+/**
+ * Whether a file's column name matches an auto-mapping alias. Longer aliases match
+ * anywhere in the name ("pickup lat" in "Pickup Latitude"); short ones ("cod", "ref",
+ * "kg") only as a whole word, so "cod" is not found in "Postal Code".
+ *
+ * @param {String} column
+ * @param {String} alias
+ * @returns {Boolean}
+ */
+export function columnMatchesAlias(column, alias) {
+    const name = String(column ?? '').toLowerCase();
+    if (alias.length > 3) return name.includes(alias);
+    return name.split(/[^a-z0-9]+/).includes(alias);
+}
 
 export default class OrchestratorImportComponent extends Component {
     @service fetch;
@@ -531,14 +546,21 @@ export default class OrchestratorImportComponent extends Component {
         });
     }
 
-    async _parseXlsx(file) {
+    /** The first sheet of an Excel file as an array of arrays: the header, then the data rows. */
+    async _readSheet(file) {
+        const XLSX = await spreadsheetLibrary.load();
+        if (!XLSX) {
+            throw new Error(this.intl.t('orchestrator.spreadsheet-reader-unavailable'));
+        }
+
         const buffer = await this._readFileAsArrayBuffer(file);
         const workbook = XLSX.read(buffer, { type: 'array' });
-        // Use the first sheet
-        const sheetName = workbook.SheetNames[0];
-        const sheet = workbook.Sheets[sheetName];
-        // Convert to array of arrays (header + data rows)
-        const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        return XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+    }
+
+    async _parseXlsx(file) {
+        const aoa = await this._readSheet(file);
         if (!aoa.length) throw new Error(this.intl.t('orchestrator.empty-file'));
         // First row is the header — strip leading/trailing spaces and any trailing asterisks
         const rawHeaders = aoa[0];
@@ -593,7 +615,7 @@ export default class OrchestratorImportComponent extends Component {
     _autoMapColumns(columns) {
         this.columnMappings = this.columnMappings.map((mapping) => {
             const aliases = ALIASES[mapping.key] ?? [];
-            const matched = columns.find((col) => aliases.some((alias) => col.toLowerCase().includes(alias)));
+            const matched = columns.find((col) => aliases.some((alias) => columnMatchesAlias(col, alias)));
             return { ...mapping, mappedColumn: matched ?? null };
         });
     }
@@ -653,10 +675,7 @@ export default class OrchestratorImportComponent extends Component {
 
             if (ext === 'xlsx' || ext === 'xls') {
                 // Re-parse the full xlsx file (all rows, not just the 3-row sample)
-                const buffer = yield this._readFileAsArrayBuffer(this.selectedFile);
-                const workbook = XLSX.read(buffer, { type: 'array' });
-                const sheet = workbook.Sheets[workbook.SheetNames[0]];
-                const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+                const aoa = yield this._readSheet(this.selectedFile);
                 const rawHeaders = aoa[0];
                 const columns = rawHeaders.map((h) =>
                     String(h)

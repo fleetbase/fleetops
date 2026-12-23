@@ -247,3 +247,66 @@ test('internal metrics controller skips compare and uses explicit windows when r
         ->and($controller->metric->compareCalls)->toBe([])
         ->and($controller->metric->sparklineCalls)->toBe([]);
 });
+
+test('a metrics answer is kept for a minute per database, company, metric and query', function () {
+    Illuminate\Support\Facades\Cache::flush();
+    $controller = new FleetOpsInternalMetricsControllerProbe();
+    $query      = ['start' => '2026-05-01 00:00:00', 'end' => '2026-05-31 23:59:59', 'compare' => false];
+    $request    = fn (array $values = [], ?object $user = null) => new FleetOpsInternalMetricsRequestFake(array_merge($query, $values), $user ?? fleetopsInternalMetricsUser());
+
+    $first  = $controller->show($request(), 'orders_completed');
+    $cached = $controller->show($request(), 'orders_completed');
+    // The query's key order does not matter
+    $controller->show(new FleetOpsInternalMetricsRequestFake(array_reverse($query, true), fleetopsInternalMetricsUser()), 'orders_completed');
+    expect($controller->metricCalls)->toHaveCount(1);
+
+    // Another query, another company or the sandbox database is its own answer
+    $controller->show($request(['compare' => true]), 'orders_completed');
+    $other                = fleetopsInternalMetricsUser();
+    $other->company->uuid = 'other-company-uuid';
+    $controller->show($request([], $other), 'orders_completed');
+    $connection = config('fleetbase.connection.db');
+    config(['fleetbase.connection.db' => 'sandbox']);
+    $controller->show($request(), 'orders_completed');
+    config(['fleetbase.connection.db' => $connection]);
+
+    // The legacy bulk answer is kept the same way
+    $controller->all($request());
+    $controller->all($request());
+
+    expect(MetricsController::CACHE_TTL)->toBe(60)
+        ->and($cached->getData(true))->toBe($first->getData(true))
+        ->and($controller->metricCalls)->toHaveCount(4)
+        ->and($controller->bulkCalls)->toHaveCount(1);
+});
+
+test('several metrics come in one answer, compared only where asked', function () {
+    Illuminate\Support\Facades\Cache::flush();
+    $controller = new FleetOpsInternalMetricsControllerProbe();
+    $response   = $controller->batch(new FleetOpsInternalMetricsRequestFake([
+        'slugs'   => 'orders_created, stale_gps,orders_created',
+        'compare' => 'orders_created',
+        'start'   => '2026-07-13 00:00:00',
+        'end'     => '2026-07-20 00:00:00',
+    ], fleetopsInternalMetricsUser()));
+
+    expect($response->getStatusCode())->toBe(200)
+        ->and(array_keys($response->getData(true)['metrics']))->toBe(['orders_created', 'stale_gps'])
+        ->and($controller->metricCalls)->toHaveCount(2)
+        ->and($controller->metric->betweenCalls)->toBe(array_fill(0, 2, ['2026-07-13 00:00:00', '2026-07-20 00:00:00']))
+        ->and($controller->metric->compareCalls)->toBe([['2026-07-06 00:00:00', '2026-07-13 00:00:00']]);
+});
+
+test('a batch with an unknown metric is refused, and one of none is empty', function () {
+    Illuminate\Support\Facades\Cache::flush();
+    $controller = new FleetOpsInternalMetricsControllerProbe();
+
+    expect($controller->batch(new FleetOpsInternalMetricsRequestFake([], fleetopsInternalMetricsUser()))->getData(true))->toBe(['metrics' => []]);
+
+    $controller->metricClass = null;
+    $response                = $controller->batch(new FleetOpsInternalMetricsRequestFake(['slugs' => 'nope'], fleetopsInternalMetricsUser()));
+
+    expect($response->getStatusCode())->toBe(404)
+        ->and($response->getData(true))->toBe(['error' => 'Unknown metric: nope'])
+        ->and($controller->metricCalls)->toBe([]);
+});

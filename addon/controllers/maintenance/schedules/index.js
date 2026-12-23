@@ -27,6 +27,7 @@ export default class MaintenanceSchedulesIndexController extends Controller {
     @service intl;
     @service appCache;
     @service notifications;
+    @service canvasShell;
 
     /** Alias used by the tabular layout template (@onSearch={{perform this.scheduleActions.controllerSearchTask this}}) */
     get scheduleActions() {
@@ -129,23 +130,32 @@ export default class MaintenanceSchedulesIndexController extends Controller {
         this.appCache.set(CACHE_KEY, 'calendar');
     }
 
+    /** The table and calendar choice, the first action button: the canvas calendar board shows it alone. */
+    get layoutSwitchButton() {
+        return this.actionButtons[0];
+    }
+
     get actionButtons() {
         return [
             {
                 id: 'more',
                 component: 'dropdown-button',
                 icon: 'display',
+                layoutSwitch: true,
+                selected: `${this.layout}-view`,
                 size: 'xs',
                 items: [
                     {
                         id: 'list-view',
                         label: this.intl.t('common.table-view'),
+                        viewLabel: this.intl.t('common.table'),
                         icon: 'table-list',
                         onClick: this.setLayoutList,
                     },
                     {
                         id: 'calendar-view',
                         label: this.intl.t('common.calendar-view'),
+                        viewLabel: this.intl.t('common.calendar'),
                         icon: 'calendar',
                         onClick: this.setLayoutCalendar,
                     },

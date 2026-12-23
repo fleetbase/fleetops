@@ -11,8 +11,8 @@ import relationValue from '../../../utils/relation-value';
 export default class SettingsPaymentsIndexController extends Controller {
     @service store;
     @service fetch;
+    @service hostRouter;
     @tracked hasStripeConnectAccount = true;
-    @tracked table;
     @tracked page = 1;
     @tracked limit = 30;
     @tracked sort = '-created_at';
@@ -52,6 +52,8 @@ export default class SettingsPaymentsIndexController extends Controller {
         {
             label: 'Date',
             valuePath: 'created_at',
+            isDate: true,
+            tdClass: 'is-muted',
         },
     ];
 
@@ -66,6 +68,30 @@ export default class SettingsPaymentsIndexController extends Controller {
         } catch (error) {
             this.hasStripeConnectAccount = false;
         }
+    }
+
+    get meta() {
+        return this.model?.meta ?? {};
+    }
+
+    get hasPages() {
+        return Number(this.meta.last_page ?? 1) > 1;
+    }
+
+    get isFirstPage() {
+        return Number(this.meta.current_page ?? this.page) <= 1;
+    }
+
+    get isLastPage() {
+        return Number(this.meta.current_page ?? this.page) >= Number(this.meta.last_page ?? 1);
+    }
+
+    @action goToPage(step) {
+        this.page = Math.max(1, Number(this.meta.current_page ?? this.page) + step);
+    }
+
+    @action reload() {
+        return this.hostRouter.refresh();
     }
 
     @action refreshPayments() {

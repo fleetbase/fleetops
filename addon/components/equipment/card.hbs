@@ -1,29 +1,34 @@
 <Layout::Resource::Card ...attributes as |Card|>
     <Card.header class="{{@headerClass}} truncate">
         <div class="font-semibold truncate">{{or @resource.name @resource.public_id}}</div>
-        <div class="text-gray-300 dark:text-gray-500 text-sm truncate">{{or @resource.serial_number @resource.code @resource.public_id}}</div>
+        <div class="text-muted text-sm truncate">{{or @resource.serial_number @resource.code @resource.public_id}}</div>
         {{#if (has-block "header")}}
             {{yield to="header"}}
         {{/if}}
     </Card.header>
     <Card.body class={{@bodyClass}}>
-        <Image src={{@resource.photo_url}} @fallbackSrc={{config "defaultValues.equipmentImage"}} class="card-img-lg" />
-        <div class="mt-2 space-y-1 text-xs text-gray-500 dark:text-gray-400">
+        {{#if @resource.photo_url}}
+            <Image src={{@resource.photo_url}} @fallbackSrc={{config "defaultValues.equipmentImage"}} class="card-img-lg fleetops-card-image fleetops-card-image--cover" />
+        {{else}}
+            {{! No photo and no hosted default: a tinted panel with the kind's icon, not a broken image. }}
+            <div class="card-img-lg fleetops-card-image-placeholder" data-test-equipment-photo-placeholder><FaIcon @icon="toolbox" @size="2x" /></div>
+        {{/if}}
+        <div class="mt-2 space-y-1 text-xs text-muted">
             {{#if @resource.type}}
                 <div class="flex items-center space-x-1">
-                    <FaIcon @icon="tag" @size="xs" class="text-gray-400" />
+                    <FaIcon @icon="tag" @size="xs" class="text-muted" />
                     <span>{{humanize @resource.type}}</span>
                 </div>
             {{/if}}
             {{#if @resource.status}}
                 <div class="flex items-center space-x-1">
-                    <FaIcon @icon="circle" @size="xs" class="text-gray-400" />
+                    <FaIcon @icon="circle" @size="xs" class="text-muted" />
                     <span>{{humanize @resource.status}}</span>
                 </div>
             {{/if}}
             {{#if @resource.year}}
                 <div class="flex items-center space-x-1">
-                    <FaIcon @icon="calendar" @size="xs" class="text-gray-400" />
+                    <FaIcon @icon="calendar" @size="xs" class="text-muted" />
                     <span>{{@resource.year}}</span>
                 </div>
             {{/if}}
@@ -42,7 +47,7 @@
             {{yield to="footer"}}
         {{/if}}
         <div class="mt-1">
-            <div class="text-gray-300 dark:text-gray-500 text-xs">Last Modified: {{@resource.updatedAt}}</div>
+            <div class="text-muted text-xs">Last Modified: {{@resource.updatedAt}}</div>
         </div>
     </Card.footer>
 </Layout::Resource::Card>

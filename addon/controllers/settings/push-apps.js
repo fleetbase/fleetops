@@ -57,6 +57,16 @@ export default class SettingsPushAppsController extends Controller {
         return this.pushApps.find((app) => app.id === this.editing) ?? null;
     }
 
+    /** The app a test push is being sent to, in its sheet. */
+    get testingApp() {
+        return this.testing ? (this.pushApps.find((app) => app.id === this.testing) ?? null) : null;
+    }
+
+    /** A click on a row's key copies it, and does not open the row. */
+    @action stopEvent(event) {
+        event.stopPropagation();
+    }
+
     @task *load() {
         try {
             const { push_apps } = yield this.fetch.get('fleet-ops/settings/push-apps');
@@ -73,6 +83,10 @@ export default class SettingsPushAppsController extends Controller {
     }
 
     @action edit(app) {
+        if (!this.canUpdate) {
+            return;
+        }
+        this.testing = null;
         this.editing = app.id;
         this.error = null;
         const { apn, fcm } = app.providers ?? {};
@@ -118,7 +132,8 @@ export default class SettingsPushAppsController extends Controller {
         }
     }
 
-    @action remove(app) {
+    @action remove(app, event) {
+        event?.stopPropagation?.();
         this.modalsManager.confirm({
             title: this.intl.t(`${P}.delete-title`, { name: app.name }),
             body: this.intl.t(`${P}.delete-body`, { count: app.devices }),
@@ -136,7 +151,9 @@ export default class SettingsPushAppsController extends Controller {
         });
     }
 
-    @action openTest(app) {
+    @action openTest(app, event) {
+        event?.stopPropagation?.();
+        this.editing = null;
         this.testing = this.testing === app.id ? null : app.id;
         this.testResult = null;
         this.test = { token: '', push_provider: '', environment: '' };

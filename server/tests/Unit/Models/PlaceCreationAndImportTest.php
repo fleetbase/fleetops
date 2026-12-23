@@ -395,8 +395,12 @@ test('single column imports reverse lookups and coordinate arrays create places'
             throw new Exception('reverse geocoder rejected the request');
         }
     });
-    expect(fn () => Place::createFromReverseGeocodingLookup(new Point(1.36, 103.86), true))
-        ->toThrow(Exception::class, 'reverse geocoder rejected the request');
+    // A failed reverse lookup keeps the coordinates rather than throwing
+    $kept = Place::createFromReverseGeocodingLookup(new Point(1.36, 103.86), true);
+    expect($kept->exists)->toBeTrue()
+        ->and($kept->street1)->toBeNull()
+        ->and($kept->location->getLat())->toBe(1.36)
+        ->and($kept->location->getLng())->toBe(103.86);
     app()->instance('fleetops.geocoder', $geocoder);
 
     // Array coordinates resolve through the mixed point branch, then report
@@ -509,4 +513,59 @@ test('structured address helpers detect addresses and provided locations', funct
         ->and(Place::hasProvidedLocationAndStreet(['street1' => 'A', 'location' => new Point(0, 0)]))->toBeFalse()
         ->and(Place::hasProvidedLocationAndStreet(['street1' => 'A']))->toBeFalse()
         ->and(Place::hasProvidedLocationAndStreet(['location' => new Point(1.3, 103.8)]))->toBeFalse();
+});
+
+test('the public create endpoint keeps coordinates the geocoder has no address for', function () {
+    fleetopsPlaceCreationBoot();
+    session(['company' => 'company-1']);
+    if (!Illuminate\Http\Request::hasMacro('isString')) {
+        Illuminate\Http\Request::macro('isString', fn (string $key) => is_string($this->input($key)));
+    }
+
+    $geocoder = app('fleetops.geocoder');
+    app()->instance('fleetops.geocoder', new class {
+        public function reverseQuery($query)
+        {
+            throw new Exception('reverse geocoder rejected the request');
+        }
+    });
+
+    $controller = new class extends Fleetbase\FleetOps\Http\Controllers\Api\v1\PlaceController {
+        protected function placeResource(Place $place)
+        {
+            return $place;
+        }
+    };
+
+    try {
+        // POST /v1/places with coordinates only: no street, no name, and a lookup that fails
+        $first  = $controller->create(new Fleetbase\FleetOps\Http\Requests\CreatePlaceRequest(['latitude' => 1.36, 'longitude' => 103.86]));
+        $second = $controller->create(new Fleetbase\FleetOps\Http\Requests\CreatePlaceRequest(['latitude' => 1.40, 'longitude' => 103.90]));
+    } finally {
+        app()->instance('fleetops.geocoder', $geocoder);
+    }
+
+    expect($first)->toBeInstanceOf(Place::class)
+        ->and($first->exists)->toBeTrue()
+        ->and($first->company_uuid)->toBe('company-1')
+        ->and($first->street1)->toBeNull()
+        ->and($first->location->getLat())->toBe(1.36)
+        ->and($first->location->getLng())->toBe(103.86)
+        // Two unnamed points are two places: neither is matched to the other by an empty name
+        ->and($second->location->getLat())->toBe(1.40)
+        ->and(Place::where('company_uuid', 'company-1')->whereNull('street1')->count())->toBe(2);
+});
+
+test('a custom avatar key reads the uploaded place avatars while built-in keys skip them', function () {
+    $connection = fleetopsPlaceCreationBoot();
+    $connection->table('files')->insert([
+        'uuid'              => '66666666-6666-4666-8666-666666666666',
+        'public_id'         => 'file_customplace',
+        'company_uuid'      => 'company-1',
+        'type'              => 'place-avatar',
+        'original_filename' => 'warehouse.png',
+    ]);
+
+    expect(Place::getAvatar('Custom: warehouse'))->toBe('66666666-6666-4666-8666-666666666666')
+        ->and(Place::getAvatar('Custom: missing'))->toBeNull();
 });

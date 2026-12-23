@@ -14,6 +14,12 @@
 }}
 
 <div class="live-map-component {{@wrapperClass}}" {{did-update this.syncServiceAreaContextMenus this.serviceAreaActions.serviceAreas this.serviceAreaActions.serviceAreas.length}}>
+    {{#if this.offlineFleet}}
+        <div class="fb-map-chip" role="status" data-test-live-map-offline>
+            <span class="fb-map-chip-text">No drivers online · {{this.offlineFleet.offline}} offline</span>
+            <button type="button" class="fb-map-chip-action" data-test-live-map-last-known {{on "click" this.showLastKnownPositions}}>Show last known positions</button>
+        </div>
+    {{/if}}
 
     {{#if this.shouldUseGoogleMaps}}
         {{! ─── Google Maps branch ──────────────────────────────────────────── }}
@@ -21,21 +27,20 @@
             @latitude={{this.latitude}}
             @longitude={{this.longitude}}
             @zoom={{this.zoom}}
-            @drivers={{this.drivers}}
-            @vehicles={{this.vehicles}}
-            @places={{this.places}}
+            @drivers={{this.shownDrivers}}
+            @vehicles={{this.shownVehicles}}
+            @places={{this.shownPlaces}}
             @serviceAreas={{this.serviceAreaActions.serviceAreas}}
             @ready={{this.load.isIdle}}
             @onLoad={{this.didLoadGoogleMap}}
             @onViewportChanged={{perform this.reloadResourcesInViewport}}
             @onDriverAdded={{fn this.trigger "onDriverAdded"}}
-            @onDriverClicked={{fn this.trigger "onDriverClicked"}}
             @onVehicleAdded={{fn this.trigger "onVehicleAdded"}}
-            @onVehicleClicked={{fn this.trigger "onVehicleClicked"}}
             @onPlaceAdded={{fn this.trigger "onPlaceAdded"}}
-            @onPlaceClicked={{fn this.trigger "onPlaceClicked"}}
             @onServiceAreaLayerAdded={{fn this.trigger "onServiceAreaLayerAdded"}}
             @onZoneLayerAdd={{fn this.trigger "onZoneLayerAdd"}}
+            @onMarkerRemoved={{this.onMarkerRemoved}}
+            @markerCards={{this.markerCards}}
             @mapClass={{@mapClass}}
             ...attributes
         />
@@ -55,7 +60,7 @@
             ...attributes
             as |layers|
         >
-            <layers.tile @url={{this.tileUrl}} />
+            <layers.themed-tile @source={{(map-tile-source)}} />
 
             <layers.draw-control
                 @position="topright"
@@ -70,7 +75,7 @@
             />
 
             {{#if this.load.isIdle}}
-                {{#each this.drivers as |driver|}}
+                {{#each this.shownDrivers as |driver|}}
                     <layers.tracking-marker
                         @id={{driver.id}}
                         @publicId={{driver.public_id}}
@@ -78,20 +83,15 @@
                         @rotationAngle={{driver.heading}}
                         @icon={{icon iconUrl=driver.vehicle_avatar iconSize=(array 24 24)}}
                         @onAdd={{fn this.trigger "onDriverAdded" driver}}
-                        @onClick={{fn this.trigger "onDriverClicked" driver}}
+                        @onDestroy={{this.onTrackedMarkerDestroyed}}
+                        @onClick={{fn this.markerCards.click driver.id null null}}
+                        @onMouseover={{fn this.markerCards.enter driver.id null}}
+                        @onMouseout={{this.markerCards.leave}}
                         @draggable={{false}}
-                        as |marker|
-                    >
-                        <marker.popup @maxWidth="500" @minWidth="225">
-                            <Map::MarkerCard::Driver @driver={{driver}} />
-                        </marker.popup>
-                        <marker.tooltip @permanent={{false}} @sticky={{true}}>
-                            <Map::MarkerCard::Driver @driver={{driver}} @variant="tooltip" />
-                        </marker.tooltip>
-                    </layers.tracking-marker>
+                    />
                 {{/each}}
 
-                {{#each this.vehicles as |vehicle|}}
+                {{#each this.shownVehicles as |vehicle|}}
                     <layers.tracking-marker
                         @id={{vehicle.id}}
                         @publicId={{vehicle.public_id}}
@@ -99,39 +99,28 @@
                         @rotationAngle={{vehicle.heading}}
                         @icon={{icon iconUrl=vehicle.avatar_url iconSize=(array 24 24)}}
                         @onAdd={{fn this.trigger "onVehicleAdded" vehicle}}
-                        @onClick={{fn this.trigger "onVehicleClicked" vehicle}}
+                        @onDestroy={{this.onTrackedMarkerDestroyed}}
+                        @onClick={{fn this.markerCards.click vehicle.id null null}}
+                        @onMouseover={{fn this.markerCards.enter vehicle.id null}}
+                        @onMouseout={{this.markerCards.leave}}
                         @draggable={{false}}
-                        as |marker|
-                    >
-                        <marker.popup @permanent={{false}} @sticky={{true}}>
-                            <Map::MarkerCard::Vehicle @vehicle={{vehicle}} />
-                        </marker.popup>
-                        <marker.tooltip @permanent={{false}} @sticky={{true}}>
-                            <Map::MarkerCard::Vehicle @vehicle={{vehicle}} @variant="tooltip" />
-                        </marker.tooltip>
-                    </layers.tracking-marker>
+                    />
                 {{/each}}
 
-                {{#each this.places as |place|}}
+                {{#each this.shownPlaces as |place|}}
                     <layers.marker
                         @id={{place.id}}
                         @publicId={{place.public_id}}
                         @location={{point-to-coordinates place.location}}
-                        @icon={{icon iconUrl=(or place.avatar_url "/engines-dist/images/building-marker.png") iconSize=(array 16 16)}}
+                        @icon={{place-marker-icon place}}
                         @riseOnHover={{true}}
-                        @title={{place.address}}
                         @alt={{place.address}}
                         @onAdd={{fn this.trigger "onPlaceAdded" place}}
-                        @onClick={{fn this.trigger "onPlaceClicked" place}}
+                        @onClick={{fn this.markerCards.click place.id null null}}
+                        @onMouseover={{fn this.markerCards.enter place.id null}}
+                        @onMouseout={{this.markerCards.leave}}
                         @draggable={{false}}
-                        as |marker|
-                    >
-                        <marker.popup>
-                            <div>{{place.address}}</div>
-                            <div>{{format-point place.location}}</div>
-                        </marker.popup>
-                        <marker.tooltip @permanent={{false}} @sticky={{true}} @direction="bottom">{{or place.name place.address}}</marker.tooltip>
-                    </layers.marker>
+                    />
                 {{/each}}
 
                 {{#each this.serviceAreaActions.serviceAreas as |serviceArea|}}
@@ -142,10 +131,7 @@
                         @fillColor={{or serviceArea.color "#3388ff"}}
                         @color={{or serviceArea.stroke_color serviceArea.color "#3388ff"}}
                         @onAdd={{fn this.trigger "onServiceAreaLayerAdded" serviceArea}}
-                        as |polygon|
-                    >
-                        <polygon.tooltip @permanent={{true}} @sticky={{true}}>{{serviceArea.name}} {{t "resource.service-area"}}</polygon.tooltip>
-                    </layers.polygon>
+                    />
 
                     {{#each serviceArea.zones as |zone|}}
                         <layers.polygon
@@ -155,10 +141,7 @@
                             @fillColor={{or zone.color "#3388ff"}}
                             @color={{or zone.stroke_color zone.color "#3388ff"}}
                             @onAdd={{fn this.trigger "onZoneLayerAdd" zone}}
-                            as |polygon|
-                        >
-                            <polygon.tooltip @permanent={{true}} @sticky={{true}}>{{zone.name}} {{t "resource.zone"}}</polygon.tooltip>
-                        </layers.polygon>
+                        />
                     {{/each}}
                 {{/each}}
             {{/if}}
@@ -166,6 +149,8 @@
             {{yield layers}}
         </LeafletMap>
     {{/if}}
+
+    <Map::MarkerCards @cards={{this.markerCards}} @menuFor={{this.cardMenuFor}} @plain={{not this.isBackdrop}} />
 
     {{#unless this.ready}}
         <div class="flex w-full h-full items-center justify-center">
@@ -189,3 +174,4 @@
         @onDrawerReady={{this.setDrawerContext}}
     />
 {{/if}} --}}
+<Map::CarrierMarkers />

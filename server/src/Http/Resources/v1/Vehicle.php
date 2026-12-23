@@ -3,6 +3,8 @@
 namespace Fleetbase\FleetOps\Http\Resources\v1;
 
 use Fleetbase\FleetOps\Http\Resources\v1\Concerns\ResolvesPublicRelationFields;
+use Fleetbase\FleetOps\Support\CompactRequest;
+use Fleetbase\FleetOps\Support\DeviceSummary;
 use Fleetbase\FleetOps\Support\Utils;
 use Fleetbase\Http\Resources\FleetbaseResource;
 use Fleetbase\Support\Http;
@@ -60,7 +62,8 @@ class Vehicle extends FleetbaseResource
             'category_id'            => $this->publicIdForRelation('category', 'category_uuid'),
             'warranty_id'            => $this->publicIdForRelation('warranty', 'warranty_uuid'),
             'photo_id'               => $this->publicIdForRelation('photo', 'photo_uuid'),
-            'driver'                 => $this->publicRelationObject('driver', $with, fn () => new Driver($this->driver)),
+            // A compact list leaves the driver's own copy of this vehicle out.
+            'driver'                 => $this->publicRelationObject('driver', $with, fn () => CompactRequest::wants($request) ? (new Driver($this->driver))->without('vehicle') : new Driver($this->driver)),
             'vendor'                 => $this->publicRelationObject('vendor', $with, fn () => new Vendor($this->vendor)),
             // Resolved through the repository's own resource resolver rather than
             // a hardcoded class: Category and File live in core, and Warranty has
@@ -68,7 +71,7 @@ class Vehicle extends FleetbaseResource
             'category'               => $this->publicRelationObject('category', $with, fn () => Resolve::httpResourceForModel($this->category)),
             'warranty'               => $this->publicRelationObject('warranty', $with, fn () => Resolve::httpResourceForModel($this->warranty)),
             'photo'                  => $this->publicRelationObject('photo', $with, fn () => Resolve::httpResourceForModel($this->photo)),
-            'devices'                => $this->whenLoaded('devices', fn () => $this->devices),
+            'devices'                => $this->whenLoaded('devices', fn () => CompactRequest::wants($request) ? DeviceSummary::collection($this->devices) : $this->devices),
             // Trailers currently coupled to this vehicle (`with=trailers` on the public API).
             'trailers'               => $this->publicRelationObject('currentTrailers', $with, fn () => Trailer::collection($this->currentTrailers)),
             // Vehicle identification
@@ -175,6 +178,10 @@ class Vehicle extends FleetbaseResource
             'time_window_start'        => $this->time_window_start,
             'time_window_end'          => $this->time_window_end,
             'return_to_depot'          => $this->return_to_depot,
+            // The home hub its routes can start from (orchestrator `start_at = home_hub`).
+            'home_place_uuid'          => $this->when(Http::isInternalRequest(), $this->home_place_uuid),
+            'home_place_id'            => $this->publicIdForRelation('homePlace', 'home_place_uuid'),
+            'home_place'               => $this->publicRelationObject('homePlace', $with, fn () => new Place($this->homePlace)),
             // Notes & meta
             'notes'                  => $this->notes,
             'meta'                   => data_get($this, 'meta', Utils::createObject()),
@@ -183,6 +190,11 @@ class Vehicle extends FleetbaseResource
 
     protected function assignedOrdersCount(): int
     {
+        // Lists count them for the whole page (Support\ListPreload)
+        if (isset($this->resource->orders_count)) {
+            return (int) $this->resource->orders_count;
+        }
+
         return \Fleetbase\FleetOps\Models\Order::where('vehicle_assigned_uuid', $this->uuid)->count();
     }
 

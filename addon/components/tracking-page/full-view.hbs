@@ -184,7 +184,7 @@
                 </div>
                 {{#if this.editing}}
                     <label for="tp-instructions" class="tp-small tp-muted">{{t "tracking-page.page.instructions-help"}}</label>
-                    <textarea id="tp-instructions" class="tp-input tp-textarea" rows="3" maxlength="500" {{on "input" this.updateDraft}}>{{this.draft}}</textarea>
+                    <textarea placeholder={{t "tracking-page.page.instructions-placeholder"}} id="tp-instructions" class="tp-input tp-textarea" rows="3" maxlength="500" {{on "input" this.updateDraft}}>{{this.draft}}</textarea>
                     <div class="tp-row-end">
                         <button type="button" class="tp-link-button" {{on "click" this.cancelInstructions}}>{{t "tracking-page.page.cancel"}}</button>
                         <button type="button" class="tp-button tp-button-primary tp-button-small" {{on "click" this.saveInstructions}}>{{t "tracking-page.page.save"}}</button>
@@ -255,7 +255,7 @@
         {{#if this.reporting}}
             <section class="tp-card tp-stack-sm">
                 <label for="tp-report" class="tp-label">{{t "tracking-page.page.report-label"}}</label>
-                <textarea id="tp-report" class="tp-input tp-textarea" rows="4" maxlength="1000" {{on "input" this.updateReport}}>{{this.reportText}}</textarea>
+                <textarea placeholder={{t "tracking-page.page.report-placeholder"}} id="tp-report" class="tp-input tp-textarea" rows="4" maxlength="1000" {{on "input" this.updateReport}}>{{this.reportText}}</textarea>
                 <div class="tp-row-end">
                     <button type="button" class="tp-link-button" {{on "click" this.toggleReport}}>{{t "tracking-page.page.cancel"}}</button>
                     <button type="button" class="tp-button tp-button-primary tp-button-small" disabled={{not this.reportText}} {{on "click" this.sendReport}}>{{t "tracking-page.page.send"}}</button>

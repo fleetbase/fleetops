@@ -2,17 +2,20 @@
 
 namespace Fleetbase\FleetOps\Support\Manifests;
 
-use Carbon\Carbon;
 use Fleetbase\FleetOps\Models\Driver;
 use Fleetbase\FleetOps\Models\DriverBreak;
 use Fleetbase\FleetOps\Models\FuelReport;
 use Fleetbase\FleetOps\Models\Manifest;
 use Fleetbase\FleetOps\Models\ManifestStop;
+use Fleetbase\FleetOps\Models\Order;
 use Fleetbase\FleetOps\Models\Place;
+use Fleetbase\FleetOps\Models\Waypoint;
+use Fleetbase\FleetOps\Support\DriverShifts;
 use Fleetbase\FleetOps\Support\Geocoding;
 use Fleetbase\FleetOps\Support\NavigatorSettings;
 use Fleetbase\FleetOps\Support\Routing\MatrixProvider;
 use Fleetbase\LaravelMysqlSpatial\Types\Point;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -85,7 +88,7 @@ class ManifestStops
      * Where a stop at `$point` taking `$serviceS` fits best on the manifest, and what it adds.
      *
      * @return array{position: int, after: ?ManifestStop, before: ?ManifestStop, added_duration_s: ?int, added_distance_m: ?int, added_late_s: ?int, measured: string}
-     *                                                                                                                                                          `position` is the index among the stops still to do (0 = first)
+     *                                                                                                                                                                 `position` is the index among the stops still to do (0 = first)
      */
     public function fit(Manifest $manifest, Point $point, int $serviceS = 0, ?Point $from = null, ?array $bounds = null): array
     {
@@ -175,6 +178,181 @@ class ManifestStops
     }
 
     /**
+     * Where an order fits on the manifest: every place its stops could go, kept together and
+     * in their own order, with what each adds and when every stop is then reached. The order's
+     * own stops still on the manifest are left out: it is the order that is being placed.
+     *
+     * A day to come starts when the driver does (the manifest's own start, their shift, else
+     * the first of its orders); without any of these there are no times, only the driving.
+     *
+     * @return array{stops: ManifestStop[], own: ManifestStop[], windows: array<string, ?array>, origin: ?Point, is_timed: bool, now: array, runs: array<int, array>, position: int, measured: string}
+     */
+    public function fitOrder(Manifest $manifest, Order $order): array
+    {
+        $sequencer = ManifestSequencer::make();
+        $state     = $sequencer->state($manifest);
+        $rest      = array_values(array_filter($this->rest($state['all']), fn ($stop) => $stop->order_uuid !== $order->uuid));
+        $minimum   = $this->firstFreeIndex($rest);
+        $own       = $this->stopsOf($order);
+        foreach ($own as $stop) {
+            $state['windows'][$stop->uuid] = $sequencer->windowOf($stop);
+            $state['service'][$stop->uuid] = $sequencer->serviceOf($stop);
+        }
+
+        $startsAt = $this->startsAt($manifest, $state);
+        $origin   = $state['origin'];
+        if ($startsAt !== $state['startTs']) {
+            // Where the driver is now says nothing about where they set off another day.
+            $origin = ManifestSequencer::pointOf(($rest[0] ?? null)?->place);
+        }
+        $state['startTs'] = $startsAt ?? 0;
+        if ($startsAt === null) {
+            $state['windows'] = [];
+        }
+
+        $points  = [];
+        $indexOf = [];
+        foreach ([...$rest, ...$own] as $stop) {
+            $point = ManifestSequencer::pointOf($stop->place);
+            if ($point) {
+                $indexOf[$stop->uuid] = count($points) + 1;
+                $points[]             = $point;
+            }
+        }
+        if (!$points || !array_intersect_key($indexOf, array_flip(array_column($own, 'uuid')))) {
+            throw new \InvalidArgumentException('The order has no place on the map to measure from.');
+        }
+        array_unshift($points, $origin ?? $points[0]);
+        $matrix = MatrixProvider::matrix($points, $manifest->company_uuid, 'manifest-order:' . $manifest->uuid . ':' . (int) $manifest->revision);
+        $walk   = fn (array $stops) => $this->walk($stops, null, 0, $indexOf, -1, 0, $matrix, $state);
+
+        $now  = $walk($rest);
+        $runs = [];
+        $best = null;
+        for ($position = 0; $position <= count($rest); $position++) {
+            $run             = $walk([...array_slice($rest, 0, $position), ...$own, ...array_slice($rest, $position)]);
+            $drive           = $run['drive'] - $now['drive'];
+            $late            = max(0, $run['late'] - $now['late']);
+            $runs[$position] = [
+                'position'         => $position,
+                'allowed'          => $position >= $minimum,
+                'added_duration_s' => (int) round($drive),
+                'added_distance_m' => (int) round($run['distance'] - $now['distance']),
+                'added_late_s'     => (int) round($late),
+                'added_total_s'    => (int) round($run['end'] - $now['end']),
+                'arrives'          => $run['arrives'],
+            ];
+            $cost = $drive + $late * static::LATE_WEIGHT;
+            if ($position >= $minimum && ($best === null || $cost < $best['cost'] - 1e-6)) {
+                $best = ['cost' => $cost, 'position' => $position];
+            }
+        }
+
+        return [
+            'stops'    => $rest,
+            'own'      => $own,
+            'windows'  => $state['windows'],
+            'origin'   => $origin,
+            'is_timed' => $startsAt !== null,
+            'now'      => $now,
+            'runs'     => $runs,
+            'position' => $best['position'],
+            'measured' => $matrix['engine'] === 'haversine' ? 'straight_line' : 'road',
+        ];
+    }
+
+    /** The stops an order would have on a manifest: not saved, only to measure with. */
+    protected function stopsOf(Order $order): array
+    {
+        $points = ManifestBuilder::make()->pointsFor($order);
+        $places = Place::whereIn('uuid', array_column($points, 'place_uuid'))->get()->keyBy('uuid');
+
+        return array_map(function (array $point) use ($order, $places) {
+            $stop = new ManifestStop();
+            $stop->setRawAttributes(['uuid' => 'new:' . $point['key'], 'order_uuid' => $order->uuid, ...collect($point)->except('key')->all()], true);
+            $stop->setRelation('order', $order);
+            $stop->setRelation('place', $places->get($point['place_uuid']));
+            $stop->setRelation('waypoint', $point['waypoint_uuid'] ? Waypoint::where('uuid', $point['waypoint_uuid'])->first() : null);
+
+            return $stop;
+        }, $points);
+    }
+
+    /** When what is left of the manifest starts, in unix seconds; null when nobody has said yet. */
+    protected function startsAt(Manifest $manifest, array $state): ?int
+    {
+        $driver   = $manifest->driver;
+        $timezone = ManifestBuilder::timezoneOf($driver);
+        $day      = $manifest->scheduled_date?->toDateString();
+        if (!$day || $day <= ManifestBuilder::today($driver)) {
+            return $state['startTs'];
+        }
+
+        $says = $manifest->getMeta('starts_at');
+        if (is_string($says) && preg_match('/^\d{2}:\d{2}$/', $says)) {
+            return Carbon::parse("$day $says", $timezone)->timestamp;
+        }
+        try {
+            $shift = $driver ? DriverShifts::todayFor($driver, $timezone, Carbon::parse("$day 00:00", $timezone)) : null;
+            if ($shift?->start_at) {
+                return Carbon::parse($shift->start_at)->timestamp;
+            }
+        } catch (\Throwable) {
+        }
+        $first = collect($state['all'])->map(fn ($stop) => $stop->order?->scheduled_at)->filter()->min();
+
+        return $first ? Carbon::parse($first)->timestamp : null;
+    }
+
+    /**
+     * What taking an order's stops still to do off the route saves, priced as fit() prices
+     * an insertion: the same start, the same matrix (road, else straight line) and the
+     * same walk, once with the order's stops and once without them. Null when the route
+     * holds none of the order's stops still to do.
+     *
+     * @return array{saved_duration_s: int, saved_distance_m: int, saved_late_s: int, stops: int, measured: ?string, matrix: ?string}|null
+     */
+    public function saving(Manifest $manifest, string $orderUuid): ?array
+    {
+        $state   = ManifestSequencer::make()->state($manifest);
+        $rest    = $this->rest($state['all']);
+        $without = array_values(array_filter($rest, fn ($stop) => $stop->order_uuid !== $orderUuid));
+        $removed = count($rest) - count($without);
+        if ($removed === 0) {
+            return null;
+        }
+
+        $points  = [];
+        $indexOf = [];
+        foreach ($rest as $stop) {
+            $p = ManifestSequencer::pointOf($stop->place);
+            if ($p) {
+                $indexOf[$stop->uuid] = count($points) + 1;
+                $points[]             = $p;
+            }
+        }
+        $origin = $state['origin'] ?? ($points[0] ?? null);
+        if (!$origin || !$points) {
+            // Nothing to drive to: taking the stops off saves no driving.
+            return ['saved_duration_s' => 0, 'saved_distance_m' => 0, 'saved_late_s' => 0, 'stops' => $removed, 'measured' => null, 'matrix' => null];
+        }
+        array_unshift($points, $origin);
+
+        $matrix = MatrixProvider::matrix($points, $manifest->company_uuid, 'manifest-remove:' . $manifest->uuid . ':' . (int) $manifest->revision);
+        $with   = $this->walk($rest, null, 0, $indexOf, -1, 0, $matrix, $state);
+        $less   = $this->walk($without, null, 0, $indexOf, -1, 0, $matrix, $state);
+
+        return [
+            'saved_duration_s' => (int) round(max(0, $with['drive'] - $less['drive'])),
+            'saved_distance_m' => (int) round(max(0, $with['distance'] - $less['distance'])),
+            'saved_late_s'     => (int) round(max(0, $with['late'] - $less['late'])),
+            'stops'            => $removed,
+            'measured'         => $matrix['engine'] === 'haversine' ? 'straight_line' : 'road',
+            'matrix'           => $matrix['engine'],
+        ];
+    }
+
+    /**
      * Drive the stops still to do in order, the new one at `$insertAt` (null: not at all).
      * Stops with no place are passed over. Returns drive seconds, metres and seconds late.
      */
@@ -187,6 +365,7 @@ class ManifestStops
         $distance  = 0.0;
         $late      = 0.0;
         $prev      = 0;
+        $arrives   = [];
 
         $sequence = [];
         foreach ($rest as $index => $stop) {
@@ -208,7 +387,8 @@ class ManifestStops
             $distance += (float) $distances[$prev][$to];
             $time += (float) $durations[$prev][$to];
             if ($stop !== null) {
-                $window = $state['windows'][$stop->uuid] ?? null;
+                $arrives[$stop->uuid] = $time;
+                $window               = $state['windows'][$stop->uuid] ?? null;
                 if ($window && $window[0] && $time < $window[0]) {
                     $time = (float) $window[0];
                 }
@@ -222,7 +402,7 @@ class ManifestStops
             $prev = $to;
         }
 
-        return ['drive' => $drive, 'distance' => $distance, 'late' => $late, 'end' => $time];
+        return ['drive' => $drive, 'distance' => $distance, 'late' => $late, 'end' => $time, 'arrives' => $arrives];
     }
 
     protected static function iso($ts): ?string
@@ -443,12 +623,12 @@ class ManifestStops
             $attributes['owner_type'] = Driver::class;
         }
 
-        // No address given ("Here"): the street, when the organisation geocodes with Google.
-        if (!$address && Geocoding::canGoogleGeocode()) {
+        // No address given ("Here"): the street, when a geocoder can tell it from the point.
+        if (!$address && Geocoding::canGeocode('reverse')) {
             try {
                 $found = Geocoding::lookupCoordinates((float) $lat, (float) $lng)->first();
                 if ($found) {
-                    $geo = Place::createFromGoogleAddress($found);
+                    $geo = Place::createFromAddress($found);
                     foreach (['street1', 'street2', 'city', 'province', 'postal_code', 'neighborhood', 'district', 'country'] as $key) {
                         if (!empty($geo->{$key})) {
                             $attributes[$key] = $geo->{$key};

@@ -3,7 +3,7 @@
     @title={{t "widget.kpi-open-issues.title"}}
     @icon="triangle-exclamation"
     @format="count"
-    @period="30d"
+    @period={{or @metricPeriod "30d"}}
     @showDelta={{true}}
     @deltaInverse={{true}}
     @showSparkline={{true}}

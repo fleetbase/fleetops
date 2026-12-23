@@ -13,6 +13,7 @@ use Fleetbase\FleetOps\Models\Driver;
 use Fleetbase\FleetOps\Models\Equipment;
 use Fleetbase\FleetOps\Models\Order;
 use Fleetbase\FleetOps\Models\Vehicle;
+use Fleetbase\FleetOps\Support\ListPreload;
 use Fleetbase\FleetOps\Support\VehicleDocuments;
 use Fleetbase\Http\Requests\ExportRequest;
 use Fleetbase\Http\Requests\ImportRequest;
@@ -21,6 +22,7 @@ use Fleetbase\Support\Resolve;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -52,6 +54,11 @@ class VehicleController extends FleetOpsController
      * @var string
      */
     public $resource = 'vehicle';
+
+    protected function preloadList(Collection $records): void
+    {
+        ListPreload::vehicles($records);
+    }
 
     /**
      * Handle post save transactions.

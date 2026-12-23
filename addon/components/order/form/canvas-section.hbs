@@ -1,0 +1,20 @@
+{{! A section of the new order that is one line until it is opened: what it is, what it says, and what is left to fill in. }}
+<section id={{concat "new-order-" @id}} class="fleetops-nof-fold {{if @isOpen 'is-open'}} {{if @was.length 'is-changed'}}" data-test-new-order-section={{@id}} ...attributes>
+    <button type="button" class="fleetops-nof-fold-head" aria-expanded={{if @isOpen "true" "false"}} {{on "click" (fn @onToggle @id)}}>
+        <FaIcon @icon={{@icon}} @fixedWidth={{true}} class="fleetops-nof-muted" aria-hidden="true" />
+        <b>{{@title}}</b>
+        <span class="fleetops-nof-fold-value {{if @needs 'needs-attention'}}">{{or @needs @value}}</span>
+        {{#if @lock}}<FaIcon @icon="lock" @size="xs" class="fleetops-nof-muted" title={{@lock}} />{{/if}}
+        <FaIcon @icon={{or @chevron (if @isOpen "chevron-up" "chevron-down")}} @size="xs" class="fleetops-nof-muted" aria-hidden="true" />
+    </button>
+    {{#each @was key="key" as |change|}}
+        <p class="fleetops-nof-was is-row" data-test-was={{change.key}}>
+            <span>{{change.label}}</span>
+            <s title={{change.was}}>{{change.was}}</s>
+            <button type="button" aria-label="Undo {{change.label}}" {{on "click" change.undo}}>Undo</button>
+        </p>
+    {{/each}}
+    {{#if (and @isOpen (has-block))}}
+        <div class="fleetops-nof-fold-body">{{yield}}</div>
+    {{/if}}
+</section>

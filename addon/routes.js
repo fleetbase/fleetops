@@ -25,6 +25,7 @@ export default buildRoutes(function () {
                 this.route('new');
                 this.route('details', { path: '/:public_id' }, function () {
                     this.route('index', { path: '/' });
+                    this.route('activity');
                     this.route('virtual', { path: '/:slug' });
                 });
             });
@@ -56,13 +57,6 @@ export default buildRoutes(function () {
                     this.route('index', { path: '/' });
                     this.route('personnel');
                     this.route('virtual', { path: '/:slug' });
-                });
-                this.route('edit', { path: '/edit/:public_id' });
-            });
-            this.route('integrated', function () {
-                this.route('new');
-                this.route('details', { path: '/:public_id' }, function () {
-                    this.route('index', { path: '/' });
                 });
                 this.route('edit', { path: '/edit/:public_id' });
             });
@@ -139,14 +133,27 @@ export default buildRoutes(function () {
                 this.route('new');
                 this.route('details', { path: '/:public_id' }, function () {
                     this.route('index', { path: '/' });
+                    this.route('orders');
                     this.route('virtual', { path: '/:slug' });
                 });
                 this.route('edit', { path: '/edit/:public_id' });
             });
+            // Customers were a tab of Contacts: the old addresses redirect to `management.customers`.
             this.route('customers', function () {
                 this.route('new');
                 this.route('details', { path: '/:public_id' }, function () {
                     this.route('index', { path: '/' });
+                    this.route('virtual', { path: '/:slug' });
+                });
+                this.route('edit', { path: '/edit/:public_id' });
+            });
+        });
+        this.route('customers', function () {
+            this.route('index', { path: '/' }, function () {
+                this.route('new');
+                this.route('details', { path: '/:public_id' }, function () {
+                    this.route('index', { path: '/' });
+                    this.route('orders');
                     this.route('virtual', { path: '/:slug' });
                 });
                 this.route('edit', { path: '/edit/:public_id' });
@@ -179,10 +186,12 @@ export default buildRoutes(function () {
         });
     });
     this.route('connectivity', function () {
+        this.route('carriers');
         this.route('fuel-providers', { path: '/fuel-integrations' }, function () {
-            this.route('index', { path: '/' });
-            this.route('new');
-            this.route('edit', { path: '/edit/:public_id' });
+            this.route('index', { path: '/' }, function () {
+                this.route('new');
+                this.route('edit', { path: '/edit/:public_id' });
+            });
             this.route('details', { path: '/:public_id' }, function () {
                 this.route('index', { path: '/' });
                 this.route('sync');
@@ -192,16 +201,17 @@ export default buildRoutes(function () {
             });
         });
         this.route('telematics', function () {
-            this.route('index', { path: '/' });
-            this.route('new');
-            this.route('edit', { path: '/edit/:public_id' });
-            this.route('details', { path: '/:public_id' }, function () {
-                this.route('index', { path: '/' });
-                this.route('devices');
-                this.route('attachments');
-                this.route('sensors');
-                this.route('events');
-                this.route('logs');
+            this.route('index', { path: '/' }, function () {
+                this.route('new');
+                this.route('edit', { path: '/edit/:public_id' });
+                this.route('details', { path: '/:public_id' }, function () {
+                    this.route('index', { path: '/' });
+                    this.route('devices');
+                    this.route('attachments');
+                    this.route('sensors');
+                    this.route('events');
+                    this.route('logs');
+                });
             });
         });
 
@@ -231,7 +241,9 @@ export default buildRoutes(function () {
         });
 
         this.route('events', function () {
-            this.route('details', { path: '/:public_id' });
+            this.route('index', { path: '/' }, function () {
+                this.route('details', { path: '/:public_id' });
+            });
         });
 
         this.route('tracking');
@@ -345,6 +357,7 @@ export default buildRoutes(function () {
         this.route('scheduling');
         this.route('tracking-page');
         this.route('telematics');
+        this.route('sample-data');
         this.route('payments', function () {
             this.route('index', { path: '/' });
             this.route('onboard');

@@ -44,8 +44,8 @@ test('listener seams delegate their single collaborator call', function () {
         // writes a geofence event log row
         [Fleetbase\FleetOps\Listeners\HandleGeofenceDwelled::class, 'createLog', [['company_uuid' => 'company-seam-1']]],
         [Fleetbase\FleetOps\Listeners\HandleGeofenceExited::class, 'createLog', [['company_uuid' => 'company-seam-1']]],
-        // hands the cancellation to the integrated vendor provider
-        [Fleetbase\FleetOps\Listeners\HandleOrderCanceled::class, 'notifyIntegratedVendorCanceled', [$order]],
+        // notifies the assigned driver of the cancellation
+        [Fleetbase\FleetOps\Listeners\HandleOrderCanceled::class, 'notifyAssignedDriver', [$driver, $order]],
         // notifies the newly assigned driver
         [Fleetbase\FleetOps\Listeners\HandleOrderDriverAssigned::class, 'notifyAssignedDriver', [$driver, $order]],
         // routes an order event through the notification registry

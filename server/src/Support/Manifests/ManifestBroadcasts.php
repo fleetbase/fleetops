@@ -187,7 +187,7 @@ class ManifestBroadcasts
         $name  = $main ? ManifestHistory::nameOf((array) ($main->after ?? $main->before ?? []), $names) : null;
 
         // An order's points coming and going: the order's own notifications tell the driver.
-        $shape      = array_values(array_filter($events, fn (ManifestEvent $event) => in_array($event->type, static::SHAPE_TYPES, true)));
+        $shape       = array_values(array_filter($events, fn (ManifestEvent $event) => in_array($event->type, static::SHAPE_TYPES, true)));
         $orderPoints = array_filter($shape, fn (ManifestEvent $event) => in_array($event->type, [ManifestEvents::TYPE_STOP_ADDED, ManifestEvents::TYPE_STOP_REMOVED], true)
             && (data_get($event->after, 'order') || data_get($event->before, 'order')));
         $orderOnly   = $shape && count($orderPoints) === count($shape);
@@ -196,10 +196,10 @@ class ManifestBroadcasts
             && in_array($fresh->status, ['active', 'in_progress'], true);
 
         $summary = match (true) {
-            $reason === 'proposal_withdrawn'  => 'The driver withdrew a route change',
-            $by === 'driver'                  => $main ? ManifestHistory::summary($main, $names) : 'The driver changed the route',
+            $reason === 'proposal_withdrawn'      => 'The driver withdrew a route change',
+            $by === 'driver'                      => $main ? ManifestHistory::summary($main, $names) : 'The driver changed the route',
             str_starts_with($reason, 'proposal_') => $reason === 'proposal_approved' ? 'Dispatch approved your route change' : 'Dispatch declined your route change',
-            default                           => ManifestHistory::driverLine($reason === 'reverted' ? ($main?->type ?? ManifestEvents::TYPE_SEQUENCED) : $reason, $by, $moved, $name),
+            default                               => ManifestHistory::driverLine($reason === 'reverted' ? ($main?->type ?? ManifestEvents::TYPE_SEQUENCED) : $reason, $by, $moved, $name),
         };
 
         $data = [

@@ -756,6 +756,7 @@ test('order activity update status and dynamic notifiable fallbacks cover local 
 test('order dispatch helpers mark state fire events and insert configured activity', function () {
     Carbon::setTestNow(Carbon::parse('2026-07-27 12:45:00'));
     FleetOpsOrderUnitDispatchRecorder::reset();
+    Fleetbase\TestSupport\DispatchRecorder::$dispatched = [];
 
     $config                   = new FleetOpsOrderUnitConfigFake();
     $config->dispatchActivity = new Activity(['code' => 'dispatched']);
@@ -774,7 +775,12 @@ test('order dispatch helpers mark state fire events and insert configured activi
         ->and($order->dispatched_at->toDateTimeString())->toBe('2026-07-27 12:45:00')
         ->and($order->quietSaved)->toBeTrue()
         ->and($order->flushed)->toBeTrue()
-        ->and(FleetOpsOrderUnitDispatchRecorder::$events[0])->toBeInstanceOf(Fleetbase\FleetOps\Events\OrderDispatched::class);
+        // The event is fired from the queue by a named job holding the order's uuid and connection
+        ->and(FleetOpsOrderUnitDispatchRecorder::$events)->toBe([])
+        ->and(Fleetbase\TestSupport\DispatchRecorder::$dispatched[0])->toBe([
+            'job'       => Fleetbase\FleetOps\Jobs\FireOrderDispatched::class,
+            'arguments' => ['order-uuid', $order->getConnectionName()],
+        ]);
 
     $order->activityRows = [];
     $order->statuses     = [];
@@ -818,6 +824,7 @@ test('order dispatch helpers mark state fire events and insert configured activi
 
 test('order cancel and assignment notifications fire expected domain events', function () {
     FleetOpsOrderUnitDispatchRecorder::reset();
+    Fleetbase\TestSupport\DispatchRecorder::$dispatched = [];
 
     $config                   = new FleetOpsOrderUnitConfigFake();
     $config->canceledActivity = new Activity(['code' => 'canceled']);
@@ -838,7 +845,12 @@ test('order cancel and assignment notifications fire expected domain events', fu
         ->and($order->status)->toBe('canceled')
         ->and($order->activityRows[0][0])->toBe('canceled')
         ->and(FleetOpsOrderUnitDispatchRecorder::$events[0])->toBeInstanceOf(Fleetbase\FleetOps\Events\OrderDriverAssigned::class)
-        ->and(FleetOpsOrderUnitDispatchRecorder::$events[1])->toBeInstanceOf(Fleetbase\FleetOps\Events\OrderCanceled::class);
+        // OrderCanceled is fired from the queue by a named job (no reason, so no activity)
+        ->and(FleetOpsOrderUnitDispatchRecorder::$events)->toHaveCount(1)
+        ->and(Fleetbase\TestSupport\DispatchRecorder::$dispatched[0])->toBe([
+            'job'       => Fleetbase\FleetOps\Jobs\FireOrderCanceled::class,
+            'arguments' => ['order-uuid', $order->getConnectionName(), null],
+        ]);
 });
 
 test('order labels render views and stream pdf output', function () {

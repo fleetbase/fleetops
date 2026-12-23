@@ -13,6 +13,7 @@ export default class AvatarManagerComponent extends Component {
     @service notifications;
     @service currentUser;
     @service intl;
+    @service modalsManager;
 
     /**
      * Tracks the files in the upload queue.
@@ -86,6 +87,39 @@ export default class AvatarManagerComponent extends Component {
      */
     @action switchCategory(category) {
         this.currentCategory = category;
+    }
+
+    /** The type switch's options: Vehicles, Places, Drivers. */
+    get categoryOptions() {
+        return this.categories.map((category) => ({ label: category.name, value: category.type, icon: category.icon }));
+    }
+
+    /** The type switch reports the category's type. */
+    @action switchCategoryType(type) {
+        const category = this.categories.find((candidate) => candidate.type === type);
+        if (category) {
+            this.switchCategory(category);
+        }
+    }
+
+    /** A tile's delete, after asking. */
+    @action confirmRemoveFile(file) {
+        this.modalsManager.confirm({
+            title: this.intl.t('avatar-manager.delete-title', { name: file.original_filename ?? file.name ?? '' }),
+            body: this.intl.t('avatar-manager.delete-body'),
+            acceptButtonText: this.intl.t('avatar-manager.delete'),
+            acceptButtonScheme: 'danger',
+            confirm: async (modal) => {
+                modal.startLoading();
+                try {
+                    await this.removeFile(file);
+                    modal.done();
+                } catch (error) {
+                    this.notifications.serverError(error);
+                    modal.stopLoading();
+                }
+            },
+        });
     }
 
     /**

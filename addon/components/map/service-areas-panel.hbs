@@ -1,0 +1,70 @@
+<aside
+    class="fleetops-service-areas-panel"
+    aria-label={{t "map.service-areas-panel.title"}}
+    data-test-service-areas-panel
+    {{did-insert this.registerPanel}}
+    {{did-insert this.clearDock}}
+    ...attributes
+>
+    <div class="fleetops-service-areas-panel-header">
+        <strong>{{t "map.service-areas-panel.title"}}</strong>
+        {{#if (and (can "fleet-ops create service-area") (not this.isDrawingArea))}}
+            <button type="button" class="fleetops-service-areas-panel-add" data-test-service-areas-add {{on "click" this.geofence.createServiceArea}}>
+                +
+                {{t "map.service-areas-panel.add-area"}}
+            </button>
+        {{/if}}
+    </div>
+
+    {{#if this.isLoading}}
+        <div class="fleetops-service-areas-panel-empty"><Spinner /></div>
+    {{else}}
+        <ul class="fleetops-service-areas-panel-list" {{on "scroll" this.closeMenu}}>
+            {{#each this.rows as |row|}}
+                <li class="fleetops-service-areas-panel-row is-{{row.kind}} {{if row.hidden 'is-hidden-layer'}} {{if row.target 'is-target'}}" data-test-service-areas-row={{row.kind}}>
+                    <button type="button" class="fleetops-service-areas-panel-focus" data-test-service-areas-focus {{on "click" (fn this.focus row)}}>
+                        <span class="fleetops-service-areas-panel-swatch" style={{html-safe (concat "--swatch:" row.color)}}></span>
+                        <span class="fleetops-service-areas-panel-name">{{row.name}}</span>
+                        <span class="fleetops-service-areas-panel-meta">{{row.meta}}</span>
+                    </button>
+                    {{#if (and (eq row.kind "area") (can "fleet-ops create zone"))}}
+                        <button
+                            type="button"
+                            class="fleetops-service-areas-panel-icon is-reveal"
+                            aria-label={{t "map.service-areas-panel.add-zone" name=row.name}}
+                            title={{t "map.service-areas-panel.add-zone" name=row.name}}
+                            data-test-service-areas-add-zone
+                            {{on "click" (fn this.addZone row)}}
+                        ><FaIcon @icon="plus" /></button>
+                    {{/if}}
+                    <button
+                        type="button"
+                        class="fleetops-service-areas-panel-icon"
+                        aria-label={{if row.hidden (t "map.service-areas-panel.show" name=row.name) (t "map.service-areas-panel.hide" name=row.name)}}
+                        aria-pressed={{if row.hidden "false" "true"}}
+                        data-test-service-areas-toggle
+                        {{on "click" (fn this.toggle row)}}
+                    ><FaIcon @icon={{if row.hidden "eye-slash" "eye"}} /></button>
+                    <button
+                        type="button"
+                        class="fleetops-service-areas-panel-icon is-reveal"
+                        aria-label={{t "map.service-areas-panel.actions" name=row.name}}
+                        title={{t "map.service-areas-panel.actions" name=row.name}}
+                        aria-haspopup="menu"
+                        aria-expanded={{if (eq this.menu.row.key row.key) "true" "false"}}
+                        data-test-service-areas-menu
+                        {{on "click" (fn this.openMenu row)}}
+                    ><FaIcon @icon="ellipsis" /></button>
+                </li>
+            {{else}}
+                <li class="fleetops-service-areas-panel-empty" data-test-service-areas-empty>{{t "map.service-areas-panel.empty"}}</li>
+            {{/each}}
+        </ul>
+    {{/if}}
+
+    {{#if this.menu}}
+        <Map::ServiceAreasPanel::Menu @row={{this.menu.row}} @items={{this.menuItems}} @onInsert={{this.placeMenu}} @onRun={{this.runMenuItem}} />
+    {{/if}}
+
+    <p class="fleetops-service-areas-panel-hint">{{t "map.service-areas-panel.hint"}}</p>
+</aside>

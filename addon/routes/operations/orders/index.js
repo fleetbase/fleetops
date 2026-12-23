@@ -3,6 +3,7 @@ import { inject as service } from '@ember/service';
 
 export default class OperationsOrdersIndexRoute extends Route {
     @service store;
+    @service geofence;
 
     queryParams = {
         page: { refreshModel: true },
@@ -33,5 +34,19 @@ export default class OperationsOrdersIndexRoute extends Route {
 
     model(params) {
         return this.store.query('order', params);
+    }
+
+    setupController(controller) {
+        super.setupController(...arguments);
+        controller.syncCanvas?.();
+        // The company's order events, once the console is signed in (A-11: the controller
+        // used to subscribe in its constructor, which can run before the auth check).
+        controller.orderSocketEvents?.startCompany();
+    }
+
+    deactivate() {
+        super.deactivate(...arguments);
+        this.controllerFor('operations.orders.index').releaseCanvas?.();
+        this.geofence.cancelDrawing();
     }
 }

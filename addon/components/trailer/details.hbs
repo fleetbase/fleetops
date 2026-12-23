@@ -1,8 +1,8 @@
 <div class="details-wrapper trailer-details" ...attributes>
     {{! CORE DETAILS }}
     <ContentPanel @title={{t "trailer.sections.details"}} @open={{true}} @wrapperClass="bordered-top">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs dark:text-gray-100">
-            <div class="col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-1">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs">
+            <div class="col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-1">
                 {{t "trailer.sections.identification"}}
             </div>
 
@@ -53,7 +53,7 @@
                 <div class="field-value">{{n-a @resource.description}}</div>
             </div>
 
-            <div class="col-span-2 text-[11px] uppercase tracking-wide text-gray-500 font-semibold mt-3">
+            <div class="col-span-2 text-[11px] uppercase tracking-wide text-muted font-semibold mt-3">
                 {{t "trailer.sections.registration"}}
             </div>
 
@@ -91,7 +91,7 @@
 
     {{! TOWING CONNECTION }}
     <ContentPanel @title={{t "trailer.sections.connection"}} @open={{true}} @wrapperClass="bordered-top">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs dark:text-gray-100">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs">
             <div class="field-info-container">
                 <div class="field-name">{{t "trailer.fields.attachment-state"}}</div>
                 <div class="field-value">
@@ -105,7 +105,7 @@
                     {{#if this.isAttached}}
                         <Vehicle::Pill @vehicle={{resource-relation @resource "current_vehicle"}} @titleFallback={{n-a this.currentVehicleName}} @onClick={{this.viewVehicle}} />
                     {{else}}
-                        <span class="text-gray-400 dark:text-gray-500">{{t "trailer.attachment.no-vehicle"}}</span>
+                        <span class="text-muted">{{t "trailer.attachment.no-vehicle"}}</span>
                     {{/if}}
                 </div>
             </div>
@@ -134,7 +134,7 @@
 
     {{! LOCATION & TELEMATICS }}
     <ContentPanel @title={{t "trailer.sections.telemetry"}} @open={{true}} @wrapperClass="bordered-top">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs dark:text-gray-100">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs">
             <div class="field-info-container">
                 <div class="field-name">{{t "trailer.fields.connectivity"}}</div>
                 <div class="field-value"><Badge @status={{@resource.connectivity_status}} @text={{this.connectivityLabel}} /></div>
@@ -145,7 +145,7 @@
                 <div class="field-value">
                     {{#if @resource.last_online_at}}
                         {{format-date-fns @resource.last_online_at "dd MMM yyyy, HH:mm"}}
-                        <span class="text-gray-400 dark:text-gray-500">({{@resource.lastOnlineAgo}})</span>
+                        <span class="text-muted">({{@resource.lastOnlineAgo}})</span>
                     {{else}}
                         {{t "trailer.connectivity.never_connected"}}
                     {{/if}}
@@ -203,7 +203,7 @@
 
     {{! DIMENSIONS & CAPACITY }}
     <ContentPanel @title={{t "trailer.sections.dimensions"}} @open={{false}} @wrapperClass="bordered-top">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs dark:text-gray-100">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs">
             <div class="field-info-container">
                 <div class="field-name">{{t "trailer.fields.measurement-system"}}</div>
                 <div class="field-value">{{n-a this.measurementLabel}}</div>
@@ -253,7 +253,7 @@
 
     {{! RUNNING GEAR }}
     <ContentPanel @title={{t "trailer.sections.running-gear"}} @open={{false}} @wrapperClass="bordered-top">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs dark:text-gray-100">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs">
             <div class="field-info-container">
                 <div class="field-name">{{t "trailer.fields.axle-count"}}</div>
                 <div class="field-value">{{n-a @resource.axle_count}}</div>
@@ -294,7 +294,7 @@
     {{! REFRIGERATION }}
     {{#if this.showRefrigeration}}
         <ContentPanel @title={{t "trailer.sections.refrigeration"}} @open={{false}} @wrapperClass="bordered-top">
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs dark:text-gray-100">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs">
                 <div class="field-info-container">
                     <div class="field-name">{{t "trailer.fields.refrigerated"}}</div>
                     <div class="field-value">{{if @resource.refrigerated (t "common.yes") (t "common.no")}}</div>
@@ -320,7 +320,7 @@
 
     {{! OWNERSHIP & FINANCE }}
     <ContentPanel @title={{t "trailer.sections.ownership"}} @open={{false}} @wrapperClass="bordered-top">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs dark:text-gray-100">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs">
             <div class="field-info-container">
                 <div class="field-name">{{t "trailer.fields.ownership-type"}}</div>
                 <div class="field-value">{{n-a this.ownershipLabel}}</div>
@@ -379,7 +379,7 @@
 
     {{! NOTES & TIMESTAMPS }}
     <ContentPanel @title={{t "trailer.sections.notes"}} @open={{false}} @wrapperClass="bordered-top">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs dark:text-gray-100">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs">
             <div class="field-info-container col-span-2">
                 <div class="field-name">{{t "trailer.fields.notes"}}</div>
                 <div class="field-value whitespace-pre-line">{{n-a @resource.notes}}</div>

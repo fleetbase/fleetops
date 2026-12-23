@@ -38,7 +38,7 @@ class NavigatorAppVersion
         $input  = is_array($input) ? $input : [];
         $result = [];
         foreach (static::PLATFORMS as $platform) {
-            $values = is_array($input[$platform] ?? null) ? $input[$platform] : [];
+            $values            = is_array($input[$platform] ?? null) ? $input[$platform] : [];
             $result[$platform] = [
                 'minimum_version' => static::version($values['minimum_version'] ?? null),
                 'latest_version'  => static::version($values['latest_version'] ?? null),

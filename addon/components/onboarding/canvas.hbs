@@ -1,0 +1,240 @@
+{{#if this.isCanvas}}
+    {{! The pills under the top row (never in it: the view switch is centred there): set-up, carry on, the sample banner. }}
+    <div class="fb-onboard-pills-row">
+        <div class="fb-onboard-pills">
+            {{#if this.showSetup}}
+                <div class="fb-onboard-setup">
+                    <button type="button" class="fb-onboard-pill" aria-expanded={{if this.setupOpen "true" "false"}} {{on "click" this.toggleSetup}} data-test-onboard-setup>
+                        <FaIcon @icon="wand-magic-sparkles" />
+                        <span>Set up, {{this.progress.completed}} of {{this.progress.total}}</span>
+                        <FaIcon @icon={{if this.setupOpen "chevron-up" "chevron-down"}} />
+                    </button>
+                    {{#if this.setupOpen}}
+                        <div class="fb-onboard-popover" role="list">
+                            {{#if this.offerCoach}}
+                                <button type="button" role="listitem" class="fb-onboard-task is-coach" {{on "click" this.openCoach}} data-test-onboard-open-coach>
+                                    <span class="fb-onboard-task-mark"><FaIcon @icon="truck-fast" /></span>
+                                    <span class="fb-onboard-task-title">{{if (eq this.state.coach "paused") "Carry on with your first delivery" "Send your first delivery"}}</span>
+                                    <small>5 min</small>
+                                </button>
+                            {{/if}}
+                            {{#each this.steps as |step index|}}
+                                <button type="button" role="listitem" class="fb-onboard-task {{if step.completed 'is-done'}}" {{on "click" (fn this.openStep step)}}>
+                                    <span class="fb-onboard-task-mark">
+                                        {{#if step.completed}}<FaIcon @icon="check" />{{else}}{{add index 1}}{{/if}}
+                                    </span>
+                                    <span class="fb-onboard-task-title">{{step.title}}</span>
+                                    <small>{{if step.completed "Done" step.estimate}}</small>
+                                </button>
+                            {{/each}}
+                            <div class="fb-onboard-popover-foot">
+                                <button type="button" class="fb-onboard-link" {{on "click" this.hideSetup}} data-test-onboard-hide-setup>Hide this list</button>
+                            </div>
+                        </div>
+                    {{/if}}
+                </div>
+            {{/if}}
+
+            {{#if this.showCarryOn}}
+                <div class="fb-onboard-pill">
+                    <FaIcon @icon="truck-fast" />
+                    <span>First delivery, {{this.coachNumber}} of 5</span>
+                    <button type="button" class="fb-onboard-pill-action is-primary" {{on "click" this.startCoach}}>Carry on</button>
+                </div>
+            {{/if}}
+
+            {{#if this.showSampleBanner}}
+                <div class="fb-onboard-pill is-sample" data-test-onboard-sample>
+                    <span class="fb-onboard-tag">Sample</span>
+                    <span>{{this.sampleSummary}}</span>
+                    {{#if this.sampleData.canChange}}
+                        <button type="button" class="fb-onboard-pill-action" {{on "click" this.confirmRemoveSample}}>Remove</button>
+                    {{/if}}
+                </div>
+            {{else if this.removedNote}}
+                <div class="fb-onboard-pill is-ok" role="status">
+                    <FaIcon @icon="check" />
+                    <span>Sample data removed</span>
+                </div>
+            {{/if}}
+        </div>
+    </div>
+
+    {{#if this.showNudge}}
+        <div class="fb-onboard-tip" role="dialog" aria-label="Your first real order is out">
+            <h3>Your first real order is out</h3>
+            <p>Remove the sample now, so the tables show only your work?</p>
+            <div class="fb-onboard-actions">
+                <button type="button" class="fb-onboard-button" {{on "click" this.keepSample}}>Keep it</button>
+                <button type="button" class="fb-onboard-button is-primary" {{on "click" this.confirmRemoveSample}}>Remove sample</button>
+            </div>
+        </div>
+    {{/if}}
+
+    {{#if (eq this.view "welcome")}}
+        <div class="fb-onboard-scrim"></div>
+        <div class="fb-onboard-dialog" role="dialog" aria-modal="true" aria-labelledby="fb-onboard-welcome-title" data-test-onboard-welcome>
+            <div class="fb-onboard-head">
+                <h2 id="fb-onboard-welcome-title">Welcome to Fleetbase{{if this.me.name (concat ", " this.me.name)}}</h2>
+                <p>How do you want to start?</p>
+            </div>
+            {{#if (eq this.failed "sample")}}
+                <div class="fb-onboard-alert is-critical" role="alert">
+                    <strong>The sample data did not load</strong>
+                    <span>Nothing was added. Try again, or start another way.</span>
+                    <button type="button" class="fb-onboard-button" {{on "click" (perform this.addSample)}}>Try again</button>
+                </div>
+            {{/if}}
+            <button type="button" class="fb-onboard-choice" {{on "click" this.startCoach}} data-test-onboard-first-delivery>
+                <span class="fb-onboard-choice-icon"><FaIcon @icon="truck-fast" /></span>
+                <span class="fb-onboard-choice-text"><strong>Send your first delivery</strong><small>Five minutes. Your own phone plays the driver.</small></span>
+                <FaIcon @icon="chevron-right" />
+            </button>
+            {{#if this.sampleData.canChange}}
+                <button type="button" class="fb-onboard-choice" {{on "click" (perform this.addSample)}} data-test-onboard-add-sample>
+                    <span class="fb-onboard-choice-icon"><FaIcon @icon="play" /></span>
+                    <span class="fb-onboard-choice-text"><strong>Fill it with sample data</strong><small>Drivers and orders moving on the map.</small></span>
+                    <FaIcon @icon="chevron-right" />
+                </button>
+            {{/if}}
+            <button type="button" class="fb-onboard-link" {{on "click" this.lookAround}} data-test-onboard-look-around>Look around first</button>
+        </div>
+    {{else if (eq this.view "adding")}}
+        <div class="fb-onboard-scrim"></div>
+        <div class="fb-onboard-dialog" role="dialog" aria-modal="true" aria-busy="true">
+            <div class="fb-onboard-head">
+                <h2>Adding sample data</h2>
+                <p>3 drivers, 3 vehicles, 6 orders and 2 customers, around the middle of the map.</p>
+            </div>
+            <div class="fb-onboard-muted"><Spinner /> About 10 seconds</div>
+        </div>
+    {{else if (eq this.view "coach")}}
+        <section class="fb-onboard-coach" aria-label="First delivery" data-test-onboard-coach>
+            <div class="fb-onboard-coach-top">
+                {{#if this.canGoBack}}
+                    <button type="button" class="fb-onboard-back" aria-label="Back a step" {{on "click" this.backStep}} data-test-onboard-coach-back><FaIcon @icon="arrow-left" /></button>
+                {{/if}}
+                <span class="fb-onboard-dots">
+                    {{#each this.coachDots as |dot index|}}
+                        <button
+                            type="button"
+                            class="{{if dot.done 'is-done'}} {{if dot.current 'is-current'}}"
+                            disabled={{not dot.done}}
+                            aria-label="Step {{add index 1}}"
+                            aria-current={{if dot.current "step"}}
+                            {{on "click" (fn this.goBackTo dot)}}
+                        ></button>
+                    {{/each}}
+                </span>
+                <span class="fb-onboard-muted">Step {{this.coachNumber}} of 5</span>
+                <button type="button" class="fb-onboard-link" {{on "click" this.pauseCoach}}>Skip</button>
+            </div>
+
+            {{#if (eq this.coachStep "driver")}}
+                <h3>You are the first driver</h3>
+                <p>We add you as a driver, so your own phone can take the order. Your team comes after.</p>
+                <dl class="fb-onboard-dl">
+                    <div><dt>Name</dt><dd>{{this.me.name}}</dd></div>
+                    <div><dt>Email</dt><dd>{{this.me.email}}</dd></div>
+                    {{#if this.me.phone}}<div><dt>Mobile number</dt><dd>{{this.me.phone}}</dd></div>{{/if}}
+                </dl>
+                {{#if this.failed}}
+                    <div class="fb-onboard-alert is-critical" role="alert"><span>{{this.failed}}</span></div>
+                {{/if}}
+                <div class="fb-onboard-actions">
+                    {{#if this.driverId}}
+                        <span class="fb-onboard-muted"><FaIcon @icon="check" /> You are a driver</span>
+                        <button type="button" class="fb-onboard-button is-primary" {{on "click" (fn this.goToStep "app")}}>Next</button>
+                    {{else}}
+                        <button type="button" class="fb-onboard-button is-primary" disabled={{this.addMeAsDriver.isRunning}} {{on "click" (perform this.addMeAsDriver)}}>
+                            {{#if this.addMeAsDriver.isRunning}}<Spinner />{{/if}}
+                            Add me as a driver
+                        </button>
+                    {{/if}}
+                </div>
+            {{else if (eq this.coachStep "app")}}
+                {{#if this.driverOnline}}
+                    <h3>There you are</h3>
+                    <p>Your phone is on the map. Everyone you add as a driver shows up like this.</p>
+                    <div class="fb-onboard-actions">
+                        <button type="button" class="fb-onboard-button is-primary" {{on "click" (fn this.goToStep "order")}}>Next</button>
+                    </div>
+                {{else}}
+                    <h3>Open the app on your phone</h3>
+                    {{#if this.appLink.qrCode}}
+                        <div class="fb-onboard-qr">
+                            <img src={{this.appLink.qrCode}} alt="QR code that opens Fleetbase Navigator" width="112" height="112" />
+                            <span class="fb-onboard-muted">Scan with your camera, install Fleetbase Navigator, and sign in with {{or this.me.phone this.me.email}}.</span>
+                        </div>
+                    {{else if this.appLinkFailed}}
+                        <p>Install Fleetbase Navigator on your phone, then sign in with {{or this.me.phone this.me.email}}.</p>
+                        <div class="fb-onboard-stores">
+                            <a class="fb-onboard-button" href={{this.stores.ios}} target="_blank" rel="noopener noreferrer"><FaIcon @icon="apple" @prefix="fab" /> App Store</a>
+                            <a class="fb-onboard-button" href={{this.stores.android}} target="_blank" rel="noopener noreferrer"><FaIcon @icon="google-play" @prefix="fab" /> Google Play</a>
+                        </div>
+                    {{else}}
+                        <div class="fb-onboard-qr">
+                            <span class="fb-onboard-qr-empty"><Spinner /></span>
+                            <span class="fb-onboard-muted">Getting the code for your phone</span>
+                        </div>
+                    {{/if}}
+                    {{#if this.phoneLate}}
+                        <div class="fb-onboard-alert" role="status">
+                            <strong>We have not seen your phone yet</strong>
+                            <span>Check that location is on for Navigator: Settings, Navigator, Location, Always.</span>
+                        </div>
+                    {{else}}
+                        <div class="fb-onboard-muted"><Spinner /> Waiting for your phone</div>
+                    {{/if}}
+                {{/if}}
+            {{else if (eq this.coachStep "order")}}
+                <h3>Send yourself an order</h3>
+                <p>Fill in a pick up and a drop off near you, choose yourself as the driver, and send it.</p>
+                <div class="fb-onboard-actions">
+                    {{#if this.orderId}}
+                        <span class="fb-onboard-muted"><FaIcon @icon="check" /> Your order is sent</span>
+                        <button type="button" class="fb-onboard-button is-primary" {{on "click" (fn this.goToStep "accept")}}>Next</button>
+                    {{else}}
+                        <button type="button" class="fb-onboard-button is-primary" {{on "click" this.openNewOrder}}>New order</button>
+                    {{/if}}
+                </div>
+                {{#if this.watchOrder.isRunning}}
+                    <div class="fb-onboard-muted"><Spinner /> Waiting for the order</div>
+                {{/if}}
+            {{else if (eq this.coachStep "accept")}}
+                <h3>Accept it on your phone</h3>
+                <p>The order is on your phone. Accept it, and start the trip.</p>
+                <div class="fb-onboard-muted"><Spinner /> Waiting for you to accept</div>
+                <div class="fb-onboard-actions">
+                    <button type="button" class="fb-onboard-button" {{on "click" (fn this.goToStep "tools")}}>Skip ahead</button>
+                </div>
+            {{else if (eq this.coachStep "tools")}}
+                <h3>Connect what you already use</h3>
+                <p>Watch your order move on the map while you look. These suit your kind of business.</p>
+                <ul class="fb-onboard-extensions">
+                    {{#each this.suggestedExtensions as |extension|}}
+                        <li>
+                            <span class="fb-onboard-choice-icon"><FaIcon @icon={{extension.icon}} /></span>
+                            <span class="fb-onboard-choice-text"><strong>{{extension.name}}</strong><small>{{extension.what}}</small></span>
+                        </li>
+                    {{/each}}
+                </ul>
+                <div class="fb-onboard-actions">
+                    <button type="button" class="fb-onboard-button" {{on "click" this.openExtensions}}>Browse extensions</button>
+                    <button type="button" class="fb-onboard-button is-primary" {{on "click" (fn (mut this.view) "done")}}>Done</button>
+                </div>
+            {{/if}}
+        </section>
+    {{else if (eq this.view "done")}}
+        <div class="fb-onboard-scrim"></div>
+        <div class="fb-onboard-dialog" role="dialog" aria-modal="true" aria-labelledby="fb-onboard-done-title">
+            <span class="fb-onboard-badge"><FaIcon @icon="check" /></span>
+            <div class="fb-onboard-head">
+                <h2 id="fb-onboard-done-title">Your first delivery is done</h2>
+                <p>Now add the people who drive for you.</p>
+            </div>
+            <button type="button" class="fb-onboard-button is-primary is-wide" {{on "click" this.addDrivers}}>Add your drivers</button>
+            <button type="button" class="fb-onboard-link" {{on "click" this.finishCoach}}>Close</button>
+        </div>
+    {{/if}}
+{{/if}}

@@ -1,0 +1,223 @@
+{{! Orchestrator::PlanStep — phases, engine and constraints, then Run (O2). }}
+<div class="orch-step orch-plan" data-test-orch-plan>
+    <div class="orch-scroll orch-pad">
+        <div class="orch-card orch-scope">
+            <span class="orch-scope-icon" aria-hidden="true"><FaIcon @icon="list" @size="sm" /></span>
+            <div class="orch-scope-text">
+                <strong>{{t "orchestrator.canvas.in-pool" count=@poolCount}}</strong>
+                <span>
+                    {{#if @selectedOrderCount}}
+                        {{t "orchestrator.canvas.run-on-ticked" count=@selectedOrderCount}}
+                    {{else}}
+                        {{t "orchestrator.canvas.run-on-pool" day=@dayLabel}}
+                    {{/if}}
+                </span>
+                {{#if @loadLabel}}<span class="orch-muted" data-test-orch-plan-load>{{@loadLabel}}</span>{{/if}}
+            </div>
+            <button type="button" class="orch-btn" {{on "click" (fn @onGoTo "pool")}}>{{t "orchestrator.canvas.step-pool"}}</button>
+        </div>
+        <div class="orch-card orch-scope">
+            <span class="orch-scope-icon" aria-hidden="true"><FaIcon @icon="truck" @size="sm" /></span>
+            <div class="orch-scope-text">
+                <strong>{{t "orchestrator.canvas.drivers-vehicles" drivers=@driverCount vehicles=@vehicleCount}}</strong>
+                <span>{{if (eq @startAt "home_hub") (t "orchestrator.canvas.starts-depot") (t "orchestrator.canvas.starts-current")}}</span>
+            </div>
+            <button type="button" class="orch-btn" {{on "click" (fn @onGoTo "resources")}}>{{t "orchestrator.canvas.change"}}</button>
+        </div>
+
+        <div class="orch-section-head is-tight">
+            <span class="orch-eyebrow">{{t "orchestrator.canvas.phases-in-order"}}</span>
+            <span class="orch-grow"></span>
+            <button type="button" class="orch-btn" data-test-orch-add-phase {{on "click" this.addPhase}}>
+                <FaIcon @icon="plus" @size="xs" />
+                {{t "orchestrator.add-phase"}}
+            </button>
+        </div>
+
+        <div class="orch-card orch-phases">
+            {{#each this.phaseRows key="phase.id" as |row|}}
+                <div class="orch-phase {{if row.editing 'is-editing'}}" data-test-orch-phase={{row.index}}>
+                    <span class="orch-phase-num">{{row.number}}</span>
+                    <div class="orch-phase-text">
+                        <strong>{{row.label}}</strong>
+                        <span>{{row.detail}}</span>
+                    </div>
+                    <button
+                        type="button"
+                        class="orch-btn is-icon"
+                        aria-label={{t "orchestrator.canvas.move-up"}}
+                        title={{t "orchestrator.canvas.move-up"}}
+                        disabled={{eq row.index 0}}
+                        {{on "click" (fn this.movePhaseUp row.index)}}
+                    >
+                        <FaIcon @icon="chevron-up" @size="xs" />
+                    </button>
+                    <button
+                        type="button"
+                        class="orch-btn is-icon"
+                        aria-label={{t "orchestrator.canvas.edit-phase"}}
+                        title={{t "orchestrator.canvas.edit-phase"}}
+                        {{on "click" (if row.editing this.closePhasEditor (fn this.editPhase row.index))}}
+                    >
+                        <FaIcon @icon="pencil" @size="xs" />
+                    </button>
+                </div>
+                {{#if row.editing}}
+                    <div class="orch-phase-editor">
+                        <label class="orch-field">
+                            <span>{{t "orchestrator.phase-label"}}</span>
+                            <input type="text" class="orch-input" value={{this.draftPhase.label}} placeholder={{t "orchestrator.phase-name-placeholder"}} {{on "input" this.setDraftLabel}} />
+                        </label>
+                        <div class="orch-field">
+                            <span>{{t "orchestrator.mode"}}</span>
+                            <div class="orch-options">
+                                {{#each this.modeOptions as |opt|}}
+                                    <button
+                                        type="button"
+                                        class="orch-option"
+                                        aria-pressed={{if (eq this.draftPhase.mode opt.value) "true" "false"}}
+                                        {{on "click" (fn this.setDraftMode opt.value)}}
+                                    >
+                                        <FaIcon @icon={{this.modeIcon opt.value}} @size="xs" />
+                                        {{opt.label}}
+                                    </button>
+                                {{/each}}
+                            </div>
+                        </div>
+                        <div class="orch-field">
+                            <span>{{t "orchestrator.engine"}}</span>
+                            <Select
+                                @value={{this.draftPhase.engine}}
+                                @options={{@availableEngines}}
+                                @optionLabel="name"
+                                @optionValue="id"
+                                @onSelect={{this.setDraftEngine}}
+                                class="form-input-sm w-full"
+                            />
+                        </div>
+                        {{#if this.shouldShowAllocationStrategy}}
+                            <div class="orch-field">
+                                <span>{{t "orchestrator.allocation-strategy"}}</span>
+                                <div class="orch-segment is-block" role="radiogroup">
+                                    {{#each this.allocationStrategyOptions as |opt|}}
+                                        <button
+                                            type="button"
+                                            role="radio"
+                                            aria-checked={{if (eq this.draftPhase.allocationStrategy opt.value) "true" "false"}}
+                                            {{on "click" (fn this.setDraftOption "allocationStrategy" opt.value)}}
+                                        >{{opt.label}}</button>
+                                    {{/each}}
+                                </div>
+                            </div>
+                        {{/if}}
+                        {{#if this.shouldShowVehiclePacking}}
+                            <div class="orch-field">
+                                <span>{{t "orchestrator.vehicle-packing"}}</span>
+                                <div class="orch-segment is-block" role="radiogroup">
+                                    {{#each this.vehiclePackingOptions as |opt|}}
+                                        <button
+                                            type="button"
+                                            role="radio"
+                                            aria-checked={{if (eq this.draftPhase.vehiclePacking opt.value) "true" "false"}}
+                                            {{on "click" (fn this.setDraftOption "vehiclePacking" opt.value)}}
+                                        >{{opt.label}}</button>
+                                    {{/each}}
+                                </div>
+                            </div>
+                        {{/if}}
+                        <div class="orch-field">
+                            <span>{{t "orchestrator.include-order-statuses"}}</span>
+                            <div class="orch-options">
+                                {{#each this.orderStatusOptions as |opt|}}
+                                    <button
+                                        type="button"
+                                        class="orch-option"
+                                        aria-pressed={{if (includes opt.value this.draftPhase.orderStatuses) "true" "false"}}
+                                        {{on "click" (fn this.setDraftStatus opt.value)}}
+                                    >{{opt.label}}</button>
+                                {{/each}}
+                            </div>
+                        </div>
+                        <div class="orch-switch-row">
+                            <Toggle @isToggled={{this.draftPhase.autoCommit}} @onToggle={{fn this.setDraftOption "autoCommit"}} />
+                            <span>{{t "orchestrator.auto-commit"}}</span>
+                        </div>
+                        <div class="orch-editor-actions">
+                            <button type="button" class="orch-btn is-primary" {{on "click" this.saveDraftPhase}}>{{t "orchestrator.save-phase"}}</button>
+                            <button type="button" class="orch-btn" {{on "click" this.closePhasEditor}}>{{t "orchestrator.cancel"}}</button>
+                            <span class="orch-grow"></span>
+                            <button type="button" class="orch-btn is-danger" {{on "click" (fn this.removePhase row.index)}}>
+                                <FaIcon @icon="trash" @size="xs" />
+                                {{t "orchestrator.canvas.remove-phase"}}
+                            </button>
+                        </div>
+                    </div>
+                {{/if}}
+            {{else}}
+                <div class="orch-phase" data-test-orch-phase-default>
+                    <span class="orch-phase-num">1</span>
+                    <div class="orch-phase-text">
+                        <strong>{{t "orchestrator.mode-allocate"}}</strong>
+                        <span>{{t "orchestrator.canvas.default-phase" engine=this.defaultEngineName}}</span>
+                    </div>
+                    <button
+                        type="button"
+                        class="orch-btn is-icon"
+                        aria-label={{t "orchestrator.canvas.edit-phase"}}
+                        title={{t "orchestrator.canvas.edit-phase"}}
+                        data-test-orch-edit-default-phase
+                        {{on "click" this.editDefaultPhase}}
+                    >
+                        <FaIcon @icon="pencil" @size="xs" />
+                    </button>
+                </div>
+            {{/each}}
+        </div>
+
+        <div class="orch-section-head is-tight">
+            <span class="orch-eyebrow">{{t "orchestrator.constraints"}}</span>
+        </div>
+        <div class="orch-constraints">
+            {{#each this.constraintRows as |row|}}
+                <div class="orch-switch-row">
+                    <Toggle @isToggled={{row.on}} @onToggle={{fn this.toggleConstraint row.key}} />
+                    <div class="orch-switch-text">
+                        <span>{{row.label}}</span>
+                        <small>{{row.hint}}</small>
+                    </div>
+                </div>
+            {{/each}}
+            {{! Engine option pickups_first: load every pickup before the first delivery. }}
+            <div class="orch-switch-row" data-test-orch-pickups-first>
+                <Toggle @isToggled={{@pickupsFirst}} @onToggle={{@onSetPickupsFirst}} />
+                <div class="orch-switch-text">
+                    <span>{{t "orchestrator.canvas.pickups-first"}}</span>
+                    <small>{{t "orchestrator.canvas.hint-pickups-first"}}</small>
+                </div>
+            </div>
+        </div>
+
+        {{#if @runError}}
+            <div class="orch-warning is-block" role="status">
+                <FaIcon @icon="triangle-exclamation" @size="xs" />
+                <span>{{@runError}}</span>
+            </div>
+        {{/if}}
+
+        <div class="orch-notice">
+            <FaIcon @icon="triangle-exclamation" @size="xs" />
+            <span>{{t "orchestrator.canvas.scope-notice" day=@dayLabel drivers=@driverCount}}</span>
+        </div>
+    </div>
+
+    <footer class="orch-footer is-tall">
+        <span class="orch-footer-text is-stacked">
+            <span>{{t "orchestrator.canvas.builds-proposal"}}</span>
+            <span class="orch-muted">{{t "orchestrator.canvas.nothing-sent"}}</span>
+        </span>
+        <button type="button" class="orch-btn is-primary is-large" disabled={{or @isRunning (not @orderCount)}} data-test-orch-run {{on "click" @onRun}}>
+            <FaIcon @icon="bolt" @size="xs" />
+            {{t "orchestrator.canvas.run-on" count=@orderCount}}
+        </button>
+    </footer>
+</div>

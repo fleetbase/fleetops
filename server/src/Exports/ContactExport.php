@@ -14,9 +14,13 @@ class ContactExport implements FromCollection, WithHeadings, WithMapping, WithCo
 {
     protected array $selections = [];
 
-    public function __construct(array $selections = [])
+    /** `customer` exports customers, `contact` everyone who is not one; without it, every contact. */
+    protected ?string $type = null;
+
+    public function __construct(array $selections = [], ?string $type = null)
     {
         $this->selections = $selections;
+        $this->type       = $type;
     }
 
     public function map($contact): array
@@ -69,6 +73,10 @@ class ContactExport implements FromCollection, WithHeadings, WithMapping, WithCo
             return Contact::where('company_uuid', session('company'))->whereIn('uuid', $this->selections)->with(['place'])->get();
         }
 
-        return Contact::where('company_uuid', session('company'))->with(['place'])->get();
+        return Contact::where('company_uuid', session('company'))
+            ->when($this->type === 'customer', fn ($query) => $query->where('type', 'customer'))
+            ->when($this->type === 'contact', fn ($query) => Contact::excludeCustomers($query))
+            ->with(['place'])
+            ->get();
     }
 }

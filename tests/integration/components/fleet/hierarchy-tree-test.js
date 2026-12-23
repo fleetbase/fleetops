@@ -171,7 +171,7 @@ module('Integration | Component | fleet/hierarchy-tree', function (hooks) {
         assert.deepEqual(
             this.store.queryCalls.map((call) => [call.modelName, call.params]),
             [
-                ['driver', { fleet: 'fleet_with_counts', limit: -1 }],
+                ['driver', { fleet: 'fleet_with_counts', limit: -1, compact: 1 }],
                 ['vehicle', { fleet: 'fleet_with_counts', limit: -1 }],
             ]
         );

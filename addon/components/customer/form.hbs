@@ -1,19 +1,8 @@
-<div class="form-wrapper" ...attributes>
-    <ContentPanel @title={{t "customer.fields.customer-details"}} @open={{true}} @wrapperClass="bordered-top">
-        <div class="flex flex-row space-x-3 mb-3">
-            <div class="flex items-center justify-start rounded-full">
-                <Image
-                    src={{resource-image @resource.photo_url "customer"}}
-                    @fallbackSrc={{(placeholder-image "customer")}}
-                    alt={{@resource.name}}
-                    height="48"
-                    width="48"
-                    class="h-14 w-14 rounded-full shadow-sm"
-                />
-                <Attach::Tooltip @class="clean" @animation="scale" @placement="top">
-                    <InputInfo @text={{t "common.upload-new-photo"}} />
-                </Attach::Tooltip>
-            </div>
+<div class="form-wrapper fleetops-profile fleetops-profile-form" ...attributes>
+    <section class="fleetops-facts-block">
+        <div class="fleetops-facts-head"><strong>{{t "contact.form.who"}}</strong></div>
+        <div class="fleetops-profile-photo">
+            <Image src={{resource-image @resource.photo_url "customer"}} @fallbackSrc={{(placeholder-image "customer")}} alt={{@resource.name}} height="52" width="52" />
             <div>
                 <UploadButton
                     @name={{t "common.photos"}}
@@ -24,18 +13,22 @@
                     @buttonText={{t "common.upload-image"}}
                     @disabled={{cannot-write @resource}}
                 />
-                <div class="px-1">
-                    <span class="text-gray-300 dark:text-gray-600 text-xs">{{t "common.upload-image-supported"}}</span>
-                </div>
+                <p class="fleetops-profile-note">{{t "common.upload-image-supported"}}</p>
             </div>
         </div>
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs no-input-group-padding">
+        <div class="fleetops-profile-fields no-input-group-padding">
             <InputGroup @name={{t "common.name"}}>
                 <Input @value={{@resource.name}} @type="text" class="w-full form-input" placeholder={{t "common.name"}} disabled={{cannot-write @resource}} />
             </InputGroup>
             <InputGroup @name={{t "common.title"}}>
                 <Input @value={{@resource.title}} @type="text" class="w-full form-input" placeholder={{t "common.title"}} disabled={{cannot-write @resource}} />
             </InputGroup>
+        </div>
+    </section>
+
+    <section class="fleetops-facts-block">
+        <div class="fleetops-facts-head"><strong>{{t "contact.form.reach"}}</strong></div>
+        <div class="fleetops-profile-fields no-input-group-padding">
             <InputGroup @name={{t "common.email"}}>
                 <Input
                     @value={{@resource.email}}
@@ -49,49 +42,12 @@
                 <PhoneInput @value={{@resource.phone}} @onInput={{fn (mut @resource.phone)}} class="form-input w-full" disabled={{or (cannot-write @resource) @resource.is_staff_linked}} />
             </InputGroup>
             {{#if @resource.is_staff_linked}}
-                <div class="lg:col-span-2 -mt-1 mb-2 text-xs text-gray-500 dark:text-gray-400" data-test-staff-linked-helper>{{t "profile-account.staff-linked-helper"}}</div>
+                <p class="fleetops-profile-note is-full" data-test-staff-linked-helper>{{t "profile-account.staff-linked-helper"}}</p>
             {{else if @resource.isNew}}
-                <ProfileIdentityHint @email={{@resource.email}} @phone={{@resource.phone}} @type="customer" class="lg:col-span-2" />
+                <ProfileIdentityHint @email={{@resource.email}} @phone={{@resource.phone}} @type="customer" class="is-full" />
             {{/if}}
-            <InputGroup @name={{t "common.internal-id"}}>
-                <Input @value={{@resource.internal_id}} @type="text" class="w-full form-input" placeholder={{t "common.internal-id"}} disabled={{cannot-write @resource}} />
-            </InputGroup>
-            <InputGroup @wrapperClass="col-span-2">
-                <div class="flex items-center justify-between">
-                    <label>
-                        {{t "common.address"}}
-                    </label>
-                    <div class="mb-1.5 space-x-1 flex flex-row">
-                        {{#if @resource.has_place}}
-                            <Button @type="danger" @size="xs" @icon="trash" @text="Remove" @onClick={{this.removePlace}} @disabled={{cannot-write @resource}} />
-                        {{/if}}
-                        <Button
-                            @type="default"
-                            @size="xs"
-                            @icon="edit"
-                            @text={{if @resource.has_place (t "common.edit") (t "customer.fields.new-address")}}
-                            @onClick={{this.editPlace}}
-                            @disabled={{cannot-write @resource}}
-                        />
-                    </div>
-                </div>
-                <ModelSelect
-                    @modelName="place"
-                    @selectedItemComponent={{component "select-option/place" compact=true}}
-                    @selectedModel={{@resource.place}}
-                    @placeholder={{t "common.select-field" field=(t "common.address")}}
-                    @triggerClass="form-select form-input"
-                    @infiniteScroll={{false}}
-                    @renderInPlace={{true}}
-                    @onChange={{this.selectPlace}}
-                    @disabled={{cannot-write @resource}}
-                    as |model|
-                >
-                    <SelectOption::Place @option={{model}} />
-                </ModelSelect>
-            </InputGroup>
             {{#if this.showWelcomeEmailOption}}
-                <div class="col-span-2 mt-3">
+                <div class="is-full">
                     <Checkbox
                         @value={{this.sendWelcomeEmail}}
                         @label={{t "customer.fields.send-welcome-email"}}
@@ -102,13 +58,57 @@
                     />
                 </div>
             {{/if}}
+        </div>
+    </section>
+
+    <section class="fleetops-facts-block">
+        <div class="fleetops-facts-head">
+            <strong>{{t "contact.form.address"}}</strong>
+            <div class="fleetops-profile-actions is-inline">
+                {{#if @resource.has_place}}
+                    <Button @type="danger" @size="xs" @icon="trash" @text="Remove" @onClick={{this.removePlace}} @disabled={{cannot-write @resource}} />
+                {{/if}}
+                <Button
+                    @type="default"
+                    @size="xs"
+                    @icon={{if @resource.has_place "pencil" "plus"}}
+                    @text={{if @resource.has_place (t "common.edit-address") (t "common.new-address")}}
+                    @onClick={{this.editPlace}}
+                    @disabled={{cannot-write @resource}}
+                />
+            </div>
+        </div>
+        <ModelSelect
+            @modelName="place"
+            @selectedItemComponent={{component "select-option/place" compact=true}}
+            @selectedModel={{@resource.place}}
+            @placeholder={{t "common.select-address"}}
+            @triggerClass="form-select form-input"
+            @infiniteScroll={{false}}
+            @renderInPlace={{true}}
+            @onChange={{this.selectPlace}}
+            @disabled={{cannot-write @resource}}
+            as |model|
+        >
+            <SelectOption::Place @option={{model}} />
+        </ModelSelect>
+    </section>
+
+    <section class="fleetops-facts-block">
+        <div class="fleetops-facts-head"><strong>{{t "contact.form.reference"}}</strong></div>
+        <div class="fleetops-profile-fields no-input-group-padding">
+            <InputGroup @name={{t "common.internal-id"}}>
+                <Input @value={{@resource.internal_id}} @type="text" class="w-full form-input" placeholder={{t "common.internal-id"}} disabled={{cannot-write @resource}} />
+            </InputGroup>
             <RegistryYield @registry="fleet-ops:component:customer:form:details" as |RegistryComponent|>
                 <RegistryComponent @resource={{@resource}} @controller={{@controller}} @permission={{get-write-permission @resource}} />
             </RegistryYield>
         </div>
-    </ContentPanel>
+    </section>
 
-    <CustomField::Yield @subject={{@resource}} @wrapperClass="bordered-top" />
+    <div class="fleetops-facts-block fleetops-facts-custom">
+        <CustomField::Yield @subject={{@resource}} />
+    </div>
 
     <RegistryYield @registry="fleet-ops:component:customer:form" as |RegistryComponent|>
         <RegistryComponent @resource={{@resource}} @controller={{@controller}} @permission={{get-write-permission @resource}} />

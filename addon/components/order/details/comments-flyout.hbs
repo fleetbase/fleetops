@@ -1,0 +1,4 @@
+<SheetFlyout @title="Comments" @onClose={{@onClose}} @bodyClass="fleetops-od-fill" class="fleetops-od-flyout" data-test-order-comments-flyout>
+    <:badge>{{#if this.count}}<span class="fleetops-od-total">{{this.count}}</span>{{/if}}</:badge>
+    <:body><Comments::Thread @source={{@comments}} @isTeamOnly={{true}} /></:body>
+</SheetFlyout>

@@ -59,8 +59,8 @@
                             {{on "change" (fn this.setSetting setting.key)}}
                         />
                         <span>
-                            <span class="dark:text-gray-100 text-sm">{{setting.label}}</span>
-                            <span class="block mt-1 text-xs text-gray-500 dark:text-gray-400">{{setting.description}}</span>
+                            <span class="text-sm">{{setting.label}}</span>
+                            <span class="block mt-1 text-xs text-muted">{{setting.description}}</span>
                         </span>
                     </label>
                 </InputGroup>
@@ -74,13 +74,13 @@
 
     {{#if this.legacyItems.length}}
         <ContentPanel @title={{t "inspection.form.legacy-checklist"}} @open={{false}} @wrapperClass="bordered-top">
-            <div class="text-xs text-gray-500 mb-2">{{t "inspection.form.legacy-checklist-help"}}</div>
+            <div class="text-xs text-muted mb-2">{{t "inspection.form.legacy-checklist-help"}}</div>
             <div class="space-y-2 text-xs">
                 {{#each this.legacyItems as |item|}}
-                    <div class="flex items-center justify-between rounded border border-gray-200 dark:border-gray-700 p-2">
+                    <div class="flex items-center justify-between rounded border border-border p-2">
                         <div>
                             <div class="font-semibold">{{n-a item.label}}</div>
-                            <div class="text-gray-500">{{n-a item.category}}</div>
+                            <div class="text-muted">{{n-a item.category}}</div>
                         </div>
                         <Badge @status={{if (eq item.severity "critical") "critical" "info"}}>{{get-fleet-ops-option-label "inspectionSeverities" item.severity}}</Badge>
                     </div>

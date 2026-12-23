@@ -7,13 +7,13 @@
       sparkline (all-zero data, fill:'origin', y.min=0) sits flush along the
       bottom rather than floating in the middle.
 --}}
-<div class="fleet-ops-widget fleet-ops-kpi-tile fleet-ops-kpi-tile-pop {{this.cardAccentClass}} relative flex flex-col h-full rounded-md border shadow-sm overflow-hidden {{@class}}" ...attributes>
+<div class="fleet-ops-widget fleet-ops-kpi-tile fleet-ops-kpi-tile-pop {{this.cardAccentClass}} relative flex flex-col h-full rounded-md border shadow-sm overflow-hidden {{@class}}" {{did-update this.refresh @period}} ...attributes>
     <div class="flex items-center justify-between px-2.5 pt-2 relative z-10">
-        <span class="text-[10px] uppercase tracking-wider text-gray-500 dark:text-gray-400 font-bold truncate">
+        <span class="text-[10px] uppercase tracking-wider text-muted font-bold truncate">
             {{@title}}
         </span>
         {{#if @icon}}
-            <FaIcon @icon={{@icon}} @prefix={{or @iconPrefix "fas"}} class="kpi-tile-icon text-gray-400 dark:text-gray-500 text-[11px]" />
+            <FaIcon @icon={{@icon}} @prefix={{or @iconPrefix "fas"}} class="kpi-tile-icon text-muted text-[11px]" />
         {{/if}}
     </div>
 
@@ -23,7 +23,7 @@
                 <Spinner />
             </div>
         {{else if this.error}}
-            <div class="flex-1 flex items-center justify-center text-[10px] text-red-500 dark:text-red-400">
+            <div class="flex-1 flex items-center justify-center text-[10px] text-critical">
                 {{this.error}}
             </div>
         {{else if this.data}}

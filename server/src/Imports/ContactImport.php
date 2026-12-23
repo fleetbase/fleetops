@@ -15,6 +15,13 @@ class ContactImport implements ToCollection, WithHeadingRow
     public int $imported = 0;
 
     /**
+     * @param string $type The type each imported row is created with: `contact` or `customer`
+     */
+    public function __construct(protected string $type = 'contact')
+    {
+    }
+
+    /**
      * @return Collection
      */
     public function collection(Collection $rows)
@@ -35,6 +42,6 @@ class ContactImport implements ToCollection, WithHeadingRow
 
     protected function createFromImport(array $row): void
     {
-        Contact::createFromImport($row, true);
+        Contact::createFromImport($row, true, $this->type);
     }
 }

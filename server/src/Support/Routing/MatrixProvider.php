@@ -246,7 +246,7 @@ class MatrixProvider
         $distances = [];
         for ($i = 0; $i < $n; $i++) {
             for ($j = 0; $j < $n; $j++) {
-                $metres          = $i === $j ? 0.0 : static::metres($points[$i], $points[$j]) * static::DETOUR_FACTOR;
+                $metres            = $i === $j ? 0.0 : static::metres($points[$i], $points[$j]) * static::DETOUR_FACTOR;
                 $distances[$i][$j] = $metres;
                 $durations[$i][$j] = $metres / static::STRAIGHT_LINE_SPEED;
             }

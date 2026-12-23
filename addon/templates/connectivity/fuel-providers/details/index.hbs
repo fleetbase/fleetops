@@ -1,68 +1,67 @@
-<div class="space-y-4 p-4">
-    {{#if this.details.totals}}
-        <div class="grid grid-cols-4 gap-2">
-            {{#each this.details.metrics as |metric|}}
-                <section class="min-w-0 rounded-md border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-800">
-                    <div class="flex items-center justify-between gap-2">
-                        <h2 class="text-xs font-semibold text-gray-500 dark:text-gray-400">{{metric.label}}</h2>
-                        <FaIcon @icon={{metric.icon}} class="text-blue-500" />
-                    </div>
-                    <div class="mt-1 text-xl font-semibold text-gray-900 dark:text-gray-100">{{metric.value}}</div>
-                </section>
-            {{/each}}
-        </div>
-    {{else}}{{#unless this.details.activityError}}
-            <div class="p-4 text-sm text-gray-500" role="status">Loading integration activity…</div>
-        {{/unless}}{{/if}}
-    <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <section class="overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 lg:col-span-2">
-            <div class="flex items-center justify-between gap-3 border-b border-gray-200 p-4 dark:border-gray-700">
-                <h2 class="text-sm font-bold text-gray-900 dark:text-gray-100">Latest sync</h2>
-                <Button @icon="history" @text="View history" @size="xs" @onClick={{transition-to "connectivity.fuel-providers.details.sync"}} />
-            </div>
-            <div class="p-4">
+{{! Overview: the latest sync beside the account and import settings, as settings cards. The figures sit in the page's stat strip. }}
+<div class="fleetops-fi-tab">
+    {{#if @model.last_error}}
+        <div role="alert" class="fb-settings-notice is-danger" data-test-fuel-last-error><span class="fb-settings-notice-text">{{@model.last_error}}</span></div>
+    {{/if}}
+    <div class="fleetops-fi-columns">
+        <Settings::Section @title="Latest sync" data-test-fuel-latest-sync>
+            <:actions>
+                <Button @icon="history" @text="History" @size="xs" @onClick={{transition-to "connectivity.fuel-providers.details.sync"}} />
+            </:actions>
+            <:default>
                 {{#if this.details.latestRun}}
-                    <div class="flex flex-wrap items-center gap-3">
-                        <Badge @status={{this.details.latestRun.tone}}>{{this.details.latestRun.label}}</Badge>
-                        <time class="text-xs text-gray-500 dark:text-gray-400" dir="ltr">{{this.details.latestRun.date}}</time>
+                    <Settings::Row @label={{this.details.latestRun.result}} @sub={{concat "Requested dates " this.details.latestRun.window}}>
+                        <span class="fb-settings-tag is-{{this.details.latestRun.tone}}">{{this.details.latestRun.label}}</span>
+                    </Settings::Row>
+                    <Settings::Row @label="Finished">
+                        <time class="fb-settings-value" dir="ltr">{{this.details.latestRun.date}}</time>
+                    </Settings::Row>
+                    {{#if this.details.latestRun.received}}
+                        <Settings::Row @label="Read from the provider"><span class="fb-settings-value">{{this.details.latestRun.received}}</span></Settings::Row>
+                        <Settings::Row @label="Matched to a vehicle"><span class="fb-settings-value">{{this.details.latestRun.matched}}</span></Settings::Row>
+                        <Settings::Row @label="Fuel reports created"><span class="fb-settings-value">{{this.details.latestRun.fuel_reports_created}}</span></Settings::Row>
+                    {{else}}
+                        <div class="fleetops-fi-card-note">If you expected purchases, choose their dates on Sync runs and check they belong to this provider account.</div>
+                    {{/if}}
+                {{else if this.details.activity}}
+                    <div class="fb-settings-empty">
+                        <span class="fb-settings-empty-title">No syncs yet</span>
+                        <span class="fb-settings-muted">Choose a purchase date range on Sync runs to import your first transactions.</span>
                     </div>
-                    <p class="mt-3 text-sm text-gray-900 dark:text-gray-100" role="status">{{this.details.latestRun.result}}</p>
-                    <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">Requested dates: {{this.details.latestRun.window}}</p>
-                    {{#unless this.details.latestRun.received}}
-                        <p class="mt-3 text-xs leading-5 text-gray-500 dark:text-gray-400">If you expected purchases, choose their dates on the Sync tab and confirm that they belong to this
-                            provider account.</p>
-                    {{/unless}}
                 {{else}}
-                    <p class="text-sm text-gray-900 dark:text-gray-100">No syncs yet</p>
-                    <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">Choose a purchase date range on the Sync tab to import your first transactions.</p>
+                    <div class="fleetops-fi-loading" role="status"><Spinner /></div>
                 {{/if}}
-            </div>
-            {{#if this.details.totals.unmatched}}
-                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-900">
-                    <span class="text-sm text-yellow-800 dark:text-yellow-300">Needs vehicle matching: {{this.details.totals.unmatched}}</span>
-                    <Button @text="Review matching" @size="xs" @onClick={{transition-to "connectivity.fuel-providers.details.matching"}} />
-                </div>
+                {{#if this.details.totals.unmatched}}
+                    <Settings::Row @label="Needs vehicle matching" @sub="Purchases with no vehicle or order yet" class="fleetops-fi-row-warn">
+                        <span class="fb-settings-tag is-warning">{{this.details.totals.unmatched}}</span>
+                        <Button @text="Review" @size="xs" @onClick={{transition-to "connectivity.fuel-providers.details.matching"}} />
+                    </Settings::Row>
+                {{/if}}
+            </:default>
+        </Settings::Section>
+
+        <div class="fleetops-fi-stack">
+            <Settings::Section @title="Account & import" data-test-fuel-account>
+                <:actions>
+                    <Button @icon="cog" @text="Edit" @size="xs" @onClick={{fn this.details.openSettings "credentials"}} />
+                </:actions>
+                <:default>
+                    <Settings::Row @label="Environment"><span class="fb-settings-value">{{this.details.environmentLabel}}</span></Settings::Row>
+                    <Settings::Row @label="Default date range"><span class="fb-settings-value">Last {{n-a @model.sync_settings.window_days}} days</span></Settings::Row>
+                    <Settings::Row @label="Fuel reports">
+                        <span class="fb-settings-value">{{if @model.sync_settings.auto_create_fuel_reports "Automatic after matching" "Manual"}}</span>
+                    </Settings::Row>
+                </:default>
+            </Settings::Section>
+
+            {{#if this.details.totals}}
+                <Settings::Section @title="Imported so far">
+                    {{#each this.details.metrics as |metric|}}
+                        <Settings::Row @label={{metric.label}}><span class="fb-settings-value">{{metric.value}}</span></Settings::Row>
+                    {{/each}}
+                    <Settings::Row @label="Spend"><span class="fb-settings-value">{{this.details.spend}}</span></Settings::Row>
+                </Settings::Section>
             {{/if}}
-        </section>
-        <section class="rounded-md border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800">
-            <h2 class="text-sm font-bold text-gray-900 dark:text-gray-100">Account &amp; import settings</h2>
-            <dl class="mt-4 space-y-4 text-sm">
-                <div><dt class="text-xs text-gray-500 dark:text-gray-400">Environment</dt><dd class="mt-1 text-gray-900 dark:text-gray-100">{{this.details.environmentLabel}}</dd></div>
-                <div><dt class="text-xs text-gray-500 dark:text-gray-400">Default date range</dt><dd class="mt-1 text-gray-900 dark:text-gray-100">Last
-                        {{@model.sync_settings.window_days}}
-                        days</dd></div>
-                <div><dt class="text-xs text-gray-500 dark:text-gray-400">Fuel report creation</dt><dd class="mt-1 text-gray-900 dark:text-gray-100">{{if
-                            @model.sync_settings.auto_create_fuel_reports
-                            "Automatic after vehicle matching"
-                            "Manual"
-                        }}</dd></div>
-                <div><dt class="text-xs text-gray-500 dark:text-gray-400">Total imported spend</dt><dd class="mt-1 text-gray-900 dark:text-gray-100">{{this.details.spend}}</dd></div>
-            </dl>
-            <Button class="mt-4" @icon="cog" @text="Edit settings" @size="xs" @onClick={{transition-to "connectivity.fuel-providers.edit" @model}} />
-        </section>
+        </div>
     </div>
-    {{#if @model.last_error}}<div
-            role="alert"
-            class="rounded-md border border-red-300 bg-red-50 p-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300"
-        >{{@model.last_error}}</div>{{/if}}
 </div>

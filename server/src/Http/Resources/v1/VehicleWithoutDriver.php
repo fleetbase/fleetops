@@ -2,6 +2,8 @@
 
 namespace Fleetbase\FleetOps\Http\Resources\v1;
 
+use Fleetbase\FleetOps\Support\CompactRequest;
+use Fleetbase\FleetOps\Support\DeviceSummary;
 use Fleetbase\FleetOps\Support\TrailerSummary;
 use Fleetbase\FleetOps\Support\Utils;
 use Fleetbase\Http\Resources\FleetbaseResource;
@@ -41,7 +43,7 @@ class VehicleWithoutDriver extends FleetbaseResource
             'driver_name'            => $this->when(Http::isInternalRequest(), $this->driver_name),
             'vendor_name'            => $this->when(Http::isInternalRequest(), $this->vendor_name),
             // Relationships
-            'devices'                => $this->whenLoaded('devices', fn () => $this->devices),
+            'devices'                => $this->whenLoaded('devices', fn () => CompactRequest::wants($request) ? DeviceSummary::collection($this->devices) : $this->devices),
             // Current towing connections, compact; the console vehicle cards list them.
             'trailers'               => $this->whenLoaded('currentTrailers', fn () => TrailerSummary::collection($this->currentTrailers)),
             // Vehicle identification

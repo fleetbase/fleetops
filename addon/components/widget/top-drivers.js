@@ -1,54 +1,52 @@
-import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
-import { inject as service } from '@ember/service';
-import { task } from 'ember-concurrency';
+import DashboardCardComponent from '../../utils/dashboard-card';
 
-const SORTS = [
-    { key: 'orders_completed', label: 'Orders' },
-    { key: 'on_time', label: 'On-time' },
-    { key: 'distance', label: 'Distance' },
-];
+const SORTS = ['orders_completed', 'on_time', 'distance'];
 
-export default class WidgetTopDriversComponent extends Component {
+/**
+ * <Widget::TopDrivers @metricPeriod="7d" />
+ *
+ * The drivers who completed the most orders, were the most punctual or drove the furthest,
+ * from `fleet-ops/analytics/top-drivers`. Follows the dashboard's period; without one it
+ * reports on the last 30 days.
+ */
+export default class WidgetTopDriversComponent extends DashboardCardComponent {
     static widgetId = 'fleet-ops-top-drivers-widget';
 
-    @service fetch;
-
-    @tracked sortBy = 'orders_completed';
-    @tracked data = null;
-    @tracked error = null;
+    @tracked selectedSort;
 
     sorts = SORTS;
 
-    constructor() {
-        super(...arguments);
-        this.load.perform();
+    get endpoint() {
+        return 'top-drivers';
     }
 
-    @task *load() {
-        try {
-            this.data = yield this.fetch.get('fleet-ops/analytics/top-drivers', {
-                period: '30d',
-                limit: 10,
-                sort_by: this.sortBy,
-            });
-            this.error = null;
-        } catch (e) {
-            this.error = e?.message ?? 'Failed to load top drivers';
-        }
+    get sortBy() {
+        return this.selectedSort ?? 'orders_completed';
     }
 
-    @action
-    setSort(key) {
-        this.sortBy = key;
-        this.load.perform();
+    get params() {
+        return { period: this.args.metricPeriod ?? '30d', limit: 10, sort_by: this.sortBy };
     }
 
-    onTimeStatus(pct) {
-        if (typeof pct !== 'number') return 'info';
-        if (pct >= 95) return 'success';
-        if (pct >= 85) return 'warning';
-        return 'danger';
+    get rows() {
+        return (this.data?.rows ?? []).map((row, index) => ({
+            ...row,
+            rank: index + 1,
+            // 0% is a figure; null means no order had a time to be late for.
+            onTime: typeof row.on_time_pct === 'number' ? { text: `${row.on_time_pct}%`, tone: onTimeTone(row.on_time_pct) } : null,
+        }));
     }
+
+    @action setSort(key) {
+        this.selectedSort = key;
+        this.reload();
+    }
+}
+
+export function onTimeTone(percent) {
+    if (percent >= 95) return 'good';
+    if (percent >= 85) return 'fair';
+    return 'poor';
 }

@@ -4,6 +4,7 @@ import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
 import { task } from 'ember-concurrency';
 import { startOfWeek, endOfWeek, addWeeks, subWeeks, formatISO, addDays, format, isSameDay, startOfDay } from 'date-fns';
+import { fromWallClock, toWallClock, userTimezone } from '@fleetbase/ember-ui/utils/zoned-time';
 
 /**
  * Driver::Schedule Component
@@ -27,11 +28,13 @@ import { startOfWeek, endOfWeek, addWeeks, subWeeks, formatISO, addDays, format,
  *   <Driver::Schedule @resource={{@driver}} />
  */
 export default class DriverScheduleComponent extends Component {
+    @service formSheet;
     @service notifications;
     @service modalsManager;
     @service store;
     @service fetch;
     @service intl;
+    @service currentUser;
 
     @tracked schedule = null;
     @tracked scheduleItems = [];
@@ -40,8 +43,8 @@ export default class DriverScheduleComponent extends Component {
     @tracked hosStatus = null;
     /** The weekly hours the driver can work, and a change they asked for in the Navigator app. */
     @tracked availability = null;
-    /** Anchor date for the 7-day calendar view — start of the displayed week */
-    @tracked calendarAnchor = startOfDay(new Date());
+    /** Anchor date for the 7-day calendar view — start of the displayed week, on the user's clock */
+    @tracked calendarAnchor = startOfDay(this.onClock(new Date()));
 
     constructor() {
         super(...arguments);
@@ -106,14 +109,28 @@ export default class DriverScheduleComponent extends Component {
         });
     }
 
+    // ── Time zone ─────────────────────────────────────────────────────────────
+
+    /** The zone the schedule is shown in: the user's pick, else their profile's, else the browser's. */
+    get timezone() {
+        return userTimezone(this.currentUser);
+    }
+
+    /** An instant (a Date or an ISO string) on the user's clock: a wall-clock Date, or null. */
+    @action onClock(value) {
+        if (!value) return null;
+        const date = value instanceof Date ? value : new Date(value);
+        return Number.isNaN(date.getTime()) ? null : toWallClock(date, this.timezone);
+    }
+
     // ── Date window helpers ───────────────────────────────────────────────────
 
     get startDate() {
-        return formatISO(startOfWeek(new Date(), { weekStartsOn: 1 }));
+        return formatISO(fromWallClock(startOfWeek(this.onClock(new Date()), { weekStartsOn: 1 }), this.timezone));
     }
 
     get endDate() {
-        return formatISO(addWeeks(endOfWeek(new Date(), { weekStartsOn: 1 }), 4));
+        return formatISO(fromWallClock(addWeeks(endOfWeek(this.onClock(new Date()), { weekStartsOn: 1 }), 4), this.timezone));
     }
 
     get weekRangeLabel() {
@@ -137,16 +154,16 @@ export default class DriverScheduleComponent extends Component {
 
     get hosComplianceBadge() {
         if (!this.hosStatus) {
-            return { color: 'gray', label: 'Unknown' };
+            return { color: 'gray', tone: 'neutral', label: 'Unknown' };
         }
         const { daily_hours, weekly_hours } = this.hosStatus;
         if (daily_hours >= 11 || weekly_hours >= 70) {
-            return { color: 'red', label: 'At Limit' };
+            return { color: 'red', tone: 'critical', label: 'At Limit' };
         }
         if (daily_hours >= 9 || weekly_hours >= 60) {
-            return { color: 'yellow', label: 'Approaching Limit' };
+            return { color: 'yellow', tone: 'warn', label: 'Approaching Limit' };
         }
-        return { color: 'green', label: 'Compliant' };
+        return { color: 'green', tone: 'ok', label: 'Compliant' };
     }
 
     get pendingExceptions() {
@@ -178,13 +195,13 @@ export default class DriverScheduleComponent extends Component {
      */
     get weekDays() {
         const anchor = this.calendarAnchor;
-        const today = startOfDay(new Date());
+        const today = this.onClock(new Date());
         return Array.from({ length: 7 }, (_, i) => {
             const day = addDays(anchor, i);
-            // Match items whose start_at falls on this calendar day (local time)
+            // Match items whose start_at falls on this calendar day, on the user's clock
             const shifts = this.scheduleItems.filter((item) => {
-                const itemDate = item.start_at instanceof Date ? item.start_at : new Date(item.start_at);
-                return isSameDay(itemDate, day);
+                const itemDate = this.onClock(item.start_at);
+                return itemDate && isSameDay(itemDate, day);
             });
             return {
                 date: day,
@@ -249,7 +266,7 @@ export default class DriverScheduleComponent extends Component {
                     subject_type: 'fleet-ops:driver',
                     subject_uuid: this.args.resource.id,
                     name: `${this.args.resource.name} Schedule`,
-                    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+                    timezone: this.timezone,
                     status: 'draft',
                 });
                 this.schedule = yield newSchedule.save();
@@ -302,12 +319,13 @@ export default class DriverScheduleComponent extends Component {
      */
     @action
     addShift() {
-        this.modalsManager.show('modals/add-driver-shift', {
+        this.formSheet.show('modals/add-driver-shift', {
             title: this.intl.t('scheduler.add-shift'),
             acceptButtonText: this.intl.t('scheduler.create-shift'),
             acceptButtonIcon: 'plus',
             drivers: [this.args.resource],
             selectedDriver: this.args.resource,
+            timeZone: this.timezone,
             confirm: async (modal) => {
                 modal.startLoading();
                 const options = modal.getOptions();
@@ -367,11 +385,12 @@ export default class DriverScheduleComponent extends Component {
      */
     @action
     editShift(item) {
-        this.modalsManager.show('modals/driver-shift', {
+        this.formSheet.show('modals/driver-shift', {
             title: this.intl.t('scheduler.edit-shift'),
             acceptButtonText: this.intl.t('common.save-changes'),
             acceptButtonIcon: 'save',
             item,
+            timeZone: this.timezone,
             confirm: async (modal) => {
                 modal.startLoading();
                 const options = modal.getOptions();

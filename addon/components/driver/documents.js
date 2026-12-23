@@ -7,7 +7,7 @@ import formatWhen from '../../utils/driver-panel-date';
 
 const STATUS_BADGE = {
     submitted: { status: 'info', icon: 'hourglass-half' },
-    missing: { status: 'danger', icon: 'circle-minus' },
+    missing: { status: 'error', icon: 'circle-minus' },
     rejected: { status: 'warning', icon: 'rotate-left' },
     approved: { status: 'success', icon: 'check' },
 };

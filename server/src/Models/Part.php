@@ -5,7 +5,6 @@ namespace Fleetbase\FleetOps\Models;
 use Fleetbase\Casts\Json;
 use Fleetbase\Casts\Money;
 use Fleetbase\Casts\PolymorphicType;
-use Fleetbase\FleetOps\Support\Radar\RadarRules;
 use Fleetbase\FleetOps\Support\Utils;
 use Fleetbase\FleetOps\Traits\Maintainable;
 use Fleetbase\Models\Alert;
@@ -42,6 +41,12 @@ class Part extends Model
     use LogsActivity;
     use HasMetaAttributes;
     use Searchable;
+
+    /**
+     * The quantity a part is low at when it has neither a reorder point nor a
+     * low-stock threshold in its specs.
+     */
+    public const DEFAULT_LOW_STOCK = 5;
 
     /**
      * The database table used by the model.
@@ -255,14 +260,32 @@ class Part extends Model
      */
     public function getIsLowStockAttribute(): bool
     {
-        // One definition of "low", shared with the Radar low-stock rule: the
-        // reorder point when set, else the spec's threshold, else 5.
-        $lowStockThreshold = RadarRules::lowStockThreshold([
+        $lowStockThreshold = static::lowStockThreshold([
             'reorder_point' => $this->reorder_point,
             'specs'         => $this->specs,
         ]);
 
         return $this->quantity_on_hand <= $lowStockThreshold;
+    }
+
+    /**
+     * The threshold a part is low at: the reorder point when set, else the
+     * spec's low-stock threshold, else the default.
+     */
+    public static function lowStockThreshold(array $part): int
+    {
+        $reorderPoint = (int) ($part['reorder_point'] ?? 0);
+        if ($reorderPoint > 0) {
+            return $reorderPoint;
+        }
+
+        $specs = $part['specs'] ?? [];
+        if (is_string($specs)) {
+            $specs = json_decode($specs, true) ?: [];
+        }
+        $specThreshold = (int) ($specs['low_stock_threshold'] ?? 0);
+
+        return $specThreshold > 0 ? $specThreshold : self::DEFAULT_LOW_STOCK;
     }
 
     /**

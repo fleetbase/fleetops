@@ -1,0 +1,14 @@
+<Layout::Resource::Panel
+    @sheetWidth="lg"
+    @resource={{this.customer}}
+    @controller={{this}}
+    @actionButtons={{this.actionButtons}}
+    @headerTitle={{t "customer.new"}}
+    @modelName="Customer"
+    @saveTask={{this.save}}
+    @onPressCancel={{transition-to "management.customers.index"}}
+    @onOverlayReady={{fn (mut this.overlay)}}
+>
+    <Customer::Form @resource={{this.customer}} @controller={{this}} />
+    <Spacer @height="200px" />
+</Layout::Resource::Panel>

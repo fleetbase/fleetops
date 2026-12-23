@@ -434,7 +434,7 @@ export default class FleetHierarchyTreeComponent extends Component {
         this.loadingDriverFleetKeys.add(key);
 
         try {
-            const drivers = await this.store.query('driver', { fleet: fleet.id, limit: -1 });
+            const drivers = await this.store.query('driver', { fleet: fleet.id, limit: -1, compact: 1 });
             this.loadedDriversByFleetKey = {
                 ...this.loadedDriversByFleetKey,
                 [key]: this.resourceArray(drivers),

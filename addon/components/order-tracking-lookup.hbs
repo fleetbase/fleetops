@@ -1,11 +1,11 @@
-<div class="flex items-center justify-center min-h-screen px-4 py-12 bg-gray-50 dark:bg-gray-900 sm:px-6 lg:px-8">
+<div class="flex items-center justify-center min-h-screen px-4 py-12 bg-subtle sm:px-6 lg:px-8">
     <div class="w-full max-w-lg">
         {{#if this.order}}
             <div class="flex flex-row justify-end mb-2">
                 <Button @icon="rotate" @text="Lookup another order" @onClick={{this.lookupAnother}} />
             </div>
         {{/if}}
-        <div class="border border-gray-200 text-black dark:text-white bg-gray-100 dark:border-gray-700 dark:bg-gray-900 rounded-lg shadow-sm {{unless this.order 'p-4'}}">
+        <div class="border border-border text-text bg-subtle rounded-lg shadow-sm {{unless this.order 'p-4'}}">
             {{#if this.order}}
                 {{#let this.order as |order|}}
                     <div class="customer-order-details-container render-in-place">
@@ -38,7 +38,7 @@
                                     </div>
                                     <div class="order-tracking-lookup-map-wrapper">
                                         <LeafletMap @lat={{this.latitude}} @lng={{this.longitude}} @zoom={{this.zoom}} @onLoad={{this.setupMap}} ...attributes as |layers|>
-                                            <layers.tile @url={{this.tileSourceUrl}} />
+                                            <layers.themed-tile @source={{(map-tile-source)}} />
                                             {{#let this.order.driver_assigned as |driver|}}
                                                 {{#if driver}}
                                                     <layers.tracking-marker
@@ -55,11 +55,7 @@
                                                                 <div class="flex-1">
                                                                     <div class="text-xs font-semibold">{{driver.name}}</div>
                                                                     <div class="text-xs">Status:
-                                                                        <span class="{{if driver.online 'text-green-500' 'text-red-400'}}">{{if
-                                                                                driver.online
-                                                                                "Online"
-                                                                                "Offline"
-                                                                            }}</span></div>
+                                                                        <span class="{{if driver.online 'text-ok' 'text-critical'}}">{{if driver.online "Online" "Offline"}}</span></div>
                                                                     <div class="text-xs truncate">Pos: {{driver.positionString}}</div>
                                                                 </div>
                                                             </div>
@@ -68,7 +64,7 @@
                                                             <div class="flex items-center space-x-1">
                                                                 <div class="text-xs font-semibold">{{driver.name}}</div>
                                                                 <div>•</div>
-                                                                <div class="text-xs {{if driver.online 'text-green-500' 'text-red-400'}}">{{if driver.online "Online" "Offline"}}</div>
+                                                                <div class="text-xs {{if driver.online 'text-ok' 'text-critical'}}">{{if driver.online "Online" "Offline"}}</div>
                                                             </div>
                                                             <div class="text-xs truncate"><FaIcon @icon="location-dot" @size="xs" class="mr-0.5" />{{driver.positionString}}</div>
                                                         </marker.tooltip>
@@ -98,11 +94,11 @@
                                     <div class="grid grid-cols-2 gap-2 mt-1 px-1">
                                         <div class="flex flex-col text-xs">
                                             <div class="font-semibold">Current ETA:</div>
-                                            <div class="">{{format-duration this.order.tracker_data.eta.active_stop_seconds}}</div>
+                                            <div>{{format-duration this.order.tracker_data.eta.active_stop_seconds}}</div>
                                         </div>
                                         <div class="flex flex-col text-xs">
                                             <div class="font-semibold">ECT:</div>
-                                            <div class="">{{n-a this.order.tracker_data.eta.completion_at}}</div>
+                                            <div>{{n-a this.order.tracker_data.eta.completion_at}}</div>
                                         </div>
                                         <div class="col-span-2 flex flex-col text-xs">
                                             <div class="font-semibold">Current Destination:</div>
@@ -122,9 +118,7 @@
                                         <h1 class="font-bold text-sm">Activity:</h1>
                                     </div>
                                     <div>
-                                        <div
-                                            class="rounded-md {{if order.has_driver_assigned 'bg-green-300 text-green-900' 'bg-yellow-300 text-yellow-900'}} px-2 py-0.5 text-xs flex-grow-0"
-                                        >
+                                        <div class="rounded-md {{if order.has_driver_assigned 'bg-green-300 text-ok' 'bg-yellow-300 text-warn'}} px-2 py-0.5 text-xs flex-grow-0">
                                             {{#if order.has_driver_assigned}}
                                                 <span>Driver Assigned</span>
                                             {{else}}
@@ -144,7 +138,7 @@
                                         </div>
                                     {{else}}
                                         <div class="px-10 py-2 flex items-center justify-center">
-                                            <p class="text-red-600 dark:text-red-100">{{t "order.fields.no-order-activity"}}</p>
+                                            <p class="text-critical">{{t "order.fields.no-order-activity"}}</p>
                                         </div>
                                     {{/each}}
                                 </div>
@@ -161,7 +155,7 @@
                                                 <div class="flex flex-row justify-between flex-grow-0">
                                                     <DisplayPlace @place={{group.waypoint}} @addressClass="text-xs truncate" {{set-width "140px"}} />
                                                     <div class="flex flex-col items-end flex-grow-0">
-                                                        <div class="rounded-md bg-yellow-300 text-yellow-900 px-2 py-0.5 text-xs flex-grow-0">{{t
+                                                        <div class="rounded-md bg-yellow-300 text-warn px-2 py-0.5 text-xs flex-grow-0">{{t
                                                                 "fleet-ops.operations.orders.index.view.tracking"
                                                             }}
                                                             {{group.waypoint.tracking}}</div>
@@ -190,7 +184,7 @@
                                                 </div>
                                             </div>
                                         {{else}}
-                                            <div class="text-xs text-gray-500 px-2">None</div>
+                                            <div class="text-xs text-muted px-2">None</div>
                                         {{/each}}
                                     </div>
                                 {{else}}
@@ -213,7 +207,7 @@
                                                 </div>
                                             </div>
                                         {{else}}
-                                            <div class="text-xs text-gray-500 px-2">None</div>
+                                            <div class="text-xs text-muted px-2">None</div>
                                         {{/each}}
                                     </div>
                                 {{/if}}
@@ -224,7 +218,7 @@
             {{else}}
                 <form class="space-y-4" {{on "submit" (perform this.lookupOrder)}}>
                     <div>
-                        <div class="text-base font-semibold dark:text-white mb-2">Enter your tracking number:</div>
+                        <div class="text-base font-semibold mb-2">Enter your tracking number:</div>
                         <Input @value={{this.trackingNumber}} placeholder="Enter your tracking number" class="form-input form-input-lg w-full" disabled={{this.lookupOrder.isRunning}} />
                     </div>
                     <Button

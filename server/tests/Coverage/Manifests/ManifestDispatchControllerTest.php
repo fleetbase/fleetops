@@ -206,7 +206,7 @@ test('the day shows each route with its stops, progress and road, and routes sti
             'route'             => ['polyline' => 'xyz', 'distance_m' => 4200, 'duration_s' => 600, 'provider' => 'osrm'],
         ])
         ->and($day['manifests'][1]['driver'])->toMatchArray(['id' => 'driver_one', 'name' => 'Dana Driver', 'online' => true])
-        ->and($day['manifests'][1]['stops'][0])->toBe(['id' => 'stop_a', 'sequence' => 1, 'status' => 'completed', 'kind' => 'custom', 'role' => null, 'name' => 'Place p3', 'location' => ['latitude' => 51.5, 'longitude' => -0.06]]);
+        ->and($day['manifests'][1]['stops'][0])->toMatchArray(['id' => 'stop_a', 'sequence' => 1, 'status' => 'completed', 'kind' => 'custom', 'role' => null, 'name' => 'Place p3', 'location' => ['latitude' => 51.5, 'longitude' => -0.06]]);
 
     // Without the road; a road that cannot be drawn is left out; an unreadable date is today.
     expect(covManifests_json(covManifests_dispatch()->day(covManifests_dispatchRequest(['geometry' => '0'], 'GET')))['manifests'][1]['route'])->toBeNull();

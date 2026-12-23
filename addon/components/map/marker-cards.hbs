@@ -1,0 +1,49 @@
+<div class="fleetops-marker-cards" data-test-marker-cards {{did-insert this.setup}} {{did-update this.changed @cards.open @cards.hovered @cards.isPinned}}>
+    {{#if @cards.open}}
+        <span class="fleetops-marker-ring" aria-hidden="true" {{did-insert (fn this.hold "ring")}}></span>
+        {{! The pointer moving onto the card, or a click in it, keeps it open. }}
+        {{! template-lint-disable no-invalid-interactive }}
+        <div
+            class="fleetops-marker-card"
+            role="dialog"
+            aria-label={{this.openTitle}}
+            data-test-marker-card
+            {{did-insert (fn this.hold "card")}}
+            {{on "mouseenter" @cards.hold}}
+            {{on "mouseleave" @cards.release}}
+            {{on "pointerdown" @cards.pin}}
+            {{on "focusin" @cards.pin}}
+        >
+            {{#if @cards.open.stack}}
+                <div class="resource-summary fleetops-marker-stack" data-test-marker-stack>
+                    <div class="fleetops-marker-stack-title">{{t "live-map.card.stack" count=@cards.open.stack.length}}</div>
+                    <div class="fleetops-marker-stack-list">
+                        {{#each @cards.open.stack key="id" as |entry|}}
+                            <button type="button" {{on "click" (fn @cards.pick entry)}} data-test-marker-stack-item>
+                                <Map::MarkerCard::Label @entry={{entry}} @inline={{true}} />
+                            </button>
+                        {{/each}}
+                    </div>
+                </div>
+            {{else}}
+                {{#let @cards.open.entry as |entry|}}
+                    {{#if entry.card}}
+                        <Map::MarkerCard::Custom @entry={{entry}} @cards={{@cards}} />
+                    {{else}}
+                        <Map::MarkerCard::Live @entry={{entry}} @cards={{@cards}} @menuFor={{@menuFor}} />
+                    {{/if}}
+                {{/let}}
+            {{/if}}
+            <span class="fleetops-marker-card-arrow" aria-hidden="true"></span>
+        </div>
+    {{/if}}
+    {{#if @cards.hovered}}
+        <div class="fleetops-marker-label" data-test-marker-label {{did-insert (fn this.hold "label")}}>
+            {{#if @cards.hovered.stack}}
+                <Map::MarkerCard::Label @entry={{@cards.hovered.entry}} @count={{@cards.hovered.stack.length}} />
+            {{else}}
+                <Map::MarkerCard::Label @entry={{@cards.hovered.entry}} />
+            {{/if}}
+        </div>
+    {{/if}}
+</div>

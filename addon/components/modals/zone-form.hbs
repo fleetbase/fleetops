@@ -1,4 +1,4 @@
-<Modal::Default @modalIsOpened={{@modalIsOpened}} @options={{@options}} @confirm={{@onConfirm}} @decline={{@onDecline}}>
+<Modals::FormFrame @inSheet={{@inSheet}} @modalIsOpened={{@modalIsOpened}} @modalId={{@modalId}} @options={{@options}} @confirm={{@onConfirm}} @decline={{@onDecline}}>
     <div class="modal-body-container">
         <div class="input-group">
             <InputLabel @labelText={{t "modals.zone-form.name"}} @helpText={{t "modals.zone-form.name-text"}} @required={{true}} />
@@ -25,4 +25,4 @@
             <Textarea @value={{@options.zone.description}} rows={{3}} type="text" class="w-full form-input" placeholder={{t "modals.zone-form.description-zone"}} />
         </div>
     </div>
-</Modal::Default>
+</Modals::FormFrame>

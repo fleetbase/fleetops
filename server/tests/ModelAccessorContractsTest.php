@@ -30,7 +30,6 @@ use Fleetbase\FleetOps\Models\Entity;
 use Fleetbase\FleetOps\Models\Fleet;
 use Fleetbase\FleetOps\Models\FuelProviderTransaction;
 use Fleetbase\FleetOps\Models\FuelReport;
-use Fleetbase\FleetOps\Models\IntegratedVendor;
 use Fleetbase\FleetOps\Models\Issue;
 use Fleetbase\FleetOps\Models\Maintenance;
 use Fleetbase\FleetOps\Models\Manifest;
@@ -1277,23 +1276,13 @@ test('service quote model exposes pure helpers and safe request resolution defau
 
     $quote = new ServiceQuote();
     $quote->setRawAttributes([
-        'public_id'              => 'quote_public',
-        'amount'                 => 12345,
-        'currency'               => 'SGD',
-        'integrated_vendor_uuid' => null,
-        'meta'                   => [],
+        'public_id' => 'quote_public',
+        'amount'    => 12345,
+        'currency'  => 'SGD',
+        'meta'      => [],
     ], true);
     $quote->setRelation('serviceRate', (object) ['service_name' => 'Same Day']);
     $quote->setRelation('company', null);
-
-    $vendorQuote = new ServiceQuote();
-    $vendorQuote->setRawAttributes([
-        'integrated_vendor_uuid' => 'integrated-vendor-uuid',
-        'meta'                   => [],
-    ], true);
-
-    $metaVendorQuote = new ServiceQuote();
-    $metaVendorQuote->setRawAttributes(['meta' => ['from_integrated_vendor' => true]], true);
 
     $customNames               = new ServiceQuote();
     $customNames->pluralName   = 'offers';
@@ -1307,10 +1296,6 @@ test('service quote model exposes pure helpers and safe request resolution defau
         ->and($quote->company())->toBeInstanceOf(BelongsTo::class)
         ->and($quote->serviceRate())->toBeInstanceOf(BelongsTo::class)
         ->and($quote->payload())->toBeInstanceOf(BelongsTo::class)
-        ->and($quote->integratedVendor())->toBeInstanceOf(BelongsTo::class)
-        ->and($quote->fromIntegratedVendor())->toBeFalse()
-        ->and($vendorQuote->fromIntegratedVendor())->toBeTrue()
-        ->and($metaVendorQuote->fromIntegratedVendor())->toBeTrue()
         ->and(ServiceQuote::resolveFromRequest(new class extends Request {
             public function or(array $keys, mixed $default = null): mixed
             {
@@ -2337,7 +2322,7 @@ test('manifest metadata relations scopes and status transitions are stable', fun
         ->and($manifest->updates[1]['completed_at']->toDateTimeString())->toBe('2026-04-05 09:30:00')
         ->and($manifest->cancel())->toBe($manifest)
         ->and($manifest->status)->toBe('cancelled')
-        ->and($manifest->updates[2])->toBe(['status' => 'cancelled']);
+        ->and($manifest->updates[2])->toBe(['status' => 'cancelled', 'publish_at' => null]);
 
     Carbon::setTestNow();
 });
@@ -2621,7 +2606,7 @@ test('order location driver and customer helper branches prefer loaded relations
         ->and($customerOrder->facilitator_type)->toBe(Contact::class);
 });
 
-test('order helper accessors expose cache integrated vendor and dispatch branch contracts', function () {
+test('order helper accessors expose cache and dispatch branch contracts', function () {
     fleetopsModelAccessorsUseInMemoryRelationConnection();
 
     $order = new FleetOpsSavingOrderFake([
@@ -2632,7 +2617,7 @@ test('order helper accessors expose cache integrated vendor and dispatch branch 
         'scheduled_at'         => null,
         'adhoc'                => false,
         'adhoc_distance'       => 1250,
-        'facilitator_type'     => IntegratedVendor::class,
+        'facilitator_type'     => Vendor::class,
     ]);
     $order->cacheValues['payload.total_entities'] = '8';
 
@@ -2674,9 +2659,6 @@ test('order helper accessors expose cache integrated vendor and dispatch branch 
     $missingCallbackValue = 'unchanged';
 
     expect($order->total_entities)->toBe(8)
-        ->and($order->facilitator_is_integrated_vendor)->toBeTrue()
-        ->and($order->is_integrated_vendor_order)->toBeTrue()
-        ->and($order->isIntegratedVendorOrder())->toBeTrue()
         ->and($order->getAdhocDistance())->toBe(1250)
         ->and($order->getAdhocPingDistance())->toBe(1250)
         ->and($order->has_driver_assigned)->toBeFalse()
@@ -2691,8 +2673,6 @@ test('order helper accessors expose cache integrated vendor and dispatch branch 
         ->and($order->loadedMissing)->toBe(['payload'])
         ->and($companyBackedOrder->getAdhocDistance())->toBe(4321)
         ->and($companyBackedOrder->getAdhocPingDistance())->toBe(4321)
-        ->and($companyBackedOrder->facilitator_is_integrated_vendor)->toBeFalse()
-        ->and($companyBackedOrder->is_integrated_vendor_order)->toBeFalse()
         ->and($readyByAdhocOrder->is_ready_for_dispatch)->toBeTrue()
         ->and($readyByAdhocOrder->is_not_dispatched)->toBeTrue()
         ->and($payloadBackedOrder->getPayload(function ($payload) use (&$payloadCallbackValue) {

@@ -8,13 +8,11 @@ class FleetOpsMorphControllerProbe extends MorphController
 {
     public FleetOpsMorphQueryFake $contacts;
     public FleetOpsMorphQueryFake $vendors;
-    public FleetOpsMorphIntegratedVendorQueryFake $integratedVendors;
 
     public function __construct()
     {
-        $this->contacts          = new FleetOpsMorphQueryFake();
-        $this->vendors           = new FleetOpsMorphQueryFake();
-        $this->integratedVendors = new FleetOpsMorphIntegratedVendorQueryFake();
+        $this->contacts = new FleetOpsMorphQueryFake();
+        $this->vendors  = new FleetOpsMorphQueryFake();
     }
 
     protected function newContactQuery()
@@ -25,13 +23,6 @@ class FleetOpsMorphControllerProbe extends MorphController
     protected function newVendorQuery()
     {
         return $this->vendors;
-    }
-
-    protected function newIntegratedVendorQuery(string $companyUuid)
-    {
-        $this->integratedVendors->companyUuid = $companyUuid;
-
-        return $this->integratedVendors;
     }
 
     protected function currentUrl(): string
@@ -128,17 +119,6 @@ class FleetOpsMorphQueryFake
         $this->columns = $columns;
 
         return new FleetOpsMorphPaginatorFake($this->items);
-    }
-}
-
-class FleetOpsMorphIntegratedVendorQueryFake
-{
-    public ?string $companyUuid = null;
-    public array $items         = [];
-
-    public function get(): Collection
-    {
-        return collect($this->items);
     }
 }
 
@@ -269,18 +249,15 @@ class FleetOpsMorphResourceFake implements ArrayAccess
     }
 }
 
-test('morph controller combines contacts vendors and integrated facilitators with pagination metadata', function () {
+test('morph controller combines contact and vendor facilitators with pagination metadata', function () {
     session(['company' => 'company-uuid']);
 
-    $controller                      = new FleetOpsMorphControllerProbe();
-    $controller->contacts->items     = [
+    $controller                  = new FleetOpsMorphControllerProbe();
+    $controller->contacts->items = [
         new FleetOpsMorphResourceFake(['name' => 'Zed Contact', 'uuid' => 'contact-uuid']),
     ];
-    $controller->vendors->items      = [
+    $controller->vendors->items  = [
         new FleetOpsMorphResourceFake(['name' => 'Alpha Vendor', 'uuid' => 'vendor-uuid']),
-    ];
-    $controller->integratedVendors->items = [
-        new FleetOpsMorphResourceFake(['name' => 'Integrated Vendor', 'uuid' => 'integrated-uuid']),
     ];
 
     $request  = Request::create('/internal/v1/morph/facilitators', 'GET', [
@@ -290,13 +267,13 @@ test('morph controller combines contacts vendors and integrated facilitators wit
     ]);
     $response = $controller->queryCustomersOrFacilitators($request);
 
-    expect($controller->integratedVendors->companyUuid)->toBe('company-uuid')
-        ->and($controller->contacts->calls)->toContain(['searchWhere', 'name', 'alpha'])
+    expect($controller->contacts->calls)->toContain(['searchWhere', 'name', 'alpha'])
         ->and($controller->vendors->calls)->toContain(['permission', 'fleet-ops list vendor'])
         ->and($response['json']['facilitators'])->toHaveCount(2)
-        ->and($response['json']['facilitators'][0]['facilitator_type'])->toBe('integrated-vendor')
+        ->and($response['json']['facilitators'][0]['name'])->toBe('Alpha Vendor')
+        ->and($response['json']['facilitators'][0]['facilitator_type'])->toBe('fleetopsmorphresourcefake')
         ->and($response['json']['facilitators'][0]['type'])->toBe('facilitator')
-        ->and($response['json']['facilitators'][1]['name'])->toBe('Alpha Vendor')
+        ->and($response['json']['facilitators'][1]['name'])->toBe('Zed Contact')
         ->and($response['json']['meta'])->toMatchArray([
             'total'        => 2,
             'per_page'     => 2,

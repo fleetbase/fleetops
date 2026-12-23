@@ -325,6 +325,12 @@ test('orders by status analytics builds daily stacked datasets with empty bucket
         (object) ['bucket' => '2026-07-01', 'status' => 'completed', 'total' => '2'],
         (object) ['bucket' => '2026-07-01', 'status' => 'failed', 'total' => '1'],
         (object) ['bucket' => '2026-07-03', 'status' => 'dispatched', 'total' => '4'],
+        // Statuses outside the groups: on the way, unless they are another name for finished.
+        (object) ['bucket' => '2026-07-02', 'status' => 'created', 'total' => '5'],
+        (object) ['bucket' => '2026-07-02', 'status' => 'driver_enroute', 'total' => '1'],
+        (object) ['bucket' => '2026-07-02', 'status' => 'started', 'total' => '2'],
+        (object) ['bucket' => '2026-07-02', 'status' => 'order_canceled', 'total' => '1'],
+        (object) ['bucket' => '2026-07-02', 'status' => 'returned', 'total' => '1'],
     ]);
 
     $start     = new DateTimeImmutable('2026-07-01 08:00:00');
@@ -341,27 +347,32 @@ test('orders by status analytics builds daily stacked datasets with empty bucket
             [
                 'label'           => 'Completed',
                 'data'            => [2, 0, 0],
-                'backgroundColor' => '#22c55e',
+                'backgroundColor' => '#4ADE80',
             ],
             [
                 'label'           => 'In Progress',
-                'data'            => [0, 0, 0],
-                'backgroundColor' => '#3485e2',
+                'data'            => [0, 3, 0],
+                'backgroundColor' => '#2DD4BF',
             ],
             [
                 'label'           => 'Dispatched',
                 'data'            => [0, 0, 4],
-                'backgroundColor' => '#8b5cf6',
+                'backgroundColor' => '#818CF8',
+            ],
+            [
+                'label'           => 'Created',
+                'data'            => [0, 5, 0],
+                'backgroundColor' => '#60A5FA',
             ],
             [
                 'label'           => 'Canceled',
-                'data'            => [0, 0, 0],
-                'backgroundColor' => '#ef4444',
+                'data'            => [0, 1, 0],
+                'backgroundColor' => '#94A3B8',
             ],
             [
                 'label'           => 'Failed',
-                'data'            => [1, 0, 0],
-                'backgroundColor' => '#f59e0b',
+                'data'            => [1, 1, 0],
+                'backgroundColor' => '#F59E0B',
             ],
         ]);
 });

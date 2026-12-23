@@ -35,11 +35,11 @@
             <div class="space-y-2">
                 {{#each this.options as |option index|}}
                     <div class="flex flex-row items-center space-x-2">
-                        <input type="text" value={{option}} class="w-full form-input" disabled={{this.isDisabled}} {{on "input" (fn this.updateOption index)}} />
+                        <input type="text" value={{option}} placeholder={{t "inspection.field.option-placeholder"}} class="w-full form-input" disabled={{this.isDisabled}} {{on "input" (fn this.updateOption index)}} />
                         <Button @type="danger" @icon="trash" @size="xs" @disabled={{this.isDisabled}} @onClick={{fn this.removeOption index}} />
                     </div>
                 {{else}}
-                    <div class="text-xs text-gray-500">{{t "inspection.field.no-options"}}</div>
+                    <div class="text-xs text-muted">{{t "inspection.field.no-options"}}</div>
                 {{/each}}
                 <div class="flex flex-row items-center space-x-2">
                     <input type="text" value={{this.newOption}} class="w-full form-input" placeholder={{t "inspection.field.option-placeholder"}} disabled={{this.isDisabled}} {{on "input" this.setNewOption}} />
@@ -57,9 +57,9 @@
     {{/if}}
 
     {{#if this.isPassFail}}
-        <div class="rounded-lg border border-gray-200 dark:border-gray-700 p-3 space-y-3">
-            <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{t "inspection.field.on-fail"}}</div>
-            <div class="text-xs text-gray-500">{{t "inspection.field.on-fail-help"}}</div>
+        <div class="rounded-lg border border-border p-3 space-y-3">
+            <div class="text-xs font-semibold uppercase tracking-wide text-muted">{{t "inspection.field.on-fail"}}</div>
+            <div class="text-xs text-muted">{{t "inspection.field.on-fail-help"}}</div>
 
             <InputGroup @name={{t "inspection.field.default-severity"}}>
                 <div class="fleetbase-model-select fleetbase-power-select ember-model-select">

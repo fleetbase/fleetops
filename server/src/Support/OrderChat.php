@@ -206,6 +206,10 @@ class OrderChat
 
         return static::asUser($customerUser, function () use ($order, $customerUser, $driverUser) {
             $channel = static::find($order);
+            if (!$channel && ($channel = OrderThreads::find($order, OrderThreads::GROUP))) {
+                // Storefront started it: the order has one such thread.
+                $order->forceFill(['chat_channel_uuid' => $channel->uuid])->saveQuietly();
+            }
             if (!$channel) {
                 // Creating the channel adds its creator, the customer, as a participant.
                 $channel = ChatChannel::create([

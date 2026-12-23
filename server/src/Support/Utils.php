@@ -1213,32 +1213,6 @@ class Utils extends FleetbaseUtils
     }
 
     /**
-     * Determines whether a given vendor ID is an integrated vendor ID or not.
-     *
-     * @param string $id the vendor ID to check
-     *
-     * @return bool returns true if the given ID is an integrated vendor ID or is present in the "integrated_vendors" database table for the current company session, false otherwise
-     */
-    public static function isIntegratedVendorId(string $id): bool
-    {
-        if (Str::startsWith($id, 'integrated_vendor_')) {
-            return true;
-        }
-
-        $providerIds = DB::table('integrated_vendors')
-            ->select('provider')
-            ->where('company_uuid', session('company'))
-            ->distinct()
-            ->get()
-            ->map(function ($result) {
-                return $result->provider;
-            })
-            ->toArray();
-
-        return in_array($id, $providerIds);
-    }
-
-    /**
      * Gets data from a JSON file containing globe data and decodes it into a PHP object.
      *
      * @return object the decoded JSON object containing globe data

@@ -2,6 +2,7 @@ import Component from '@glimmer/component';
 import { inject as service } from '@ember/service';
 import { tracked } from '@glimmer/tracking';
 import { task } from 'ember-concurrency';
+import { capitalize } from '@ember/string';
 
 const warningSeverities = ['warning', 'error', 'critical', 'high'];
 
@@ -51,7 +52,7 @@ export default class DeviceDetailsComponent extends Component {
                 return 'warning';
             case 'never_connected':
             case 'long_offline':
-                return 'danger';
+                return 'error';
             default:
                 return 'offline';
         }
@@ -126,7 +127,7 @@ export default class DeviceDetailsComponent extends Component {
         return [
             {
                 label: 'Connection',
-                value: this.connectionLabel,
+                value: capitalize(this.connectionLabel),
                 icon: this.connectionStatus === 'online' ? 'signal' : 'power-off',
                 accentClass: this.connectionStatus === 'online' ? 'fleetops-connectivity-kpi-accent-green' : 'fleetops-connectivity-kpi-accent-rose',
             },

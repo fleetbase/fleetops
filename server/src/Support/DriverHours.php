@@ -40,37 +40,37 @@ class DriverHours
     public const RULE_SETS = [
         // Regulation (EC) 561/2006 and the GB domestic retained version.
         'eu' => [
-            'key'                    => 'eu',
-            'break_after_s'          => 16200,   // 4 h 30 driving
-            'break_length_s'         => 2700,    // 45 min
-            'break_split_s'          => [900, 1800], // or 15 then 30
-            'break_any_non_driving'  => false,
-            'daily_driving_s'        => 32400,   // 9 h
+            'key'                      => 'eu',
+            'break_after_s'            => 16200,   // 4 h 30 driving
+            'break_length_s'           => 2700,    // 45 min
+            'break_split_s'            => [900, 1800], // or 15 then 30
+            'break_any_non_driving'    => false,
+            'daily_driving_s'          => 32400,   // 9 h
             'daily_driving_extended_s' => 36000, // 10 h
-            'extended_days_per_week' => 2,
-            'duty_window_s'          => 46800,   // 13 h: 24 h less the 11 h daily rest
-            'daily_rest_s'           => 39600,   // 11 h
-            'reduced_rest_s'         => 32400,   // 9 h
-            'weekly_s'               => 201600,  // 56 h driving
-            'weekly_kind'            => 'driving_week',
-            'fortnight_s'            => 324000,  // 90 h over two weeks
+            'extended_days_per_week'   => 2,
+            'duty_window_s'            => 46800,   // 13 h: 24 h less the 11 h daily rest
+            'daily_rest_s'             => 39600,   // 11 h
+            'reduced_rest_s'           => 32400,   // 9 h
+            'weekly_s'                 => 201600,  // 56 h driving
+            'weekly_kind'              => 'driving_week',
+            'fortnight_s'              => 324000,  // 90 h over two weeks
         ],
         // US FMCSA property-carrying rules (49 CFR 395).
         'us_fmcsa' => [
-            'key'                    => 'us_fmcsa',
-            'break_after_s'          => 28800,   // 8 h driving
-            'break_length_s'         => 1800,    // 30 min
-            'break_split_s'          => null,
-            'break_any_non_driving'  => true,
-            'daily_driving_s'        => 39600,   // 11 h
+            'key'                      => 'us_fmcsa',
+            'break_after_s'            => 28800,   // 8 h driving
+            'break_length_s'           => 1800,    // 30 min
+            'break_split_s'            => null,
+            'break_any_non_driving'    => true,
+            'daily_driving_s'          => 39600,   // 11 h
             'daily_driving_extended_s' => null,
-            'extended_days_per_week' => null,
-            'duty_window_s'          => 50400,   // 14 h
-            'daily_rest_s'           => 36000,   // 10 h
-            'reduced_rest_s'         => 36000,
-            'weekly_s'               => 252000,  // 70 h on duty in 8 days
-            'weekly_kind'            => 'duty_8_days',
-            'fortnight_s'            => null,
+            'extended_days_per_week'   => null,
+            'duty_window_s'            => 50400,   // 14 h
+            'daily_rest_s'             => 36000,   // 10 h
+            'reduced_rest_s'           => 36000,
+            'weekly_s'                 => 252000,  // 70 h on duty in 8 days
+            'weekly_kind'              => 'duty_8_days',
+            'fortnight_s'              => null,
         ],
     ];
 
@@ -246,23 +246,23 @@ class DriverHours
         }
 
         return [
-            'rules'          => $rules,
-            'as_of'          => $now->toIso8601String(),
-            'timezone'       => $timezone,
-            'source'         => 'phone',
-            'online'         => (bool) $driver->online,
-            'on_duty'        => $dutyStart !== null,
+            'rules'           => $rules,
+            'as_of'           => $now->toIso8601String(),
+            'timezone'        => $timezone,
+            'source'          => 'phone',
+            'online'          => (bool) $driver->online,
+            'on_duty'         => $dutyStart !== null,
             'duty_started_at' => $dutyStart !== null ? static::iso($dutyStart) : null,
-            'on_break'       => $onBreak ? ['started_at' => $onBreak->started_at->toIso8601String(), 'planned_minutes' => $onBreak->planned_minutes] : null,
-            'break'          => [
-                'driven_s'        => $drivenSinceBreak,
-                'limit_s'         => $rules['break_after_s'],
-                'left_s'          => $breakLeft,
-                'due_at'          => $dutyStart !== null ? static::iso($nowTs + $breakLeft) : null,
-                'needed_s'        => $needed,
-                'split_available' => (bool) $rules['break_split_s'] && !$firstPartTaken,
+            'on_break'        => $onBreak ? ['started_at' => $onBreak->started_at->toIso8601String(), 'planned_minutes' => $onBreak->planned_minutes] : null,
+            'break'           => [
+                'driven_s'         => $drivenSinceBreak,
+                'limit_s'          => $rules['break_after_s'],
+                'left_s'           => $breakLeft,
+                'due_at'           => $dutyStart !== null ? static::iso($nowTs + $breakLeft) : null,
+                'needed_s'         => $needed,
+                'split_available'  => (bool) $rules['break_split_s'] && !$firstPartTaken,
                 'first_part_taken' => $firstPartTaken,
-                'last'            => $lastBreak,
+                'last'             => $lastBreak,
             ],
             'day'            => [
                 'driven_s' => $drivenToday,

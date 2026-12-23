@@ -1,0 +1,26 @@
+<SheetFlyout @title={{if this.invoicePage "Service Quote and invoice" "Service Quote"}} @onClose={{@onClose}} class="fleetops-od-flyout" data-test-order-quote-flyout>
+    <:body>
+        <section class="fleetops-od-section">
+            <h3>Service Quote</h3>
+            {{#if this.quote}}
+                {{#if this.quote.service_rate_name}}<p class="fleetops-od-none">Service rate: {{this.quote.service_rate_name}}</p>{{/if}}
+                <dl class="fleetops-od-money">
+                    {{#each this.quote.items as |item|}}
+                        <div><dt title={{item.details}}>{{item.details}}</dt><dd>{{format-currency item.amount this.quote.currency}}</dd></div>
+                    {{/each}}
+                    <div class="is-total"><dt>Total</dt><dd>{{format-currency this.quote.amount this.quote.currency}}</dd></div>
+                </dl>
+            {{else}}
+                <p class="fleetops-od-none">No service quote was chosen for this order.</p>
+            {{/if}}
+        </section>
+        {{#if this.invoicePage}}
+            <section class="fleetops-od-section">
+                <h3>
+                    {{this.invoicePage.label}}
+                    <span class="fleetops-od-push"><Button @size="sm" @text="Open" @onClick={{fn @onOpenPage this.invoicePage}} /></span>
+                </h3>
+            </section>
+        {{/if}}
+    </:body>
+</SheetFlyout>

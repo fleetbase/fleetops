@@ -14,7 +14,7 @@ class FleetObserver
      */
     public function created(Fleet $fleet)
     {
-        LiveCacheService::invalidate('operations-monitor');
+        LiveCacheService::invalidate('operations-monitor', $fleet->company_uuid);
     }
 
     /**
@@ -24,7 +24,7 @@ class FleetObserver
      */
     public function updated(Fleet $fleet)
     {
-        LiveCacheService::invalidate('operations-monitor');
+        LiveCacheService::invalidate('operations-monitor', $fleet->company_uuid);
     }
 
     /**
@@ -37,7 +37,7 @@ class FleetObserver
         // If the fleet being deleted is set as parent fleet, remove it as the parent fleet
         $this->clearParentFleet($fleet->uuid);
 
-        LiveCacheService::invalidate('operations-monitor');
+        LiveCacheService::invalidate('operations-monitor', $fleet->company_uuid);
     }
 
     protected function clearParentFleet(string $fleetUuid): void

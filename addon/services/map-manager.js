@@ -28,6 +28,14 @@ import { getOwner } from '@ember/application';
 import { action } from '@ember/object';
 import { debug } from '@ember/debug';
 import { next } from '@ember/runloop';
+import { centerPlacing, pointOf, visibleMapStretch } from '../utils/map-in-view';
+
+/** The live map behind the canvas's windows, and what is drawn over it. */
+const BACKDROP_MAP = '.fleetops-backdrop-live-map-inner';
+// The Orders map page is a window too, but one the map shows through.
+export const MAP_OBSTACLES =
+    '.fb-canvas .fb-window:not(:has(.next-map-container-layout-map)), .fb-canvas .fb-sheet, .fb-canvas .fb-flyout:not(.is-away), .fb-canvas .fb-split-pane, .fleetops-map-controls-column, .fleetops-active-orders-panel';
+const PULSE_MS = 2600;
 
 export default class MapManagerService extends Service {
     @service universe;
@@ -66,6 +74,7 @@ export default class MapManagerService extends Service {
      */
     #mapReadyPromise = null;
     #resolveMapReady = null;
+    #expectedMoves = new Set();
 
     constructor() {
         super(...arguments);
@@ -142,6 +151,7 @@ export default class MapManagerService extends Service {
             mapTypeId: options.mapTypeId ?? this.mapSettings.googleMapsMapType,
             showTrafficLayer: options.showTrafficLayer ?? this.mapSettings.showGoogleMapsTrafficLayer,
             showTransitLayer: options.showTransitLayer ?? this.mapSettings.showGoogleMapsTransitLayer,
+            theme: options.theme ?? this.mapSettings.resolvedMapTheme,
         });
 
         return Promise.resolve(map).then((nativeMap) => {
@@ -168,6 +178,20 @@ export default class MapManagerService extends Service {
      */
     @action invalidateSize() {
         this.adapter?.invalidateSize();
+    }
+
+    /**
+     * Show the map in the company's map theme as it resolves now (see map-settings).
+     *
+     * @returns {String} 'unchanged', 'restyled', or 'recreate' when the map has to be
+     *   made again (a Google map with a Map ID)
+     */
+    @action applyMapTheme() {
+        if (typeof this.adapter?.applyTheme !== 'function') {
+            return 'unchanged';
+        }
+
+        return this.adapter.applyTheme(this.mapSettings.resolvedMapTheme);
     }
 
     @action applyViewSettingsFromSettings() {
@@ -229,6 +253,44 @@ export default class MapManagerService extends Service {
 
     // ─── Viewport ──────────────────────────────────────────────────────────────
 
+    /**
+     * Says the map is about to be moved (an order opening puts its route on it), so the live map
+     * loads the area it ends up on, not the one it starts on as well.
+     *
+     * @param {number} [withinMs] given up on after this, whether or not it was said to be done
+     * @returns {Function} call it once the map was moved, or will not be
+     */
+    expectMove(withinMs = 4000) {
+        let done;
+        const move = new Promise((resolve) => (done = resolve));
+        this.#expectedMoves.add(move);
+        const timer = setTimeout(done, withinMs);
+        move.then(() => {
+            clearTimeout(timer);
+            this.#expectedMoves.delete(move);
+        });
+
+        return done;
+    }
+
+    get isMoveExpected() {
+        return this.#expectedMoves.size > 0;
+    }
+
+    /** Resolves when the moves expected now were made and the map stands still; at once when there are none. */
+    async whenMoved(settleMs = 500) {
+        if (!this.isMoveExpected) {
+            return;
+        }
+
+        await Promise.all(this.#expectedMoves);
+        await new Promise((resolve) => {
+            // A move made without animation is over already, and has no end to wait for.
+            setTimeout(resolve, settleMs);
+            this.once('moveend', resolve);
+        });
+    }
+
     setCenter(lat, lng, zoom) {
         return this.adapter?.setCenter(lat, lng, zoom);
     }
@@ -272,7 +334,60 @@ export default class MapManagerService extends Service {
     // ─── Markers ───────────────────────────────────────────────────────────────
 
     addMarker(id, lat, lng, options = {}) {
-        return this.adapter?.addMarker(id, lat, lng, options);
+        const added = this.adapter?.addMarker(id, lat, lng, options);
+        if (this.#focused.has(id)) {
+            Promise.resolve(added).then(() => this.#applyFocus(id));
+        }
+        return added;
+    }
+
+    /** Markers drawn larger, on a round badge: the open order's driver. */
+    #focused = new Set();
+
+    /**
+     * Draws a marker larger, on a round badge with a ring, so it stands out from the map:
+     * a vehicle seen from above is a thin sliver at its usual size. It stays so when the
+     * marker is drawn again, until it is turned off.
+     *
+     * @param {String} id
+     * @param {Boolean} [on=true]
+     */
+    setMarkerFocus(id, on = true) {
+        if (!id) {
+            return;
+        }
+        if (on) {
+            this.#focused.add(id);
+        } else {
+            this.#focused.delete(id);
+        }
+        this.#applyFocus(id);
+    }
+
+    /**
+     * A marker drawn larger (`setMarkerFocus`) with a ring that keeps pulsing out of it, to say
+     * "this one" until it is turned off. False while the marker is not on the map yet.
+     */
+    setMarkerBeacon(id, on = true) {
+        this.setMarkerFocus(id, on);
+        const marker = this.getMarker(id);
+        const element = marker?.content ?? marker?.__focusBadge?.element ?? marker?.getElement?.();
+        element?.classList?.toggle('fleetops-map-marker-beacon', on);
+        return Boolean(element);
+    }
+
+    #applyFocus(id) {
+        const on = this.#focused.has(id);
+        if (typeof this.adapter?.setMarkerFocus === 'function') {
+            return this.adapter.setMarkerFocus(id, on);
+        }
+        // A Leaflet marker's drawing is its icon.
+        this.getMarker(id)?.getElement?.()?.classList?.toggle('fleetops-map-marker-focus', on);
+    }
+
+    /** Options for `addMarker` that draw a numbered pin, as a route's stops are: `waypointLabel`, `waypointColor`, `caption`, `isOn`. */
+    pinOptions(options) {
+        return this.adapter?.pinOptions?.(options) ?? options;
     }
 
     updateMarkerPosition(id, lat, lng, animated = true, duration = 500) {
@@ -289,6 +404,15 @@ export default class MapManagerService extends Service {
 
     getMarker(id) {
         return this.adapter?.getMarker(id) ?? null;
+    }
+
+    setMarkerVisible(id, visible) {
+        return this.adapter?.setMarkerVisible?.(id, visible);
+    }
+
+    /** Says something beside a marker, `{ title, line, note, tone }`, until told null. */
+    setMarkerCaption(id, caption) {
+        return this.adapter?.setMarkerCaption?.(id, caption);
     }
 
     hasMarker(id) {
@@ -313,6 +437,10 @@ export default class MapManagerService extends Service {
         return this.adapter?.removeOverlay(id);
     }
 
+    setPolylinePath(id, coordinates) {
+        return this.adapter?.setPolylinePath?.(id, coordinates);
+    }
+
     clearOverlays() {
         return this.adapter?.clearOverlays();
     }
@@ -329,8 +457,10 @@ export default class MapManagerService extends Service {
         try {
             await this.ensureInteractive({ timeoutMs: options.timeoutMs ?? 8000 });
             const engine = options.engine ?? this.routeEngine.getDisplayEngine('osrm');
+            // `options.route`: a route computed already, to draw again without asking the engine.
             const route =
-                waypoints.length === 1
+                options.route ??
+                (waypoints.length === 1
                     ? {
                           engine: typeof engine === 'string' ? engine : this.routeEngine.getDisplayEngine('osrm'),
                           waypoints,
@@ -340,7 +470,7 @@ export default class MapManagerService extends Service {
                           legs: [],
                           raw: null,
                       }
-                    : await this.routeEngine.compute(engine, waypoints, options);
+                    : await this.routeEngine.compute(engine, waypoints, options));
             const routeControl = await this.adapter?.addRoutingControl?.(route, {
                 ...options,
                 engine,
@@ -429,6 +559,128 @@ export default class MapManagerService extends Service {
         return null;
     }
 
+    /**
+     * The part of the backdrop map the canvas leaves in view, between its bars, in viewport px.
+     * The whole map where there is no canvas; null with no such map on the page.
+     */
+    viewArea() {
+        const map = document.querySelector(BACKDROP_MAP);
+        if (!map) {
+            return null;
+        }
+
+        const bounds = map.getBoundingClientRect();
+        const canvas = document.querySelector('.fb-canvas');
+        if (!canvas) {
+            return { left: bounds.left, top: bounds.top, right: bounds.right, bottom: bounds.bottom };
+        }
+
+        // The stage's insets leave room for a pinned menu too; the canvas' own are the chrome's.
+        const insets = getComputedStyle(canvas.querySelector('.fb-canvas-stage') ?? canvas);
+        const inset = (name, fallback) => parseFloat(insets.getPropertyValue(name)) || fallback;
+        return {
+            left: bounds.left + inset('--fb-inset-left', 72),
+            right: bounds.right - inset('--fb-inset-right', 12),
+            top: bounds.top + inset('--fb-inset-top', 64),
+            bottom: bounds.bottom - inset('--fb-inset-bottom', 80),
+        };
+    }
+
+    /**
+     * The widest stretch of the view area no window covers, across its middle or across `row`
+     * (`{ top, bottom }`, viewport px). Null when none is wide enough.
+     */
+    visibleStretch(row = null, minWidth = undefined) {
+        const area = this.viewArea();
+        if (!area) {
+            return null;
+        }
+
+        const obstacles = [...document.querySelectorAll(MAP_OBSTACLES)].map((element) => element.getBoundingClientRect()).filter((rect) => rect.width > 0 && rect.height > 0);
+        return visibleMapStretch(row ? { ...area, ...row } : area, obstacles, minWidth);
+    }
+
+    /** The box of a marker's picture in px from the map's top left, or null while it is not drawn. */
+    markerBox(id) {
+        return this.adapter?.markerBox?.(id) ?? null;
+    }
+
+    /** The same for a point on the map, `{ lat, lng }`. */
+    pointBox(at) {
+        return this.adapter?.pointBox?.(at) ?? null;
+    }
+
+    /** See `MapAdapterInterface.bindShapeCard`. */
+    bindShapeCard(id, layer, card) {
+        return this.adapter?.bindShapeCard?.(id, layer, card);
+    }
+
+    /**
+     * Shows a record on the map behind the windows, in the part of it they leave in view: the
+     * map moves once so the record lands in the middle of the widest uncovered stretch, and a
+     * ring marks it there. Nothing moves, and it answers false, when there is no such map
+     * (the classic layout, a page without the live map), no stretch of it wide enough (a
+     * maximized window), or no point to show: the caller shows its modal instead.
+     *
+     * @param {Object} record Anything with a `location` or a `latitude` and `longitude`
+     * @param {Object} [options]
+     * @param {Number} [options.zoom=16] The least zoom to show it at; a closer view is kept
+     * @returns {Boolean} Whether it was shown
+     */
+    showInView(record, { zoom = 16, openCard = false } = {}) {
+        const point = pointOf(record);
+        const canvas = document.querySelector('.fb-canvas');
+        const map = canvas && document.querySelector(BACKDROP_MAP);
+        const current = point && map ? this.getZoom() : null;
+        if (!Number.isFinite(current)) {
+            return false;
+        }
+
+        const bounds = map.getBoundingClientRect();
+        const stretch = this.visibleStretch();
+        if (!stretch) {
+            return false;
+        }
+
+        const targetZoom = Math.max(current, zoom);
+        const center = centerPlacing(point, targetZoom, stretch.x - (bounds.left + bounds.width / 2), stretch.y - (bounds.top + bounds.height / 2));
+        this.flyTo(center.lat, center.lng, targetZoom, { animate: true, duration: 0.8 });
+        this.#pulseAt(stretch.x, stretch.y);
+        if (openCard) {
+            this.#openCard(record.id);
+        }
+        return true;
+    }
+
+    /** Opens a record's marker card once the map has arrived and drawn its marker. */
+    #openCard(id, attempts = 12) {
+        setTimeout(() => {
+            if (!this._livemap?.markerCards?.show(id) && attempts > 1) {
+                this.#openCard(id, attempts - 1);
+            }
+        }, 400);
+    }
+
+    /** A ring that marks where a record landed, once the map has moved there. */
+    #pulseAt(x, y) {
+        const ring = document.createElement('div');
+        ring.className = 'fleetops-map-locate-pulse';
+        ring.setAttribute('aria-hidden', 'true');
+        ring.style.left = `${Math.round(x)}px`;
+        ring.style.top = `${Math.round(y)}px`;
+
+        let shown = false;
+        const show = () => {
+            if (shown) return;
+            shown = true;
+            document.body.appendChild(ring);
+            setTimeout(() => ring.remove(), PULSE_MS);
+        };
+        this.once('moveend', () => next(show));
+        // A move too small to animate may never end: the ring comes anyway.
+        setTimeout(show, 1200);
+    }
+
     // ─── Drawing Tools ─────────────────────────────────────────────────────────
 
     enableDrawingMode(type, options = {}) {
@@ -445,16 +697,6 @@ export default class MapManagerService extends Service {
 
     hideDrawControl() {
         return this.adapter?.hideDrawControl();
-    }
-
-    // ─── Popups ────────────────────────────────────────────────────────────────
-
-    openPopup(id, lat, lng, htmlContent) {
-        return this.adapter?.openPopup(id, lat, lng, htmlContent);
-    }
-
-    closePopup(id) {
-        return this.adapter?.closePopup(id);
     }
 
     // ─── Context Menus ─────────────────────────────────────────────────────────
@@ -608,7 +850,11 @@ export default class MapManagerService extends Service {
      * @param {google.maps.Map} mapInstance
      */
     registerMarker(id, markerObject, meta = {}) {
-        return this.adapter?.registerMarker?.(id, markerObject, meta);
+        const registered = this.adapter?.registerMarker?.(id, markerObject, meta);
+        if (this.#focused.has(id)) {
+            this.#applyFocus(id);
+        }
+        return registered;
     }
 
     /**

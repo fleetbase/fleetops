@@ -1,45 +1,44 @@
 import Component from '@glimmer/component';
-import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
+import { next } from '@ember/runloop';
 import contextComponentCallback from '@fleetbase/ember-core/utils/context-component-callback';
 import applyContextComponentArguments from '@fleetbase/ember-core/utils/apply-context-component-arguments';
 
 export default class RouteOptimizationWizardPanelComponent extends Component {
     @service sidebar;
-    @tracked context;
+    @service hostRouter;
 
     /**
-     * Constructs the component and applies initial state.
+     * Constructs the component and applies initial state. `@onLoad` is called once
+     * rendered, as the overlay's onLoad was, so the page loads the selected orders.
      */
     constructor(owner, { controller }) {
         super(...arguments);
         this.controller = controller;
         applyContextComponentArguments(this);
+        next(this, this.didLoad);
     }
 
-    /**
-     * Sets the overlay context.
-     *
-     * @action
-     * @param {OverlayContextObject} overlayContext
-     */
-    @action setOverlayContext(overlayContext) {
-        this.context = overlayContext;
-        // hide sidebar
+    didLoad() {
+        if (this.isDestroying || this.isDestroyed) {
+            return;
+        }
+
         this.sidebar.hide();
-
-        contextComponentCallback(this, 'onLoad', ...arguments);
+        contextComponentCallback(this, 'onLoad', this);
     }
 
     /**
-     * Handles the cancel action.
+     * Closes the panel: back to the routes, unless `@onPressCancel` handles it.
      *
-     * @method
      * @action
-     * @returns {Boolean} Indicates whether the cancel action was overridden.
      */
     @action onPressCancel() {
-        return contextComponentCallback(this, 'onPressCancel');
+        if (contextComponentCallback(this, 'onPressCancel')) {
+            return;
+        }
+
+        return this.hostRouter.transitionTo('console.fleet-ops.operations.routes.index');
     }
 }

@@ -1,4 +1,4 @@
-<Modal::Default @modalIsOpened={{@modalIsOpened}} @options={{@options}} @confirm={{@onConfirm}} @decline={{@onDecline}}>
+<Modals::FormFrame @inSheet={{@inSheet}} @modalIsOpened={{@modalIsOpened}} @modalId={{@modalId}} @options={{@options}} @confirm={{@onConfirm}} @decline={{@onDecline}}>
     <div class="modal-body-container">
         <InputGroup @value={{@options.serviceArea.name}} @name={{t "modals.service-area-form.name"}} @helpText={{t "modals.service-area-form.name-text"}} @required={{true}} />
         <InputGroup @name={{t "modals.service-area-form.type"}} @helpText={{t "modals.service-area-form.type-text"}}>
@@ -28,4 +28,4 @@
             <CountrySelect class="w-full form-input" @value={{@options.serviceArea.country}} @onChange={{fn (mut @options.serviceArea.country)}} />
         </InputGroup>
     </div>
-</Modal::Default>
+</Modals::FormFrame>

@@ -31,7 +31,6 @@ const SOCKET_CHANNELS_TABLES = [
     'places'             => 'place',
     'contacts'           => 'contact',
     'vendors'            => 'vendor',
-    'integrated_vendors' => 'integrated_vendor',
     'fleets'             => 'fleet',
     'zones'              => 'zone',
     'service_areas'      => 'service_area',
@@ -216,7 +215,7 @@ test('console users and api credentials reach every record of their own company 
         ...array_map(fn ($class) => (new $class())->getTable(), SocketChannels::MODEL_PREFIXES),
         'customer'    => 'contacts',
         'vendor'      => 'vendors',
-        'facilitator' => 'integrated_vendors',
+        'facilitator' => 'vendors',
     ];
 
     foreach ($prefixes as $prefix => $table) {
@@ -233,7 +232,7 @@ test('console users and api credentials reach every record of their own company 
     expect(socketChannelsAllows($user, 'customer.vendors-a'))->toBeTrue()
         ->and(socketChannelsAllows($user, 'facilitator.vendors-a'))->toBeTrue()
         ->and(socketChannelsAllows($user, 'facilitator.contacts-a'))->toBeTrue()
-        ->and(socketChannelsAllows($user, 'vendor.integrated_vendors-b'))->toBeFalse();
+        ->and(socketChannelsAllows($user, 'vendor.contacts-a'))->toBeFalse();
 
     // Positions have no public id and are found by uuid only.
     expect(socketChannelsAllows($user, 'position.positions-a'))->toBeTrue()

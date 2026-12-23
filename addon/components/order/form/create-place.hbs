@@ -1,0 +1,58 @@
+<div class="fleetops-nof-part" {{did-insert this.setup}}>
+    <InputGroup @name="Address" @required={{true}} @wrapperClass="fleetops-nof-field">
+        <AutocompleteInput
+            @value={{this.address}}
+            @fetchUrl="places/lookup"
+            @onSelect={{this.chooseAddress}}
+            @onTextChange={{this.setStreet}}
+            placeholder="Search an address"
+            aria-label="Address"
+            class="w-full"
+            data-test-create-address
+            as |result|
+        >
+            {{result.address}}
+        </AutocompleteInput>
+    </InputGroup>
+    <p class="fleetops-nof-note"><FaIcon @icon="crosshairs" @size="sm" aria-hidden="true" /> <span role="status">{{this.line}}</span></p>
+    <InputGroup @name="Name" @wrapperClass="fleetops-nof-field">
+        <Input @value={{@place.name}} class="form-input" placeholder="What you call it" aria-label="Name" data-test-create-name />
+    </InputGroup>
+    <div class="fleetops-nof-grid">
+        <InputGroup @name="Phone" @wrapperClass="fleetops-nof-field">
+            <PhoneInput @value={{@place.phone}} @onInput={{fn (mut @place.phone)}} class="form-input w-full" />
+        </InputGroup>
+        <InputGroup @name="Access code" @wrapperClass="fleetops-nof-field">
+            <Input @value={{@place.security_access_code}} class="form-input" placeholder="Gate or door" aria-label="Access code" />
+        </InputGroup>
+    </div>
+</div>
+<Order::Form::CanvasSection @id="more" @title="More fields" @icon="list" @value={{unless @isMore @moreLine}} @isOpen={{@isMore}} @onToggle={{@onToggleMore}}>
+    <div class="fleetops-nof-grid">
+        <InputGroup @name="Unit or floor" @wrapperClass="fleetops-nof-field">
+            <Input @value={{@place.street2}} class="form-input" placeholder="#01-12" aria-label="Unit or floor" />
+        </InputGroup>
+        <InputGroup @name="Building" @wrapperClass="fleetops-nof-field">
+            <Input @value={{@place.building}} placeholder="Building name or number" class="form-input" aria-label="Building" />
+        </InputGroup>
+        <InputGroup @name="Neighborhood" @wrapperClass="fleetops-nof-field">
+            <Input @value={{@place.neighborhood}} placeholder="Neighborhood" class="form-input" aria-label="Neighborhood" />
+        </InputGroup>
+        <InputGroup @name="City" @wrapperClass="fleetops-nof-field">
+            <Input @value={{@place.city}} placeholder="City" class="form-input" aria-label="City" />
+        </InputGroup>
+        <InputGroup @name="State or province" @wrapperClass="fleetops-nof-field">
+            <Input @value={{@place.province}} placeholder="State or province" class="form-input" aria-label="State or province" />
+        </InputGroup>
+        <InputGroup @name="Postal code" @wrapperClass="fleetops-nof-field">
+            <Input @value={{@place.postal_code}} placeholder="Postal code" class="form-input" aria-label="Postal code" />
+        </InputGroup>
+        <InputGroup @name="Country" @wrapperClass="fleetops-nof-field">
+            <CountrySelect @value={{@place.country}} @onChange={{fn (mut @place.country)}} @placeholder="Choose a country" />
+        </InputGroup>
+        <InputGroup @name="Coordinates" @wrapperClass="fleetops-nof-field">
+            <input type="text" class="form-input" value={{this.coordinates}} placeholder="Latitude, longitude" aria-label="Coordinates" {{on "change" this.setCoordinates}} />
+        </InputGroup>
+    </div>
+    <CustomField::Yield @subject={{@place}} />
+</Order::Form::CanvasSection>

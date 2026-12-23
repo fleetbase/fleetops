@@ -19,13 +19,13 @@ export default class FuelIntegrationActionsService extends ResourceActionService
 
     transition = {
         view: (connection) => this.transitionTo('connectivity.fuel-providers.details', connection),
-        edit: (connection) => this.transitionTo('connectivity.fuel-providers.edit', connection),
+        edit: (connection) => this.transitionTo('connectivity.fuel-providers.index.edit', connection),
         create: (provider) => {
             if (provider) {
-                return this.transitionTo('connectivity.fuel-providers.new', { queryParams: { setupProvider: provider } });
+                return this.transitionTo('connectivity.fuel-providers.index.new', { queryParams: { setupProvider: provider } });
             }
 
-            return this.transitionTo('connectivity.fuel-providers.new');
+            return this.transitionTo('connectivity.fuel-providers.index.new');
         },
     };
 }
