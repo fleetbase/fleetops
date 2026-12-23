@@ -171,6 +171,22 @@ test('endpoint stop completion reads stored tracking statuses', function () {
     expect($probe->callHelper('serviceStopIsComplete', $order, $payload, $stops->first()))->toBeTrue();
 });
 
+test('the order\'s own status finishes the pickup only when its stops take no steps', function () {
+    fleetopsServiceStopsDbBoot();
+    $probe   = new FleetOpsServiceStopsDbProbe();
+    $payload = fleetopsServiceStopsDbPayload();
+    $order   = fleetopsServiceStopsDbOrder($payload, 'driver_enroute');
+    $order->setAttribute('started', true);
+    [$pickup, $dropoff] = $probe->callHelper('payloadServiceStops', $payload)->all();
+
+    expect($probe->callHelper('serviceStopIsComplete', $order, $payload, $pickup))->toBeTrue()
+        ->and($probe->callHelper('serviceStopIsComplete', $order, $payload, $dropoff))->toBeFalse();
+
+    // With a stop in between, each stop has its own status, and the pickup has none yet.
+    $payload->setRelation('waypoints', collect([fleetopsServiceStopsDbPlace('place-m', 'Middle')]));
+    expect($probe->callHelper('serviceStopIsComplete', $order, $payload, $pickup))->toBeFalse();
+});
+
 test('next incomplete stop resolution advances the payload destination', function () {
     $connection = fleetopsServiceStopsDbBoot();
     $probe      = new FleetOpsServiceStopsDbProbe();

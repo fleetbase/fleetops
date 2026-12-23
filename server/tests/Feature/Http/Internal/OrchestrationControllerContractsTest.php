@@ -81,6 +81,11 @@ class FleetOpsOrchestrationCommitControllerProbe extends OrchestrationController
         return $this->orderQuery ??= new FleetOpsOrchestrationQueryFake();
     }
 
+    protected function companyTimezone(?string $companyUuid): string
+    {
+        return 'UTC';
+    }
+
     protected function orchestrationRunOrdersQuery(?string $companyUuid): mixed
     {
         return $this->orderQuery ??= new FleetOpsOrchestrationQueryFake();
@@ -1002,6 +1007,11 @@ class FleetOpsPublicOrchestrationProbe extends Fleetbase\FleetOps\Http\Controlle
     protected function companyUuid(): ?string
     {
         return 'company-uuid';
+    }
+
+    protected function companyTimezone(?string $companyUuid): string
+    {
+        return 'UTC';
     }
 
     protected function orchestrationRunOrdersQuery(?string $companyUuid): mixed

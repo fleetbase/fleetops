@@ -83,6 +83,27 @@ test('a drop-off with no window of its own is late against the order\'s', functi
         ->and((string) $active['time_window_end'])->toBe('2026-12-02 10:50:00');
 });
 
+test('a leg without traffic data still says when the driver arrives, and how late', function () {
+    covOrders_db();
+    Carbon::setTestNow('2026-12-02 10:00:00');
+    $context = covOrders_tlContext('dropoff', null, ['time_window_end' => '2026-12-02 10:30:00']);
+    $service = new TrackingIntelligenceService(new TrackingContextBuilder(), new TrackingProviderManager(new TrackingProviderRegistry()));
+    $track   = fn (array $legs) => covOrders_call($service, 'buildResult', $context, new TrackingProviderResult(provider: 'osrm', durationSeconds: 4000, legs: $legs), new TrackingOptions());
+
+    // OSRM, Valhalla and the straight-line estimate send the key, with nothing in it.
+    $result = $track([['duration_s' => 3600, 'duration_in_traffic_s' => null]]);
+    expect($result['eta']['active_stop_seconds'])->toBe(3600)
+        ->and($result['eta']['active_stop_at'])->toBe('2026-12-02T11:00:00.000000Z')
+        ->and($result['route']['legs'][0]['eta_seconds'])->toBe(3600.0)
+        ->and($result['route']['legs'][0]['eta_at'])->toBe('2026-12-02T11:00:00.000000Z')
+        ->and($result['insights'])->toMatchArray(['is_delayed' => true, 'delay_seconds' => 1800]);
+
+    // Google knows the traffic: that time is used.
+    expect($track([['duration_s' => 3600, 'duration_in_traffic_s' => 4200]])['eta']['active_stop_seconds'])->toBe(4200)
+        // No legs at all: the whole route's time.
+        ->and($track([])['eta']['active_stop_seconds'])->toBe(4000.0);
+});
+
 test('a delay the clock cannot work out is no delay', function () {
     covOrders_db();
     Date::use(covOrders_TLClock::class);

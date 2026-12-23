@@ -198,9 +198,7 @@ class ManifestStopSync
                 continue;
             }
 
-            $done[$point['key']] = $role === ManifestStopRole::PICKUP
-                && ($order->started || $order->started_at)
-                && !in_array((string) $order->status, static::BEFORE_PICKUP_STATUSES, true);
+            $done[$point['key']] = $role === ManifestStopRole::PICKUP && $this->orderIsPastPickup($order);
         }
 
         // A point is behind the driver once a later point of the same order is.

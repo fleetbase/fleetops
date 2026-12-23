@@ -14,6 +14,7 @@ use Fleetbase\FleetOps\Models\Proof;
 use Fleetbase\FleetOps\Models\TrackingNumber;
 use Fleetbase\FleetOps\Models\TrackingStatus;
 use Fleetbase\FleetOps\Models\Waypoint;
+use Fleetbase\FleetOps\Support\Manifests\ManifestStopSync;
 use Fleetbase\LaravelMysqlSpatial\Types\Point;
 use Fleetbase\Support\ApiModelCache;
 use Fleetbase\Support\TemplateString;
@@ -235,11 +236,21 @@ trait ResolvesOrderServiceStops
         }
 
         $trackingNumberUuid = $this->serviceStopTrackingNumberUuid($payload, $stop);
-        if ($trackingNumberUuid) {
-            return (bool) data_get($this->trackingNumberStatus($trackingNumberUuid), 'complete', false);
+        if ($trackingNumberUuid && data_get($this->trackingNumberStatus($trackingNumberUuid), 'complete', false)) {
+            return true;
         }
 
-        return false;
+        return $type === 'pickup' && !$this->payloadUsesServiceStopActivity($payload) && $this->orderIsPastPickup($order);
+    }
+
+    /**
+     * On a plain pickup → drop-off order only the order itself gets steps, so its pickup never has
+     * a status of its own: it is behind the driver once the order has moved past `started`.
+     */
+    protected function orderIsPastPickup(Order $order): bool
+    {
+        return ($order->started || $order->started_at)
+            && !in_array((string) $order->status, ManifestStopSync::BEFORE_PICKUP_STATUSES, true);
     }
 
     protected function updateCurrentServiceStopActivity(Order $order, Activity $activity, $location = null, $proof = null, bool $skipEndpointOrderActivity = false, bool $updateEndpointOrderStatus = true): ?array

@@ -61,11 +61,11 @@ class TrackingContextBuilder
         $completedStops = $stops->filter(fn (TrackingStop $stop) => $stop->completed)->values();
         $remainingStops = $stops->reject(fn (TrackingStop $stop) => $stop->completed)->values();
         $activeStop     = $this->activeStop($payload, $remainingStops);
-        $nextStop       = $remainingStops->first(fn (TrackingStop $stop) => !$activeStop || $stop->uuid !== $activeStop->uuid);
-
         if (!$activeStop && $remainingStops->isNotEmpty()) {
             $activeStop = $remainingStops->first();
         }
+
+        $nextStop = $remainingStops->first(fn (TrackingStop $stop) => !$activeStop || $stop->uuid !== $activeStop->uuid);
 
         $missingStopLocations = $remainingStops->filter(fn (TrackingStop $stop) => !$stop->point())->count();
         if ($missingStopLocations > 0) {

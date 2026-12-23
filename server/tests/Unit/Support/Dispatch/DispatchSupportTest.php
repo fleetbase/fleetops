@@ -117,6 +117,17 @@ test('dispatch dates are strict days and moments are read leniently', function (
         ->and(DispatchDate::moment(null))->toBeNull();
 });
 
+test('a day starts and ends in its time zone, daylight saving included', function () {
+    $bounds = fn (string $day, string $timezone) => array_map(fn (Carbon $at) => $at->toDateTimeString(), DispatchDate::bounds($day, $timezone));
+
+    expect($bounds('2026-11-28', 'UTC'))->toBe(['2026-11-28 00:00:00', '2026-11-28 23:59:59'])
+        ->and($bounds('2026-11-28', 'Asia/Singapore'))->toBe(['2026-11-27 16:00:00', '2026-11-28 15:59:59'])
+        // The clocks go back that day in New York: it has 25 hours.
+        ->and($bounds('2026-11-01', 'America/New_York'))->toBe(['2026-11-01 04:00:00', '2026-11-02 04:59:59'])
+        // No organization: the server's time zone.
+        ->and(DispatchDate::companyTimezone(null))->toBe('UTC');
+});
+
 test('the published route push names the day and the stop count', function () {
     $notification = new ManifestPublished(dispatchSupportManifest());
 
