@@ -2510,6 +2510,7 @@ tracking-page:
     sub-window: "Créneau de livraison {window}"
     sub-delivered: "{when}"
     sub-dispatched: "Le suivi en direct commence dès que le chauffeur est en route."
+    sub-in-transit: "Nous afficherons l'heure d'arrivée ici dès que nous la connaîtrons."
     sub-preparing: "Nous vous préviendrons dès qu'elle sera en route."
     delayed-title: "En retard."
     delayed-help: "Nous tiendrons votre heure d'arrivée à jour."

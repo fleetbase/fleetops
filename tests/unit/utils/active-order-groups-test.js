@@ -1,10 +1,17 @@
 import { module, test } from 'qunit';
-import { ORDER_GROUPS, driverNameOf, groupOrders, hasDriver, isLate, toneOf } from '@fleetbase/fleetops-engine/utils/active-order-groups';
+import { ORDER_GROUPS, driverNameOf, groupOrders, hasDriver, isLate, isOpen, toneOf } from '@fleetbase/fleetops-engine/utils/active-order-groups';
 
 const now = new Date('2026-12-08T12:00:00Z');
 const order = (public_id, status, extra = {}) => ({ public_id, status, scheduled_at: null, ...extra });
 
 module('Unit | Utility | active-order-groups', function () {
+    test('an order is open until it is finished, whatever its order type calls its steps', function (assert) {
+        ['created', 'dispatched', 'started', 'driver_enroute', 'at_customs'].forEach((status) => assert.true(isOpen({ status }), status));
+        ['completed', 'canceled', 'order_canceled', 'expired', 'returned'].forEach((status) => assert.false(isOpen({ status }), status));
+        assert.false(isOpen({}), 'a record that is not loaded yet');
+        assert.false(isOpen(null));
+    });
+
     test('an order is late once its scheduled time passes before it starts', function (assert) {
         assert.true(isLate(order('a', 'created', { scheduled_at: '2026-12-08T11:00:00Z' }), now));
         assert.false(isLate(order('b', 'started', { scheduled_at: '2026-12-08T11:00:00Z' }), now), 'started orders are not late');

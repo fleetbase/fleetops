@@ -6,6 +6,7 @@ import { isNone } from '@ember/utils';
 import { task } from 'ember-concurrency';
 import { addMinutes, format as formatDate, formatDistanceToNowStrict, isValid, isSameDay } from 'date-fns';
 import { toWallClock } from '@fleetbase/ember-ui/utils/zoned-time';
+import { isOpen } from '../../utils/active-order-groups';
 import { humanizeStatus } from '../../utils/orders-canvas-context';
 import initialsOf from '../../utils/initials-of';
 
@@ -255,7 +256,7 @@ export default class OrderScheduleSheetComponent extends Component {
         const day = this.clock(this.scheduledAt);
         const count = this.store
             .peekAll('order')
-            .filter((order) => order.driver_assigned_uuid === driver.id && order.id !== this.order?.id && ['created', 'dispatched', 'active'].includes(order.status))
+            .filter((order) => order.driver_assigned_uuid === driver.id && order.id !== this.order?.id && isOpen(order))
             .filter((order) => {
                 const at = dateOf(order.scheduled_at);
                 return at && isSameDay(this.clock(at), day);

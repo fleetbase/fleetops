@@ -3283,6 +3283,7 @@ scheduler:
     search-orders: Search orders...
     select-all: Select all
     all-scheduled: All orders scheduled
+    unassign-from-order: Open the order to take it off its driver.
     not-scheduled: Not Scheduled
     expand-sidebar: Expand sidebar
     collapse-sidebar: Collapse sidebar
@@ -3820,6 +3821,7 @@ geofence:
 
 live-map:
     show-coordinates: Show Coordinates
+    route-not-drawn: The route line could not be drawn. Check the stops' addresses, or try again in a moment.
     center-map: Center Map Here
     zoom-in: Zoom In
     zoom-out: Zoom Out
@@ -5641,6 +5643,7 @@ tracking-page:
         sub-window: 'Delivery window {window}'
         sub-delivered: '{when}'
         sub-dispatched: "Live tracking starts as soon as they're on the way."
+        sub-in-transit: "We'll show the arrival time here as soon as we know it."
         sub-preparing: "We'll let you know when it's on its way."
         delayed-title: 'Running late.'
         delayed-help: "We'll keep your arrival time up to date."

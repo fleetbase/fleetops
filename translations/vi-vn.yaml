@@ -2360,6 +2360,7 @@ tracking-page:
     sub-window: "Khung giờ giao {window}"
     sub-delivered: "{when}"
     sub-dispatched: "Theo dõi trực tiếp sẽ bắt đầu ngay khi tài xế lên đường."
+    sub-in-transit: "Chúng tôi sẽ hiển thị giờ đến tại đây ngay khi biết."
     sub-preparing: "Chúng tôi sẽ báo cho bạn khi đơn hàng lên đường."
     delayed-title: "Đang bị trễ."
     delayed-help: "Chúng tôi sẽ liên tục cập nhật thời gian đến."

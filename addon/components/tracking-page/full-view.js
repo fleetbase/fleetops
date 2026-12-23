@@ -195,6 +195,11 @@ export default class TrackingPageFullViewComponent extends Component {
             return relative > 0 ? t('sub-arriving', { window, minutes: relative }) : window;
         }
 
+        if (this.stage === 'in_transit') {
+            // On its way, with no arrival time worked out yet.
+            return this.windowText ? t('sub-window', { window: this.windowText }) : t('sub-in-transit');
+        }
+
         if (this.stage === 'scheduled') {
             return this.windowText ? t('sub-window', { window: this.windowText }) : null;
         }

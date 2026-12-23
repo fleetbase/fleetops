@@ -273,6 +273,7 @@ export default class OrderFormRouteComponent extends Component {
                 return buildRoutePointMarkerPresentation(routePoint, routeColor, { card: () => orderStopCard(this.intl, routePoint, label) });
             },
             onRouteFound: (route) => this.setRoute(route),
+            onRoutingError: () => this.notifications.warning(this.intl.t('live-map.route-not-drawn')),
             removeOptions: {
                 filter: (handle) => handle?.tag === this.args.resource.driver_assigned?.id,
             },

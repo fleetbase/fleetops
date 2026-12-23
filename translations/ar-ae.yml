@@ -2246,6 +2246,7 @@ tracking-page:
     sub-window: "موعد التوصيل {window}"
     sub-delivered: "{when}"
     sub-dispatched: "يبدأ التتبع المباشر بمجرد انطلاق السائق."
+    sub-in-transit: "سنعرض وقت الوصول هنا فور معرفته."
     sub-preparing: "سنُعلمك عندما يكون طلبك في الطريق."
     delayed-title: "هناك تأخير."
     delayed-help: "سنبقي موعد وصولك محدّثًا."

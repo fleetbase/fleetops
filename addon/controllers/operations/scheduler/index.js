@@ -10,6 +10,7 @@ import isObject from '@fleetbase/ember-core/utils/is-object';
 import isJson from '@fleetbase/ember-core/utils/is-json';
 import createFullCalendarEventFromOrder from '../../../utils/create-full-calendar-event-from-order';
 import createFullCalendarEventFromScheduleItem from '../../../utils/create-full-calendar-event-from-schedule-item';
+import { isOpen } from '../../../utils/active-order-groups';
 import initialsOf from '../../../utils/initials-of';
 import { fromWallClock, toWallClock, userTimezone } from '@fleetbase/ember-ui/utils/zoned-time';
 
@@ -36,6 +37,18 @@ export function rangeLabelOf(start, end, range) {
     }
     const last = subDays(end, 1);
     return `${formatDate(start, 'MMM d')} – ${formatDate(last, isSameMonth(start, last) ? 'd' : 'MMM d')}, ${formatDate(last, 'yyyy')}`;
+}
+
+/** The lane of the orders that have a time and no driver. */
+const UNASSIGNED_LANE = 'unassigned';
+
+/** The driver whose lane it is, or null. */
+function driverOfLane(lane) {
+    return lane && lane !== UNASSIGNED_LANE ? lane : null;
+}
+
+function isScheduled(order) {
+    return !isNone(order.scheduled_at) && isValidDate(new Date(order.scheduled_at));
 }
 
 // The ember-core socket service subscribes ~300 ms after listen() is called.
@@ -153,12 +166,12 @@ export default class OperationsSchedulerIndexController extends Controller {
 
     @computed('_orderRevision', 'store')
     get allActiveOrders() {
-        // Return all orders with an active status — no date window filtering.
-        // The calendar renders only what falls in the visible range; unscheduled
-        // orders appear in the sidebar panel. Past orders are kept for historical
-        // context and future orders are always visible regardless of current view.
-        const statuses = ['created', 'dispatched', 'active'];
-        return this.store.peekAll('order').filter((order) => statuses.includes(order.status));
+        // Return every order that is not finished, whatever its order type calls the
+        // step it is at — no date window filtering. The calendar renders only what falls
+        // in the visible range; unscheduled orders appear in the sidebar panel. Past
+        // orders are kept for historical context and future orders are always visible
+        // regardless of current view.
+        return this.store.peekAll('order').filter(isOpen);
     }
 
     @computed('allActiveOrders.@each.scheduled_at', 'searchQuery', 'searchQuery.length', 'activeFilters.[]')
@@ -180,7 +193,11 @@ export default class OperationsSchedulerIndexController extends Controller {
     @computed('allActiveOrders.@each.{driver_assigned_uuid,scheduled_at,status}', 'canvasShell.isCanvas', 'isCanvas', 'timezone')
     get calendarEvents() {
         const tz = this.timezone;
-        const events = this.allActiveOrders.filter((o) => !isNone(o.scheduled_at) && isValidDate(new Date(o.scheduled_at))).map((o) => createFullCalendarEventFromOrder(o, tz));
+        const events = this.allActiveOrders.filter(isScheduled).map((o) => createFullCalendarEventFromOrder(o, tz));
+        // The calendar leaves out what belongs to no lane.
+        events.forEach((event) => {
+            event.resourceId ??= UNASSIGNED_LANE;
+        });
         // The canvas colours a tile by its status class (eventClassNames), not inline.
         if (this.isCanvas) {
             events.forEach((event) => {
@@ -194,7 +211,7 @@ export default class OperationsSchedulerIndexController extends Controller {
 
     @computed('drivers.[]', 'allActiveOrders.@each.{scheduled_at,driver_assigned_uuid}')
     get calendarResources() {
-        return this.drivers.map((driver) => {
+        const lanes = this.drivers.map((driver) => {
             const assignedCount = this.allActiveOrders.filter((o) => o.driver_assigned_uuid === driver.id && !isNone(o.scheduled_at)).length;
             const maxCapacity = driver.max_daily_orders ?? 10;
             const pct = Math.round((assignedCount / maxCapacity) * 100);
@@ -207,6 +224,10 @@ export default class OperationsSchedulerIndexController extends Controller {
                 },
             };
         });
+
+        // Orders with a time and no driver yet come first, while there are any: they are still to plan.
+        const hasUnassigned = this.allActiveOrders.some((o) => isScheduled(o) && isNone(o.driver_assigned_uuid));
+        return hasUnassigned ? [{ id: UNASSIGNED_LANE, title: this.intl.t('scheduler.order-sheet.unassigned') }, ...lanes] : lanes;
     }
 
     @computed('drivers.@each.currentShift', 'timezone')
@@ -370,7 +391,10 @@ export default class OperationsSchedulerIndexController extends Controller {
 
     @action renderResourceLabel({ resource }) {
         const { driver, workload } = resource.extendedProps ?? {};
-        if (!driver) return resource.title ?? '';
+        if (!driver) {
+            const title = resource.title ?? '';
+            return this.isCanvas ? { html: `<div class="fleetops-scheduler-driver"><div class="fleetops-scheduler-driver-name"><strong>${escapeHtml(title)}</strong></div></div>` } : title;
+        }
         const { assigned = 0, capacity = 10, percentage = 0 } = workload ?? {};
         if (this.isCanvas) {
             const tone = percentage >= 90 ? 'is-full' : percentage >= 70 ? 'is-busy' : '';
@@ -588,7 +612,7 @@ export default class OperationsSchedulerIndexController extends Controller {
         const dropInfo = this.calendar.dateFromPoint(event.clientX, event.clientY);
         if (!dropInfo) return;
         const { date, resource } = dropInfo;
-        const driverId = resource?.id ?? null;
+        const driverId = driverOfLane(resource?.id);
 
         // dateFromPoint() returns a Date whose local fields equal the wall-clock
         // time visible on screen.  Convert to a true UTC instant for the API.
@@ -629,10 +653,11 @@ export default class OperationsSchedulerIndexController extends Controller {
         const { event, revert } = info;
         const { start, end, extendedProps } = event;
         const tz = this.timezone;
+        const lane = event.resourceIds?.[0];
         if (extendedProps?.scheduleItem) {
             // Shift block drag — update the ScheduleItem record directly.
             const scheduleItem = extendedProps.scheduleItem;
-            const newResourceId = event.resourceIds?.[0];
+            const newResourceId = driverOfLane(lane);
             try {
                 scheduleItem.set('start_at', fromWallClock(start, tz));
                 scheduleItem.set('end_at', fromWallClock(end ?? start, tz));
@@ -648,7 +673,13 @@ export default class OperationsSchedulerIndexController extends Controller {
         // Order event drag — delegate to SchedulingService.
         const order = this.store.peekRecord('order', event.id);
         if (!order) return;
-        const newDriverId = event.resourceIds?.[0] ?? order.driver_assigned_uuid;
+        if (lane === UNASSIGNED_LANE && order.driver_assigned_uuid) {
+            // Scheduling sets a driver; it does not take one off.
+            revert();
+            this.notifications.info(this.intl.t('scheduler.unassign-from-order'));
+            return;
+        }
+        const newDriverId = driverOfLane(lane) ?? order.driver_assigned_uuid ?? null;
         const result = await this.scheduling.assignOrder(order, newDriverId, fromWallClock(start, tz));
         const tzStart = fromWallClock(start, tz);
         if (result.hasConflict) {

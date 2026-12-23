@@ -11,6 +11,11 @@ export const FINISHED = ['completed', 'canceled', 'cancelled', 'order_canceled',
 
 export const ORDER_GROUPS = ['all', 'late', 'unassigned', 'en_route'];
 
+/** Whether an order is still open, whatever its order type calls the step it is at. */
+export function isOpen(order) {
+    return Boolean(order?.status) && !FINISHED.includes(order.status);
+}
+
 /** Late: its scheduled time has passed and it has not started. */
 export function isLate(order, now = new Date()) {
     const scheduled = order?.scheduled_at ? new Date(order.scheduled_at) : null;

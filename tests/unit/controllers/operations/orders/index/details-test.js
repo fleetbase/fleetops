@@ -94,4 +94,71 @@ module('Unit | Controller | operations/orders/index/details', function (hooks) {
 
         await assert.rejects(controller.refreshDetails(), /boom/);
     });
+
+    module('drawing the route', function (hooks) {
+        hooks.beforeEach(function () {
+            const stops = [
+                [1.3, 103.9],
+                [1.4, 103.8],
+            ];
+            this.stops = stops;
+            this.drawn = [];
+            this.warnings = [];
+            this.controller = this.owner.lookup('controller:operations/orders/index/details');
+            this.controller.model = { public_id: 'order_a', status: 'started', routeWaypoints: stops };
+            // What drawing asks of the map, and what it asks of the order besides the route.
+            const stub = (name, value) => Object.defineProperty(this.controller, name, { value, configurable: true });
+            stub('routingControlOptions', { tag: 'order-details:order_a', onRoutingError: () => {} });
+            stub('refreshMarkers', async () => {});
+            stub('canvasShell', { isCanvas: false });
+            stub('intl', { t: (key) => key });
+            stub('notifications', { warning: (message) => this.warnings.push(message) });
+            stub('mapManager', {
+                removeRoutingControl: () => {},
+                clearRoutingControlsByTag: () => {},
+                addRoutingControl: async (waypoints, options) => {
+                    this.drawn.push(options.route ?? null);
+                    if (this.fails && !options.route) {
+                        this.whileRouting?.();
+                        options.onRoutingError(new Error('no route'));
+                        return null;
+                    }
+                    return waypoints.length ? { id: `route:${this.drawn.length}`, route: options.route ?? {} } : null;
+                },
+            });
+        });
+
+        test('a route that cannot be worked out is said, and its stops are drawn without it', async function (assert) {
+            this.fails = true;
+
+            await this.controller.syncRoutingControl();
+
+            assert.deepEqual(this.warnings, ['live-map.route-not-drawn']);
+            assert.strictEqual(this.drawn.length, 2);
+            assert.deepEqual(this.drawn[1].waypoints, this.stops);
+            assert.deepEqual(this.drawn[1].coordinates, [], 'no line');
+            assert.strictEqual(this.controller.routingControl.id, 'route:2');
+        });
+
+        test('nothing is said of a route that is found, or of an order without stops', async function (assert) {
+            await this.controller.syncRoutingControl();
+            assert.strictEqual(this.controller.routingControl.id, 'route:1');
+
+            this.controller.model = { public_id: 'order_b', status: 'created', routeWaypoints: [] };
+            await this.controller.syncRoutingControl();
+
+            assert.deepEqual(this.warnings, []);
+            assert.deepEqual(this.drawn, [null, null]);
+        });
+
+        test('nothing is said once the order was closed while the route was worked out', async function (assert) {
+            this.fails = true;
+            this.whileRouting = () => this.controller.teardownRoutingControls();
+
+            await this.controller.syncRoutingControl();
+
+            assert.deepEqual(this.warnings, []);
+            assert.strictEqual(this.drawn.length, 1);
+        });
+    });
 });

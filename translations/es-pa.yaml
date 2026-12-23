@@ -2380,6 +2380,7 @@ tracking-page:
     sub-window: "Franja de entrega: {window}"
     sub-delivered: "{when}"
     sub-dispatched: "El seguimiento en vivo comienza en cuanto el conductor esté en camino."
+    sub-in-transit: "Mostraremos aquí la hora de llegada en cuanto la sepamos."
     sub-preparing: "Te avisaremos cuando vaya en camino."
     delayed-title: "Va con retraso."
     delayed-help: "Mantendremos actualizada tu hora de llegada."
