@@ -2,6 +2,8 @@
 
 namespace Fleetbase\FleetOps\Support\Dispatch;
 
+use Fleetbase\FleetOps\Support\DriverDaySummary;
+use Fleetbase\Models\Company;
 use Illuminate\Support\Carbon;
 
 /**
@@ -22,6 +24,28 @@ class DispatchDate
         [$year, $month, $day] = array_map('intval', explode('-', $value));
 
         return checkdate($month, $day, $year) ? $value : null;
+    }
+
+    /**
+     * When a day (`Y-m-d`) starts and ends in a time zone, in the server's, as times are stored:
+     * the date of a stored time is the server's day (UTC), which starts at 08:00 in Singapore.
+     *
+     * @return array{0: Carbon, 1: Carbon}
+     */
+    public static function bounds(string $day, string $timezone): array
+    {
+        $start   = Carbon::createFromFormat('!Y-m-d', $day, $timezone);
+        $storage = config('app.timezone') ?: 'UTC';
+
+        return [$start->copy()->setTimezone($storage), $start->copy()->endOfDay()->setTimezone($storage)];
+    }
+
+    /** The organization's time zone, else the server's. */
+    public static function companyTimezone(?string $companyUuid): string
+    {
+        $timezone = $companyUuid ? Company::where('uuid', $companyUuid)->value('timezone') : null;
+
+        return DriverDaySummary::isTimezone($timezone) ? $timezone : (config('app.timezone') ?: 'UTC');
     }
 
     /**

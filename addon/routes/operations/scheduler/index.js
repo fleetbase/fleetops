@@ -24,13 +24,13 @@ export default class OperationsSchedulerIndexRoute extends Route {
     }
 
     async model() {
-        // Load active orders (created, dispatched, active) alongside drivers.
-        // The broader status scope ensures dispatchers see each driver's full
-        // day — not just pre-dispatch orders — enabling accurate conflict
-        // detection and capacity visualisation.
+        // Load every order that is not finished alongside drivers. An order under
+        // way has whatever status its order type gives the step it is at, so the
+        // open ones are asked for, not a list of statuses: dispatchers see each
+        // driver's full day, for conflict detection and capacity.
         const [orders, drivers] = await Promise.all([
             this.store.query('order', {
-                status: ['created', 'dispatched', 'active'],
+                open: 1,
                 with: ['payload', 'driverAssigned.vehicle'],
                 limit: 500,
             }),

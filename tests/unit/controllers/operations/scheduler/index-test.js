@@ -286,3 +286,126 @@ module('Unit | Controller | operations/scheduler/index (canvas, R1)', function (
         assert.false(this.controller.hasSelection);
     });
 });
+
+module('Unit | Controller | operations/scheduler/index (which orders it shows)', function (hooks) {
+    setupTest(hooks);
+
+    hooks.beforeEach(function () {
+        const at = '2026-05-05T03:00:00Z';
+        const orders = [
+            { id: 'enroute', status: 'driver_enroute', scheduled_at: at, driver_assigned_uuid: 'driver_a' },
+            { id: 'no-driver', status: 'created', scheduled_at: at },
+            { id: 'customs', status: 'at_customs' },
+            { id: 'done', status: 'completed', scheduled_at: at, driver_assigned_uuid: 'driver_a' },
+            { id: 'canceled', status: 'canceled' },
+        ];
+        this.orders = orders;
+        this.owner.register(
+            'service:store',
+            class extends StoreStub {
+                peekAll() {
+                    return orders;
+                }
+                peekRecord(_type, id) {
+                    return orders.find((order) => order.id === id) ?? null;
+                }
+            }
+        );
+        const assigned = [];
+        this.assigned = assigned;
+        this.owner.register(
+            'service:scheduling',
+            class extends Service {
+                async assignOrder(order, driverId) {
+                    assigned.push([order.id, driverId]);
+                    return { hasConflict: false };
+                }
+            }
+        );
+        const notes = [];
+        this.notes = notes;
+        this.owner.register(
+            'service:notifications',
+            class extends Service {
+                info(message) {
+                    notes.push(message);
+                }
+            }
+        );
+        this.owner.register(
+            'service:intl',
+            class extends Service {
+                t(key) {
+                    return key;
+                }
+            }
+        );
+        this.owner.register(
+            'service:current-user',
+            class extends Service {
+                timezone = 'UTC';
+                getOption() {
+                    return 'UTC';
+                }
+            }
+        );
+        this.controller = this.owner.lookup('controller:operations/scheduler/index');
+        this.controller.drivers = [{ id: 'driver_a', name: 'Ava' }];
+    });
+
+    test('an order under way stays on the board whatever its status is called; a finished one leaves it', function (assert) {
+        assert.deepEqual(
+            this.controller.allActiveOrders.map(({ id }) => id),
+            ['enroute', 'no-driver', 'customs']
+        );
+        assert.deepEqual(
+            this.controller.unscheduledOrders.map(({ id }) => id),
+            ['customs']
+        );
+        assert.strictEqual(this.controller.calendarResources.at(-1).extendedProps.workload.assigned, 1, "and counts in its driver's load");
+    });
+
+    test('a scheduled order without a driver has a lane of its own, first, while there is one', function (assert) {
+        const lanes = this.controller.calendarResources;
+        assert.deepEqual(
+            lanes.map(({ id }) => id),
+            ['unassigned', 'driver_a']
+        );
+        const laneOf = Object.fromEntries(this.controller.calendarEvents.map((event) => [event.id, event.resourceId]));
+        assert.deepEqual(laneOf, { enroute: 'driver_a', 'no-driver': 'unassigned' });
+        assert.strictEqual(this.controller.renderResourceLabel({ resource: lanes[0] }), 'scheduler.order-sheet.unassigned');
+        this.controller.canvasShell = { isCanvas: true };
+        assert.true(this.controller.renderResourceLabel({ resource: lanes[0] }).html.includes('<strong>scheduler.order-sheet.unassigned</strong>'));
+
+        this.orders.splice(1, 1);
+        this.controller._orderRevision += 1;
+        assert.deepEqual(
+            this.controller.calendarResources.map(({ id }) => id),
+            ['driver_a']
+        );
+    });
+
+    test('the lane is not a driver: an order is given one from it, moved along it, and not taken off one by it', async function (assert) {
+        const drag = (id, lane) => {
+            let reverted = false;
+            const info = { event: { id, start: new Date(2026, 4, 5, 9), extendedProps: {}, resourceIds: [lane] }, revert: () => (reverted = true) };
+            return this.controller.rescheduleEventFromDrag(info).then(() => reverted);
+        };
+
+        assert.false(await drag('no-driver', 'driver_a'));
+        assert.false(await drag('no-driver', 'unassigned'));
+        assert.deepEqual(this.assigned, [
+            ['no-driver', 'driver_a'],
+            ['no-driver', null],
+        ]);
+
+        assert.true(await drag('enroute', 'unassigned'), 'it goes back');
+        assert.strictEqual(this.assigned.length, 2);
+        assert.deepEqual(this.notes, ['scheduler.unassign-from-order']);
+
+        this.controller._draggedOrder = this.orders[2];
+        this.controller.calendar = { dateFromPoint: () => ({ date: new Date(2026, 4, 5, 9), resource: { id: 'unassigned' } }) };
+        await this.controller.onCalendarDrop({ preventDefault() {}, clientX: 0, clientY: 0 });
+        assert.deepEqual(this.assigned.at(-1), ['customs', null], 'dropped from the list it gets a time and no driver');
+    });
+});

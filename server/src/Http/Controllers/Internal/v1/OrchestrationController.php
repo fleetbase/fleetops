@@ -90,7 +90,8 @@ class OrchestrationController extends Controller
      * the tabular orders view, which intentionally omits them for performance.
      *
      * Query: `unassigned` (1: no vehicle yet), `limit` (500, at most 1000),
-     * `date` (Y-m-d: only orders whose scheduled_at falls on that day) and
+     * `date` (Y-m-d: only orders whose scheduled_at falls on that day in the
+     * organization's time zone) and
      * `include_undated` (1, with `date`: orders with no scheduled_at too).
      *
      * Each order carries `weight` ({ value, unit: 'kg', source }) and
@@ -140,8 +141,9 @@ class OrchestrationController extends Controller
 
         if ($date) {
             $includeUndated = $request->boolean('include_undated');
-            $query->where(function ($q) use ($date, $includeUndated) {
-                $q->whereDate('scheduled_at', $date);
+            $dayBounds      = DispatchDate::bounds($date, $this->companyTimezone($companyUuid));
+            $query->where(function ($q) use ($dayBounds, $includeUndated) {
+                $q->whereBetween('scheduled_at', $dayBounds);
                 if ($includeUndated) {
                     $q->orWhereNull('scheduled_at');
                 }
@@ -179,8 +181,8 @@ class OrchestrationController extends Controller
      * Run an orchestration phase for the given mode.
      *
      * Scope: the orders in `order_ids`, or, without them, the orders whose
-     * `scheduled_at` falls on `scheduled_date` (Y-m-d). One of the two is
-     * required; a run never plans every unassigned order on every date.
+     * `scheduled_at` falls on `scheduled_date` (Y-m-d) in the organization's
+     * time zone. One of the two is required; a run never plans every unassigned order on every date.
      * `order_statuses` narrows which statuses are taken in (any of created,
      * dispatched, started; all three when omitted).
      *
@@ -261,7 +263,7 @@ class OrchestrationController extends Controller
         if (!empty($orderIds)) {
             $ordersQuery->whereIn('public_id', $orderIds);
         } else {
-            $ordersQuery->whereDate('scheduled_at', $scheduledDate);
+            $ordersQuery->whereBetween('scheduled_at', DispatchDate::bounds($scheduledDate, $this->companyTimezone($companyUuid)));
         }
         if ($statuses !== null) {
             $ordersQuery->whereIn('status', $statuses);
@@ -489,6 +491,12 @@ class OrchestrationController extends Controller
     protected function companyUuid(): ?string
     {
         return session('company');
+    }
+
+    /** The time zone the organization's days are in. */
+    protected function companyTimezone(?string $companyUuid): string
+    {
+        return DispatchDate::companyTimezone($companyUuid);
     }
 
     protected function orchestratorOrdersQuery(?string $companyUuid): mixed

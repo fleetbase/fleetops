@@ -15,6 +15,7 @@ import { OrderDispatch, humanize } from '../../../../utils/order-dispatch';
 import { driverCaption, stopMarker, stopRows } from '../../../../utils/order-details';
 import { stopWords } from '../../../../utils/manifest-fit';
 import { drivenPart } from '../../../../utils/route-plan';
+import bareRoute from '../../../../utils/bare-route';
 import layoutMarkerCaptions from '../../../../utils/marker-captions';
 import { MAP_OBSTACLES } from '../../../../services/map-manager';
 import { trackingPath } from '../../../../components/tracking-page';
@@ -901,7 +902,22 @@ export default class OperationsOrdersIndexDetailsController extends Controller {
         this.#drawnRoute = signature;
         this.isZoomedToStop = false;
         this.#markerSignature = this.markerSignature;
-        const control = await this.mapManager.addRoutingControl(this.model.routeWaypoints, this.routingControlOptions);
+        const waypoints = this.model.routeWaypoints;
+        const options = this.routingControlOptions;
+        let hasFailed = false;
+        let control = await this.mapManager.addRoutingControl(waypoints, {
+            ...options,
+            onRoutingError: (error) => {
+                hasFailed = true;
+                options.onRoutingError(error);
+            },
+        });
+
+        if (hasFailed && this.#drawnRouteTag === tag) {
+            // The routing engine did not answer: say so, and still show the stops where they are.
+            this.notifications.warning(this.intl.t('live-map.route-not-drawn'));
+            control = await this.mapManager.addRoutingControl(waypoints, { ...options, route: bareRoute(waypoints) });
+        }
 
         // Closed, minimized or on to another order while the route was computed: it is not wanted any more.
         if (control && this.#drawnRouteTag !== tag) {

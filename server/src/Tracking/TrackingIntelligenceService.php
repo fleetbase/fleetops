@@ -49,7 +49,7 @@ class TrackingIntelligenceService
     {
         $now                  = now();
         $rawCompletionSeconds = $providerResult->durationInTrafficSeconds ?? $providerResult->durationSeconds;
-        $rawActiveStopSeconds = data_get($providerResult->legs, '0.duration_in_traffic_s', data_get($providerResult->legs, '0.duration_s', $rawCompletionSeconds));
+        $rawActiveStopSeconds = $this->legSeconds($providerResult->legs[0] ?? null) ?? $rawCompletionSeconds;
         $lifecycle            = $this->lifecycle($context, $rawActiveStopSeconds, $now);
         $showsLiveEta         = (bool) data_get($lifecycle, 'show_live_eta');
         $showsStartEta        = (bool) data_get($lifecycle, 'show_start_eta');
@@ -142,13 +142,23 @@ class TrackingIntelligenceService
         ];
     }
 
+    /**
+     * How long a leg takes: with traffic where the provider knows it, else without. Only Google
+     * does; the others send `duration_in_traffic_s` as null, which `data_get`'s default does not
+     * replace.
+     */
+    protected function legSeconds(mixed $leg): int|float|null
+    {
+        return data_get($leg, 'duration_in_traffic_s') ?? data_get($leg, 'duration_s');
+    }
+
     protected function legs(TrackingContext $context, TrackingProviderResult $providerResult, Carbon $now, bool $showsLiveEta = true): array
     {
         $elapsedSeconds = 0;
 
         return collect($providerResult->legs)->map(function ($leg, $index) use ($context, $now, $showsLiveEta, &$elapsedSeconds) {
             $stop        = $context->remainingStops->values()->get($index);
-            $legSeconds  = data_get($leg, 'duration_in_traffic_s', data_get($leg, 'duration_s'));
+            $legSeconds  = $this->legSeconds($leg);
             $etaSeconds  = null;
             $etaAt       = null;
 

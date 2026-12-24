@@ -200,6 +200,26 @@ test('context builder resolves driver origins stops and warnings', function () {
         ->and($context->driverLocationAgeSeconds)->toBeInt()->toBeGreaterThanOrEqual(3600);
 });
 
+test('a pickup and drop-off order has its pickup behind it once it moves past started', function () {
+    $connection = fleetopsTrackingBoot();
+    fleetopsTrackingSeedOrder($connection);
+    // The payload still points at the pickup, as it does from the order's creation.
+    $connection->table('payloads')->where('uuid', 'payload-1')->update(['current_waypoint_uuid' => '11111111-1111-4111-8111-111111111111']);
+    $build = function (string $status, int $started) use ($connection) {
+        $connection->table('orders')->where('uuid', 'order-1')->update(['status' => $status, 'started' => $started]);
+        $context = (new TrackingContextBuilder())->build(Order::where('uuid', 'order-1')->first(), TrackingOptions::fromArray([]));
+
+        return [$context->completedStops->pluck('type')->all(), $context->activeStop?->type, $context->nextStop?->type];
+    };
+
+    expect($build('dispatched', 0))->toBe([[], 'pickup', 'dropoff'])
+        ->and($build('started', 1))->toBe([[], 'pickup', 'dropoff'])
+        // A status of the order type's own.
+        ->and($build('driver_enroute', 1))->toBe([['pickup'], 'dropoff', null])
+        ->and($build('driver_enroute', 0))->toBe([[], 'pickup', 'dropoff'])
+        ->and($build('completed', 1))->toBe([['pickup', 'dropoff'], null, null]);
+});
+
 test('context builder falls back to payload origin without a driver', function () {
     $connection = fleetopsTrackingBoot();
     $order      = fleetopsTrackingSeedOrder($connection, false);

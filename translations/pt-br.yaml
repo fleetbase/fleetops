@@ -2477,6 +2477,7 @@ tracking-page:
     sub-window: "Janela de entrega {window}"
     sub-delivered: "{when}"
     sub-dispatched: "O rastreamento ao vivo começa assim que o motorista sair."
+    sub-in-transit: "Mostraremos o horário de chegada aqui assim que soubermos."
     sub-preparing: "Avisaremos quando estiver a caminho."
     delayed-title: "Atrasado."
     delayed-help: "Vamos manter seu horário de chegada atualizado."

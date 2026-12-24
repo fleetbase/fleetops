@@ -10,6 +10,7 @@ import { customerFields, settleCustomers, setOrderCustomer, stopCustomers } from
 import { itemTotals } from '../../../utils/item-quantity';
 import { draftStops, itemsOf, sendItemTo } from '../../../utils/stop-items';
 import { bestInsertIndex, kmBetween, moveToDay, planStops, routeLegs, routeTotals } from '../../../utils/route-plan';
+import bareRoute from '../../../utils/bare-route';
 import mapFit from '../../../utils/map-fit';
 import { pointOf } from '../../../utils/map-in-view';
 import addressAt, { ADDRESS_KEYS } from '../../../utils/address-at';
@@ -552,12 +553,7 @@ export default class OrderFormCanvasRouteComponent extends OrderFormRouteCompone
         if (!control) {
             // The routing engine did not answer: the stops are still shown where they are.
             this.hasNoRoute = true;
-            const bounds = [
-                [Math.min(...coordinates.map(([lat]) => lat)), Math.min(...coordinates.map(([, lng]) => lng))],
-                [Math.max(...coordinates.map(([lat]) => lat)), Math.max(...coordinates.map(([, lng]) => lng))],
-            ];
-            const bare = { engine: null, waypoints: coordinates, coordinates: [], bounds, summary: {}, legs: [] };
-            this.replaceControl(await this.mapManager.addRoutingControl(coordinates, this.drawOptions({ route: bare })));
+            this.replaceControl(await this.mapManager.addRoutingControl(coordinates, this.drawOptions({ route: bareRoute(coordinates) })));
         }
         if (this.approach) {
             this.redraw();

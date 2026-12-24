@@ -2458,6 +2458,7 @@ tracking-page:
     sub-window: "Хүргэлтийн хугацаа {window}"
     sub-delivered: "{when}"
     sub-dispatched: "Жолооч замд гармагц шууд хяналт эхэлнэ."
+    sub-in-transit: "Хүрэх цаг тодормогц энд харуулна."
     sub-preparing: "Замд гарахад бид танд мэдэгдэнэ."
     delayed-title: "Хоцорч байна."
     delayed-help: "Бид таны ирэх цагийг шинэчилсээр байх болно."

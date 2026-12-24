@@ -116,6 +116,26 @@ test('the workbench\'s orders can be narrowed to a day, and carry the weight the
     expect($controller->orders(new Request(['date' => 'Friday']))->getStatusCode())->toBe(422);
 });
 
+test('the day is the organization\'s, not the server\'s: a morning in Singapore is the evening before in UTC', function () {
+    covManifests_Db::insert('companies', ['uuid' => 'company-1', 'name' => 'Acme', 'timezone' => 'Asia/Singapore']);
+    // In Singapore: 23:59 on the 5th, midnight, 07:30 and 23:59 on the 6th, and midnight on the 7th.
+    planData_order('before', 51.51, '2026-08-05 15:59:59');
+    planData_order('midnight', 51.52, '2026-08-05 16:00:00');
+    planData_order('morning', 51.53, '2026-08-05 23:30:00');
+    planData_order('night', 51.54, '2026-08-06 15:59:59');
+    planData_order('after', 51.55, '2026-08-06 16:00:00');
+
+    $controller = planData_controller();
+    [, $pool]   = planData_body($controller->orders(new Request(['date' => '2026-08-06'])));
+    expect(array_column($pool['orders'], 'public_id'))->toEqualCanonicalizing(['order_midnight', 'order_morning', 'order_night']);
+
+    // A run given only the day plans the same orders.
+    [$status, $plan] = planData_body($controller->run(Request::create('/run', 'POST', ['mode' => 'allocate', 'scheduled_date' => '2026-08-06', 'vehicle_ids' => ['vehicle_one'], 'options' => ['engine' => 'greedy']])));
+    $planned         = [...array_column($plan['assignments'], 'order_id'), ...$plan['unassigned']];
+    expect($status)->toBe(200)
+        ->and(array_values(array_unique($planned)))->toEqualCanonicalizing(['order_midnight', 'order_morning', 'order_night']);
+});
+
 test('the vehicles and drivers come as the engines plan with them: capacity, skills, home hub and the day\'s shift', function () {
     // Driver one works two shifts today; a cancelled one and tomorrow's do not count.
     planData_shift('s1', 'driver-1', '2026-08-05 07:00:00', '2026-08-05 11:00:00');
