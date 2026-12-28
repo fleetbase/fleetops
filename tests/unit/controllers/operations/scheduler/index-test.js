@@ -107,16 +107,29 @@ module('Unit | Controller | operations/scheduler/index', function (hooks) {
         assert.deepEqual(this.socket.closed, ['driver.driver_a']);
     });
 
-    test('teardown prefers closing channels by name when the socket service supports it', async function (assert) {
-        const closedByName = [];
-        this.socket.closeChannel = (name) => closedByName.push(name);
+    test('teardown closes the handles the socket service gave for its channels', async function (assert) {
+        const closedHandles = [];
+        this.socket.listen = (channelId) => Promise.resolve({ channelId, close: () => closedHandles.push(channelId) });
         await this.controller.subscribeToRealTimeUpdates();
 
         this.controller.unsubscribeFromRealTimeUpdates();
         await settled();
 
-        assert.deepEqual(closedByName, ['driver.driver_a', 'driver.driver_b']);
-        assert.deepEqual(this.socket.closed, []);
+        assert.deepEqual(closedHandles, ['driver.driver_a', 'driver.driver_b']);
+        assert.deepEqual(this.socket.closed, [], 'nothing is closed by name');
+
+        this.controller.unsubscribeFromRealTimeUpdates();
+        assert.strictEqual(closedHandles.length, 2, 'a second teardown has nothing to close');
+    });
+
+    test('a channel still opening when the board is left is closed once it opens', async function (assert) {
+        const closedHandles = [];
+        this.socket.listen = (channelId) => Promise.resolve({ channelId, close: () => closedHandles.push(channelId) });
+        const opening = this.controller.subscribeToRealTimeUpdates();
+        this.controller.unsubscribeFromRealTimeUpdates();
+        await opening;
+
+        assert.deepEqual(closedHandles, ['driver.driver_a', 'driver.driver_b']);
     });
 
     test('driver events update the store but location pings do not', async function (assert) {
