@@ -285,19 +285,19 @@ test('replay vehicle locations command handle supports sleep controls and report
         ->and($command->messages)->toContain(['error', 'Failed: 4']);
 });
 
-test('replay handles socket exception flavors bad timestamps and the real client factory', function () {
-    // Connection and timeout websocket exceptions are reported distinctly
-    $command                     = fleetopsReplayCommandForHandle(fleetopsReplayTempFile(json_encode(fleetopsReplayEvents())));
-    $command->options['vehicle'] = 'vehicle-1';
-    $command->sendThrowable      = new WebSocket\ConnectionException('link severed');
-    expect($command->handle())->toBe(Command::FAILURE)
-        ->and(collect($command->messages)->contains(fn ($m) => $m[0] === 'error' && str_contains($m[1], 'Connection error')))->toBeTrue();
+test('replay handles thrown errors bad timestamps and the real client factory', function () {
+    // Anything thrown while sending is reported with its message and counted,
+    // whatever its class, so the command does not depend on the exception
+    // classes of a specific websocket library version
+    foreach ([new RuntimeException('link severed'), new Error('link timed out')] as $throwable) {
+        $command                     = fleetopsReplayCommandForHandle(fleetopsReplayTempFile(json_encode(fleetopsReplayEvents())));
+        $command->options['vehicle'] = 'vehicle-1';
+        $command->sendThrowable      = $throwable;
 
-    $timeoutCommand                     = fleetopsReplayCommandForHandle(fleetopsReplayTempFile(json_encode(fleetopsReplayEvents())));
-    $timeoutCommand->options['vehicle'] = 'vehicle-1';
-    $timeoutCommand->sendThrowable      = new WebSocket\TimeoutException('link timed out');
-    expect($timeoutCommand->handle())->toBe(Command::FAILURE)
-        ->and(collect($timeoutCommand->messages)->contains(fn ($m) => $m[0] === 'error' && str_contains($m[1], 'Timeout error')))->toBeTrue();
+        expect($command->handle())->toBe(Command::FAILURE)
+            ->and($command->messages)->toContain(['error', "[1/2] ✗ Error for event event-1: {$throwable->getMessage()}"])
+            ->and($command->messages)->toContain(['error', 'Failed: 4']);
+    }
 
     // Unparseable created-at values warn without aborting the replay
     $events                             = fleetopsReplayEvents();
