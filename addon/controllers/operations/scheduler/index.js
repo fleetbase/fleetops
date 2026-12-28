@@ -904,15 +904,26 @@ export default class OperationsSchedulerIndexController extends Controller {
     // and leaves every other subscription (chat, notifications, ...) alone.
     _socketChannelNames = new Set();
 
+    /** The socket's handle on each of those channels, by name; closing it stops only this listener. */
+    _socketHandles = new Map();
+
     @action async subscribeToRealTimeUpdates() {
         const drivers = this.drivers ?? [];
+        const names = this._socketChannelNames;
         await Promise.all(
-            drivers.map((driver) => {
+            drivers.map(async (driver) => {
                 if (!driver?.id) return;
                 const channelName = `driver.${driver.id}`;
-                if (this._socketChannelNames.has(channelName)) return;
-                this._socketChannelNames.add(channelName);
-                return this.socket.listen(channelName, (payload) => this._handleDriverSocketEvent(payload));
+                if (names.has(channelName)) return;
+                names.add(channelName);
+                const handle = await this.socket.listen(channelName, (payload) => this._handleDriverSocketEvent(payload));
+                if (typeof handle?.close !== 'function') return;
+                if (names === this._socketChannelNames) {
+                    this._socketHandles.set(channelName, handle);
+                } else {
+                    // The board was left while this channel was opening.
+                    handle.close();
+                }
             })
         );
     }
@@ -922,11 +933,15 @@ export default class OperationsSchedulerIndexController extends Controller {
         this._socketChannelNames = new Set();
         if (!this.socket || names.size === 0) return;
 
-        if (typeof this.socket.closeChannel === 'function') {
-            names.forEach((name) => this.socket.closeChannel(name));
-            return;
-        }
+        const handles = this._socketHandles;
+        this._socketHandles = new Map();
+        handles.forEach((handle, name) => {
+            handle.close();
+            names.delete(name);
+        });
+        if (names.size === 0) return;
 
+        // A socket service without handles: its channels are closed by name.
         const remaining = this._closeOpenedChannels(names);
         if (remaining.size === 0) return;
 

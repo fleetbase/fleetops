@@ -43,8 +43,6 @@ body[data-theme='dark']
     border-top: 1px rgba(55, 65, 81, var(--tw-border-opacity, 1)) solid;
 }
 
-.fleetbase-console.console-fleet-ops-operations-orders-index-new,
-.fleetbase-console.console-fleet-ops-operations-orders-index-view,
 .fleetbase-console .dragSortList {
     overflow: visible !important;
 }
@@ -35587,4 +35585,97 @@ body[data-theme='dark'] .fb-sample-badge {
 
 .fleetops-od-slot.is-profile:first-child {
     border-top: 0;
+}
+
+/* ── On a phone (Layout::PhoneNav takes over at 640px) ────────────────────
+   A page's list and what it opens go one over the other, each the width of
+   the screen, and a bar's buttons wrap instead of overlapping. */
+@media (width <= 640px) {
+    .fleetops-oc {
+        flex-direction: column;
+    }
+
+    .fleetops-oc-list {
+        width: 100%;
+        max-height: 34vh;
+        max-height: 34dvh;
+        border-right: 0;
+        border-bottom: 1px solid var(--fb-border);
+    }
+
+    .fleetops-oc-main {
+        flex: 1 1 0;
+        width: 100%;
+    }
+
+    /* What is still to plan above the drivers' lanes, folded away by the handle between them. */
+    .fleetops-scheduler-body {
+        flex-direction: column;
+    }
+
+    .fleetops-scheduler-list {
+        width: 100%;
+        max-height: 42%;
+        border-right: 0;
+    }
+
+    .fleetops-scheduler-list-toggle {
+        width: 100%;
+        height: 28px;
+        border-top: 1px solid var(--fb-border);
+        border-right: 0;
+        border-bottom: 1px solid var(--fb-border);
+    }
+
+    .fleetops-scheduler-list-toggle svg {
+        rotate: 90deg;
+    }
+
+    .fleetops-scheduler-timeline {
+        flex: 1 1 0;
+        width: 100%;
+        min-height: 0;
+    }
+
+    .fleetops-orch .orch-section-head {
+        flex-wrap: wrap;
+        height: auto;
+        min-height: 48px;
+        padding-block: 8px;
+        row-gap: 8px;
+    }
+
+    .fleetops-orch .orch-section-head .orch-day-picker {
+        flex: none;
+    }
+
+    .fleetops-stat-help {
+        overflow: visible;
+        white-space: normal;
+    }
+
+    /* A record's sheet: its name wraps beside the tile, its actions go under it. */
+    .fleetops-sheet-head {
+        flex-wrap: wrap;
+    }
+
+    .fleetops-sheet-head > .resource-panel-header-actions {
+        flex: 1 1 100%;
+        justify-content: flex-start;
+    }
+
+    .fleetops-sheet-head-title {
+        flex-wrap: wrap;
+    }
+
+    .fleetops-sheet-head-title > strong {
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    /* The trip's bar belongs to the map, which the order's sheet covers here. */
+    .fb-canvas:has(.fb-sheet) .fleetops-od-live {
+        display: none;
+    }
 }
