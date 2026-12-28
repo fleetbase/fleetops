@@ -573,7 +573,7 @@ test('terminal order notifications expose shared broadcast and array payload con
         ])
         ->and($failed->toArray())->toMatchArray([
             'event' => 'order.failed_notification',
-            'title' => 'Order WP-TRACK-123 delivery has has failed',
+            'title' => 'Order WP-TRACK-123 delivery has failed',
             'body'  => 'Order WP-TRACK-123 delivery has failed. recipient unavailable',
             'data'  => ['id' => 'order_public', 'type' => 'order_failed'],
         ])

@@ -150,17 +150,17 @@ test('failed order notification formats mail and array payloads from waypoint tr
     $notification = new OrderFailed($order, 'recipient unavailable', $waypoint);
     $mail         = fleetopsTerminalNotificationWithConsoleConfig(fn () => $notification->toMail(null));
 
-    expect($notification->title)->toBe('Order WP-FAILED delivery has has failed')
+    expect($notification->title)->toBe('Order WP-FAILED delivery has failed')
         ->and($notification->message)->toBe('Order WP-FAILED delivery has failed.')
         ->and($notification->reason)->toBe('recipient unavailable')
         // A failed delivery says so (it used to be typed as a cancellation).
         ->and($notification->data)->toBe(['id' => 'order_public', 'type' => 'order_failed'])
         ->and($notification->toArray())->toMatchArray([
             'event' => 'order.failed_notification',
-            'title' => 'Order WP-FAILED delivery has has failed',
+            'title' => 'Order WP-FAILED delivery has failed',
             'body'  => 'Order WP-FAILED delivery has failed. recipient unavailable',
         ])
-        ->and($mail->subject)->toBe('Order WP-FAILED delivery has has failed')
+        ->and($mail->subject)->toBe('Order WP-FAILED delivery has failed')
         ->and($mail->introLines)->toContain(
             'Order WP-FAILED delivery has failed.',
             'recipient unavailable',
