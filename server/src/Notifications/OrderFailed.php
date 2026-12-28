@@ -82,7 +82,7 @@ class OrderFailed extends Notification implements ShouldQueue, SendsToPushApps
         $this->order       = $order;
         $this->reason      = $reason;
         $this->waypoint    = $waypoint;
-        $this->title       = 'Order ' . $this->getTrackingNumber() . ' delivery has has failed';
+        $this->title       = 'Order ' . $this->getTrackingNumber() . ' delivery has failed';
         $this->message     = 'Order ' . $this->getTrackingNumber() . ' delivery has failed.';
         $this->data        = ['id' => $this->order->public_id, 'type' => 'order_failed'];
     }

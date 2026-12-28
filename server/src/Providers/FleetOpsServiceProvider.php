@@ -312,6 +312,8 @@ class FleetOpsServiceProvider extends CoreServiceProvider
 
     public function registerNotifications()
     {
+        \Fleetbase\FleetOps\Support\FleetOpsMailPreviews::register();
+
         // Register Notifications
         NotificationRegistry::register([
             \Fleetbase\FleetOps\Notifications\OrderAssigned::class,
