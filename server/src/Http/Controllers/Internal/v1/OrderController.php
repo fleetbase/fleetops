@@ -77,7 +77,7 @@ class OrderController extends FleetOpsController
     /**
      * The one answer the public tracking lookup gives for any number it cannot resolve.
      */
-    public const TRACKING_LOOKUP_ERROR = 'No order found using tracking number provided.';
+    public const TRACKING_LOOKUP_ERROR = 'fleetops::orders.tracking_lookup_error';
 
     /**
      * Permissions for methods AuthorizationGuard cannot map to a schema action (see FleetOpsController).
@@ -168,7 +168,7 @@ class OrderController extends FleetOpsController
                     $resolvedOrderConfig    = OrderConfig::resolveFromIdentifier([$input['order_config_uuid'] ?? null, $input['type'] ?? null]);
 
                     if (!$resolvedOrderConfig && $hasExplicitOrderConfig) {
-                        throw new FleetbaseRequestValidationException(['order_config_uuid' => 'The selected order config is invalid.']);
+                        throw new FleetbaseRequestValidationException(['order_config_uuid' => __('fleetops::orders.invalid_order_config')]);
                     }
 
                     if (!$resolvedOrderConfig && !$hasExplicitOrderType) {
@@ -261,7 +261,7 @@ class OrderController extends FleetOpsController
 
             return ['order' => new $this->resource($record)];
         } catch (QueryException $e) {
-            return response()->error(app()->hasDebugModeEnabled() ? $e->getMessage() : 'Error occurred while trying to create a ' . $this->resourceSingularlName);
+            return response()->error(app()->hasDebugModeEnabled() ? $e->getMessage() : __('fleetops::orders.creation_failed'));
         } catch (FleetbaseRequestValidationException $e) {
             return response()->error($e->getErrors());
         } catch (\Exception $e) {
@@ -318,7 +318,7 @@ class OrderController extends FleetOpsController
         // Get the order
         $order = $this->findOrderRouteForEdit($id);
         if (!$order) {
-            return $this->errorResponse('Unable to find order to update route for.');
+            return $this->errorResponse(__('fleetops::orders.not_found_for_route_update'));
         }
 
         // Refuse a route edit the order's status locks (completed, canceled, expired)
@@ -365,7 +365,7 @@ class OrderController extends FleetOpsController
     {
         $order = $this->findOrderRouteForEdit($id);
         if (!$order) {
-            return $this->errorResponse('Unable to find the order.', 404);
+            return $this->errorResponse(__('fleetops::orders.unable_to_find_order'), 404);
         }
 
         $validator = Validator::make($request->all(), [
@@ -424,13 +424,13 @@ class OrderController extends FleetOpsController
         foreach ($files as $file) {
             // validate file type
             if (!Str::endsWith($file->path, $validFileTypes)) {
-                return response()->error('Invalid file uploaded, must be one of the following: ' . implode(', ', $validFileTypes));
+                return response()->error(__('fleetops::orders.invalid_file_type', ['types' => implode(', ', $validFileTypes)]));
             }
 
             try {
                 $data = Excel::toArray(new OrdersImport(), $file->path, $disk);
             } catch (\Exception $e) {
-                return response()->error('Invalid file, unable to proccess.');
+                return response()->error(__('fleetops::orders.invalid_import_file'));
             }
 
             $imports = $imports->concat($data);
@@ -514,7 +514,10 @@ class OrderController extends FleetOpsController
         return $this->jsonResponse(
             [
                 'status'     => 'OK',
-                'message'    => 'Canceled ' . $count . ' orders',
+                'message' => trans_choice(
+                    'fleetops::orders.bulk_canceled',
+                    $count
+                ),
                 'count'      => $count,
                 'failed'     => $failed,
                 'successful' => $successful,
@@ -556,7 +559,10 @@ class OrderController extends FleetOpsController
         return $this->jsonResponse(
             [
                 'status'     => 'OK',
-                'message'    => 'Dispatched ' . $count . ' orders',
+                'message' => trans_choice(
+                    'fleetops::orders.bulk_dispatched',
+                    $count
+                ),
                 'count'      => $count,
                 'failed'     => $failed,
                 'successful' => $successful,
@@ -586,7 +592,7 @@ class OrderController extends FleetOpsController
         /** @var Driver|null $driver */
         $driver = $this->findDriverByUuid($data['driver']);
         if (!$driver) {
-            return $this->errorResponse('Invalid driver selected to assign orders to.');
+            return $this->errorResponse(__('fleetops::orders.invalid_driver_selected'));
         }
 
         // Prepare Order UUID Collection
@@ -610,11 +616,9 @@ class OrderController extends FleetOpsController
 
         return $this->jsonResponse([
             'status'  => 'OK',
-            'message' => sprintf(
-                'Queued assignment of driver (%s) to %d orders',
-                $this->driverDisplayName($driver),
-                $orderUuids->count()
-            ),
+            'message' => trans_choice('fleetops::orders.bulk_driver_assignment_queued', $orderUuids->count(), [
+                'driver' => $this->driverDisplayName($driver),
+            ]),
             'count'   => $orderUuids->count(),
         ]);
     }
@@ -634,7 +638,7 @@ class OrderController extends FleetOpsController
             // `exists:orders,uuid` on the form request is a global existence
             // check, so a known uuid belonging to another organization reaches
             // here and must be rejected rather than dereferenced.
-            return $this->errorResponse('No order found to cancel.');
+            return $this->errorResponse(__('fleetops::orders.no_order_to_cancel'));
         }
 
         $reason = $request->input('reason');
@@ -647,7 +651,7 @@ class OrderController extends FleetOpsController
         return $this->jsonResponse(
             [
                 'status'  => 'OK',
-                'message' => 'Order was canceled',
+                'message' => __('fleetops::orders.canceled_successfully'),
                 'order'   => $order->uuid,
             ]
         );
@@ -666,25 +670,25 @@ class OrderController extends FleetOpsController
          */
         $order = $this->findOrderById($request->input('order'), ['orderConfig', 'driverAssigned']);
         if (!$order) {
-            return $this->errorResponse('No order found to dispatch.');
+            return $this->errorResponse(__('fleetops::orders.no_order_to_dispatch'));
         }
 
         // Ensure the order is normalized onto a real order config before
         // dispatching activities.
         if (!$order->ensureOrderConfig()) {
-            return $this->errorResponse('No order config found for dispatch.');
+            return $this->errorResponse(__('fleetops::orders.no_order_config_for_dispatch'));
         }
 
         if (!$order->config()->allowsDispatch()) {
-            return $this->errorResponse('Orders of this type are not dispatched.');
+            return $this->errorResponse(__('fleetops::orders.order_type_not_dispatchable'));
         }
 
         if (!$order->hasDriverAssigned && !$order->adhoc) {
-            return $this->errorResponse('No driver assigned to dispatch!');
+            return $this->errorResponse(__('fleetops::orders.no_driver_assigned'));
         }
 
         if ($order->dispatched) {
-            return $this->errorResponse('Order has already been dispatched!');
+            return $this->errorResponse(__('fleetops::orders.already_dispatched'));
         }
 
         $order->dispatchWithActivity();
@@ -692,7 +696,7 @@ class OrderController extends FleetOpsController
         return $this->jsonResponse(
             [
                 'status'  => 'OK',
-                'message' => 'Order was dispatched',
+                'message' => __('fleetops::orders.dispatched_successfully'),
                 'order'   => $order->uuid,
             ]
         );
@@ -753,8 +757,8 @@ class OrderController extends FleetOpsController
     protected function refuseOtherCompanysAssignments(array $input): void
     {
         $assignments = [
-            'driver_assigned_uuid'  => [Driver::class, 'The selected driver isn\'t in your organization. Choose one of your own drivers.'],
-            'vehicle_assigned_uuid' => [Vehicle::class, 'The selected vehicle isn\'t in your organization. Choose one of your own vehicles.'],
+            'driver_assigned_uuid'  => [Driver::class, __('fleetops::orders.driver_not_in_organization')],
+            'vehicle_assigned_uuid' => [Vehicle::class, __('fleetops::orders.vehicle_not_in_organization')],
         ];
 
         $errors = [];
@@ -914,11 +918,11 @@ class OrderController extends FleetOpsController
         $order = $this->findOrderForStart($request->input('order'));
 
         if (!$order) {
-            return response()->error('Unable to find order to start.');
+            return response()->error(__('fleetops::orders.order_not_found_to_start'));
         }
 
         if ($order->started) {
-            return response()->error('Order has already been started.');
+            return response()->error(__('fleetops::orders.order_already_started'));
         }
 
         /**
@@ -932,7 +936,7 @@ class OrderController extends FleetOpsController
         $payload = $this->findPayloadForStart($order->payload_uuid);
 
         if (!$driver) {
-            return response()->error('No driver assigned to order.');
+            return response()->error(__('fleetops::orders.no_driver_assigned_to_order'));
         }
 
         // set order to started
@@ -1019,13 +1023,13 @@ class OrderController extends FleetOpsController
             'payload.waypointMarkers.trackingNumber.status',
         ]);
         if (!$order) {
-            return response()->error('No order found.');
+            return response()->error(__('fleetops::orders.no_order_found'));
         }
 
         // The console may say which stop it is for, when it happened, and what the team should know.
         $chosenStop = $request->filled('waypoint') ? ActivitySteps::for($order)->stop($request->input('waypoint')) : null;
         if ($request->filled('waypoint') && !$chosenStop) {
-            return response()->error('That stop cannot be updated now.', 422);
+            return response()->error(__('fleetops::orders.stop_cannot_be_updated'), 422);
         }
         try {
             $happenedAt = ActivitySteps::for($order)->timeFrom($request->input('occurred_at'), $chosenStop);
@@ -1070,9 +1074,9 @@ class OrderController extends FleetOpsController
         if (Utils::isActivity($activity) && $activity->is('dispatched')) {
             // make sure driver is assigned if not trigger failed dispatch
             if (!$order->hasDriverAssigned && !$order->adhoc) {
-                event(new OrderDispatchFailed($order, 'No driver assigned for order to dispatch to.'));
+                event(new OrderDispatchFailed($order, __('fleetops::orders.no_driver_assigned_to_dispatch')));
 
-                return response()->error('No driver assigned for order to dispatch to.');
+                return response()->error(__('fleetops::orders.no_driver_assigned_to_dispatch'));
             }
 
             $order->dispatchWithActivity();
@@ -1111,7 +1115,7 @@ class OrderController extends FleetOpsController
         }
 
         if (!$order->started && in_array($order->status, ['created', 'dispatched'])) {
-            return response()->error('Order must be started before waypoint activity can be updated.', 422);
+            return response()->error(__('fleetops::orders.order_must_be_started'), 422);
         }
 
         $stopBefore = $this->payloadCurrentServiceStop($order->payload);
@@ -1173,11 +1177,11 @@ class OrderController extends FleetOpsController
     {
         $order = $this->findOrderById($id, ['driverAssigned', 'payload.entities', 'payload.waypointMarkers.place', 'payload.waypointMarkers.trackingNumber.status']);
         if (!$order) {
-            return response()->error('No order found.', 404);
+            return response()->error(__('fleetops::orders.no_order_found'), 404);
         }
         $config = $order->ensureOrderConfig();
         if (!$config) {
-            return response()->error('No order config found for order.');
+            return response()->error(__('fleetops::orders.order_config_not_found'));
         }
 
         $steps      = ActivitySteps::for($order);
@@ -1209,15 +1213,15 @@ class OrderController extends FleetOpsController
         $order  = $this->findOrderById($id, ['driverAssigned', 'payload.waypointMarkers.place', 'payload.waypointMarkers.trackingNumber.status']);
         $config = $order?->ensureOrderConfig();
         if (!$config) {
-            return response()->error('No order found.', 404);
+            return response()->error(__('fleetops::orders.no_order_found'), 404);
         }
         $reason = trim((string) $request->input('reason'));
         if ($reason === '') {
-            return response()->error('Say why the order is corrected.', 422);
+            return response()->error(__('fleetops::orders.correction_reason_required'), 422);
         }
         $steps = ActivitySteps::for($order);
         if (!in_array($request->input('code'), array_column($steps->corrections($config), 'code'), true)) {
-            return response()->error('The order cannot be put back to that step.', 422);
+            return response()->error(__('fleetops::orders.invalid_correction_step'), 422);
         }
 
         return new OrderResource($this->runTransaction(fn () => $steps->correct($config, $request->input('code'), $reason)));
@@ -1232,7 +1236,7 @@ class OrderController extends FleetOpsController
     {
         $order = $this->findOrderById($id);
         if (!$order) {
-            return response()->error('No order found.');
+            return response()->error(__('fleetops::orders.no_order_found'));
         }
 
         $order->loadMissing([
@@ -1253,7 +1257,7 @@ class OrderController extends FleetOpsController
         }
         $orderConfig = $order->ensureOrderConfig();
         if (!$orderConfig) {
-            return response()->error('No order config found for order.');
+            return response()->error(__('fleetops::orders.order_config_not_found'));
         }
 
         return response()->json($this->describedNextActivities($order, $orderConfig, $stop));
@@ -1309,16 +1313,16 @@ class OrderController extends FleetOpsController
             'facilitator',
         ]);
         if (!$order) {
-            return response()->error('No order found.');
+            return response()->error(__('fleetops::orders.no_order_found'));
         }
 
         if (!$this->payloadUsesServiceStopActivity($order->payload)) {
-            return response()->error('Destination can only be changed for multi-waypoint orders.', 422);
+            return response()->error(__('fleetops::orders.destination_change_not_allowed'), 422);
         }
 
         $stop = $this->resolveServiceStopFromKey($order->payload, $placeId);
         if (!$stop) {
-            return response()->error('Place resource is not a valid route destination.', 422);
+            return response()->error(__('fleetops::orders.invalid_route_destination'), 422);
         }
 
         $this->setPayloadCurrentServiceStop($order->payload, $stop);
@@ -1351,7 +1355,7 @@ class OrderController extends FleetOpsController
                             || !in_array($extension, ['jpg', 'jpeg', 'png', 'gif', 'webp'])
                             || $value->getSize() > 10 * 1024 * 1024
                         ) {
-                            $fail("{$attribute} must be a valid image file <= 10 MB.");
+                            $fail(__('fleetops::orders.invalid_photo_file', ['attribute' => $attribute]));
                         }
 
                         return;
@@ -1361,7 +1365,7 @@ class OrderController extends FleetOpsController
                         return;
                     }
 
-                    $fail("{$attribute} must be an image file or a valid Base64 string.");
+                    $fail(__('fleetops::orders.invalid_photo_data', ['attribute' => $attribute]));
                 },
             ],
             'remarks'  => 'sometimes|string|max:255',
@@ -1376,17 +1380,17 @@ class OrderController extends FleetOpsController
 
         $order = $this->findOrderById($id, ['payload.pickup', 'payload.dropoff', 'payload.return', 'payload.waypoints', 'payload.waypointMarkers.place']);
         if (!$order) {
-            return response()->error('No order found.');
+            return response()->error(__('fleetops::orders.no_order_found'));
         }
 
         $subject = $this->resolveProofSubject($order, $subjectId);
         if (!$subject) {
-            return response()->error('Unable to capture photo as proof.', 422);
+            return response()->error(__('fleetops::orders.unable_to_capture_photo'), 422);
         }
 
         $disk    = $request->input('disk', config('filesystems.default'));
         $bucket  = $request->input("filesystems.disks.{$disk}.bucket", config('filesystems.disks.s3.bucket'));
-        $remarks = $request->input('remarks', 'Verified by Photo');
+        $remarks = $request->input('remarks', __('fleetops::orders.verified_by_photo'));
         $data    = [...$metadata, ...$this->proofAuthor($order, $subject)];
 
         // Unreachable: the validate() above already requires `photos` to be a
@@ -1394,7 +1398,7 @@ class OrderController extends FleetOpsController
         // Kept as defence in depth against the rules being loosened.
         // @codeCoverageIgnoreStart
         if (empty($incoming)) {
-            return response()->error('No photo data to capture.', 422);
+            return response()->error(__('fleetops::orders.no_photo_data'), 422);
         }
         // @codeCoverageIgnoreEnd
 
@@ -1760,7 +1764,7 @@ class OrderController extends FleetOpsController
     {
         $order = $this->findOrderById($id);
         if (!$order) {
-            return $this->errorResponse('Order not found.', 404);
+            return $this->errorResponse(__('fleetops::orders.not_found'), 404);
         }
 
         $candidates = AssignCandidates::for($order);
@@ -1785,7 +1789,7 @@ class OrderController extends FleetOpsController
     {
         $order = $this->findOrderById($id);
         if (!$order) {
-            return $this->errorResponse('No order found.');
+            return $this->errorResponse(__('fleetops::orders.no_order_found'));
         }
 
         return $this->jsonResponse($order->tracker()->toArray($request->only(['provider', 'fallbacks', 'traffic_enabled'])));
@@ -1795,7 +1799,7 @@ class OrderController extends FleetOpsController
     {
         $order = $this->findOrderById($id);
         if (!$order) {
-            return $this->errorResponse('No order found.');
+            return $this->errorResponse(__('fleetops::orders.no_order_found'));
         }
 
         return $this->jsonResponse($order->tracker()->eta($request->only(['provider', 'fallbacks', 'traffic_enabled'])));
@@ -1809,17 +1813,17 @@ class OrderController extends FleetOpsController
     public function pingDriver(string $id)
     {
         if (!$this->canPingDriver()) {
-            return response()->error('Unauthorized.', 403);
+            return response()->error(__('fleetops::orders.unauthorized'), 403);
         }
 
         try {
             $order = $this->findOrderForDriverPing($id);
         } catch (ModelNotFoundException $e) {
-            return response()->error('Order resource not found.', 404);
+            return response()->error(__('fleetops::orders.order_resource_not_found'), 404);
         }
 
         if (!$order->driverAssigned) {
-            return response()->error('Order does not have an assigned driver.', 422);
+            return response()->error(__('fleetops::orders.order_has_no_driver'), 422);
         }
 
         try {
@@ -1827,10 +1831,10 @@ class OrderController extends FleetOpsController
 
             return response()->json([
                 'status'  => 'ok',
-                'message' => 'Driver app ping sent.',
+                'message' => __('fleetops::orders.driver_app_ping_sent'),
             ]);
         } catch (\Throwable $e) {
-            return response()->error('Unable to ping driver app.', 500);
+            return response()->error(__('fleetops::orders.unable_to_ping_driver_app'), 500);
         }
     }
 
@@ -1866,41 +1870,43 @@ class OrderController extends FleetOpsController
     public function offerAgain(string $id)
     {
         if (!Auth::can('fleet-ops dispatch order')) {
-            return response()->error('Unauthorized.', 403);
+            return response()->error(__('fleetops::orders.unauthorized'), 403);
         }
 
         $order = $this->findOrderById($id, ['company', 'payload']);
         if (!$order) {
-            return response()->error('Order resource not found.', 404);
+            return response()->error(__('fleetops::orders.order_resource_not_found'), 404);
         }
 
         if (!$order->adhoc) {
-            return response()->error('Only an order offered to nearby drivers can be offered again.', 422);
+            return response()->error(__('fleetops::orders.order_cannot_be_reoffered'), 422);
         }
 
         if ($order->driver_assigned_uuid) {
-            return response()->error('This order already has a driver.', 422);
+            return response()->error(__('fleetops::orders.order_already_has_driver'), 422);
         }
 
         if (!$order->dispatched) {
-            return response()->error('Dispatch the order first to offer it to drivers.', 422);
+            return response()->error(__('fleetops::orders.dispatch_order_first'), 422);
         }
 
         if (!AdhocDispatch::canReoffer($order)) {
-            return response()->error('This order has already started or ended.', 422);
+            return response()->error(__('fleetops::orders.order_already_started_or_ended'), 422);
         }
 
         try {
             $offered = $this->reofferOrder($order);
         } catch (\Throwable $e) {
-            return response()->error('Unable to offer the order again.', 500);
+            return response()->error(__('fleetops::orders.unable_to_reoffer_order'), 500);
         }
 
         return response()->json([
             'status'   => 'ok',
             'offered'  => $offered,
             'strategy' => AdhocDispatch::nameFor($order),
-            'message'  => $offered ? 'Order offered to ' . $offered . ' ' . Str::plural('driver', $offered) . '.' : 'No available driver is online within range of the pickup.',
+            'message'  => $offered
+                ? trans_choice('fleetops::orders.offered_to_drivers', $offered)
+                : __('fleetops::orders.no_available_driver_in_range'),
         ]);
     }
 
@@ -2068,7 +2074,7 @@ class OrderController extends FleetOpsController
         }
 
         if (!$subject) {
-            return response()->error('Unable to render label.');
+            return response()->error(__('fleetops::orders.unable_to_render_label'));
         }
 
         switch ($format) {
@@ -2090,7 +2096,7 @@ class OrderController extends FleetOpsController
                 return response()->json(['data' => mb_convert_encoding($base64, 'UTF-8', 'UTF-8')]);
         }
 
-        return response()->error('Unable to render label.');
+        return response()->error(__('fleetops::orders.unable_to_render_label'));
     }
 
     protected function makeTextResponse(string $text)
@@ -2108,7 +2114,7 @@ class OrderController extends FleetOpsController
     {
         $order = $this->findOrderLabelSubject($publicId);
         if (!$order || !in_array($every, ['stops', 'items'], true)) {
-            return response()->error('Unable to render labels.', 422);
+            return response()->error(__('fleetops::orders.unable_to_render_labels'), 422);
         }
 
         $order->loadMissing(['payload.waypointMarkers.place', 'payload.entities']);
@@ -2119,10 +2125,10 @@ class OrderController extends FleetOpsController
             : ($order->payload?->entities->sortBy(fn (Entity $entity) => $places->get($entity->destination_uuid, PHP_INT_MAX))->values() ?? collect());
 
         if ($labels->isEmpty()) {
-            return response()->error($every === 'stops' ? 'The stops of this order have no labels of their own.' : 'There are no items on this order.', 422);
+            return response()->error($every === 'stops' ? __('fleetops::orders.no_stop_labels') : __('fleetops::orders.no_order_items'), 422);
         }
         if ($labels->count() > static::MOST_LABELS) {
-            return response()->error('That is more than ' . static::MOST_LABELS . ' labels. Print them a stop at a time.', 422);
+            return response()->error(__('fleetops::orders.label_limit_exceeded', ['limit' => static::MOST_LABELS]), 422);
         }
 
         $pdf = LabelPdf::fromLabels($labels->map(fn ($label) => (string) $label->label())->all());
@@ -2188,7 +2194,7 @@ class OrderController extends FleetOpsController
         try {
             $order = $this->findOrderForProofs($id);
         } catch (ModelNotFoundException $e) {
-            return response()->error('Order resource not found.', 404);
+            return response()->error(__('fleetops::orders.order_resource_not_found'), 404);
         }
 
         $subject = $order;
@@ -2205,7 +2211,7 @@ class OrderController extends FleetOpsController
         }
 
         if (!$subject) {
-            return response()->error('Unable to retrieve proof of delivery for subject.');
+            return response()->error(__('fleetops::orders.unable_to_retrieve_proof_of_delivery'));
         }
 
         $proofs = $this->proofsForSubject($order, $subject);
@@ -2292,7 +2298,7 @@ class OrderController extends FleetOpsController
         $order          = $trackingNumber ? $this->findOrderByTrackingNumber($trackingNumber) : null;
 
         if (!$order) {
-            return response()->error(static::TRACKING_LOOKUP_ERROR);
+            return response()->error(__(static::TRACKING_LOOKUP_ERROR));
         }
 
         $order->loadMissing(['trackingNumber', 'trackingStatuses', 'payload.pickup', 'payload.dropoff', 'payload.waypoints', 'payload.entities']);
@@ -2360,7 +2366,7 @@ class OrderController extends FleetOpsController
 
         $order = $this->findOrderForSchedule($orderId);
         if (!$order) {
-            return response()->error('No order found to schedule.');
+            return response()->error(__('fleetops::orders.order_not_found_to_schedule'));
         }
 
         $previousDay = $order->scheduled_at?->toDateString();
@@ -2384,7 +2390,7 @@ class OrderController extends FleetOpsController
 
         return response()->json([
             'status'       => 'OK',
-            'message'      => 'Order scheduled',
+            'message'      => __('fleetops::orders.scheduled_successfully'),
             'order'        => $order->uuid,
             'scheduled_at' => $order->scheduled_at,
         ]);
