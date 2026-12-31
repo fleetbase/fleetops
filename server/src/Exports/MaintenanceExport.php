@@ -88,7 +88,7 @@ class MaintenanceExport implements FromCollection, WithHeadings, WithMapping, Wi
         ];
     }
 
-    public function collection()
+    public function collection(): \Illuminate\Support\Enumerable
     {
         $query = Maintenance::where('company_uuid', session('company'))->with(['maintainable', 'performedBy', 'workOrder']);
 

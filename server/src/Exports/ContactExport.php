@@ -67,7 +67,7 @@ class ContactExport implements FromCollection, WithHeadings, WithMapping, WithCo
     /**
      * @return \Illuminate\Support\Collection
      */
-    public function collection()
+    public function collection(): \Illuminate\Support\Enumerable
     {
         if ($this->selections) {
             return Contact::where('company_uuid', session('company'))->whereIn('uuid', $this->selections)->with(['place'])->get();

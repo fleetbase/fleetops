@@ -72,7 +72,7 @@ class FuelReportExport implements FromCollection, WithHeadings, WithMapping, Wit
     /**
      * @return \Illuminate\Support\Collection
      */
-    public function collection()
+    public function collection(): \Illuminate\Support\Enumerable
     {
         if ($this->selections) {
             return FuelReport::where('company_uuid', session('company'))

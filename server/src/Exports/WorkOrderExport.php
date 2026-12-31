@@ -74,7 +74,7 @@ class WorkOrderExport implements FromCollection, WithHeadings, WithMapping, With
         ];
     }
 
-    public function collection()
+    public function collection(): \Illuminate\Support\Enumerable
     {
         $query = WorkOrder::where('company_uuid', session('company'))->with(['target', 'assignee']);
 

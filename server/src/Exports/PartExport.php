@@ -81,7 +81,7 @@ class PartExport implements FromCollection, WithHeadings, WithMapping, WithColum
         ];
     }
 
-    public function collection()
+    public function collection(): \Illuminate\Support\Enumerable
     {
         $query = Part::where('company_uuid', session('company'))->with(['vendor', 'warranty', 'asset']);
 

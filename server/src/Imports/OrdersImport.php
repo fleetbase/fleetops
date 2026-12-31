@@ -9,10 +9,10 @@ use Maatwebsite\Excel\Concerns\WithHeadingRow;
 class OrdersImport implements ToCollection, WithHeadingRow
 {
     /**
-     * @return Collection
+     * @return void
      */
-    public function collection(Collection $rows)
+    public function collection(Collection $rows): void
     {
-        return $rows;
+        return;
     }
 }

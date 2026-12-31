@@ -76,7 +76,7 @@ class SensorExport implements FromCollection, WithHeadings, WithMapping, WithCol
         ];
     }
 
-    public function collection()
+    public function collection(): \Illuminate\Support\Enumerable
     {
         $query = Sensor::where('company_uuid', session('company'))->with(['telematic', 'device', 'sensorable']);
 

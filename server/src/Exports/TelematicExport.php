@@ -72,7 +72,7 @@ class TelematicExport implements FromCollection, WithHeadings, WithMapping, With
         ];
     }
 
-    public function collection()
+    public function collection(): \Illuminate\Support\Enumerable
     {
         $query = Telematic::where('company_uuid', session('company'))->with(['warranty']);
 

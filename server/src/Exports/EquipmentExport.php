@@ -76,7 +76,7 @@ class EquipmentExport implements FromCollection, WithHeadings, WithMapping, With
         ];
     }
 
-    public function collection()
+    public function collection(): \Illuminate\Support\Enumerable
     {
         $query = Equipment::where('company_uuid', session('company'))->with(['warranty', 'equipable']);
 

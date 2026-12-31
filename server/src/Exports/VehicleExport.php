@@ -247,7 +247,7 @@ class VehicleExport implements FromCollection, WithHeadings, WithMapping, WithCo
     /**
      * @return \Illuminate\Support\Collection
      */
-    public function collection()
+    public function collection(): \Illuminate\Support\Enumerable
     {
         $query = Vehicle::where('company_uuid', session('company'))->with(['driver.currentOrder', 'vendor']);
 

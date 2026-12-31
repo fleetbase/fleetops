@@ -69,7 +69,7 @@ class VendorExport implements FromCollection, WithHeadings, WithMapping, WithCol
     /**
      * @return \Illuminate\Support\Collection
      */
-    public function collection()
+    public function collection(): \Illuminate\Support\Enumerable
     {
         if ($this->selections) {
             return Vendor::where('company_uuid', session('company'))->whereIn('uuid', $this->selections)->get();

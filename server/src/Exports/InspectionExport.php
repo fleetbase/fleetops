@@ -111,7 +111,7 @@ class InspectionExport implements FromCollection, WithHeadings, WithMapping, Wit
     /**
      * @return \Illuminate\Support\Collection
      */
-    public function collection()
+    public function collection(): \Illuminate\Support\Enumerable
     {
         $query = InspectionSubmission::where('company_uuid', session('company'))
             ->with(['form', 'vehicle', 'driver', 'itemResults', 'issue', 'workOrder']);

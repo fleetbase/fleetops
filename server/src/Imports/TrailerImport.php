@@ -12,7 +12,7 @@ class TrailerImport implements ToCollection, WithHeadingRow
 {
     public int $imported = 0;
 
-    public function collection(Collection $rows)
+    public function collection(Collection $rows): void
     {
         foreach ($rows as $index => $row) {
             $data = $row instanceof Collection ? array_filter($row->toArray(), fn ($v) => $v !== null && $v !== '') : $row;
