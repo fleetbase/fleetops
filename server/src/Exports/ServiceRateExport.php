@@ -101,7 +101,7 @@ class ServiceRateExport implements FromCollection, WithHeadings, WithMapping, Wi
     /**
      * @return \Illuminate\Support\Collection
      */
-    public function collection()
+    public function collection(): \Illuminate\Support\Enumerable
     {
         if ($this->selections) {
             return ServiceRate::where('company_uuid', session('company'))->whereIn('uuid', $this->selections)->get();

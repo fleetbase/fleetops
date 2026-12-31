@@ -86,7 +86,7 @@ class MaintenanceScheduleExport implements FromCollection, WithHeadings, WithMap
         ];
     }
 
-    public function collection()
+    public function collection(): \Illuminate\Support\Enumerable
     {
         $query = MaintenanceSchedule::where('company_uuid', session('company'))->with(['subject', 'defaultAssignee']);
 

@@ -78,7 +78,7 @@ class ServiceAreaExport implements FromCollection, WithHeadings, WithMapping, Wi
     /**
      * @return Collection
      */
-    public function collection()
+    public function collection(): \Illuminate\Support\Enumerable
     {
         if ($this->selections) {
             return ServiceArea::where('company_uuid', session('company'))->whereIn('uuid', $this->selections)->with(['zones'])->get();

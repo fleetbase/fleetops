@@ -83,7 +83,7 @@ class IssueExport implements FromCollection, WithHeadings, WithMapping, WithColu
     /**
      * @return \Illuminate\Support\Collection
      */
-    public function collection()
+    public function collection(): \Illuminate\Support\Enumerable
     {
         if (!empty($this->selections)) {
             return Issue::where('company_uuid', session('company'))->whereIn('uuid', $this->selections)->with(['order'])->get();

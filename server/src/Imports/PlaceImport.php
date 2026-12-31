@@ -17,7 +17,7 @@ class PlaceImport implements ToCollection, WithHeadingRow
     /**
      * @return Collection
      */
-    public function collection(Collection $rows)
+    public function collection(Collection $rows): void
     {
         foreach ($rows as $row) {
             if ($row instanceof Collection) {

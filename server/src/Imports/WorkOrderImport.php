@@ -14,7 +14,7 @@ class WorkOrderImport implements ToCollection, WithHeadingRow
      */
     public int $imported = 0;
 
-    public function collection(Collection $rows)
+    public function collection(Collection $rows): void
     {
         foreach ($rows as $row) {
             if ($row instanceof Collection) {

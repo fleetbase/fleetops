@@ -74,7 +74,7 @@ class DeviceExport implements FromCollection, WithHeadings, WithMapping, WithCol
         ];
     }
 
-    public function collection()
+    public function collection(): \Illuminate\Support\Enumerable
     {
         $query = Device::where('company_uuid', session('company'))->with(['telematic', 'attachable'])->withCount('sensors');
 
